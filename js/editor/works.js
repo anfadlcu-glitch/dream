@@ -1,0 +1,58 @@
+/**
+ * 내 작품 목록 (브라우저에만 저장)
+ *
+ *   editor:works          → [{ id, title, updatedAt }]  목록
+ *   editor:work:<id>      → 작품 JSON
+ *
+ * 서버가 없어서 이 브라우저에만 남아요. 그래서 '백업' 탭에서 JSON으로 내려받아 두는 게 중요해요.
+ */
+import { prepareStory } from '../engine/story.js';
+import { randomWorkId } from './model.js';
+
+const LIST = 'editor:works';
+const key = (id) => `editor:work:${id}`;
+
+export function listWorks(storage) {
+  const list = storage.get(LIST, []);
+  return (Array.isArray(list) ? list : [])
+    .filter((w) => w && typeof w.id === 'string')
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+}
+
+/** 저장. 브라우저에 진짜 저장되면 true, 메모리에만 남으면 false */
+export function saveWork(storage, story, now = Date.now()) {
+  const id = story.meta.id;
+  const ok = storage.set(key(id), story);
+  const list = listWorks(storage).filter((w) => w.id !== id);
+  list.push({ id, title: story.meta.title, updatedAt: now });
+  storage.set(LIST, list);
+  return ok;
+}
+
+export function loadWork(storage, id) {
+  const story = storage.get(key(id));
+  return story && typeof story === 'object' && story.meta ? story : null;
+}
+
+export function deleteWork(storage, id) {
+  storage.remove(key(id));
+  storage.set(LIST, listWorks(storage).filter((w) => w.id !== id));
+}
+
+/**
+ * JSON(백업 파일)을 새 작품으로 불러오기.
+ * 같은 id의 작품이 이미 있으면 덮어쓰지 않고 사본(새 id)으로 만듭니다.
+ */
+export function importWork(storage, raw, now = Date.now()) {
+  const result = prepareStory(raw);
+  if (!result.story) return { ...result, copied: false };
+  const story = result.story;
+  let copied = false;
+  if (loadWork(storage, story.meta.id)) {
+    story.meta.id = randomWorkId();
+    story.meta.title = `${story.meta.title} (사본)`;
+    copied = true;
+  }
+  saveWork(storage, story, now);
+  return { ...result, story, copied };
+}
