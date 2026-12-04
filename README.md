@@ -162,7 +162,7 @@ netlify.toml          Netlify 배포 설정
 - `warnings`: 지뢰 태그. 타이틀에 ⚠ 표시
 - `fandom`: (선택) 원작 이름. `category`가 `fanfic`(2차)이나 `dream`(드림)일 때만 쓰여요. 50자까지
 - `hasSound`: 소리가 있는 작품이면 `true` → 시작 전에 안내창
-- `theme`: 정해진 테마 8개 중 하나 (아래 「3버전에서 새로 생긴 블록」 참고)
+- `theme`: 정해진 테마 12개 중 하나 (아래 「3버전에서 새로 생긴 블록」 참고)
 
 ### reader (드림주 이름 칸)
 
@@ -326,8 +326,52 @@ netlify.toml          Netlify 배포 설정
 { "type": "effect", "effect": "shake" }
 { "type": "effect", "effect": "bigtext", "text": "쾅!" }
 ```
-`effect`: `shake`(흔들림) `flash`(하얗게 번쩍) `flash-red`(빨갛게 번쩍) `blackout`(암전) `bigtext`(큰 글씨) `vibrate`(진동)
-→ 독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지는 나오지 않아요. 번쩍임이 있으면 지뢰 태그에 적어 주세요.
+`effect` 종류 (16가지)
+- 기본: `shake`(흔들림) `flash`(하얗게 번쩍) `flash-red`(빨갛게 번쩍) `blackout`(암전) `bigtext`(큰 글씨) `vibrate`(진동)
+- 날씨·입자 (몇 초 동안 화면 위로 떨어져요): `rain`(비) `snow`(눈) `petals`(꽃잎) `hearts`(하트) `sparkle`(반짝임)
+- 화면 효과: `glitch`(지직) `zoom`(쿵 확대) `whiteout`(하얘짐) `heartbeat`(두근, 빨간 테두리) `dizzy`(어지러움)
+
+→ 독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지는 나오지 않아요. 번쩍임·지직·두근이 있으면 지뢰 태그에 적어 주세요.
+
+**분위기** — 여기부터 배경·글자색이 천천히 바뀌어요 (장면이 바뀌면 원래대로)
+```json
+{ "type": "mood", "mood": "night" }
+```
+`mood`: `night`(밤) `dusk`(노을) `rain`(비 오는 날) `memory`(회상, 빛바랜 사진) `danger`(위험, 붉은 어둠) `dreamy`(꿈결) `none`(원래대로)
+
+**휴대폰 알림** — 화면 위에서 알림이 잠깐 내려오고, 글 사이에 알림 카드가 남아요
+```json
+{ "type": "notify", "app": "메시지", "from": "haru", "time": "오전 7:42", "text": "음악실에서 보자." }
+```
+`app`: 메시지·전화·메일·일정·알람·뉴스·SNS·은행·날씨 (아이콘이 바뀌어요). `title`을 비우면 보낸 사람 이름이 제목이에요.
+
+**장면 나눔**
+```json
+{ "type": "break", "style": "time", "text": "3시간 후" }
+{ "type": "break", "style": "chapter", "label": "CHAPTER 2", "text": "비 오는 아침" }
+```
+`style`: `line`(구분선) / `dots`(· · ·) / `time`(— 시간 흐름 —) / `chapter`(큰 챕터 제목)
+
+**정답 입력** — 독자가 답을 써서 맞혀야 넘어가요 (방탈출·비밀번호)
+```json
+{ "type": "input", "prompt": "자물쇠 비밀번호는?", "placeholder": "숫자 4자리",
+  "answers": ["0612", "6월12일"], "hint": "일기장 날짜",
+  "correct": { "goto": "s5", "effects": [{ "add": "haru_love", "value": 5 }] },
+  "wrong": { "goto": "fail" } }
+```
+- 정답은 여러 개 쓸 수 있고, 띄어쓰기·대소문자는 무시해요. (`06 12`도 정답)
+- `wrong`이 없으면 맞힐 때까지 다시 입력하고, 3번 틀리면 `hint`를 보여 줘요.
+- `wrong`이 있으면 한 번 틀리는 순간 그쪽으로 가요.
+
+**시간 제한 선택지** — 선택지 블록에 `timeLimit`(3~60초)을 붙여요
+```json
+{ "type": "choice", "timeLimit": 8, "timeoutOption": 1, "options": [ ... ] }
+```
+시간이 다 되면 `timeoutOption`번(0부터 셈) 선택지가 저절로 골라져요. 비우면 맨 아래 선택지예요.
+→ 독자가 「시간 제한 끄기」나 「연출 효과 끄기」를 켜면 제한 없이 기다려 줘요.
+
+**대사 종류** — 대사 블록에 `kind`를 붙여요
+`say`(보통, 생략 가능) / `thought`(💭 속마음, 점선 구름) / `shout`(❗ 외침, 크고 굵게) / `whisper`(🤫 속삭임, 작고 흐리게)
 
 **글 꾸미기** — 지문(`narration`)과 대사(`dialogue`)에 `format`을 붙여요. 정해진 값만 돼요 (그 밖의 값은 무시)
 ```json
@@ -337,10 +381,11 @@ netlify.toml          Netlify 배포 설정
 - `size`: `small` / `large` / `xlarge`
 - `align`: `center` / `right`
 - `tone`: `red` / `blue` / `gold` / `gray` / `accent`(테마색)
+- `anim`(글자 움직임): `typewriter`(한 글자씩 타자기) / `tremble`(떨림) / `glow`(빛남) / `blur`(흐릿하게 나타남)
 
-**테마** (`meta.theme`): `default`(기본) `midnight`(한밤) `paper`(종이) `spring`(봄) `ocean`(바다) `antique`(고서) `neon`(네온) `mono`(흑백)
+**테마** (`meta.theme`): `default`(기본) `midnight`(한밤) `paper`(종이) `spring`(봄) `ocean`(바다) `antique`(고서) `neon`(네온) `mono`(흑백) `forest`(숲) `sunset`(노을) `horror`(공포) `dreamy`(몽환) — 모두 12개
 
-**독자 글자 설정:** 독자는 메뉴(☰) → 「글자 설정」에서 글자 크기·줄 간격·글꼴(고딕/명조)을 바꿀 수 있어요. 작가가 정하는 게 아니에요.
+**독자 글자 설정:** 독자는 메뉴(☰) → 「읽기 설정」에서 글자 크기·줄 간격·글꼴(고딕/명조)과 「시간 제한 끄기」를 바꿀 수 있어요. 작가가 정하는 게 아니에요.
 
 ### endings (엔딩 목록)
 

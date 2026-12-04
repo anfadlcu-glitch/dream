@@ -4,94 +4,382 @@
     "id": "showcase",
     "title": "연출 견본집",
     "author": "예제",
-    "summary": "SNS 게시글, 전화, 편지·일기·쪽지, 화면 연출, 글 꾸미기를 한 번에 볼 수 있는 짧은 견본이에요.",
+    "summary": "SNS 게시글, 전화, 편지·일기, 휴대폰 알림, 정답 입력, 시간 제한 선택지, 분위기·날씨 연출, 글 꾸미기를 한 번에 볼 수 있는 짧은 견본이에요.",
     "category": "original",
-    "warnings": ["번쩍이는 화면"],
+    "warnings": [
+      "번쩍이는 화면",
+      "지직거리는 화면"
+    ],
     "theme": "paper"
   },
   "reader": {
-    "fields": { "이름": { "label": "이름", "default": "여름" } }
+    "fields": {
+      "이름": {
+        "label": "이름",
+        "default": "여름"
+      }
+    }
   },
   "characters": {
-    "haru": { "name": "윤하루", "messengerName": "하루", "color": "#4c7be5" },
-    "jin": { "name": "서진", "color": "#e5674c" }
+    "haru": {
+      "name": "윤하루",
+      "messengerName": "하루",
+      "color": "#4c7be5"
+    },
+    "jin": {
+      "name": "서진",
+      "color": "#e5674c"
+    }
   },
   "variables": {
-    "haru_love": { "type": "number", "initial": 0, "label": "하루 호감도", "character": "haru" },
-    "answered": { "type": "flag", "initial": false }
+    "haru_love": {
+      "type": "number",
+      "initial": 0,
+      "label": "하루 호감도",
+      "character": "haru"
+    },
+    "answered": {
+      "type": "flag",
+      "initial": false
+    }
   },
   "start": "s1",
   "scenes": {
     "s1": {
       "title": "1. 소문",
       "blocks": [
-        { "type": "narration", "text": "아침부터 학교 계정이 시끄러웠다." },
         {
-          "type": "sns", "from": "jin", "name": "서진 (학생회)", "handle": "@seojin_council", "time": "오전 7:42",
+          "type": "narration",
+          "text": "아침부터 학교 계정이 시끄러웠다."
+        },
+        {
+          "type": "sns",
+          "from": "jin",
+          "name": "서진 (학생회)",
+          "handle": "@seojin_council",
+          "time": "오전 7:42",
           "text": "오늘 방과 후 옥상 출입 금지입니다.\n이유는… 묻지 말아 주세요.",
-          "likes": 128, "reposts": 31,
+          "likes": 128,
+          "reposts": 31,
           "replies": [
-            { "from": "haru", "text": "선배 무슨 일인데요 ㅋㅋ" },
-            { "from": "me", "text": "{이름:도} 궁금해요!" }
+            {
+              "from": "haru",
+              "text": "선배 무슨 일인데요 ㅋㅋ"
+            },
+            {
+              "from": "me",
+              "text": "{이름:도} 궁금해요!"
+            }
           ]
         },
-        { "type": "narration", "text": "그 아래, 낯익은 이름이 보였다.", "format": { "italic": true, "tone": "gray" } },
-        { "type": "effect", "effect": "vibrate" },
         {
-          "type": "call", "from": "haru",
-          "lines": [
-            { "from": "haru", "text": "{이름}, 오늘 옥상 가지 마." },
-            { "from": "me", "text": "왜? 무슨 일 있어?" },
-            { "from": "haru", "text": "…나중에 말해 줄게. 꼭이야." }
-          ],
-          "decline": { "goto": "s2b", "effects": [{ "add": "haru_love", "value": -5 }] }
+          "type": "narration",
+          "text": "그 아래, 낯익은 이름이 보였다.",
+          "format": {
+            "italic": true,
+            "tone": "gray"
+          }
         },
-        { "type": "narration", "text": "전화를 끊고도 한참 휴대폰을 쳐다봤다." },
-        { "type": "goto", "scene": "s2" }
+        {
+          "type": "effect",
+          "effect": "vibrate"
+        },
+        {
+          "type": "call",
+          "from": "haru",
+          "lines": [
+            {
+              "from": "haru",
+              "text": "{이름}, 오늘 옥상 가지 마."
+            },
+            {
+              "from": "me",
+              "text": "왜? 무슨 일 있어?"
+            },
+            {
+              "from": "haru",
+              "text": "…나중에 말해 줄게. 꼭이야."
+            }
+          ],
+          "decline": {
+            "goto": "s2b",
+            "effects": [
+              {
+                "add": "haru_love",
+                "value": -5
+              }
+            ]
+          }
+        },
+        {
+          "type": "narration",
+          "text": "전화를 끊고도 한참 휴대폰을 쳐다봤다."
+        },
+        {
+          "type": "goto",
+          "scene": "s2"
+        }
       ]
     },
     "s2": {
       "title": "2. 사물함",
       "blocks": [
-        { "type": "narration", "text": "사물함 문을 열자, 접힌 종이 한 장이 떨어졌다." },
         {
-          "type": "letter", "style": "letter", "folded": true, "title": "{이름}에게", "date": "6월 12일",
+          "type": "narration",
+          "text": "사물함 문을 열자, 접힌 종이 한 장이 떨어졌다."
+        },
+        {
+          "type": "letter",
+          "style": "letter",
+          "folded": true,
+          "title": "{이름}에게",
+          "date": "6월 12일",
           "text": "비 오는 날마다 우산을 빌려줘서 고마웠어.\n이번엔 내가 기다릴게.\n방과 후, 정문에서.",
           "sign": "— 하루"
         },
-        { "type": "effect", "effect": "flash" },
-        { "type": "effect", "effect": "bigtext", "text": "정문에서?!" },
-        { "type": "dialogue", "character": "me", "text": "이게 무슨…", "format": { "bold": true } },
-        { "type": "goto", "scene": "s3" }
+        {
+          "type": "effect",
+          "effect": "flash"
+        },
+        {
+          "type": "effect",
+          "effect": "bigtext",
+          "text": "정문에서?!"
+        },
+        {
+          "type": "dialogue",
+          "character": "me",
+          "text": "이게 무슨…",
+          "format": {
+            "bold": true
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
       ]
     },
     "s2b": {
       "title": "2. 부재중",
       "blocks": [
-        { "type": "narration", "text": "괜히 받기 싫었다. 화면에 '부재중 전화 1통'이 떠 있었다." },
-        { "type": "effect", "effect": "shake" },
-        { "type": "narration", "text": "쾅—! 위층에서 큰 소리가 울렸다.", "format": { "size": "large", "align": "center", "tone": "red" } },
-        { "type": "goto", "scene": "s3" }
+        {
+          "type": "narration",
+          "text": "괜히 받기 싫었다. 화면에 '부재중 전화 1통'이 떠 있었다."
+        },
+        {
+          "type": "effect",
+          "effect": "shake"
+        },
+        {
+          "type": "narration",
+          "text": "쾅—! 위층에서 큰 소리가 울렸다.",
+          "format": {
+            "size": "large",
+            "align": "center",
+            "tone": "red"
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
       ]
     },
     "s3": {
       "title": "3. 그날 밤",
       "blocks": [
-        { "type": "effect", "effect": "blackout" },
         {
-          "type": "letter", "style": "diary", "date": "6월 12일 (수) 비",
+          "type": "effect",
+          "effect": "blackout"
+        },
+        {
+          "type": "letter",
+          "style": "diary",
+          "date": "6월 12일 (수) 비",
           "text": "오늘 하루가 이상했다.\n옥상, 편지, 그리고 그 애 목소리.\n내일은 꼭 물어봐야지."
         },
         {
-          "type": "letter", "style": "memo",
+          "type": "letter",
+          "style": "memo",
           "text": "★ 내일 할 일\n- 우산 챙기기\n- 하루한테 물어보기"
         },
-        { "type": "narration", "text": "— 견본은 여기까지 —", "format": { "align": "center", "tone": "accent", "size": "small" } },
-        { "type": "ending", "endingId": "end" }
+        {
+          "type": "break",
+          "style": "chapter",
+          "label": "CHAPTER 2",
+          "text": "비 오는 아침"
+        },
+        {
+          "type": "goto",
+          "scene": "s4"
+        }
+      ]
+    },
+    "s4": {
+      "title": "4. 비밀번호",
+      "blocks": [
+        {
+          "type": "mood",
+          "mood": "rain"
+        },
+        {
+          "type": "effect",
+          "effect": "rain"
+        },
+        {
+          "type": "narration",
+          "text": "아침부터 비가 내렸다. 우산 끝에서 물방울이 똑, 똑 떨어졌다.",
+          "format": {
+            "anim": "blur"
+          }
+        },
+        {
+          "type": "notify",
+          "app": "메시지",
+          "from": "haru",
+          "time": "오전 7:42",
+          "text": "오늘 점심, 옥상 말고 음악실에서 보자."
+        },
+        {
+          "type": "dialogue",
+          "character": "me",
+          "kind": "thought",
+          "text": "음악실…? 왜 하필 거기지."
+        },
+        {
+          "type": "break",
+          "style": "time",
+          "text": "점심시간"
+        },
+        {
+          "type": "narration",
+          "text": "음악실 문에는 번호 자물쇠가 걸려 있었다. 쪽지 한 장이 붙어 있다.\n「내가 처음 너한테 말 건 날. 월일 네 자리.」"
+        },
+        {
+          "type": "input",
+          "prompt": "자물쇠 비밀번호는?",
+          "placeholder": "숫자 4자리",
+          "answers": [
+            "0612",
+            "6월12일"
+          ],
+          "hint": "일기장 날짜를 떠올려 봐요. (6월 12일)",
+          "correct": {
+            "effects": [
+              {
+                "add": "haru_love",
+                "value": 5
+              }
+            ],
+            "goto": "s5"
+          }
+        }
+      ]
+    },
+    "s5": {
+      "title": "5. 음악실",
+      "blocks": [
+        {
+          "type": "mood",
+          "mood": "dusk"
+        },
+        {
+          "type": "effect",
+          "effect": "sparkle"
+        },
+        {
+          "type": "dialogue",
+          "character": "haru",
+          "kind": "whisper",
+          "text": "…진짜 맞혔네. 기억하고 있었구나."
+        },
+        {
+          "type": "narration",
+          "text": "심장이 이상하게 빨리 뛰었다.",
+          "format": {
+            "anim": "tremble"
+          }
+        },
+        {
+          "type": "effect",
+          "effect": "heartbeat"
+        },
+        {
+          "type": "dialogue",
+          "character": "jin",
+          "kind": "shout",
+          "text": "야! 거기 누구 있어?!"
+        },
+        {
+          "type": "effect",
+          "effect": "glitch"
+        },
+        {
+          "type": "choice",
+          "prompt": "복도에서 발소리가 다가온다!",
+          "timeLimit": 8,
+          "timeoutOption": 1,
+          "options": [
+            {
+              "text": "하루 손을 잡고 피아노 뒤에 숨는다",
+              "effects": [
+                {
+                  "add": "haru_love",
+                  "value": 10
+                }
+              ]
+            },
+            {
+              "text": "얼어붙은 채 가만히 있는다"
+            }
+          ]
+        },
+        {
+          "type": "break",
+          "style": "dots"
+        },
+        {
+          "type": "mood",
+          "mood": "night"
+        },
+        {
+          "type": "effect",
+          "effect": "hearts",
+          "if": {
+            "var": "haru_love",
+            "op": ">=",
+            "value": 15
+          }
+        },
+        {
+          "type": "narration",
+          "text": "그날 밤, 우리는 아무 말도 하지 않았다.\n그런데도 이상하게 다 들킨 기분이었다.",
+          "format": {
+            "anim": "typewriter"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "— 견본은 여기까지 —",
+          "format": {
+            "align": "center",
+            "tone": "accent",
+            "size": "small"
+          }
+        },
+        {
+          "type": "ending",
+          "endingId": "end"
+        }
       ]
     }
   },
   "endings": {
-    "end": { "title": "연출 견본 끝", "kind": "normal", "description": "에디터의 「장면」 탭에서 블록 추가 버튼으로 똑같이 만들 수 있어요." }
+    "end": {
+      "title": "연출 견본 끝",
+      "kind": "normal",
+      "description": "에디터의 「장면」 탭에서 블록 추가 버튼으로 똑같이 만들 수 있어요."
+    }
   }
 }
