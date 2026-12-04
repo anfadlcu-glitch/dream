@@ -1,0 +1,209 @@
+/**
+ * 화면들: 타이틀, 소리 고지, 이름 입력, 메뉴, 세이브, 엔딩 도감
+ * 여기서는 '그리기'만 하고, 버튼을 누르면 main.js가 넘겨준 함수를 부릅니다.
+ */
+import { el, confirmButton } from './dom.js';
+import { fillText } from '../engine/names.js';
+import { SLOT_COUNT } from '../engine/saves.js';
+
+// ── 아래에서 올라오는 창(시트) ──
+export function openSheet(title, content) {
+  const previousFocus = document.activeElement;
+  const close = () => {
+    backdrop.remove();
+    document.removeEventListener('keydown', onKey);
+    document.body.classList.remove('no-scroll');
+    previousFocus?.focus?.({ preventScroll: true });
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  const panel = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    el('div', { class: 'sheet-head' },
+      el('h2', { text: title }),
+      el('button', { class: 'icon-btn', type: 'button', 'aria-label': '닫기', text: '✕', onclick: close }),
+    ),
+    el('div', { class: 'sheet-body' }),
+  );
+  const backdrop = el('div', { class: 'sheet-backdrop' }, panel);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+  panel.querySelector('.sheet-body').append(...[].concat(typeof content === 'function' ? content(close) : content));
+  document.body.append(backdrop);
+  document.body.classList.add('no-scroll');
+  document.addEventListener('keydown', onKey);
+  panel.querySelector('button')?.focus({ preventScroll: true });
+  return close;
+}
+
+/** 연출 효과 끄기 스위치 */
+export function motionToggle(settings, onChange) {
+  const input = el('input', { type: 'checkbox', role: 'switch' });
+  input.checked = settings.reduceMotion;
+  input.addEventListener('change', () => onChange(input.checked));
+  return el('label', { class: 'toggle' },
+    el('span', {},
+      el('strong', { text: '연출 효과 끄기' }),
+      el('small', { text: '메시지 시간차, 흔들림 등 움직임을 없애요' }),
+    ),
+    input,
+  );
+}
+
+export function storageWarning() {
+  return el('p', { class: 'warn-banner', role: 'note' },
+    '⚠ 이 브라우저에서는 저장이 막혀 있어요. 창을 닫으면 세이브와 엔딩 도감이 사라질 수 있어요. ',
+    el('br'),
+    '오래 즐기려면 화면 오른쪽 위 ⋯ 메뉴에서 "브라우저로 열기"(Safari·Chrome)를 눌러 주세요.',
+  );
+}
+
+// ── 타이틀 화면 ──
+export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onLoad, onCollection, onMotion }) {
+  const total = Object.keys(story.endings).length;
+  return el('div', { class: 'screen title-screen' },
+    el('p', { class: 'eyebrow', text: '인터랙티브 소설' }),
+    el('h1', { class: 'cover-title', text: story.meta.title }),
+    story.meta.author ? el('p', { class: 'cover-author', text: story.meta.author }) : null,
+    story.meta.summary ? el('p', { class: 'cover-summary', text: story.meta.summary }) : null,
+    story.meta.warnings.length
+      ? el('ul', { class: 'tags', 'aria-label': '주의 태그' }, story.meta.warnings.map((w) => el('li', { class: 'tag warn', text: `⚠ ${w}` })))
+      : null,
+    story.meta.hasSound ? el('p', { class: 'tag', text: '🔊 소리가 있는 작품' }) : null,
+    el('div', { class: 'menu-buttons' },
+      el('button', { class: 'btn primary big', type: 'button', text: '처음부터 읽기', onclick: onStart }),
+      el('button', { class: 'btn', type: 'button', text: '불러오기', disabled: !hasSaves, onclick: onLoad }),
+      total ? el('button', { class: 'btn', type: 'button', text: `엔딩 도감 (${seen.length}/${total})`, onclick: onCollection }) : null,
+    ),
+    motionToggle(settings, onMotion),
+    persistent ? null : storageWarning(),
+  );
+}
+
+// ── 소리 고지 ──
+export function soundNotice(onOk) {
+  return openSheet('소리 안내', (close) => [
+    el('p', { class: 'sheet-text', text: '🔊 이 작품에는 소리가 나오는 장면이 있어요. 주변 환경과 이어폰을 확인해 주세요.' }),
+    el('button', { class: 'btn primary big', type: 'button', text: '확인했어요', onclick: () => { close(); onOk(); } }),
+  ]);
+}
+
+// ── 이름 입력 ──
+export function nameScreen({ story, lastNames, onSubmit, onBack }) {
+  const fields = story.reader.fields;
+  const inputs = {};
+  const preview = el('p', { class: 'name-preview', 'aria-live': 'polite' });
+
+  const current = () => {
+    const out = {};
+    for (const [key, def] of Object.entries(fields)) out[key] = inputs[key].value.trim() || def.default || key;
+    return out;
+  };
+  const updatePreview = () => {
+    const n = current();
+    // 조사가 어떻게 바뀌는지 미리 보여 줌
+    const sample = story.reader.preview ?? '"{이름:아}, 같이 가자." {이름:은} 고개를 끄덕였다.';
+    preview.textContent = fillText(sample, { names: n });
+  };
+
+  const form = el('form', { class: 'screen name-screen', novalidate: true },
+    el('h1', { class: 'screen-title', text: '이름을 정해 주세요' }),
+    el('p', { class: 'screen-sub', text: '본문 속 주인공 이름이 바뀌어요. 비워 두면 기본 이름을 써요.' }),
+    Object.entries(fields).map(([key, def]) => {
+      const input = el('input', {
+        type: 'text', name: key, maxlength: 12, autocomplete: 'off', enterkeyhint: 'next',
+        placeholder: def.default ?? '', value: lastNames?.[key] ?? '',
+      });
+      input.addEventListener('input', updatePreview);
+      inputs[key] = input;
+      return el('label', { class: 'field' },
+        el('span', { class: 'field-label', text: def.label ?? key }),
+        input,
+      );
+    }),
+    el('div', { class: 'preview-box' }, el('span', { class: 'preview-label', text: '미리보기' }), preview),
+    el('button', { class: 'btn primary big', type: 'submit', text: '이 이름으로 시작' }),
+    el('button', { class: 'btn ghost', type: 'button', text: '← 돌아가기', onclick: onBack }),
+  );
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = {};
+    for (const key of Object.keys(fields)) raw[key] = inputs[key].value;
+    onSubmit(raw);
+  });
+  updatePreview();
+  return form;
+}
+
+// ── 읽는 중 메뉴 ──
+export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion }) {
+  return openSheet('메뉴', (close) => [
+    el('div', { class: 'menu-buttons' },
+      el('button', { class: 'btn', type: 'button', text: '💾 저장하기', onclick: () => { close(); onSave(); } }),
+      el('button', { class: 'btn', type: 'button', text: '📂 불러오기', onclick: () => { close(); onLoad(); } }),
+      el('button', { class: 'btn', type: 'button', text: '📖 엔딩 도감', onclick: () => { close(); onCollection(); } }),
+      confirmButton({ label: '↺ 처음부터 다시 하기', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 다시 시작', onConfirm: () => { close(); onRestart(); } }),
+      confirmButton({ label: '타이틀로', className: 'btn ghost', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 이동', onConfirm: () => { close(); onTitle(); } }),
+    ),
+    motionToggle(settings, onMotion),
+  ]);
+}
+
+// ── 세이브/불러오기 ──
+function formatDate(ts) {
+  try {
+    return new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+export function savesSheet({ mode, slots, onSave, onLoad }) {
+  const title = mode === 'save' ? '어디에 저장할까요?' : '어느 기록을 불러올까요?';
+  return openSheet(title, (close) => {
+    const list = el('div', { class: 'slots' });
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      const data = slots[i];
+      const info = data
+        ? [el('strong', { text: data.label || '이름 없는 장면' }), el('small', { text: `${data.names?.['이름'] ?? ''} · ${formatDate(data.savedAt)}` })]
+        : [el('strong', { class: 'empty', text: '빈 칸' })];
+      const head = el('span', { class: 'slot-no', text: `${i + 1}` });
+
+      if (mode === 'save') {
+        const action = () => { onSave(i); close(); };
+        list.append(data
+          ? el('div', { class: 'slot' }, head, el('span', { class: 'slot-info' }, info),
+              confirmButton({ label: '덮어쓰기', className: 'btn small', confirmLabel: '한 번 더!', onConfirm: action }))
+          : el('div', { class: 'slot' }, head, el('span', { class: 'slot-info' }, info),
+              el('button', { class: 'btn small primary', type: 'button', text: '저장', onclick: action })));
+      } else {
+        list.append(el('div', { class: 'slot' }, head, el('span', { class: 'slot-info' }, info),
+          el('button', { class: 'btn small primary', type: 'button', text: '불러오기', disabled: !data, onclick: () => { close(); onLoad(i); } })));
+      }
+    }
+    return list;
+  });
+}
+
+// ── 엔딩 도감 ──
+export function collectionSheet({ story, seen }) {
+  const ids = Object.keys(story.endings);
+  return openSheet(`엔딩 도감 ${seen.length}/${ids.length}`, () =>
+    el('ul', { class: 'collection' },
+      ids.map((id, i) => {
+        const ending = story.endings[id];
+        const got = seen.includes(id);
+        return got
+          ? el('li', { class: `card kind-${ending.kind ?? 'normal'}` },
+              el('span', { class: 'card-no', text: `${i + 1}` }),
+              el('strong', { text: ending.title ?? id }),
+              ending.description ? el('small', { text: ending.description }) : null)
+          : el('li', { class: 'card locked', 'aria-label': `${i + 1}번 엔딩, 아직 못 봄` },
+              el('span', { class: 'card-no', text: `${i + 1}` }),
+              el('span', { class: 'silhouette', 'aria-hidden': 'true' }),
+              el('strong', { text: '???' }));
+      }),
+    ),
+  );
+}
