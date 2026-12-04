@@ -1,0 +1,86 @@
+/**
+ * 진행 엔진 (화면과 분리된 '두뇌')
+ *
+ * 지금 어느 장면(sceneId)의 몇 번째 블록(index)까지 봤는지, 변수 값은 무엇인지를
+ * "game" 객체 하나에 담아 관리합니다. 세이브 = 이 game 객체를 저장하는 것.
+ *
+ * game = {
+ *   sceneId: 'intro',  // 지금 장면
+ *   index: 3,          // 다음에 확인할 블록 번호 (0부터 셈)
+ *   vars: {...},       // 변수 값
+ *   trail: [{ index: 0 }, { index: 2, option: 1 }],  // 이 장면에서 이미 보여 준 블록 (불러오기 때 다시 그림)
+ *   endingId: null,    // 엔딩에 도착하면 엔딩 id
+ * }
+ */
+import { evaluate } from './conditions.js';
+import { applyEffects, createVars } from './state.js';
+
+export function newGame(story) {
+  return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null };
+}
+
+function enterScene(game, sceneId) {
+  return { ...game, sceneId, index: 0, trail: [] };
+}
+
+/**
+ * 다음에 보여 줄 것을 찾습니다. 조건(if)이 맞지 않는 블록은 건너뜁니다.
+ * 돌려주는 값의 kind:
+ *   'block'   → 블록 하나를 보여 주면 됨 (choice면 고를 때까지 멈춤)
+ *   'scene'   → 장면이 끝나서 next 장면으로 넘어감 (장면 제목을 그리면 됨)
+ *   'deadEnd' → 더 갈 곳이 없음 (작가 실수: 선택지·next·엔딩이 없음)
+ *   'error'   → 장면을 찾을 수 없음
+ */
+export function step(story, game) {
+  const scene = story.scenes[game.sceneId];
+  if (!scene) return { kind: 'error', message: `장면 "${game.sceneId}"을(를) 찾을 수 없어요`, game };
+  if (game.endingId) return { kind: 'deadEnd', game };
+
+  for (let i = game.index; i < scene.blocks.length; i++) {
+    const block = scene.blocks[i];
+    if (!evaluate(block.if, game.vars)) continue;
+
+    if (block.type === 'choice') {
+      // 선택지는 고르기 전까지 index를 넘기지 않음 → 이 상태로 세이브해도 선택지가 다시 나옴
+      return { kind: 'block', block, index: i, game: { ...game, index: i } };
+    }
+    const next = { ...game, index: i + 1, trail: [...game.trail, { index: i }] };
+    if (block.type === 'ending') next.endingId = block.endingId ?? null;
+    return { kind: 'block', block, index: i, game: next };
+  }
+
+  if (scene.next) {
+    if (!story.scenes[scene.next]) return { kind: 'error', message: `장면 "${scene.next}"을(를) 찾을 수 없어요`, game };
+    return { kind: 'scene', game: enterScene(game, scene.next) };
+  }
+  return { kind: 'deadEnd', game: { ...game, index: scene.blocks.length } };
+}
+
+/** 지금 변수 상태에서 보이는 선택지만 (원래 번호와 함께) */
+export function visibleOptions(block, vars) {
+  return (block.options ?? [])
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => evaluate(option.if, vars));
+}
+
+/**
+ * 선택지를 고릅니다.
+ * @returns {{ game, changes, moved }}  moved: 다른 장면으로 이동했으면 true
+ */
+export function choose(story, game, blockIndex, optionIndex) {
+  const block = story.scenes[game.sceneId]?.blocks[blockIndex];
+  const option = block?.type === 'choice' ? block.options?.[optionIndex] : undefined;
+  if (!option) throw new Error('없는 선택지예요');
+  if (!evaluate(option.if, game.vars)) throw new Error('지금은 고를 수 없는 선택지예요');
+
+  const { vars, changes } = applyEffects(story, game.vars, option.effects);
+  let next = {
+    ...game,
+    vars,
+    index: blockIndex + 1,
+    trail: [...game.trail, { index: blockIndex, option: optionIndex }],
+  };
+  const moved = Boolean(option.goto);
+  if (moved) next = enterScene(next, option.goto);
+  return { game: next, changes, moved };
+}
