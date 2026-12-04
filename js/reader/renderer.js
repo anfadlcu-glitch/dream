@@ -1,0 +1,229 @@
+/**
+ * 렌더러: 엔진(player.js)이 알려 주는 블록을 화면에 하나씩 그립니다.
+ *
+ * - 화면을 탭하면 다음 블록이 나와요.
+ * - 메신저처럼 시간이 걸리는 연출 중에 탭하면 빨리감기(남은 것 한 번에).
+ * - 선택지가 나오면 고를 때까지 멈춥니다.
+ * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
+ */
+import { el } from './dom.js';
+import { DRAWERS } from './blocks/index.js';
+import { step, choose } from '../engine/player.js';
+import { fillText } from '../engine/names.js';
+
+export function createReader({ story, names, game, settings, onMenu, onEnding, actions }) {
+  let state = game;
+  let busy = false;
+  let waitingChoice = null; // 기다리는 선택지 블록 번호
+  let finished = false;
+  let fast = false; // 빨리감기 중인지
+  const wakers = new Set();
+
+  const log = el('div', { class: 'log', 'aria-live': 'polite' });
+  const hint = el('p', { class: 'tap-hint', 'aria-hidden': 'true', text: '화면을 탭하면 계속 ▾' });
+  const toasts = el('div', { class: 'toasts', 'aria-live': 'polite' });
+  const header = el('header', { class: 'topbar' },
+    el('h1', { class: 'topbar-title', text: story.meta.title }),
+    el('button', { class: 'icon-btn', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
+  );
+  const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint);
+
+  root.addEventListener('click', (event) => {
+    if (event.target.closest('button:not(:disabled), a, input, label, select, textarea')) return;
+    tap();
+  });
+
+  function onKey(event) {
+    if (!root.isConnected) return;
+    if (document.querySelector('.sheet-backdrop')) return; // 메뉴가 열려 있으면 무시
+    if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button, input, textarea, select')) {
+      event.preventDefault();
+      tap();
+    }
+  }
+  document.addEventListener('keydown', onKey);
+
+  function tap() {
+    if (busy) fastForward();
+    else advance();
+  }
+
+  // ── 시간 연출 ──
+  function wait(ms) {
+    if (fast || settings.reduceMotion) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        wakers.delete(done);
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      wakers.add(done);
+    });
+  }
+  function fastForward() {
+    fast = true;
+    for (const wake of [...wakers]) wake();
+  }
+
+  function scroll() {
+    const last = log.lastElementChild;
+    if (!last) return;
+    // 마지막 블록의 아래쪽이 '탭하면 계속' 안내에 가리지 않게 스크롤
+    const overflow = last.getBoundingClientRect().bottom - (window.innerHeight - 80);
+    if (overflow > 0) window.scrollBy({ top: overflow, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  function character(id) {
+    if (id === 'me') return { name: names['이름'] ?? '나', messengerName: names['이름'] ?? '나', color: 'var(--accent)' };
+    return story.characters[id] ?? { name: id ?? '???', messengerName: id ?? '???', color: '#8a8a9a' };
+  }
+
+  function makeContext(extra = {}) {
+    return {
+      story,
+      names,
+      vars: state.vars,
+      instant: false,
+      reduceMotion: settings.reduceMotion,
+      text: (s) => fillText(s, { names, vars: state.vars }),
+      append: (node) => {
+        log.append(node);
+        scroll();
+      },
+      scroll,
+      wait,
+      character,
+      onEnding,
+      actions,
+      ...extra,
+    };
+  }
+
+  function drawSceneTitle() {
+    const title = story.scenes[state.sceneId]?.title;
+    if (title) log.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }));
+  }
+
+  function showNotice(text) {
+    log.append(el('p', { class: 'notice', text }));
+    scroll();
+  }
+
+  function finish(message) {
+    finished = true;
+    updateHint();
+    if (message) {
+      showNotice(message);
+      log.append(el('div', { class: 'e-actions' },
+        el('button', { class: 'btn', type: 'button', text: '처음부터 다시 하기', onclick: actions.restart }),
+        el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title }),
+      ));
+    }
+  }
+
+  function updateHint() {
+    hint.hidden = finished || waitingChoice !== null;
+  }
+
+  // ── 진행 ──
+  async function advance() {
+    if (busy || finished || waitingChoice !== null) return;
+    busy = true;
+    fast = false;
+    let sceneJumps = 0;
+    try {
+      while (true) {
+        const result = step(story, state);
+        if (result.kind === 'error') {
+          finish(`⚠ ${result.message}`);
+          break;
+        }
+        if (result.kind === 'deadEnd') {
+          finish('이야기가 여기서 끊겼어요. (작가가 다음 장면을 아직 연결하지 않았어요)');
+          break;
+        }
+        state = result.game;
+        if (result.kind === 'scene') {
+          if (++sceneJumps > 100) {
+            finish('⚠ 장면이 끝없이 돌고 있어요. 작품 연결을 확인해 주세요.');
+            break;
+          }
+          drawSceneTitle();
+          continue;
+        }
+
+        const draw = DRAWERS[result.block.type];
+        if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
+
+        if (result.block.type === 'choice') {
+          const blockIndex = result.index;
+          const count = draw(result.block, makeContext({ onChoose: (optionIndex) => pick(blockIndex, optionIndex) }));
+          if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
+          else waitingChoice = blockIndex;
+          break;
+        }
+
+        await draw(result.block, makeContext());
+        if (result.block.type === 'ending') finish();
+        break;
+      }
+    } finally {
+      busy = false;
+      fast = false;
+      updateHint();
+    }
+  }
+
+  function pick(blockIndex, optionIndex) {
+    const result = choose(story, state, blockIndex, optionIndex);
+    state = result.game;
+    waitingChoice = null;
+    showChanges(result.changes);
+    if (result.moved) drawSceneTitle();
+    updateHint();
+    advance(); // 고른 뒤 바로 다음 내용 하나 보여 주기
+  }
+
+  /** "♥ +5" 같은 변화 표시 (숨김 변수는 표시 안 함) */
+  function showChanges(changes) {
+    for (const c of changes) {
+      if (c.hidden || c.type !== 'number' || !c.delta) continue;
+      const who = c.character ? story.characters[c.character] : null;
+      const sign = c.delta > 0 ? '+' : '−';
+      const chip = el('div', { class: `toast${c.delta < 0 ? ' down' : ''}`, vars: who ? { '--c': who.color } : undefined },
+        who ? el('span', { class: 't-name', text: who.name }) : el('span', { class: 't-name', text: c.label }),
+        el('span', { class: 't-heart', 'aria-hidden': 'true', text: who ? '♥' : '' }),
+        `${sign}${Math.abs(c.delta)}`,
+      );
+      toasts.append(chip);
+      setTimeout(() => chip.remove(), 2200);
+    }
+  }
+
+  /** 새 게임 시작 또는 불러온 게임 다시 그리기 */
+  function begin() {
+    drawSceneTitle();
+    const scene = story.scenes[state.sceneId];
+    for (const entry of state.trail) {
+      const block = scene?.blocks[entry.index];
+      const draw = block && DRAWERS[block.type];
+      if (!draw) continue;
+      draw(block, makeContext({ instant: true, chosen: entry.option, onEnding: () => false }));
+    }
+    if (state.endingId) finish();
+    else advance();
+  }
+
+  return {
+    root,
+    begin,
+    getGame: () => state,
+    currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
+    destroy: () => {
+      fastForward();
+      document.removeEventListener('keydown', onKey);
+      root.remove();
+    },
+  };
+}

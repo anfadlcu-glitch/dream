@@ -1,0 +1,55 @@
+/**
+ * 화면 요소를 만드는 작은 도우미
+ *
+ * 보안: 작품 글은 항상 textContent로 넣습니다. (innerHTML 금지)
+ * → 작품 JSON에 <script> 같은 걸 써도 그냥 글자로 보일 뿐 실행되지 않아요.
+ *
+ * 사용 예: el('button', { class: 'btn', text: '시작', onclick: start })
+ */
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = value;
+    else if (key.startsWith('on') && typeof value === 'function') node.addEventListener(key.slice(2), value);
+    else if (key === 'vars') for (const [k, v] of Object.entries(value)) node.style.setProperty(k, v);
+    else node.setAttribute(key, value === true ? '' : String(value));
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+/** 캐릭터 이름 첫 글자로 만드는 동그란 아바타 */
+export function avatar(character) {
+  return el('span', { class: 'avatar', 'aria-hidden': 'true', vars: { '--c': character.color }, text: Array.from(character.name)[0] ?? '?' });
+}
+
+/**
+ * 두 번 눌러야 실행되는 버튼 (덮어쓰기·처음부터 등 되돌릴 수 없는 일에 사용)
+ * 인앱 브라우저에서는 confirm() 창이 막히는 경우가 있어서 이렇게 만들어요.
+ */
+export function confirmButton({ label, confirmLabel, className = 'btn', onConfirm }) {
+  let armed = false;
+  let timer = null;
+  const button = el('button', { class: className, type: 'button', text: label });
+  button.addEventListener('click', () => {
+    if (!armed) {
+      armed = true;
+      button.textContent = confirmLabel;
+      button.classList.add('armed');
+      timer = setTimeout(() => {
+        armed = false;
+        button.textContent = label;
+        button.classList.remove('armed');
+      }, 3000);
+      return;
+    }
+    clearTimeout(timer);
+    onConfirm();
+  });
+  return button;
+}
