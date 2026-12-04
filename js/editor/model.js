@@ -1,0 +1,189 @@
+/**
+ * 에디터 데이터 도우미 (화면 없음 → 테스트 가능)
+ *
+ * 에디터는 작품 JSON(story)을 그대로 들고 고칩니다.
+ * 장면·블록 추가/삭제/순서 바꾸기, 새 id 만들기, "이 장면을 어디서 쓰고 있나" 찾기 등.
+ */
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
+
+export const BLOCK_LABELS = {
+  narration: { icon: '¶', label: '지문' },
+  dialogue: { icon: '💬', label: '대사' },
+  choice: { icon: '⑂', label: '선택지' },
+  messenger: { icon: '✉', label: '메신저' },
+  system: { icon: '▣', label: '시스템창' },
+  goto: { icon: '→', label: '장면 이동' },
+  ending: { icon: '★', label: '엔딩' },
+};
+
+export const PALETTE = ['#4C7BE5', '#D9694A', '#3FA37A', '#9B5DE5', '#E0A030', '#E05A8A', '#2A9DB5', '#7A7684'];
+
+/** prefix + 숫자로, 이미 있는 것과 겹치지 않는 id */
+export function uniqueId(prefix, existing) {
+  const taken = new Set(Array.isArray(existing) ? existing : Object.keys(existing ?? {}));
+  let n = 1;
+  while (taken.has(`${prefix}${n}`)) n += 1;
+  return `${prefix}${n}`;
+}
+
+export function randomWorkId() {
+  return `work-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function createEmptyStory(id = randomWorkId()) {
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    meta: {
+      id,
+      title: '제목 없는 작품',
+      author: '',
+      summary: '',
+      category: 'original',
+      warnings: [],
+      hasSound: false,
+      theme: 'default',
+    },
+    reader: {
+      fields: {
+        성: { label: '성', default: '한' },
+        이름: { label: '이름', default: '여름' },
+      },
+    },
+    characters: {},
+    variables: {},
+    start: 'scene1',
+    scenes: {
+      scene1: { title: '1. 시작', blocks: [{ type: 'narration', text: '' }] },
+    },
+    endings: {},
+  };
+}
+
+export function newBlock(type, story) {
+  const firstChar = Object.keys(story.characters ?? {})[0] ?? '';
+  switch (type) {
+    case 'narration': return { type, text: '' };
+    case 'dialogue': return { type, character: firstChar, text: '' };
+    case 'choice': return { type, prompt: '', options: [{ text: '', goto: '' }, { text: '', goto: '' }] };
+    case 'messenger': return { type, room: story.characters?.[firstChar]?.messengerName ?? '', messages: [{ from: firstChar || 'me', text: '' }] };
+    case 'system': return { type, style: 'status', title: '', text: '' };
+    case 'goto': return { type, scene: '' };
+    case 'ending': return { type, endingId: Object.keys(story.endings ?? {})[0] ?? '' };
+    default: throw new Error(`모르는 블록 종류: ${type}`);
+  }
+}
+
+/** 배열 안에서 항목 옮기기 (원본 수정). 범위를 벗어나면 아무 일도 안 함 */
+export function moveItem(list, from, to) {
+  if (to < 0 || to >= list.length || from === to) return false;
+  const [item] = list.splice(from, 1);
+  list.splice(to, 0, item);
+  return true;
+}
+
+export function addScene(story, title) {
+  const id = uniqueId('scene', story.scenes);
+  const count = Object.keys(story.scenes).length + 1;
+  story.scenes[id] = { title: title || `${count}. 새 장면`, blocks: [] };
+  return id;
+}
+
+/** 장면을 가리키는 곳 목록 (삭제 전에 경고용) */
+export function sceneUsage(story, sceneId) {
+  const uses = [];
+  if (story.start === sceneId) uses.push('시작 장면');
+  for (const [id, scene] of Object.entries(story.scenes)) {
+    const name = scene.title || id;
+    if (scene.next === sceneId) uses.push(`「${name}」의 다음 장면`);
+    for (const b of scene.blocks) {
+      if (b.type === 'goto' && b.scene === sceneId) uses.push(`「${name}」의 장면 이동`);
+      if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 선택지 "${o.text}"`);
+    }
+  }
+  return uses;
+}
+
+/** 장면 삭제: 그 장면을 가리키던 연결은 모두 비움 */
+export function removeScene(story, sceneId) {
+  if (Object.keys(story.scenes).length <= 1) return false; // 마지막 장면은 못 지움
+  delete story.scenes[sceneId];
+  for (const scene of Object.values(story.scenes)) {
+    if (scene.next === sceneId) delete scene.next;
+    for (const b of scene.blocks) {
+      if (b.type === 'goto' && b.scene === sceneId) b.scene = '';
+      if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
+    }
+  }
+  if (story.start === sceneId) story.start = Object.keys(story.scenes)[0];
+  return true;
+}
+
+export function addCharacter(story, name = '새 캐릭터') {
+  const id = uniqueId('char', story.characters);
+  const color = PALETTE[Object.keys(story.characters).length % PALETTE.length];
+  story.characters[id] = { name, messengerName: name, color };
+  return id;
+}
+
+export function characterUsage(story, charId) {
+  let count = 0;
+  for (const scene of Object.values(story.scenes)) {
+    for (const b of scene.blocks) {
+      if (b.type === 'dialogue' && b.character === charId) count += 1;
+      if (b.type === 'messenger') count += (b.messages ?? []).filter((m) => m.from === charId).length;
+    }
+  }
+  for (const v of Object.values(story.variables)) if (v.character === charId) count += 1;
+  return count;
+}
+
+export function removeCharacter(story, charId) {
+  delete story.characters[charId];
+  for (const scene of Object.values(story.scenes)) {
+    for (const b of scene.blocks) {
+      if (b.type === 'dialogue' && b.character === charId) b.character = '';
+    }
+  }
+  for (const v of Object.values(story.variables)) if (v.character === charId) delete v.character;
+}
+
+export function addVariable(story, type, label) {
+  const id = uniqueId('var', story.variables);
+  story.variables[id] = type === 'flag'
+    ? { type: 'flag', label: label || '새 기억', initial: false }
+    : { type: 'number', label: label || '새 숫자', initial: 0, min: 0, max: 100 };
+  return id;
+}
+
+/** 캐릭터 호감도 변수 한 번에 만들기 */
+export function addAffection(story, charId) {
+  const id = addVariable(story, 'number', `${story.characters[charId]?.name ?? ''} 호감도`);
+  story.variables[id].character = charId;
+  return id;
+}
+
+export function variableUsage(story, varId) {
+  const json = JSON.stringify(story.scenes);
+  const pattern = new RegExp(`"(flag|var|set|add)":"${varId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g');
+  const placeholders = json.split(`{$${varId}`).length - 1;
+  return (json.match(pattern) ?? []).length + placeholders;
+}
+
+export function addEnding(story, title = '새 엔딩') {
+  const id = uniqueId('end', story.endings);
+  story.endings[id] = { title, kind: 'normal', description: '' };
+  return id;
+}
+
+export function endingUsage(story, endingId) {
+  let count = 0;
+  for (const scene of Object.values(story.scenes)) {
+    for (const b of scene.blocks) if (b.type === 'ending' && b.endingId === endingId) count += 1;
+  }
+  return count;
+}
+
+/** 장면 이름 (목록에 보여 줄 때) */
+export function sceneLabel(story, id) {
+  return story.scenes[id]?.title?.trim() || id;
+}
