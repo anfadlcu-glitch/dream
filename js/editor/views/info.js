@@ -10,7 +10,16 @@ const CATEGORIES = [
   { value: 'fanfic', label: '2차 창작' },
   { value: 'dream', label: '드림' },
 ];
-const THEME_NAMES = { default: '기본 (밝음)', midnight: '한밤 (어두움)' };
+const THEME_NAMES = {
+  default: '기본 (밝음)',
+  midnight: '한밤 (어두움)',
+  paper: '종이 (따뜻한 미색)',
+  spring: '봄 (연분홍)',
+  ocean: '바다 (하늘색)',
+  antique: '고서 (어두운 양피지·금빛)',
+  neon: '네온 (검정·형광)',
+  mono: '흑백 (원고지)',
+};
 
 export function infoView(ctx) {
   const story = ctx.story;

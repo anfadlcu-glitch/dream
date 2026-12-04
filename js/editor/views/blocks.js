@@ -9,9 +9,23 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES } from '../../engine/story.js';
+import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
+const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
+const EFFECT_NAMES = {
+  shake: '흔들림 (화면이 흔들려요)',
+  flash: '번쩍임 (하얗게)',
+  'flash-red': '번쩍임 (빨갛게)',
+  blackout: '암전 (잠깐 까매졌다 밝아져요)',
+  bigtext: '큰 글씨 한 줄',
+  vibrate: '진동 (휴대폰이 부르르)',
+};
+const FORMAT_NAMES = {
+  size: { small: '작게', large: '크게', xlarge: '아주 크게' },
+  align: { center: '가운데', right: '오른쪽' },
+  tone: { red: '빨강', blue: '파랑', gold: '금색', gray: '회색', accent: '테마색' },
+};
 const PLACEHOLDER_HINT = '{이름}, {이름:은} 처럼 쓰면 드림주 이름이 들어가요';
 
 export function speakerOptions(story, { blank = '— 누구? —', allowNew = true } = {}) {
@@ -65,7 +79,7 @@ export function blockCard(ctx, scene, index) {
   );
 
   const body = el('div', { class: 'blk-body' });
-  const editors = { narration, dialogue, choice, messenger, system, goto: gotoBlock, ending };
+  const editors = { narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
@@ -79,8 +93,52 @@ export function blockCard(ctx, scene, index) {
   return card;
 }
 
+/** 글 꾸미기: 눌러서 켜고 끄는 단추들 (정해진 모양만) */
+function formatEditor(ctx, block) {
+  const f = () => block.format ?? {};
+  const save = (next) => {
+    const clean = cleanFormat(next);
+    if (clean) block.format = clean;
+    else delete block.format;
+    ctx.changed();
+  };
+  const toggle = (label, key, value, cls) => {
+    const on = () => (value === true ? f()[key] === true : f()[key] === value);
+    const btn = el('button', { class: `chip fmt-chip ${cls ?? ''}`, type: 'button', 'aria-pressed': String(on()), text: label });
+    btn.addEventListener('click', () => {
+      const next = { ...f() };
+      if (on()) delete next[key];
+      else next[key] = value;
+      save(next);
+      for (const b of btn.parentElement.querySelectorAll(`[data-key="${key}"]`)) b.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-pressed', String(on()));
+    });
+    btn.dataset.key = key;
+    return btn;
+  };
+  const row = (title, ...chips) => el('div', { class: 'fmt-row' }, el('span', { class: 'fmt-title', text: title }), el('div', { class: 'chip-wrap' }, chips));
+  const summary = describeFormat(block.format);
+  return fold(summary ? `글 꾸미기: ${summary}` : '+ 글 꾸미기', el('div', { class: 'fmt-editor' },
+    row('모양', toggle('굵게', 'bold', true, 'fmt-bold'), toggle('기울임', 'italic', true, 'fmt-italic')),
+    row('크기', ...TEXT_FORMAT.size.map((v) => toggle(FORMAT_NAMES.size[v], 'size', v))),
+    row('정렬', ...TEXT_FORMAT.align.map((v) => toggle(FORMAT_NAMES.align[v], 'align', v))),
+    row('색', ...TEXT_FORMAT.tone.map((v) => toggle(FORMAT_NAMES.tone[v], 'tone', v, `fmt-tone-${v}`))),
+  ));
+}
+
+function describeFormat(format) {
+  if (!format) return '';
+  return [
+    format.bold && '굵게', format.italic && '기울임',
+    format.size && FORMAT_NAMES.size[format.size], format.align && FORMAT_NAMES.align[format.align], format.tone && FORMAT_NAMES.tone[format.tone],
+  ].filter(Boolean).join(' · ');
+}
+
 function narration(ctx, block, body) {
-  body.append(textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }));
+  body.append(
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }),
+    formatEditor(ctx, block),
+  );
 }
 
 function dialogue(ctx, block, body) {
@@ -90,7 +148,137 @@ function dialogue(ctx, block, body) {
     if (v === '__new' || !block.character) ctx.refresh();
     else who.classList.remove('missing');
   }, { 'aria-label': '말하는 사람', class: block.character ? '' : 'missing' });
-  body.append(who, textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }));
+  body.append(who, textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
+}
+
+/** 말하는 사람 고르기 (공통) */
+function speakerSelect(ctx, value, onPick, label) {
+  return selectBox(speakerOptions(ctx.story, { blank: `— ${label} —` }), value ?? '', (v) => {
+    onPick(resolveNewCharacter(ctx, v));
+    ctx.changed();
+    if (v === '__new') ctx.refresh();
+  }, { 'aria-label': label, class: value ? '' : 'missing' });
+}
+
+/** 줄 목록 (전화 대사, SNS 댓글 공통): [누가 ▾][글][↑][✕] */
+function lineList(ctx, list, { label, placeholder, addLabel, newLine }) {
+  const wrap = el('div', { class: 'msgs' });
+  list.forEach((line, i) => {
+    wrap.append(el('div', { class: `msg${line.from === 'me' ? ' mine' : ''}` },
+      el('div', { class: 'msg-head' },
+        speakerSelect(ctx, line.from, (v) => { line.from = v; }, label),
+        iconButton('↑', '위로', () => moveItem(list, i, i - 1) && (ctx.changed(), ctx.refresh()), { disabled: i === 0 }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
+          list.splice(i, 1);
+          ctx.changed();
+          ctx.refresh();
+        } }),
+      ),
+      textArea(line.text, (v) => { line.text = v; ctx.changed(); }, { rows: 1, placeholder, 'aria-label': placeholder }),
+    ));
+  });
+  return [wrap, smallButton(addLabel, () => {
+    list.push(newLine(list[list.length - 1]));
+    ctx.changed();
+    ctx.refresh();
+  })];
+}
+
+function sns(ctx, block, body) {
+  if (!Array.isArray(block.replies)) block.replies = [];
+  body.append(
+    el('div', { class: 'inline' },
+      speakerSelect(ctx, block.from, (v) => { block.from = v; }, '글쓴이'),
+      textInput(block.name, (v) => { block.name = v || undefined; ctx.changed(); }, { placeholder: '계정 이름 (비우면 캐릭터 이름)', 'aria-label': '계정 이름' }),
+    ),
+    el('div', { class: 'inline' },
+      textInput(block.handle, (v) => { block.handle = v || undefined; ctx.changed(); }, { placeholder: '@아이디 (선택)', 'aria-label': '아이디' }),
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '시간 (예: 오전 7:42)', 'aria-label': '시간' }),
+    ),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `게시글 내용. ${PLACEHOLDER_HINT}`, 'aria-label': '게시글 내용' }),
+    el('div', { class: 'inline' },
+      el('span', { class: 'cond-word', text: '♥' }),
+      numberInput(block.likes ?? 0, (v) => { block.likes = Number(v) || 0; ctx.changed(); }, { min: '0', 'aria-label': '마음 수' }),
+      el('span', { class: 'cond-word', text: '🔁' }),
+      numberInput(block.reposts ?? 0, (v) => { block.reposts = Number(v) || 0; ctx.changed(); }, { min: '0', 'aria-label': '공유 수' }),
+    ),
+    el('span', { class: 'ed-label', text: '댓글' }),
+    ...lineList(ctx, block.replies, { label: '댓글 쓴 사람', placeholder: '댓글', addLabel: '+ 댓글', newLine: () => ({ from: 'me', text: '' }) }),
+  );
+}
+
+function call(ctx, block, body) {
+  if (!Array.isArray(block.lines)) block.lines = [];
+  const declineBox = el('div', { class: 'decline-box' });
+  const drawDecline = () => {
+    declineBox.replaceChildren();
+    if (!block.decline) return;
+    declineBox.append(
+      el('div', { class: 'inline' },
+        el('span', { class: 'cond-word', text: '거절하면 →' }),
+        selectBox(sceneOptions(ctx.story, '(이 장면에서 계속)'), block.decline.goto ?? '', (v) => {
+          block.decline.goto = resolveNewScene(ctx, v, '거절한 뒤') || undefined;
+          ctx.changed();
+          if (v === '__new') ctx.refresh();
+        }, { 'aria-label': '거절하면 가는 곳' }),
+      ),
+      fold('호감도·기억 바꾸기 (거절했을 때)', effectsEditor(ctx, {
+        get: () => block.decline.effects,
+        set: (effects) => (effects ? (block.decline.effects = effects) : delete block.decline.effects),
+      })),
+    );
+  };
+  const canDecline = el('label', { class: 'check' },
+    el('input', { type: 'checkbox', checked: Boolean(block.decline), onchange: (e) => {
+      if (e.target.checked) block.decline = {};
+      else delete block.decline;
+      ctx.changed();
+      drawDecline();
+    } }),
+    el('span', { text: '독자가 거절할 수도 있게 하기' }),
+  );
+  drawDecline();
+  body.append(
+    speakerSelect(ctx, block.from, (v) => { block.from = v; }, '전화 건 사람'),
+    el('span', { class: 'ed-label', text: '받으면 나오는 통화 내용' }),
+    ...lineList(ctx, block.lines, {
+      label: '말하는 사람', placeholder: '통화 대사', addLabel: '+ 대사',
+      newLine: (last) => ({ from: last?.from === 'me' ? block.from || 'me' : 'me', text: '' }),
+    }),
+    canDecline,
+    declineBox,
+    el('p', { class: 'hint', text: '독자가 「받기」를 눌러야 이어져요. 거절을 켜면 거절했을 때 다른 장면으로 보내거나 호감도를 바꿀 수 있어요.' }),
+  );
+}
+
+function letter(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      selectBox(LETTER_STYLES.map((v) => ({ value: v, label: LETTER_NAMES[v] })), block.style ?? 'letter', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '모양' }),
+      textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜 (선택)', 'aria-label': '날짜' }),
+    ),
+    textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '제목 / 받는 사람 (선택) 예: {이름}에게', 'aria-label': '제목' }),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `내용. ${PLACEHOLDER_HINT}`, 'aria-label': '내용' }),
+    textInput(block.sign, (v) => { block.sign = v || undefined; ctx.changed(); }, { placeholder: '서명 (선택) 예: — 하루', 'aria-label': '서명' }),
+    el('label', { class: 'check' },
+      el('input', { type: 'checkbox', checked: Boolean(block.folded), onchange: (e) => { if (e.target.checked) block.folded = true; else delete block.folded; ctx.changed(); } }),
+      el('span', { text: '접힌 채로 보여 주기 (독자가 「펼쳐 보기」를 눌러야 보여요)' }),
+    ),
+  );
+}
+
+function effect(ctx, block, body) {
+  const textBox = textInput(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '크게 보여 줄 한 줄 (예: 쾅!)', 'aria-label': '큰 글씨' });
+  textBox.hidden = block.effect !== 'bigtext';
+  body.append(
+    selectBox(EFFECTS.map((v) => ({ value: v, label: EFFECT_NAMES[v] })), block.effect ?? 'shake', (v) => {
+      block.effect = v;
+      textBox.hidden = v !== 'bigtext';
+      ctx.changed();
+    }, { 'aria-label': '연출 종류' }),
+    textBox,
+    el('p', { class: 'hint', text: '독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지 연출은 나오지 않아요. 번쩍임은 지뢰 태그에 적어 두면 좋아요.' }),
+  );
 }
 
 function system(ctx, block, body) {

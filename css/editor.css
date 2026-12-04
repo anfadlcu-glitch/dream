@@ -3,7 +3,7 @@
    - 휴대폰에서도 쓸 수 있게: 큰 터치 영역, 한 줄씩 쌓이는 배치
    ========================================================= */
 
-#app { max-width: 760px; }
+#app { max-width: 880px; }
 
 .visually-hidden {
   position: absolute !important;
@@ -352,3 +352,27 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 .opt > .fold[open] > summary, .msg > .fold[open] > summary { color: var(--accent); }
 .opt-head .icon-btn, .msg-head .icon-btn { color: var(--muted); font-size: 0.95rem; }
 .opt-head .icon-btn.del.armed, .msg-head .icon-btn.del.armed { color: #fff; }
+
+/* 글 꾸미기 */
+.fmt-editor { display: flex; flex-direction: column; gap: 8px; }
+.fmt-row { display: flex; gap: 8px; align-items: center; }
+.fmt-title { flex: none; width: 2.6em; font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+.fmt-chip { min-height: 34px; padding: 3px 12px; font-size: 0.82rem; }
+.fmt-chip.fmt-tone-red { color: var(--danger); }
+.fmt-chip.fmt-tone-blue { color: #3d7be0; }
+.fmt-chip.fmt-tone-gold { color: var(--gold); }
+.fmt-chip.fmt-tone-gray { color: var(--muted); }
+.fmt-chip.fmt-tone-accent { color: var(--accent); }
+.fmt-chip[aria-pressed='true'] { color: var(--accent-text); }
+.fmt-bold { font-weight: 800; }
+.fmt-italic { font-style: italic; }
+.decline-box:empty { display: none; }
+.decline-box { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 7%, var(--bg)); }
+.blk-sns { border-left-color: #1d9bf0; }
+.blk-call { border-left-color: #2fb36b; }
+.blk-letter { border-left-color: #b08a5a; }
+.blk-effect { border-left-color: #e05a8a; }
+.blk .fold { border-top: 0; padding-top: 0; }
+.blk .fold > summary { min-height: 34px; font-size: 0.8rem; font-weight: 500; }
+.blk .fold > summary::before { content: none; }
+.blk .fold[open] > summary { color: var(--accent); }

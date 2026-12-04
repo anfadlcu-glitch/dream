@@ -14,6 +14,10 @@ export const BLOCK_LABELS = {
   system: { icon: '▣', label: '시스템창' },
   goto: { icon: '→', label: '장면 이동' },
   ending: { icon: '★', label: '엔딩' },
+  sns: { icon: '📱', label: 'SNS 글' },
+  call: { icon: '📞', label: '전화' },
+  letter: { icon: '📜', label: '편지·일기' },
+  effect: { icon: '✨', label: '화면 연출' },
 };
 
 export const PALETTE = ['#4C7BE5', '#D9694A', '#3FA37A', '#9B5DE5', '#E0A030', '#E05A8A', '#2A9DB5', '#7A7684'];
@@ -69,6 +73,10 @@ export function newBlock(type, story) {
     case 'system': return { type, style: 'status', title: '', text: '' };
     case 'goto': return { type, scene: '' };
     case 'ending': return { type, endingId: Object.keys(story.endings ?? {})[0] ?? '' };
+    case 'sns': return { type, from: firstChar || 'me', handle: '', time: '', text: '', likes: 0, reposts: 0, replies: [] };
+    case 'call': return { type, from: firstChar, lines: [{ from: firstChar || 'me', text: '' }, { from: 'me', text: '' }] };
+    case 'letter': return { type, style: 'letter', title: '', text: '', sign: '' };
+    case 'effect': return { type, effect: 'shake' };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }
 }
