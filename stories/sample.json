@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "id": "rainy-message",
+    "title": "비 오는 날의 메시지",
+    "author": "샘플 작가",
+    "summary": "우산 없는 하굣길, 소꿉친구에게서 메시지가 왔다. 확인할까, 말까?",
+    "category": "original",
+    "genres": ["학원", "로맨스"],
+    "warnings": ["짝사랑", "비 맞는 장면"],
+    "hasSound": false,
+    "theme": "default"
+  },
+  "reader": {
+    "fields": {
+      "성": { "label": "성", "default": "한" },
+      "이름": { "label": "이름", "default": "여름" },
+      "애칭": { "label": "애칭 (친구가 부르는 이름)", "default": "름이" }
+    },
+    "preview": "\"{애칭:아}, 같이 가자.\" 하루는 {이름:을} 데리러 왔다."
+  },
+  "characters": {
+    "haru": { "name": "윤하루", "messengerName": "윤하루", "color": "#4C7BE5" },
+    "jin": { "name": "서진", "messengerName": "서진 선배", "color": "#D9694A" }
+  },
+  "variables": {
+    "haru_love": { "type": "number", "label": "하루 호감도", "character": "haru", "initial": 0, "min": 0, "max": 100 },
+    "jin_love": { "type": "number", "label": "서진 호감도", "character": "jin", "initial": 0, "min": 0, "max": 100 },
+    "courage": { "type": "number", "label": "용기", "initial": 0, "hidden": true },
+    "saw_phone": { "type": "flag", "label": "폰 봤음", "initial": false },
+    "haru_promise": { "type": "flag", "label": "하루와 약속함", "initial": false }
+  },
+  "start": "intro",
+  "scenes": {
+    "intro": {
+      "title": "1. 비",
+      "blocks": [
+        { "type": "narration", "text": "종례가 끝나자마자 창밖에서 빗소리가 쏟아졌다.\n우산은… 당연히 없다." },
+        { "type": "system", "style": "alert", "title": "날씨 알림", "text": "오늘 오후 강수확률 90%\n외출할 때 우산을 꼭 챙기세요." },
+        { "type": "narration", "text": "이제 와서 알려 주면 뭐 하냐고. {이름:은} 한숨을 쉬었다." },
+        { "type": "narration", "text": "그때, 주머니 속 휴대폰이 짧게 떨렸다." },
+        {
+          "type": "choice",
+          "prompt": "어떻게 할까?",
+          "options": [
+            { "text": "휴대폰을 확인한다", "goto": "read_phone", "effects": [{ "set": "saw_phone", "value": true }] },
+            { "text": "나중에 보자. 가방에 넣는다", "goto": "ignore_phone" }
+          ]
+        }
+      ]
+    },
+
+    "read_phone": {
+      "title": "2. 메시지",
+      "blocks": [
+        {
+          "type": "messenger",
+          "room": "윤하루",
+          "messages": [
+            { "from": "haru", "text": "{이름:아}", "time": "오후 3:41" },
+            { "from": "haru", "text": "너 오늘 우산 없지" },
+            { "from": "haru", "text": "보나마나 없을 듯" },
+            { "from": "me", "text": "어떻게 알았어…" },
+            { "from": "haru", "text": "15년 소꿉친구 무시하냐" },
+            { "from": "haru", "text": "정문에서 기다려. 5분", "time": "오후 3:42" }
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "답장을 보내자.",
+          "options": [
+            { "text": "고마워! 기다릴게", "effects": [{ "add": "haru_love", "value": 15 }, { "set": "haru_promise", "value": true }] },
+            { "text": "됐어, 혼자 갈 수 있어", "effects": [{ "add": "haru_love", "value": -5 }] }
+          ]
+        },
+        {
+          "type": "messenger",
+          "room": "윤하루",
+          "if": { "flag": "haru_promise" },
+          "messages": [
+            { "from": "me", "text": "고마워! 기다릴게🙏" },
+            { "from": "haru", "text": "ㅇㅋ 뛰어감" }
+          ]
+        },
+        {
+          "type": "messenger",
+          "room": "윤하루",
+          "if": { "flag": "haru_promise", "value": false },
+          "messages": [
+            { "from": "me", "text": "됐어 혼자 갈 수 있어" }
+          ]
+        },
+        { "type": "narration", "if": { "flag": "haru_promise", "value": false }, "text": "숫자 1이 좀처럼 사라지지 않았다." },
+        {
+          "type": "system",
+          "style": "status",
+          "title": "상태창",
+          "text": "이름: {성}{이름}\n상태: 우산 없음\n하루 호감도: {$haru_love}"
+        }
+      ],
+      "next": "gate"
+    },
+
+    "ignore_phone": {
+      "title": "2. 무시",
+      "blocks": [
+        { "type": "narration", "text": "휴대폰을 가방 깊숙이 밀어 넣었다. 지금은 아무것도 확인하고 싶지 않았다." },
+        { "type": "narration", "text": "계단을 내려오는 동안에도 가방 속에서 진동이 몇 번 더 울렸다." }
+      ],
+      "next": "gate"
+    },
+
+    "gate": {
+      "title": "3. 정문",
+      "blocks": [
+        { "type": "narration", "text": "정문 앞 처마 밑. 비를 피하는 학생들 사이로 낯익은 목소리가 들렸다." },
+        { "type": "dialogue", "character": "jin", "text": "{성}{이름}? 우산 없구나." },
+        { "type": "dialogue", "character": "jin", "text": "나 방향 같은데, 같이 쓸래?" },
+        { "type": "narration", "if": { "flag": "haru_promise" }, "text": "'정문에서 기다려.' 하루의 메시지가 떠올랐다." },
+        {
+          "type": "narration",
+          "if": { "all": [{ "flag": "saw_phone" }, { "flag": "haru_promise", "value": false }] },
+          "text": "혼자 갈 수 있다고 큰소리친 게 조금 후회됐다."
+        },
+        {
+          "type": "choice",
+          "prompt": "어떻게 갈까?",
+          "options": [
+            { "text": "선배와 우산을 같이 쓴다", "goto": "with_jin", "effects": [{ "add": "jin_love", "value": 15 }] },
+            { "text": "하루를 기다린다", "goto": "wait_haru", "if": { "flag": "haru_promise" }, "effects": [{ "add": "haru_love", "value": 20 }] },
+            { "text": "비를 맞으며 그냥 뛴다", "goto": "run", "effects": [{ "add": "courage", "value": 1 }] }
+          ]
+        }
+      ]
+    },
+
+    "with_jin": {
+      "title": "4. 선배의 우산",
+      "blocks": [
+        { "type": "narration", "text": "선배의 우산은 생각보다 작았다. 걸을 때마다 어깨 한쪽이 자꾸 젖었다." },
+        { "type": "dialogue", "character": "jin", "text": "{이름:이} 쪽으로 더 기울일게. 감기 걸리면 안 되잖아." },
+        { "type": "dialogue", "character": "me", "text": "선배가 다 젖잖아요." },
+        { "type": "dialogue", "character": "jin", "text": "그럼 내일 이 우산, {이름:이} 돌려주러 와. 그걸로 퉁 치자." },
+        { "type": "system", "style": "quest", "title": "퀘스트 발생", "text": "빌린 우산 돌려주기\n보상: 서진 선배와의 다음 약속" },
+        {
+          "type": "messenger",
+          "room": "윤하루",
+          "if": { "flag": "haru_promise" },
+          "messages": [
+            { "from": "haru", "text": "어디야?" },
+            { "from": "haru", "text": "정문인데" },
+            { "from": "haru", "text": "…먼저 갔구나", "delay": 2500 }
+          ]
+        },
+        { "type": "ending", "endingId": "jin_end" }
+      ]
+    },
+
+    "wait_haru": {
+      "title": "4. 기다림",
+      "blocks": [
+        { "type": "narration", "text": "선배에게 꾸벅 인사하고 처마 밑에 남았다. 5분이라더니, 정확히 4분 50초 만에 파란 우산이 보였다." },
+        { "type": "dialogue", "character": "haru", "text": "봐, 없을 줄 알았어." },
+        { "type": "dialogue", "character": "haru", "text": "{애칭:아}, 가자. 내 폰에 너 아직도 {애칭:으로} 저장돼 있는 거 알지?" },
+        {
+          "type": "choice",
+          "options": [
+            { "text": "고마워, 진짜로.", "goto": "walk", "effects": [{ "add": "haru_love", "value": 15 }] },
+            { "text": "늦었잖아.", "goto": "walk", "effects": [{ "add": "haru_love", "value": -5 }] }
+          ]
+        }
+      ]
+    },
+
+    "walk": {
+      "title": "5. 우산 하나",
+      "blocks": [
+        { "type": "narration", "text": "우산 하나에 두 사람. 빗소리 때문에 서로의 목소리가 더 잘 들렸다." },
+        { "type": "dialogue", "character": "haru", "if": { "var": "haru_love", "op": ">=", "value": 50 }, "text": "있잖아, {이름:아}. 나 사실…" },
+        { "type": "dialogue", "character": "haru", "if": { "var": "haru_love", "op": "<", "value": 50 }, "text": "내일은 우산 좀 챙겨라." },
+        {
+          "type": "choice",
+          "options": [
+            { "text": "(하루의 다음 말을 기다린다)", "goto": "confess", "if": { "var": "haru_love", "op": ">=", "value": 50 } },
+            { "text": "말없이 걷는다", "goto": "quiet" }
+          ]
+        }
+      ]
+    },
+
+    "confess": {
+      "blocks": [
+        { "type": "narration", "text": "하루가 걸음을 멈췄다. 우산 끝에서 빗방울이 떨어졌다." },
+        { "type": "dialogue", "character": "haru", "text": "비 오는 날마다 너 데리러 가는 거, 핑계였어." },
+        { "type": "system", "style": "status", "title": "상태창", "text": "하루 호감도: {$haru_love}\n관계: 소꿉친구 → ???" },
+        { "type": "ending", "endingId": "true_end" }
+      ]
+    },
+
+    "quiet": {
+      "blocks": [
+        { "type": "narration", "text": "아무 말 없이 걸었다. 그래도 어색하지는 않았다. 늘 그랬던 것처럼." },
+        { "type": "ending", "endingId": "normal_end" }
+      ]
+    },
+
+    "run": {
+      "title": "4. 빗속",
+      "blocks": [
+        { "type": "narration", "text": "가방을 머리 위로 올리고 빗속으로 뛰어들었다." },
+        { "type": "system", "style": "warning", "title": "경고", "text": "체온이 떨어지고 있습니다.\n감기에 걸릴 확률: 70%" },
+        { "type": "narration", "if": { "flag": "saw_phone", "value": false }, "text": "집에 도착해서야 가방 속 휴대폰을 꺼냈다. 읽지 않은 메시지가 잔뜩 쌓여 있었다." },
+        {
+          "type": "messenger",
+          "room": "윤하루",
+          "if": { "flag": "saw_phone", "value": false },
+          "messages": [
+            { "from": "haru", "text": "{이름:아}", "time": "오후 3:41" },
+            { "from": "haru", "text": "너 오늘 우산 없지" },
+            { "from": "haru", "text": "정문에서 기다릴게" },
+            { "from": "haru", "text": "어디야?", "time": "오후 3:58" },
+            { "from": "haru", "text": "…먼저 갔어?", "time": "오후 4:20" },
+            { "from": "me", "text": "미안 이제 봤어", "time": "오후 5:03" }
+          ]
+        },
+        { "type": "ending", "endingId": "bad_end", "if": { "flag": "saw_phone", "value": false } },
+        { "type": "narration", "text": "흠뻑 젖었지만, 이상하게 기분은 나쁘지 않았다." },
+        { "type": "ending", "endingId": "rain_end" }
+      ]
+    }
+  },
+  "endings": {
+    "true_end": { "title": "맑게 갠 오후", "kind": "true", "description": "15년 만에 들은 진심. 다음 날은 맑았다." },
+    "normal_end": { "title": "우산 하나, 두 사람", "kind": "normal", "description": "아직은 소꿉친구. 그래도 나쁘지 않은 하굣길." },
+    "jin_end": { "title": "선배의 우산", "kind": "happy", "description": "돌려줘야 할 우산이 생겼다. 내일이 조금 기다려진다." },
+    "rain_end": { "title": "비에 젖어도", "kind": "normal", "description": "혼자서도 괜찮은 날이 있다." },
+    "bad_end": { "title": "읽지 않은 메시지", "kind": "bad", "description": "숫자 1은 끝내 사라지지 않았다." }
+  }
+}
