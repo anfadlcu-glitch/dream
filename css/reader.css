@@ -291,38 +291,44 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .typing .m-bubble { color: var(--color-text-muted); font-size: 0.85rem; }
 .dots::after { content: '…'; display: inline-block; animation: blink 1.2s steps(3, end) infinite; }
 
-/* 시스템창: 소프트 라벤더 유리 (글래스모피즘)
-   - 무지갯빛 테두리는 ::before 한 겹, 아래 가운데 말풍선 꼬리는 ::after
+/* 시스템창: 영롱한 라벤더 유리 (글래스모피즘)
+   - 화면 가운데에 떠요 (나타나면 화면 세로 한가운데로 스크롤)
+   - 무지갯빛 테두리가 천천히 돌고(::before), 빛줄기가 한 번씩 스쳐 지나가요
+   - 아래 가운데 말풍선 꼬리는 ::after
    - 흐림(backdrop-filter)이 안 되는 인앱 브라우저는 반투명 라벤더 단색 */
+@property --sys-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .b-system {
   position: relative;
-  margin-bottom: 30px !important;
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  width: min(100%, 440px);
+  margin: var(--space-6) auto 40px !important;
+  padding: var(--space-3) var(--space-5) var(--space-5);
   border-radius: var(--radius-card);
-  border: 1px solid var(--color-system-border);
-  background: var(--color-system-bg-solid);
+  border: 1px solid transparent;
+  background: var(--gradient-system-shine) 0 0 / 250% 100% no-repeat, var(--gradient-system-sheen), var(--color-system-bg-solid);
   color: var(--color-system-text);
   box-shadow: var(--shadow-system);
   font-size: 0.95rem;
+  text-align: center;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .b-system {
-    background: var(--color-system-bg);
-    -webkit-backdrop-filter: blur(var(--blur-system));
-    backdrop-filter: blur(var(--blur-system));
+    background: var(--gradient-system-shine) 0 0 / 250% 100% no-repeat, var(--gradient-system-sheen), var(--color-system-bg);
+    -webkit-backdrop-filter: blur(var(--blur-system)) saturate(1.4);
+    backdrop-filter: blur(var(--blur-system)) saturate(1.4);
   }
 }
-.b-system::before { /* 은은한 무지갯빛 테두리 */
+.b-system::before { /* 무지갯빛 테두리 (천천히 돎) */
   content: '';
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  padding: 1px;
-  background: var(--gradient-system-rim);
+  padding: 1.5px;
+  background: conic-gradient(from var(--sys-angle), var(--gradient-system-rim-stops));
   -webkit-mask: linear-gradient(var(--mask-solid) 0 0) content-box, linear-gradient(var(--mask-solid) 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(var(--mask-solid) 0 0) content-box exclude, linear-gradient(var(--mask-solid) 0 0);
   pointer-events: none;
+  animation: sys-rim 8s linear infinite;
 }
 .b-system::after { /* 아래 가운데 말풍선 꼬리 */
   content: '';
@@ -333,42 +339,53 @@ button, input, textarea, select { font: inherit; color: inherit; }
   height: 16px;
   transform: translateX(-50%) rotate(45deg);
   clip-path: polygon(100% 0, 100% 100%, 0 100%); /* 카드 밖으로 나온 아래쪽 삼각형만 */
-  background: inherit;
-  border-right: 1px solid var(--color-system-border);
-  border-bottom: 1px solid var(--color-system-border);
+  background: var(--color-system-tail);
+  border-right: 1.5px solid var(--color-system-border);
+  border-bottom: 1.5px solid var(--color-system-border);
   border-bottom-right-radius: 4px;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
-.s-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
-.s-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; color: var(--color-system-label); }
+.s-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 -8px var(--space-2) 0; }
+.s-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  background: var(--gradient-system-label);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.s-label::before { content: '✦ '; }
 .s-close {
   display: inline-grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  margin: -6px -8px -6px 0;
+  margin: -6px 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--color-system-label);
   font-size: 0.95rem;
   cursor: pointer;
+  transition: transform 0.2s ease;
 }
-.s-title { display: flex; align-items: center; gap: var(--space-2); font-weight: 800; margin-bottom: 6px; }
-.s-text { margin: 0; white-space: pre-line; }
-.b-system.closed { padding-bottom: var(--space-3); }
+.s-title { display: flex; align-items: center; justify-content: center; gap: var(--space-2); font-weight: 800; font-size: 1.02rem; margin-bottom: var(--space-2); }
+.s-text { margin: 0; white-space: pre-line; line-height: 1.65; }
+.b-system.closed { width: min(100%, 200px); padding-bottom: var(--space-3); }
 .b-system.closed .s-title, .b-system.closed .s-text { display: none; }
 .b-system.closed .s-close { transform: rotate(45deg); } /* 접힌 창: ✕가 + 모양 → 다시 펼치기 */
-.b-system.enter { animation: sys-pop 0.4s cubic-bezier(.2,.8,.3,1.1) both; }
-@keyframes sys-pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+.b-system.enter { animation: sys-pop 0.55s cubic-bezier(.2,.8,.3,1.15) both, sys-shine 1.6s 0.3s ease-out both; }
+.b-system:not(.enter) { background-position: 100% 0, 0 0, 0 0; }
+@keyframes sys-pop { from { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(4px); } }
+@keyframes sys-shine { from { background-position: 100% 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 0 0; } }
+@keyframes sys-rim { to { --sys-angle: 360deg; } }
 .sys-quest { --color-system-label: var(--color-gold); }
 .sys-quest .s-title { color: var(--color-gold); }
-.sys-warning { --color-system-label: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); }
+.sys-warning { --color-system-label: var(--color-danger); --color-system-border: color-mix(in srgb, var(--color-danger) 45%, transparent); }
 .sys-warning .s-title { color: var(--color-danger); }
 .sys-warning.enter { animation: shake 0.45s ease both; }
-/* "움직임 줄이기"를 켠 독자: 시스템창 등장 움직임 없음 */
-@media (prefers-reduced-motion: reduce) { .b-system.enter, .sys-warning.enter { animation: none; } }
+/* "움직임 줄이기"를 켠 독자: 등장·반짝임·테두리 회전 모두 없음 */
+@media (prefers-reduced-motion: reduce) { .b-system.enter, .sys-warning.enter, .b-system::before { animation: none; } }
 
 /* 엔딩 */
 .b-ending {

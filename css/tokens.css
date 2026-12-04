@@ -40,7 +40,16 @@
   --color-system-border: rgb(139 127 255 / 0.35);
   --color-system-label: #6C5FE0;
   --color-system-text: var(--color-text);
-  --gradient-system-rim: linear-gradient(135deg, rgb(139 127 255 / 0.55), rgb(120 200 255 / 0.35), rgb(255 160 220 / 0.4), rgb(139 127 255 / 0.55));
+  --color-system-tail: #EDE9FC;   /* 꼬리 (카드 아래쪽 색과 맞춤) */
+  /* 영롱한 효과 */
+  --gradient-system-rim-stops: rgb(139 127 255 / 0.9), rgb(120 200 255 / 0.75), rgb(150 235 210 / 0.65), rgb(255 160 220 / 0.8), rgb(255 214 150 / 0.6), rgb(139 127 255 / 0.9);
+  --gradient-system-sheen:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.6), transparent 55%),
+    radial-gradient(80% 70% at 100% 0%, rgb(130 210 255 / 0.22), transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, rgb(255 170 225 / 0.24), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, rgb(160 140 255 / 0.18), transparent 60%);
+  --gradient-system-shine: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 48%, transparent 60%);
+  --gradient-system-label: linear-gradient(90deg, #6C5FE0, #3FA3E0, #D45FA8);
   --blur-system: 12px;
   --mask-solid: #000;   /* 마스크용 '꽉 찬 칸' (색이 아니라 모양을 자르는 데 씀) */
   --icon-bookmark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-4.5L6 21z'/%3E%3C/svg%3E");
@@ -83,7 +92,7 @@
   /* ── 그림자 (아주 옅게) ── */
   --shadow-card: 0 1px 2px rgb(30 32 40 / 0.04), 0 4px 14px rgb(30 32 40 / 0.05);
   --shadow-raised: 0 8px 30px rgb(30 32 40 / 0.08);
-  --shadow-system: 0 8px 28px rgb(108 95 224 / 0.16);
+  --shadow-system: 0 10px 34px rgb(108 95 224 / 0.22), 0 0 28px rgb(255 160 220 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.75);
 
   /* ── 크기 ── */
   --tap-min: 52px;        /* 엄지로 누르기 편한 높이 */
@@ -197,6 +206,12 @@
   --color-system-border: color-mix(in srgb, var(--color-accent) 40%, transparent);
   --color-system-label: var(--color-accent);
   --color-system-text: var(--color-text);
+  --color-system-tail: color-mix(in srgb, var(--color-accent) 16%, var(--color-bg));
+  --gradient-system-sheen:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 60%);
+  --gradient-system-label: linear-gradient(90deg, var(--color-accent), var(--color-accent));
+  --shadow-system: 0 10px 34px color-mix(in srgb, var(--color-accent) 25%, transparent);
   --color-bubble-other: var(--color-surface);
   --color-bubble-other-text: var(--color-text);
   --color-unread: var(--color-gold);
