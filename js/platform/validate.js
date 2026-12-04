@@ -1,0 +1,100 @@
+/**
+ * 입력값 검사 (화면 없음 → 테스트 가능)
+ * 데이터베이스(schema.sql)의 규칙과 똑같이 맞춰서, 서버에 보내기 전에 미리 알려 줘요.
+ */
+import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES } from './catalog.js';
+
+/** @returns 문제 설명 또는 null(괜찮음) */
+export function validateNickname(nickname) {
+  const n = String(nickname ?? '').trim();
+  if (n.length < 2 || n.length > 12) return '닉네임은 2~12자로 정해 주세요.';
+  if (!/^[가-힣a-zA-Z0-9_]+$/.test(n)) return '닉네임은 한글(완성형), 영어, 숫자, _만 쓸 수 있어요.';
+  return null;
+}
+
+export function validatePassword(password) {
+  const p = String(password ?? '');
+  if (p.length < 4 || p.length > 50) return '비밀번호는 4~50자로 정해 주세요.';
+  return null;
+}
+
+export const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const COVER_MAX_BYTES = 2 * 1024 * 1024;
+
+export function validateCoverFile(file) {
+  if (!file) return null;
+  if (!COVER_TYPES.includes(file.type)) return '표지는 JPG, PNG, WebP 이미지만 올릴 수 있어요.';
+  if (file.size > COVER_MAX_BYTES) return '표지는 2MB 이하만 올릴 수 있어요.';
+  return null;
+}
+
+/** 선택지나 장면 이동이 있으면 인터랙티브, 아니면 일반 글로 추천 */
+export function suggestFormat(story) {
+  for (const scene of Object.values(story.scenes ?? {})) {
+    for (const b of scene.blocks ?? []) if (b.type === 'choice' || b.type === 'goto') return 'interactive';
+  }
+  return 'general';
+}
+
+/**
+ * 발행할 작품 한 줄(row) 만들기 + 검사
+ * settings: { format, genres, visibility, password, coverPath, coverSource, hasNewCover, isNew, hadPassword }
+ */
+export function buildWorkRow(story, settings) {
+  const errors = [];
+  const meta = story.meta ?? {};
+  const title = String(meta.title ?? '').trim();
+  if (!title) errors.push('작품 정보 탭에서 제목을 써 주세요.');
+  if (title.length > 100) errors.push('제목은 100자 이하로 써 주세요.');
+  const summary = String(meta.summary ?? '');
+  if (summary.length > 500) errors.push('소개는 500자 이하로 써 주세요.');
+  const category = CATEGORIES[meta.category] ? meta.category : 'original';
+  const format = FORMATS[settings.format] ? settings.format : suggestFormat(story);
+  const genres = (settings.genres ?? []).filter((g) => GENRES.includes(g));
+  if (genres.length > MAX_GENRES) errors.push(`장르는 ${MAX_GENRES}개까지 고를 수 있어요.`);
+  const warnings = (meta.warnings ?? []).map((w) => String(w).trim()).filter(Boolean).slice(0, 20);
+  const visibility = settings.visibility === 'private' ? 'private' : 'public';
+
+  if (visibility === 'private') {
+    const needPassword = settings.isNew || !settings.hadPassword || settings.password;
+    if (needPassword) {
+      const pwError = validatePassword(settings.password);
+      if (pwError) errors.push(`비공개 작품은 비밀번호가 필요해요. ${pwError}`);
+    }
+  }
+
+  const hasCover = Boolean(settings.coverPath || settings.hasNewCover);
+  if (hasCover && !COVER_SOURCES[settings.coverSource]) errors.push('표지 이미지의 출처를 골라 주세요. (직접/커미션/프리소스/AI)');
+
+  const size = new TextEncoder().encode(JSON.stringify(story)).length;
+  if (size > 1_500_000) errors.push('작품이 너무 커요(1.5MB 초과). 장면을 나눠서 올려 주세요.');
+
+  return {
+    errors,
+    row: {
+      title,
+      summary,
+      category,
+      format,
+      genres: genres.slice(0, MAX_GENRES),
+      warnings,
+      visibility,
+      story,
+      cover_path: hasCover ? settings.coverPath ?? null : null,
+      cover_source: hasCover ? settings.coverSource : null,
+    },
+  };
+}
+
+/**
+ * 로그인 후 돌아갈 주소. 우리 사이트 안의 주소만 허용 (다른 사이트로 튕기는 공격 방지)
+ */
+export function safeNext(next) {
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
+  return next;
+}
+
+/** 지뢰 태그 입력 정리 (쉼표로 구분, 중복 제거) */
+export function parseTags(text) {
+  return [...new Set(String(text ?? '').split(',').map((t) => t.trim()).filter(Boolean))].slice(0, 30);
+}
