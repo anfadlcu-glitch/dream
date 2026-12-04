@@ -15,9 +15,17 @@ import { josaFor } from './josa.js';
 const PLACEHOLDER = /\{(\$?)([^{}:\s]+)(?::([^{}\s]+))?\}/g;
 export const NAME_MAX_LENGTH = 12;
 
-export function fillText(text, { names = {}, vars = {} } = {}) {
+/** 이름 표시용 표식 (화면에서 밑줄로 바꿈). 작가 글에는 나올 수 없는 '사용자 정의 영역' 글자 */
+export const NAME_MARK_START = '\uE000';
+export const NAME_MARK_END = '\uE001';
+
+/**
+ * @param mark true면 드림주 이름이 들어간 자리를 표식으로 감쌈 (화면에서 라벤더 밑줄)
+ */
+export function fillText(text, { names = {}, vars = {}, mark = false } = {}) {
   if (typeof text !== 'string') return '';
-  return text.replace(PLACEHOLDER, (whole, isVar, key, josa) => {
+  const clean = mark ? text.replace(/[\uE000\uE001]/g, '') : text;
+  return clean.replace(PLACEHOLDER, (whole, isVar, key, josa) => {
     let value;
     if (isVar) {
       if (!Object.hasOwn(vars, key)) return whole;
@@ -28,7 +36,8 @@ export function fillText(text, { names = {}, vars = {} } = {}) {
       value = names[key];
     }
     value = String(value);
-    return josa ? value + josaFor(value, josa) : value;
+    const filled = josa ? value + josaFor(value, josa) : value;
+    return mark && !isVar ? NAME_MARK_START + filled + NAME_MARK_END : filled;
   });
 }
 

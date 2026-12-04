@@ -34,10 +34,10 @@ test('schemaVersion이 없으면 1로 보고 경고', () => {
 test('더 새로운 버전 작품도 일단 열리고 경고만 한다', () => {
   const s = minimal();
   s.schemaVersion = CURRENT_SCHEMA_VERSION + 1;
-  s.scenes.a.blocks.push({ type: 'phone', apps: [] }); // 미래 블록
+  s.scenes.a.blocks.push({ type: 'hologram-call', apps: [] }); // 미래 블록
   const r = prepareStory(s);
   assert.ok(r.story);
-  assert.ok(r.warnings.some((w) => w.includes('phone')));
+  assert.ok(r.warnings.some((w) => w.includes('hologram-call')));
 });
 
 test('없는 장면·변수·캐릭터·엔딩을 찾아 경고한다', () => {

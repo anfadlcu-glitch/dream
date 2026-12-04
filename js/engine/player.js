@@ -48,7 +48,7 @@ export function step(story, game) {
       return { kind: 'scene', game: enterScene(game, block.scene) };
     }
 
-    if (PAUSING_BLOCKS.includes(block.type)) {
+    if (isPausing(block)) {
       // 선택지·전화는 고르기 전까지 index를 넘기지 않음 → 이 상태로 세이브해도 다시 나옴
       return { kind: 'block', block, index: i, game: { ...game, index: i } };
     }
@@ -74,7 +74,20 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone'];
+
+/** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
+export function isPausing(block) {
+  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'system' && block.display === 'popup');
+}
+
+/** 가상 휴대폰에서 '기억'이 붙은 앱(열면 기억이 저장됨)의 번호 목록 */
+export function phoneMemoryApps(block) {
+  return (Array.isArray(block?.apps) ? block.apps : [])
+    .map((app, index) => ({ app, index }))
+    .filter(({ app }) => (Array.isArray(app.effects) && app.effects.length) || String(app.memory ?? '').trim())
+    .map(({ index }) => index);
+}
 
 /**
  * 블록의 선택지 목록
@@ -98,6 +111,15 @@ export function blockOptions(block) {
     // 모든 곳을 조사해야 넘어감. 조사한 곳마다 붙인 변수 바꾸기는 이때 한꺼번에 적용
     const spots = Array.isArray(block.spots) ? block.spots : [];
     return [{ text: '조사 끝', effects: spots.flatMap((s) => (Array.isArray(s?.effects) ? s.effects : [])) }];
+  }
+  if (block?.type === 'system' && block.display === 'popup') {
+    // 팝업 시스템창: 작가가 정한 버튼 (없으면 [확인] 하나)
+    return Array.isArray(block.buttons) && block.buttons.length ? block.buttons : [{ text: '확인' }];
+  }
+  if (block?.type === 'phone') {
+    // 가상 휴대폰: [스토리로 돌아가기] 하나. 기억은 독자가 연 앱 것만 적용 (choose의 opened)
+    const apps = Array.isArray(block.apps) ? block.apps : [];
+    return [{ text: '스토리로 돌아가기', effects: apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : [])) }];
   }
   if (block?.type === 'dice' || block?.type === 'qte') {
     // 0번 = 성공, 1번 = 실패
@@ -160,20 +182,38 @@ export function visibleOptions(block, vars) {
 
 /**
  * 선택지를 고릅니다.
+ * extra.opened: 가상 휴대폰에서 독자가 연 앱 번호들 (그 앱들의 기억만 저장). 없으면 모든 앱을 연 것으로 봄 (검사기용)
  * @returns {{ game, changes, moved }}  moved: 다른 장면으로 이동했으면 true
  */
-export function choose(story, game, blockIndex, optionIndex) {
+export function choose(story, game, blockIndex, optionIndex, extra = {}) {
   const block = story.scenes[game.sceneId]?.blocks[blockIndex];
-  const option = blockOptions(block)[optionIndex];
+  let option = blockOptions(block)[optionIndex];
   if (!option) throw new Error('없는 선택지예요');
   if (!evaluate(option.if, game.vars)) throw new Error('지금은 고를 수 없는 선택지예요');
+
+  let items = game.items;
+  const entry = { index: blockIndex, option: optionIndex };
+  if (block.type === 'phone') {
+    const apps = Array.isArray(block.apps) ? block.apps : [];
+    const opened = Array.isArray(extra.opened) ? extra.opened.filter((i) => Number.isInteger(i) && apps[i]) : apps.map((_, i) => i);
+    const memoryApps = phoneMemoryApps(block).filter((i) => opened.includes(i));
+    option = { ...option, effects: memoryApps.flatMap((i) => (Array.isArray(apps[i].effects) ? apps[i].effects : [])) };
+    // 기억 문구가 있으면 수첩에 '기억'으로 넣음
+    items = Array.isArray(items) ? [...items] : [];
+    for (const i of memoryApps) {
+      const name = String(apps[i].memory ?? '').trim();
+      if (name && !items.some((it) => it.name === name)) items.push({ kind: 'memory', name });
+    }
+    entry.opened = memoryApps;
+  }
 
   const { vars, changes } = applyEffects(story, game.vars, option.effects);
   let next = {
     ...game,
     vars,
+    items,
     index: blockIndex + 1,
-    trail: [...game.trail, { index: blockIndex, option: optionIndex }],
+    trail: [...game.trail, entry],
   };
   const moved = Boolean(option.goto);
   if (moved) next = enterScene(next, option.goto);

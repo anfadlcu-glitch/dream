@@ -10,14 +10,16 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
   // 4버전: 장르별 블록
   'item', 'investigate', 'document', 'cctv', 'countdown', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
   // 5버전
-  'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote'];
+  'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote',
+  // 6버전: 가상 휴대폰
+  'phone'];
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
 export const CHOICE_STYLES = ['list', 'grid', 'card'];
 /** 정답 입력 모양: 글자 / 숫자 키패드 */
@@ -41,6 +43,12 @@ export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 export const SYSTEM_SKINS = ['glass', 'game', 'pixel', 'note', 'memo', 'hologram', 'card', 'scroll'];
 /** 시스템창 색 (모양과 따로 고름) */
 export const SYSTEM_TINTS = ['lavender', 'pink', 'mint', 'sky', 'peach', 'lemon', 'red', 'mono'];
+/** 시스템창 띄우는 방식: 글 사이 / 화면 가운데 팝업(버튼을 눌러야 넘어감) */
+export const SYSTEM_DISPLAYS = ['inline', 'popup'];
+/** 가상 휴대폰 앱: 메시지 / 전화 / 메모 / 갤러리 / SNS / 음성 메모 */
+export const PHONE_APPS = ['messages', 'call', 'notes', 'gallery', 'sns', 'voice'];
+/** 가상 휴대폰 배경화면 */
+export const PHONE_WALLPAPERS = ['night', 'dusk', 'ocean', 'rose', 'forest', 'mono'];
 /** 편지 블록 모양: 편지 / 일기 / 쪽지 */
 export const LETTER_STYLES = ['letter', 'diary', 'memo'];
 /** 화면 연출 종류 (독자가 '연출 효과 끄기'를 켜면 전부 꺼짐) */
@@ -104,6 +112,8 @@ const MIGRATIONS = {
   3: (story) => story,
   // 4 → 5: 운명 뽑기·메일·음성·노래·사진·영수증·타임라인·투표·인용구 블록, 선택지 모양, 키패드. 예전 작품은 그대로.
   4: (story) => story,
+  // 5 → 6: 가상 휴대폰 블록, 화면 가운데 팝업 시스템창(버튼), 시스템창 모양·색. 예전 작품은 그대로.
+  5: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -198,6 +208,14 @@ export function prepareStory(raw) {
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
+        if (b.display !== undefined && !SYSTEM_DISPLAYS.includes(b.display)) delete b.display;
+        if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
+      }
+      if (b.type === 'phone') {
+        if (b.wallpaper !== undefined && !PHONE_WALLPAPERS.includes(b.wallpaper)) delete b.wallpaper;
+        b.apps = (Array.isArray(b.apps) ? b.apps : []).filter((a) => isObject(a) && PHONE_APPS.includes(a.app)).slice(0, 8);
+        for (const a of b.apps) if (a.badge !== undefined) a.badge = clampInt(a.badge, 0, 99, 0);
+        if (b.lock !== undefined && !isObject(b.lock)) delete b.lock;
       }
       if (b.type === 'random' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.weight = clampInt(o.weight ?? 1, 1, 100, 1);
       if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
@@ -238,9 +256,9 @@ export function prepareStory(raw) {
       if (block.type === 'ending' && !story.endings[block.endingId]) {
         warnings.push(`${where}: 엔딩 "${block.endingId}"이(가) endings에 없어요.`);
       }
-      if (block.type === 'choice' || block.type === 'random') {
-        (Array.isArray(block.options) ? block.options : []).forEach((opt, j) => {
-          const w = `${where} ${j + 1}번 선택지`;
+      if (block.type === 'choice' || block.type === 'random' || block.type === 'system') {
+        (Array.isArray(block.type === 'system' ? block.buttons : block.options) ? (block.type === 'system' ? block.buttons : block.options) : []).forEach((opt, j) => {
+          const w = `${where} ${j + 1}번 ${block.type === 'system' ? '버튼' : '선택지'}`;
           if (opt.goto && !story.scenes[opt.goto]) warnings.push(`${w}: 가는 곳 "${opt.goto}"이(가) 없는 장면이에요.`);
           checkVars(opt.if, w);
           for (const eff of Array.isArray(opt.effects) ? opt.effects : []) {
@@ -265,8 +283,10 @@ export function prepareStory(raw) {
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
       const branches = { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
-      if (block.type === 'item' || block.type === 'investigate') {
-        const effects = block.type === 'item' ? block.effects : (Array.isArray(block.spots) ? block.spots.flatMap((s) => s?.effects ?? []) : []);
+      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone') {
+        const effects = block.type === 'item' ? block.effects
+          : block.type === 'phone' ? block.apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : []))
+            : (Array.isArray(block.spots) ? block.spots.flatMap((s) => s?.effects ?? []) : []);
         for (const eff of Array.isArray(effects) ? effects : []) {
           const name = eff?.set ?? eff?.add;
           if (!story.variables[name]) warnings.push(`${where}: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);

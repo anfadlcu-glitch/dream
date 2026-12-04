@@ -16,7 +16,7 @@
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
 import { prepareStory } from './story.js';
-import { newGame, step, choose, visibleOptions, PAUSING_BLOCKS } from './player.js';
+import { newGame, step, choose, visibleOptions, isPausing } from './player.js';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -56,6 +56,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       }
       if (b.type === 'item' && !String(b.name ?? '').trim()) add('warn', 'emptyText', `${where}: 단서·아이템 이름이 비어 있어요.`, id);
       if (b.type === 'investigate' && !(b.spots ?? []).some((s) => String(s?.name ?? '').trim())) add('error', 'emptyChoice', `${where}: 조사할 곳이 하나도 없어요.`, id);
+      if (b.type === 'phone' && !(b.apps ?? []).length) add('warn', 'emptyText', `${where}: 휴대폰에 앱이 하나도 없어요.`, id);
+      if (b.type === 'phone' && b.lock && !String(b.lock.code ?? '').trim()) add('warn', 'emptyText', `${where}: 휴대폰 잠금 비밀번호가 비어 있어요. (잠금 없이 열려요)`, id);
       if (b.type === 'gauge' && !b.var) add('warn', 'emptyText', `${where}: 게이지로 보여 줄 변수를 정하지 않았어요.`, id);
       if ((b.type === 'document' || b.type === 'cctv') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       if (b.type === 'notify' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 알림 내용이 비어 있어요.`, id);
@@ -71,6 +73,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene) linked.add(b.scene);
       if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
+      if (b.type === 'system' && b.display === 'popup') for (const o of b.buttons ?? []) if (o.goto) linked.add(o.goto);
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'dice' || b.type === 'qte') for (const k of ['success', 'fail']) if (b[k]?.goto) linked.add(b[k].goto);
@@ -114,7 +117,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       }
     } else if (r.kind === 'scene') {
       stack.push(r.game);
-    } else if (PAUSING_BLOCKS.includes(r.block.type)) {
+    } else if (isPausing(r.block)) {
       const opts = visibleOptions(r.block, r.game.vars);
       if (opts.length === 0 && !noChoiceScenes.has(game.sceneId)) {
         noChoiceScenes.add(game.sceneId);
