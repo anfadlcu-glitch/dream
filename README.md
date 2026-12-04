@@ -13,7 +13,7 @@
 [Node.js](https://nodejs.org) (LTS 버전)가 필요해요. 설치 후 터미널(윈도우는 "명령 프롬프트")에서:
 
 ```bash
-cd interactive-novel
+cd dream
 npm start
 ```
 
@@ -247,7 +247,7 @@ netlify.toml          Netlify 배포 설정
 1. 이 폴더를 GitHub 저장소에 올립니다. (이미 올라가 있다면 생략)
 2. [netlify.com](https://www.netlify.com)에 GitHub 계정으로 가입/로그인
 3. **Add new site → Import an existing project → GitHub** 선택
-4. 저장소(`interactive-novel`)를 고르고, 설정은 그대로 둔 채 **Deploy** 클릭
+4. 저장소(`dream`)를 고르고, 설정은 그대로 둔 채 **Deploy** 클릭
    - Build command: 비워 둠 / Publish directory: `.` (`netlify.toml`에 이미 적혀 있어요)
 5. 1분쯤 뒤 `https://무작위이름.netlify.app` 주소가 생겨요. **Site configuration → Change site name**에서 주소 앞부분을 바꿀 수 있어요.
 
