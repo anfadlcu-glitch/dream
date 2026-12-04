@@ -98,3 +98,37 @@ test('엔딩 추가와 사용처', () => {
   s.scenes.scene1.blocks.push({ type: 'ending', endingId: e });
   assert.equal(endingUsage(s, e), 1);
 });
+
+test('장르를 고르면 추천 블록이 먼저, 나머지는 「모두 보기」에 (빠지거나 겹치는 블록 없음)', async () => {
+  const { blockMenu, GENRE_INFO, BASIC_BLOCKS } = await import('../js/editor/model.js');
+  const { GENRES } = await import('../js/engine/story.js');
+  assert.deepEqual(Object.keys(GENRE_INFO).sort(), [...GENRES].sort());
+  for (const genre of GENRES) {
+    const m = blockMenu(genre);
+    const all = [...m.basic, ...m.recommended, ...m.others];
+    assert.equal(new Set(all).size, all.length, genre);
+    assert.deepEqual([...all].sort(), Object.keys(BLOCK_LABELS).sort(), genre);
+  }
+  assert.ok(blockMenu('thriller').recommended.includes('investigate'));
+  assert.deepEqual(blockMenu('free').recommended, []);
+  assert.ok(BASIC_BLOCKS.includes('narration'));
+});
+
+test('새 작품: 장르와 추천 테마가 들어가고, 단서 블록 종류가 장르를 따른다', () => {
+  const s = createEmptyStory('x', 'horror');
+  assert.equal(s.meta.genre, 'horror');
+  assert.equal(s.meta.theme, 'horror');
+  assert.equal(newBlock('item', s).kind, 'clue');
+  assert.equal(createEmptyStory('y', 'zzz').meta.genre, 'free');
+  assert.deepEqual(prepareStory(s).errors, []);
+});
+
+test('주사위·연타의 성공/실패 갈래도 장면 사용처로 세고, 장면을 지우면 비운다', () => {
+  const s = createEmptyStory();
+  const b = addScene(s, '두 번째');
+  s.scenes.scene1.blocks.push({ type: 'dice', success: { goto: b }, fail: {} }, { type: 'qte', success: {}, fail: { goto: b } });
+  assert.equal(sceneUsage(s, b).length, 2);
+  removeScene(s, b);
+  assert.equal(s.scenes.scene1.blocks[1].success.goto, undefined);
+  assert.equal(s.scenes.scene1.blocks[2].fail.goto, undefined);
+});

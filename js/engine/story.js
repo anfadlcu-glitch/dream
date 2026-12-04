@@ -10,10 +10,22 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
-export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break'];
+export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
+  // 4버전: 장르별 블록
+  'item', 'investigate', 'document', 'cctv', 'countdown', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte'];
+/** 작품 장르: 에디터의 '블록 추가' 메뉴에 장르에 맞는 블록이 먼저 떠요 */
+export const GENRES = ['free', 'romance', 'thriller', 'horror', 'fantasy', 'daily'];
+/** 수집 블록 종류: 단서 / 아이템 / 추억 / 업적 */
+export const ITEM_KINDS = ['clue', 'item', 'memory', 'achievement'];
+/** 문서 블록 모양: 뉴스 기사 / 수사 보고서 / 진술서 / 공고문 */
+export const DOCUMENT_STYLES = ['news', 'report', 'testimony', 'notice'];
+/** 게이지 모양: 하트 / 막대 / 위험 */
+export const GAUGE_STYLES = ['heart', 'bar', 'danger'];
+/** 연타(QTE) 범위 */
+export const QTE_LIMIT = { taps: [3, 30], time: [2, 15] };
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 /** 편지 블록 모양: 편지 / 일기 / 쪽지 */
 export const LETTER_STYLES = ['letter', 'diary', 'memo'];
@@ -24,9 +36,13 @@ export const EFFECTS = [
   'rain', 'snow', 'petals', 'hearts', 'sparkle',
   // 화면 효과
   'glitch', 'zoom', 'whiteout', 'heartbeat', 'dizzy',
+  // 4버전: 입자
+  'leaves', 'fireflies', 'confetti', 'drip',
+  // 4버전: 화면 효과
+  'static', 'siren', 'spotlight', 'crack', 'blush', 'bloom',
 ];
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
-export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy'];
+export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm'];
 /** 대사 종류: 보통 / 속마음 / 외침 / 속삭임 */
 export const DIALOGUE_KINDS = ['say', 'thought', 'shout', 'whisper'];
 /** 장면 나눔 모양: 구분선 / 점 세 개 / 시간 흐름 / 챕터 제목 */
@@ -68,6 +84,8 @@ const MIGRATIONS = {
   1: (story) => story,
   // 2 → 3: SNS·전화·편지·화면 연출 블록, 글 꾸미기, 테마가 새로 생김. 예전 작품은 그대로.
   2: (story) => story,
+  // 3 → 4: 장르, 단서·조사·문서·CCTV·주사위·연타 등 장르별 블록이 새로 생김. 예전 작품은 그대로.
+  3: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -114,6 +132,7 @@ export function prepareStory(raw) {
     warnings: Array.isArray(meta.warnings) ? meta.warnings.map(String) : [],
     hasSound: Boolean(meta.hasSound),
     theme: THEMES.includes(meta.theme) ? meta.theme : 'default',
+    genre: GENRES.includes(meta.genre) ? meta.genre : 'free',
   };
   if (meta.theme && !THEMES.includes(meta.theme)) warnings.push(`테마 "${meta.theme}"는 없어서 기본 테마를 썼어요.`);
 
@@ -150,6 +169,13 @@ export function prepareStory(raw) {
         if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));
         else delete b.timeLimit;
       }
+      // 숫자 칸은 정해진 범위로 맞춤
+      if (b.type === 'dice') b.chance = clampInt(b.chance, 1, 99, 50);
+      if (b.type === 'qte') {
+        b.taps = clampInt(b.taps, ...QTE_LIMIT.taps, 10);
+        b.time = clampInt(b.time, ...QTE_LIMIT.time, 5);
+      }
+      if (b.type === 'gauge' && b.max !== undefined) b.max = clampInt(b.max, 1, 100000, 100);
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       const format = cleanFormat(b.format);
       if (format) b.format = format;
@@ -212,8 +238,18 @@ export function prepareStory(raw) {
       }
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
-      if (block.type === 'input') {
-        for (const [key, label] of [['correct', '정답'], ['wrong', '오답']]) {
+      const branches = { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
+      if (block.type === 'item' || block.type === 'investigate') {
+        const effects = block.type === 'item' ? block.effects : (Array.isArray(block.spots) ? block.spots.flatMap((s) => s?.effects ?? []) : []);
+        for (const eff of Array.isArray(effects) ? effects : []) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where}: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      if (block.type === 'gauge' && !story.variables[block.var]) warnings.push(`${where}: 게이지로 보여 줄 변수 "${block.var}"이(가) variables에 없어요.`);
+      if (block.type === 'profile' && block.character && block.character !== 'me' && !story.characters[block.character]) warnings.push(`${where}: 캐릭터 "${block.character}"이(가) characters에 없어요.`);
+      if (branches) {
+        for (const [key, label] of branches) {
           const branch = block[key];
           if (!branch) continue;
           if (branch.goto && !story.scenes[branch.goto]) warnings.push(`${where} ${label}: 가는 곳 "${branch.goto}"이(가) 없는 장면이에요.`);
@@ -232,6 +268,11 @@ export function prepareStory(raw) {
   }
 
   return { story: errors.length ? null : story, errors, warnings };
+}
+
+function clampInt(v, min, max, fallback) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
 function isObject(v) {

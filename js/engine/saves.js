@@ -22,6 +22,7 @@ export function loadSlot(storage, storyId, slot) {
   // 모양이 이상한 세이브(손상, 예전 형식)는 없는 것으로 취급
   if (!data || typeof data !== 'object' || !data.game || typeof data.game.sceneId !== 'string') return null;
   if (!Array.isArray(data.game.trail)) data.game.trail = [];
+  if (!Array.isArray(data.game.items)) data.game.items = []; // 예전 세이브에는 수첩이 없음
   return data;
 }
 

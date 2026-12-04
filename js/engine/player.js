@@ -10,13 +10,14 @@
  *   vars: {...},       // 변수 값
  *   trail: [{ index: 0 }, { index: 2, option: 1 }],  // 이 장면에서 이미 보여 준 블록 (불러오기 때 다시 그림)
  *   endingId: null,    // 엔딩에 도착하면 엔딩 id
+ *   items: [{ kind: 'clue', name: '피 묻은 손수건' }],  // 모은 단서·아이템 (수첩에 보임)
  * }
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
 
 export function newGame(story) {
-  return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null };
+  return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };
 }
 
 function enterScene(game, sceneId) {
@@ -53,6 +54,15 @@ export function step(story, game) {
     }
     const next = { ...game, index: i + 1, trail: [...game.trail, { index: i }] };
     if (block.type === 'ending') next.endingId = block.endingId ?? null;
+    if (block.type === 'item') {
+      // 단서·아이템 획득: 수첩에 넣고, 붙여 둔 변수 바꾸기도 적용
+      const name = String(block.name ?? '').trim();
+      const items = Array.isArray(game.items) ? game.items : [];
+      if (name && !items.some((it) => it.name === name)) next.items = [...items, { kind: block.kind ?? 'item', name }];
+      const { vars, changes } = applyEffects(story, next.vars, block.effects);
+      next.vars = vars;
+      return { kind: 'block', block, index: i, game: next, changes };
+    }
     return { kind: 'block', block, index: i, game: next };
   }
 
@@ -64,7 +74,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte'];
 
 /**
  * 블록의 선택지 목록
@@ -84,7 +94,25 @@ export function blockOptions(block) {
     if (block.wrong) options.push({ text: '오답', effects: block.wrong.effects, goto: block.wrong.goto, wrong: true });
     return options;
   }
+  if (block?.type === 'investigate') {
+    // 모든 곳을 조사해야 넘어감. 조사한 곳마다 붙인 변수 바꾸기는 이때 한꺼번에 적용
+    const spots = Array.isArray(block.spots) ? block.spots : [];
+    return [{ text: '조사 끝', effects: spots.flatMap((s) => (Array.isArray(s?.effects) ? s.effects : [])) }];
+  }
+  if (block?.type === 'dice' || block?.type === 'qte') {
+    // 0번 = 성공, 1번 = 실패
+    return [
+      { text: '성공', effects: block.success?.effects, goto: block.success?.goto },
+      { text: '실패', effects: block.fail?.effects, goto: block.fail?.goto, wrong: true },
+    ];
+  }
   return [];
+}
+
+/** 주사위: chance(%) 확률로 성공(0), 아니면 실패(1) */
+export function rollDice(block, random = Math.random) {
+  const chance = Number.isFinite(block?.chance) ? block.chance : 50;
+  return random() * 100 < chance ? 0 : 1;
 }
 
 /** 정답 비교: 띄어쓰기·대소문자·앞뒤 공백 무시 */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStorage } from '../js/engine/storage.js';
 import { saveToSlot, loadSlot, listSlots, deleteSlot, recordEnding, seenEndings, SLOT_COUNT } from '../js/engine/saves.js';
 
-const game = { sceneId: 'a', index: 2, vars: { love: 5 }, trail: [{ index: 0 }], endingId: null };
+const game = { sceneId: 'a', index: 2, vars: { love: 5 }, trail: [{ index: 0 }], endingId: null, items: [] };
 
 test('세이브 3칸 저장/불러오기', () => {
   const s = createStorage({ backend: null });

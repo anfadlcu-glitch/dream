@@ -52,6 +52,10 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         const answers = (Array.isArray(b.answers) ? b.answers : []).filter((a) => String(a ?? '').trim());
         if (!answers.length) add('error', 'noAnswer', `${where}: 정답 입력 블록에 정답이 없어요. (독자가 영원히 못 넘어가요)`, id);
       }
+      if (b.type === 'item' && !String(b.name ?? '').trim()) add('warn', 'emptyText', `${where}: 단서·아이템 이름이 비어 있어요.`, id);
+      if (b.type === 'investigate' && !(b.spots ?? []).some((s) => String(s?.name ?? '').trim())) add('error', 'emptyChoice', `${where}: 조사할 곳이 하나도 없어요.`, id);
+      if (b.type === 'gauge' && !b.var) add('warn', 'emptyText', `${where}: 게이지로 보여 줄 변수를 정하지 않았어요.`, id);
+      if ((b.type === 'document' || b.type === 'cctv') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       if (b.type === 'notify' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 알림 내용이 비어 있어요.`, id);
       if (b.type === 'effect' && b.effect === 'bigtext' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 큰 글씨 연출에 글이 비어 있어요.`, id);
     });
@@ -67,6 +71,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
+      if (b.type === 'dice' || b.type === 'qte') for (const k of ['success', 'fail']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);
     }
   }

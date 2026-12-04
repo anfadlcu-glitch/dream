@@ -22,7 +22,64 @@ export const BLOCK_LABELS = {
   input: { icon: '⌨', label: '정답 입력' },
   notify: { icon: '🔔', label: '휴대폰 알림' },
   break: { icon: '⁂', label: '장면 나눔' },
+  item: { icon: '🔍', label: '단서·아이템' },
+  investigate: { icon: '🔦', label: '조사하기' },
+  document: { icon: '📰', label: '문서·기사' },
+  cctv: { icon: '📹', label: 'CCTV' },
+  countdown: { icon: '⏳', label: '카운트다운' },
+  profile: { icon: '🪪', label: '프로필 카드' },
+  gauge: { icon: '📊', label: '게이지' },
+  calendar: { icon: '📅', label: '달력' },
+  location: { icon: '📍', label: '장소' },
+  search: { icon: '🔎', label: '검색 화면' },
+  dice: { icon: '🎲', label: '주사위' },
+  qte: { icon: '👆', label: '연타 (QTE)' },
 };
+
+/** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
+export const BASIC_BLOCKS = ['narration', 'dialogue', 'choice', 'goto', 'ending', 'break', 'effect', 'mood'];
+
+/**
+ * 장르별 추천: 블록 추가 메뉴에 먼저 뜨는 블록, 먼저 보이는 연출, 처음 테마
+ * (추천에 없는 블록도 「블록 모두 보기」에서 쓸 수 있어요)
+ */
+export const GENRE_INFO = {
+  free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
+  romance: {
+    icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
+    blocks: ['messenger', 'call', 'letter', 'sns', 'notify', 'profile', 'gauge', 'calendar', 'item', 'location'],
+    effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'heartbeat'],
+  },
+  thriller: {
+    icon: '🔍', label: '스릴러·추리', desc: '조사하기, 단서 수첩, 사건 문서, CCTV, 카운트다운, 비밀번호, 연타', theme: 'midnight',
+    blocks: ['investigate', 'item', 'document', 'cctv', 'countdown', 'input', 'qte', 'profile', 'location', 'search', 'notify', 'call'],
+    effects: ['siren', 'spotlight', 'static', 'glitch', 'heartbeat', 'crack', 'zoom'],
+  },
+  horror: {
+    icon: '👻', label: '호러', desc: '장소, CCTV, 도망치기 연타, 정신력 게이지, 지직거림·핏방울', theme: 'horror',
+    blocks: ['location', 'cctv', 'qte', 'countdown', 'gauge', 'investigate', 'item', 'document', 'notify', 'call', 'messenger'],
+    effects: ['static', 'drip', 'crack', 'glitch', 'spotlight', 'heartbeat', 'blackout', 'dizzy'],
+  },
+  fantasy: {
+    icon: '🗡', label: '판타지', desc: '상태창, 주사위 판정, 체력 게이지, 아이템 획득, 장소', theme: 'antique',
+    blocks: ['system', 'dice', 'gauge', 'item', 'location', 'profile', 'document', 'qte', 'letter', 'investigate'],
+    effects: ['sparkle', 'fireflies', 'bloom', 'leaves', 'shake', 'flash', 'whiteout'],
+  },
+  daily: {
+    icon: '☕', label: '일상·학원', desc: '메신저, SNS, 알림, 달력, 검색 화면, 쪽지', theme: 'default',
+    blocks: ['messenger', 'sns', 'notify', 'calendar', 'search', 'letter', 'call', 'profile', 'gauge', 'item'],
+    effects: ['confetti', 'petals', 'leaves', 'snow', 'rain', 'sparkle'],
+  },
+};
+
+/** 블록 추가 메뉴 나누기: { basic, recommended, others } */
+export function blockMenu(genre) {
+  const info = GENRE_INFO[genre] ?? GENRE_INFO.free;
+  const all = Object.keys(BLOCK_LABELS);
+  const recommended = info.blocks.filter((t) => all.includes(t) && !BASIC_BLOCKS.includes(t));
+  const others = all.filter((t) => !BASIC_BLOCKS.includes(t) && !recommended.includes(t));
+  return { basic: BASIC_BLOCKS, recommended, others };
+}
 
 export const PALETTE = ['#4C7BE5', '#D9694A', '#3FA37A', '#9B5DE5', '#E0A030', '#E05A8A', '#2A9DB5', '#7A7684'];
 
@@ -38,7 +95,8 @@ export function randomWorkId() {
   return `work-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function createEmptyStory(id = randomWorkId()) {
+export function createEmptyStory(id = randomWorkId(), genre = 'free') {
+  const info = GENRE_INFO[genre] ?? GENRE_INFO.free;
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     meta: {
@@ -49,7 +107,8 @@ export function createEmptyStory(id = randomWorkId()) {
       category: 'original',
       warnings: [],
       hasSound: false,
-      theme: 'default',
+      theme: info.theme,
+      genre: GENRE_INFO[genre] ? genre : 'free',
     },
     reader: {
       fields: {
@@ -85,6 +144,25 @@ export function newBlock(type, story) {
     case 'input': return { type, prompt: '', answers: [''], correct: {} };
     case 'notify': return { type, app: '메시지', from: firstChar, text: '' };
     case 'break': return { type, style: 'line' };
+    case 'item': {
+      const genre = story.meta?.genre;
+      const kind = genre === 'thriller' || genre === 'horror' ? 'clue' : genre === 'romance' || genre === 'daily' ? 'memory' : 'item';
+      return { type, kind, name: '', text: '' };
+    }
+    case 'investigate': return { type, prompt: '', spots: [{ name: '', text: '' }, { name: '', text: '' }] };
+    case 'document': return { type, style: 'news', title: '', byline: '', text: '' };
+    case 'cctv': return { type, camera: 'CAM 01', time: '', text: '' };
+    case 'countdown': return { type, label: '', time: '00:10:00', ticking: true };
+    case 'profile': return { type, character: firstChar, rows: [{ label: '나이', value: '' }, { label: '직업', value: '' }], text: '' };
+    case 'gauge': {
+      const firstNumber = Object.entries(story.variables ?? {}).find(([, v]) => v.type === 'number')?.[0] ?? '';
+      return { type, var: firstNumber, style: story.meta?.genre === 'horror' || story.meta?.genre === 'fantasy' ? 'danger' : 'heart' };
+    }
+    case 'calendar': return { type, date: '', weekday: '', weather: '☀', text: '' };
+    case 'location': return { type, place: '', time: '' };
+    case 'search': return { type, query: '', results: [{ title: '', text: '' }] };
+    case 'dice': return { type, prompt: '', chance: 50, success: {}, fail: {} };
+    case 'qte': return { type, prompt: '', taps: 10, time: 5, success: {}, fail: {} };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }
 }
@@ -117,6 +195,8 @@ export function sceneUsage(story, sceneId) {
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
       if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
+      if ((b.type === 'dice' || b.type === 'qte') && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
+      if ((b.type === 'dice' || b.type === 'qte') && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
     }
   }
   return uses;
@@ -131,7 +211,7 @@ export function removeScene(story, sceneId) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) b.scene = '';
       if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
-      for (const branch of [b.decline, b.correct, b.wrong]) if (branch?.goto === sceneId) delete branch.goto;
+      for (const branch of [b.decline, b.correct, b.wrong, b.success, b.fail]) if (branch?.goto === sceneId) delete branch.goto;
     }
   }
   if (story.start === sceneId) story.start = Object.keys(story.scenes)[0];
