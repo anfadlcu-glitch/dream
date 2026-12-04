@@ -164,12 +164,26 @@ function segmented(label, options, value, onPick) {
   );
 }
 
+function timerToggle(settings, onChange) {
+  const input = el('input', { type: 'checkbox', role: 'switch' });
+  input.checked = settings.noTimer === true;
+  input.addEventListener('change', () => onChange({ noTimer: input.checked }));
+  return el('label', { class: 'toggle' },
+    el('span', {},
+      el('strong', { text: '시간 제한 끄기' }),
+      el('small', { text: '⏱ 초 안에 골라야 하는 선택지를 천천히 고를 수 있어요' }),
+    ),
+    input,
+  );
+}
+
 export function textSettingsSheet({ settings, onChange }) {
-  return openSheet('글자 설정', () => [
+  return openSheet('읽기 설정', () => [
     el('p', { class: 'text-sample', text: '비가 그치자 골목에 고인 물웅덩이마다 하늘이 하나씩 담겼다. "같이 가자." 그 애가 말했다.' }),
     segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
+    timerToggle(settings, onChange),
     el('p', { class: 'hint', text: '이 브라우저의 모든 작품에 똑같이 적용돼요.' }),
   ]);
 }
@@ -180,7 +194,7 @@ export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, o
       tile('💾', '저장', () => { close(); onSave(); }),
       tile('📂', '불러오기', () => { close(); onLoad(); }),
       tile('📖', '엔딩 도감', () => { close(); onCollection(); }),
-      tile('가', '글자 설정', () => { close(); onText(); }),
+      tile('가', '읽기 설정', () => { close(); onText(); }),
     ),
     el('div', { class: 'menu-buttons' },
       confirmButton({ label: '↺ 처음부터 다시 하기', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 다시 시작', onConfirm: () => { close(); onRestart(); } }),

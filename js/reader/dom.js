@@ -63,6 +63,25 @@ export function formatClass(format) {
   const out = [];
   if (format.bold) out.push('fmt-bold');
   if (format.italic) out.push('fmt-italic');
-  for (const key of ['size', 'align', 'tone']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
+  for (const key of ['size', 'align', 'tone', 'anim']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
   return out.join(' ');
+}
+
+/**
+ * 글 넣기. 글자 움직임이 '타자기'면 한 글자씩 (탭하면 빨리감기로 한 번에)
+ * 연출 끄기·불러오기 중에는 바로 전부 보여 줌
+ */
+export async function writeText(node, text, format, ctx) {
+  if (format?.anim !== 'typewriter' || ctx.instant || ctx.reduceMotion) {
+    node.textContent = text;
+    return;
+  }
+  const chars = Array.from(text);
+  node.classList.add('typing');
+  for (let i = 1; i <= chars.length; i++) {
+    node.textContent = chars.slice(0, i).join('');
+    if (i % 2 === 0) ctx.scroll();
+    await ctx.wait(chars[i - 1] === '\n' ? 220 : 38);
+  }
+  node.classList.remove('typing');
 }

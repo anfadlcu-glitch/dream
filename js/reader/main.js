@@ -39,6 +39,7 @@ const settings = {
   textSize: savedSettings.textSize ?? 'm',
   leading: savedSettings.leading ?? 'normal',
   font: savedSettings.font ?? 'sans',
+  noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
 };
 applySettings();
 

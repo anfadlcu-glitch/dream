@@ -1,6 +1,6 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
-import { visibleOptions } from '../../engine/player.js';
+import { visibleOptions, timeoutOption } from '../../engine/player.js';
 
 /** @returns {number} 보이는 선택지 수 (0이면 막다른 길) */
 export function drawChoice(block, ctx) {
@@ -16,8 +16,10 @@ export function drawChoice(block, ctx) {
   }
 
   const options = visibleOptions(block, ctx.vars);
+  const buttons = new Map();
   for (const { option, index } of options) {
     const button = el('button', { class: 'c-option', type: 'button', text: ctx.text(option.text) });
+    buttons.set(index, button);
     button.addEventListener('click', () => {
       for (const b of wrap.querySelectorAll('button')) {
         b.disabled = true;
@@ -28,6 +30,32 @@ export function drawChoice(block, ctx) {
     });
     wrap.append(button);
   }
+  // 시간 제한: 막대가 줄어들고, 다 되면 작가가 정한 선택지를 자동으로 고름
+  // 독자가 '시간 제한 끄기'를 켰거나 연출을 껐으면 기다려 줌
+  if (block.timeLimit && options.length && !ctx.noTimer) {
+    const ms = block.timeLimit * 1000;
+    const bar = el('div', { class: 'c-timer', role: 'timer', 'aria-label': `${block.timeLimit}초 안에 고르세요` },
+      el('span', { class: 'c-timer-fill', vars: { '--ms': `${ms}ms` } }),
+      el('small', { class: 'c-timer-text', text: `⏱ ${block.timeLimit}초` }),
+    );
+    wrap.prepend(bar);
+    const started = Date.now();
+    const tick = setInterval(() => {
+      if (!wrap.isConnected) return clearInterval(tick); // 타이틀로 나가는 등 화면이 바뀌면 멈춤
+      const left = Math.max(0, Math.ceil((ms - (Date.now() - started)) / 1000));
+      bar.querySelector('.c-timer-text').textContent = `⏱ ${left}초`;
+    }, 250);
+    const timer = setTimeout(() => {
+      clearInterval(tick);
+      if (!wrap.isConnected || wrap.querySelector('.chosen')) return;
+      const index = timeoutOption(block, ctx.vars);
+      const target = buttons.get(index);
+      bar.classList.add('done');
+      target?.click();
+    }, ms);
+    wrap.addEventListener('click', () => { if (wrap.querySelector('.chosen')) { clearTimeout(timer); clearInterval(tick); bar.classList.add('done'); } });
+  }
+
   ctx.append(wrap);
   wrap.querySelector('button')?.focus({ preventScroll: true });
   return options.length;

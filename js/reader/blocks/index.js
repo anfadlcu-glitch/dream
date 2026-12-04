@@ -9,6 +9,10 @@ import { drawSns } from './sns.js';
 import { drawCall } from './call.js';
 import { drawLetter } from './letter.js';
 import { drawEffect } from './effect.js';
+import { drawMood } from './mood.js';
+import { drawNotify } from './notify.js';
+import { drawBreak } from './break.js';
+import { drawInput } from './input.js';
 
 export const DRAWERS = {
   narration: drawNarration,
@@ -21,4 +25,8 @@ export const DRAWERS = {
   call: drawCall,
   letter: drawLetter,
   effect: drawEffect,
+  mood: drawMood,
+  notify: drawNotify,
+  break: drawBreak,
+  input: drawInput,
 };

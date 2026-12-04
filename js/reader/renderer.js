@@ -11,6 +11,9 @@ import { DRAWERS } from './blocks/index.js';
 import { step, choose, PAUSING_BLOCKS } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
 
+/** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
+const SILENT_BLOCKS = ['mood'];
+
 export function createReader({ story, names, game, settings, onMenu, onEnding, actions, endingRate = null }) {
   let state = game;
   let busy = false;
@@ -100,6 +103,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
       vars: state.vars,
       instant: false,
       reduceMotion: settings.reduceMotion,
+      noTimer: settings.reduceMotion || settings.noTimer,
       text: (s) => fillText(s, { names, vars: state.vars }),
       append: (node) => {
         log.append(node);
@@ -118,6 +122,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
   }
 
   function drawSceneTitle() {
+    delete root.dataset.mood; // 장면이 바뀌면 분위기는 원래대로
     const title = story.scenes[state.sceneId]?.title;
     if (title) log.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }));
   }
@@ -183,6 +188,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
 
         await draw(result.block, makeContext());
         if (result.block.type === 'ending') finish();
+        if (SILENT_BLOCKS.includes(result.block.type)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
         break;
       }
     } finally {
