@@ -216,3 +216,44 @@ t('표지는 내 폴더에만 올리고, 남의 파일은 못 지움', () => {
   assert.equal(sql(`delete from storage.objects where name = '${A}/cover.png' returning name;`, B), '');
   assert.equal(sql(`delete from storage.objects where name = '${A}/cover.png' returning name;`, A), `${A}/cover.png`);
 });
+
+// ── 첫 화면 목록(work_list)·원작·인기 태그 ──
+t('목록 표에도 남의 비공개·블라인드 작품은 안 보이고, 본문(story)은 없음', () => {
+  const pub = newWork(A, { title: '목록공개' });
+  const priv = newWork(A, { title: '목록비공개', visibility: 'private' });
+  const visible = (who) => sql(`select string_agg(title, ',' order by title) from public.work_list where title like '목록%';`, who);
+  assert.equal(visible('anon'), '목록공개');
+  assert.equal(visible(B), '목록공개');
+  assert.equal(visible(A), '목록공개,목록비공개', '작가 본인은 자기 비공개 작품이 보임');
+  fails(() => sql(`select story from public.work_list limit 1;`, 'anon'), /column "story" does not exist/);
+  assert.equal(sql(`select author_nickname from public.work_list where id = '${pub}';`, 'anon'), '작가A');
+  assert.ok(priv);
+});
+t('목록 표로는 작품을 고치거나 지울 수 없음', () => {
+  const id = newWork(A, { title: '목록고침' });
+  const blocked = /permission denied|cannot (update|delete from|insert into) view/;
+  fails(() => sql(`update public.work_list set title = '해킹' where id = '${id}';`, A), blocked);
+  fails(() => sql(`delete from public.work_list where id = '${id}';`, B), blocked);
+  fails(() => sql(`insert into public.work_list (title) values ('x');`, 'anon'), blocked);
+  assert.equal(sql(`select title from public.works where id = '${id}';`), '목록고침');
+});
+t('원작은 50자까지, 작가 본인이 쓸 수 있음', () => {
+  const id = sql(`insert into public.works (title, category, format, story, fandom) values ('원작', 'fanfic', 'general', ${STORY}, '원작테스트') returning id;`, A);
+  assert.equal(sql(`select fandom from public.work_list where id = '${id}';`, 'anon'), '원작테스트');
+  fails(() => sql(`update public.works set fandom = '${'가'.repeat(51)}' where id = '${id}';`, A), /works_fandom_check/);
+  assert.equal(sql(`update public.works set fandom = '바꿈' where id = '${id}' returning id;`, B), '', '남의 원작은 못 바꿈');
+});
+t('인기 태그는 공개 작품만 셈 (비공개 작품의 원작은 안 드러남)', () => {
+  sql(`insert into public.works (title, category, format, story, fandom, visibility) values ('비밀', 'fanfic', 'general', ${STORY}, '숨은원작', 'private');`, A);
+  sql(`insert into public.works (title, category, format, story, fandom) values ('인기1', 'fanfic', 'general', ${STORY}, '인기원작'), ('인기2', 'dream', 'general', ${STORY}, '인기원작');`, B);
+  const tags = sql(`select kind || ':' || tag || ':' || works from public.popular_tags(50);`, 'anon').split('\n');
+  assert.ok(tags.includes('fandom:인기원작:2'));
+  assert.ok(!tags.some((x) => x.includes('숨은원작')));
+  const asAuthor = sql(`select count(*) from public.popular_tags(50) where tag = '숨은원작';`, A);
+  assert.equal(asAuthor, '0', '작가 본인에게도 공개 작품만 셈');
+});
+t('많이 읽힌 순: 읽은 사람 수가 목록 표에 보임', () => {
+  const id = newWork(B, { title: '읽힌작품' });
+  sql(`select public.record_play('${id}'); select public.record_play('${id}'); select public.record_play('${id}');`, 'anon');
+  assert.equal(sql(`select plays from public.work_list where id = '${id}';`, 'anon'), '3');
+});

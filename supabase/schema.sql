@@ -52,6 +52,13 @@ create table if not exists public.works (
 create index if not exists works_list_idx on public.works (visibility, blinded, created_at desc);
 create index if not exists works_author_idx on public.works (author_id);
 
+-- 원작 (2차 창작·드림용. 예: 작품 이름). 나중에 추가된 칸이라 따로 붙임
+alter table public.works add column if not exists fandom text;
+alter table public.works drop constraint if exists works_fandom_check;
+alter table public.works add constraint works_fandom_check
+  check (fandom is null or char_length(fandom) between 1 and 50);
+create index if not exists works_fandom_idx on public.works (fandom);
+
 -- 비공개 작품 비밀번호 (암호화해서 저장. 아무도 직접 읽을 수 없음)
 create table if not exists public.work_passwords (
   work_id uuid primary key references public.works (id) on delete cascade,
@@ -97,9 +104,9 @@ grant update (nickname) on public.profiles to authenticated;
 
 grant select on public.works to anon, authenticated;
 -- author_id, blinded 는 목록에 없음 → 작가를 바꾸거나 블라인드를 풀 수 없음
-grant insert (title, summary, category, format, genres, warnings, visibility, story, cover_path, cover_source)
+grant insert (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source)
   on public.works to authenticated;
-grant update (title, summary, category, format, genres, warnings, visibility, story, cover_path, cover_source)
+grant update (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source)
   on public.works to authenticated;
 grant delete on public.works to authenticated;
 
@@ -259,3 +266,44 @@ create policy "covers: 내 파일 보기" on storage.objects for select to authe
 drop policy if exists "covers: 내 파일 지우기" on storage.objects;
 create policy "covers: 내 파일 지우기" on storage.objects for delete to authenticated
   using (bucket_id = 'covers' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+
+-- =====================================================================
+--  첫 화면용: 작품 목록 표(view) + 인기 태그
+-- =====================================================================
+
+-- 목록 보기 전용 표. 작가 닉네임과 읽은 사람 수를 붙여서 "많이 읽힌 순" 정렬이 되게 함
+-- security_invoker = 보는 사람의 권한으로 읽음 → 위의 works 권한 규칙(비공개·블라인드 숨김)이 그대로 적용
+-- 작품 본문(story)은 넣지 않음 (목록에는 필요 없고 무거움)
+drop view if exists public.work_list;
+create view public.work_list with (security_invoker = true) as
+  select w.id, w.title, w.summary, w.category, w.format, w.genres, w.warnings, w.fandom,
+         w.cover_path, w.cover_source, w.visibility, w.blinded, w.created_at,
+         p.nickname as author_nickname,
+         coalesce(s.plays, 0) as plays
+  from public.works w
+  join public.profiles p on p.id = w.author_id
+  left join public.work_stats s on s.work_id = w.id;
+revoke all on public.work_list from anon, authenticated;
+grant select on public.work_list to anon, authenticated;
+
+-- 인기 태그: 공개 작품에서 많이 쓰인 원작·장르
+create or replace function public.popular_tags(p_limit int default 12)
+returns table (kind text, tag text, works bigint)
+language sql stable security invoker set search_path = '' as $$
+  select t.kind, t.tag, count(*) as works
+  from (
+    select 'fandom'::text as kind, w.fandom as tag
+      from public.works w
+      where w.visibility = 'public' and not w.blinded and w.fandom is not null
+    union all
+    select 'genre'::text, g
+      from public.works w, unnest(w.genres) as g
+      where w.visibility = 'public' and not w.blinded
+  ) t
+  group by t.kind, t.tag
+  order by works desc, t.tag
+  limit least(greatest(coalesce(p_limit, 12), 1), 50);
+$$;
+grant execute on function public.popular_tags(int) to anon, authenticated;
+
