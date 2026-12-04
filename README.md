@@ -96,6 +96,9 @@ netlify.toml          Netlify 배포 설정
 
 `editor.html`을 열면 **내 작품** 목록이 나와요. 처음이라면 **샘플 작품으로 연습하기**를 눌러 보세요.
 
+**새 작품 만들기**를 누르면 먼저 **장르**를 골라요: 📝 자유 / 💕 로맨스·드림 / 🔍 스릴러·추리 / 👻 호러 / 🗡 판타지 / ☕ 일상·학원.
+고른 장르에 어울리는 블록이 「블록 추가」 메뉴에 **추천**으로 먼저 뜨고, 나머지는 「블록 모두 보기」를 누르면 나와요. 화면 연출 목록도 장르 추천이 ★로 맨 위에 와요. 장르는 「작품 정보」 탭에서 언제든 바꿀 수 있어요.
+
 | 탭 | 하는 일 |
 |---|---|
 | **장면** | 장면을 고르고 블록을 위에서 아래로 쌓아요. 블록 사이의 `+`로 끼워 넣고, `↑ ↓`로 순서를 바꾸고, `✕`를 두 번 눌러 지워요. |
@@ -132,7 +135,7 @@ netlify.toml          Netlify 배포 설정
 
 ```jsonc
 {
-  "schemaVersion": 2,          // 지금 버전은 2 (1로 쓴 예전 작품도 자동 변환돼서 열려요)
+  "schemaVersion": 4,          // 지금 버전은 4 (1~3으로 쓴 예전 작품도 자동 변환돼서 열려요)
   "meta": { ... },             // 작품 정보
   "reader": { "fields": {...} },// 드림주 이름 칸
   "characters": { ... },       // 등장인물
@@ -386,6 +389,53 @@ netlify.toml          Netlify 배포 설정
 **테마** (`meta.theme`): `default`(기본) `midnight`(한밤) `paper`(종이) `spring`(봄) `ocean`(바다) `antique`(고서) `neon`(네온) `mono`(흑백) `forest`(숲) `sunset`(노을) `horror`(공포) `dreamy`(몽환) — 모두 12개
 
 **독자 글자 설정:** 독자는 메뉴(☰) → 「읽기 설정」에서 글자 크기·줄 간격·글꼴(고딕/명조)과 「시간 제한 끄기」를 바꿀 수 있어요. 작가가 정하는 게 아니에요.
+
+### 4버전에서 새로 생긴 것 (`schemaVersion: 4`) — 장르별 블록
+
+예제: `stories/thriller.json` (스릴러 견본 「사라진 반장」, 주소 `read.html?story=thriller`)
+
+**장르** (`meta.genre`): `free`(자유) `romance`(로맨스·드림) `thriller`(스릴러·추리) `horror`(호러) `fantasy`(판타지) `daily`(일상·학원)
+→ 에디터에서 추천 블록을 고르는 데만 쓰여요. 독자 화면은 똑같아요. (드림·1차·2차는 따로 있는 「분류」예요)
+
+| 블록 | 하는 일 | 어울리는 장르 |
+|---|---|---|
+| 🔍 `item` 단서·아이템 | 단서·아이템·추억·업적을 얻는 카드. 독자 메뉴 **📒 수첩**에 모여요 | 스릴러·판타지·로맨스 |
+| 🔦 `investigate` 조사하기 | 여러 곳을 눌러 조사. 모두 조사해야 넘어가요 | 스릴러·호러 |
+| 📰 `document` 문서 | 뉴스·수사 보고서·진술서·공고문. `[[가릴 말]]`은 검은 줄 ███ | 스릴러·판타지 |
+| 📹 `cctv` CCTV | 흑백 노이즈 화면 + 녹화 시각 | 스릴러·호러 |
+| ⏳ `countdown` 카운트다운 | 큰 빨간 디지털 시계 (1초씩 줄어들게 할 수 있음) | 스릴러·호러 |
+| 🪪 `profile` 프로필 카드 | 캐릭터 소개, 용의자 파일 | 전부 |
+| 📊 `gauge` 게이지 | 숫자 변수를 하트·막대로 (호감도·체력·정신력) | 로맨스·판타지·호러 |
+| 📅 `calendar` 달력 | 날짜·요일·날씨 한 장 | 일상·로맨스 |
+| 📍 `location` 장소 | 장소·시간 표시 | 전부 |
+| 🔎 `search` 검색 화면 | 검색어가 입력되고 결과가 나와요 | 일상·스릴러 |
+| 🎲 `dice` 주사위 | 정한 확률로 성공/실패 갈림길 | 판타지 |
+| 👆 `qte` 연타 | 정한 시간 안에 버튼을 여러 번 누르면 성공 | 스릴러·호러 |
+
+```json
+{ "type": "item", "kind": "clue", "name": "피 묻은 손수건", "text": "설명", "effects": [{ "set": "found", "value": true }] }
+{ "type": "investigate", "prompt": "방을 조사하자", "spots": [{ "name": "책상", "text": "서랍이 잠겨 있다." }] }
+{ "type": "document", "style": "report", "title": "사건 보고서", "byline": "작성자", "text": "범인은 [[김OO]]이다." }
+{ "type": "cctv", "camera": "CAM 03 · 주차장", "time": "23:41:07", "text": "누군가 지나간다." }
+{ "type": "countdown", "label": "폭발까지", "time": "00:10:00", "ticking": true }
+{ "type": "profile", "character": "haru", "tag": "용의자 1", "rows": [{ "label": "나이", "value": "17" }], "text": "메모" }
+{ "type": "gauge", "var": "haru_love", "style": "heart", "max": 100 }
+{ "type": "calendar", "date": "6월 12일", "weekday": "수", "weather": "☂", "text": "D-100" }
+{ "type": "location", "place": "폐병원 3층", "time": "오후 11:42" }
+{ "type": "search", "query": "한빛고 괴담", "results": [{ "title": "제목", "text": "내용" }] }
+{ "type": "dice", "chance": 60, "success": { "text": "성공!", "goto": "s5" }, "fail": { "text": "실패…", "effects": [] } }
+{ "type": "qte", "prompt": "붙잡아!", "taps": 12, "time": 5, "success": {}, "fail": { "goto": "bad" } }
+```
+- `item.kind`: `clue`(단서) `item`(아이템) `memory`(추억) `achievement`(업적). 같은 이름은 수첩에 한 번만 들어가요.
+- `document.style`: `news` / `report` / `testimony` / `notice`
+- `gauge.style`: `heart`(하트 5칸) / `bar`(막대) / `danger`(빨간 막대)
+- `dice.chance`: 1~99(%). `qte.taps`: 3~30번, `qte.time`: 2~15초. 범위를 벗어나면 자동으로 맞춰요.
+- 연타는 독자가 「시간 제한 끄기」나 「연출 효과 끄기」를 켜면 시간 제한 없이 횟수만 채우면 돼요.
+
+**연출 10종 추가 (모두 26가지):** `leaves`(낙엽) `fireflies`(반딧불) `confetti`(꽃가루) `drip`(핏방울) `static`(TV 노이즈) `siren`(사이렌 빨강·파랑) `spotlight`(손전등) `crack`(금 가는 화면) `blush`(설렘 분홍빛) `bloom`(눈부심)
+→ 사이렌·노이즈·핏방울은 지뢰 태그에 적어 주세요.
+
+**분위기 3종 추가:** `cold`(차가움) `fog`(안개) `warm`(따뜻함)
 
 ### endings (엔딩 목록)
 

@@ -121,3 +121,11 @@ test('목록: 새 블록·연출·분위기가 들어 있다', () => {
   for (const m of ['cold', 'fog', 'warm']) assert.ok(MOODS.includes(m), m);
   for (const t of ['investigate', 'dice', 'qte']) assert.ok(PAUSING_BLOCKS.includes(t));
 });
+
+test('스릴러 견본 작품은 깨끗하고 두 엔딩 모두 갈 수 있다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const raw = JSON.parse(readFileSync(new URL('../stories/thriller.json', import.meta.url), 'utf8'));
+  const r = checkStory(raw);
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.stats.reachedEndings.sort(), ['dark', 'truth']);
+});

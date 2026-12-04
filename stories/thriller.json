@@ -1,0 +1,468 @@
+{
+  "schemaVersion": 4,
+  "meta": {
+    "id": "thriller",
+    "title": "사라진 반장",
+    "author": "예제",
+    "category": "original",
+    "genre": "thriller",
+    "theme": "midnight",
+    "summary": "스릴러 장르 블록 견본: 장소, CCTV, 사건 문서, 용의자 프로필, 조사하기, 단서 수첩, 카운트다운, 연타, 주사위, 비밀번호.",
+    "warnings": [
+      "번쩍이는 화면",
+      "지직거리는 화면",
+      "실종·위협 묘사"
+    ]
+  },
+  "reader": {
+    "fields": {
+      "이름": {
+        "label": "이름",
+        "default": "여름"
+      }
+    }
+  },
+  "characters": {
+    "minho": {
+      "name": "강민호",
+      "color": "#4c7be5"
+    },
+    "yuna": {
+      "name": "최유나",
+      "color": "#d9694a"
+    },
+    "teacher": {
+      "name": "박 선생님",
+      "color": "#7a7684"
+    }
+  },
+  "variables": {
+    "tension": {
+      "type": "number",
+      "initial": 20,
+      "min": 0,
+      "max": 100,
+      "label": "긴장도"
+    },
+    "key": {
+      "type": "flag",
+      "initial": false,
+      "label": "열쇠를 찾음"
+    },
+    "clues": {
+      "type": "number",
+      "initial": 0,
+      "label": "단서 수",
+      "hidden": true
+    }
+  },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "title": "1. 실종",
+      "blocks": [
+        {
+          "type": "calendar",
+          "date": "11월 3일",
+          "weekday": "월",
+          "weather": "🌫",
+          "text": "실종 2일째"
+        },
+        {
+          "type": "mood",
+          "mood": "cold"
+        },
+        {
+          "type": "notify",
+          "app": "뉴스",
+          "time": "오전 7:10",
+          "title": "[속보]",
+          "text": "한빛고 2학년 반장, 이틀째 행방불명"
+        },
+        {
+          "type": "document",
+          "style": "news",
+          "label": "속보",
+          "title": "한빛고 학생 실종… 경찰 \"단순 가출 아닐 가능성\"",
+          "byline": "한빛일보 · 11월 3일",
+          "text": "지난 1일 밤 귀가하지 않은 한빛고 2학년 [[이도윤]] 군의 행방이 이틀째 묘연하다.\n마지막 모습은 학교 [[지하 창고]] 근처 CCTV에 찍혔다."
+        },
+        {
+          "type": "dialogue",
+          "character": "me",
+          "kind": "thought",
+          "text": "도윤이가… 가출할 애가 아닌데."
+        },
+        {
+          "type": "search",
+          "query": "한빛고 지하 창고",
+          "results": [
+            {
+              "title": "한빛고 괴담 정리 (익명 게시판)",
+              "text": "지하 창고 문은 밤 11시가 되면 저절로 잠긴다는…"
+            },
+            {
+              "title": "한빛고등학교 시설 안내",
+              "text": "지하 1층 창고 — 교직원 외 출입 금지"
+            }
+          ]
+        },
+        {
+          "type": "cctv",
+          "camera": "CAM 07 · 본관 지하 계단",
+          "time": "11.01 22:47:13",
+          "text": "교복 차림의 남학생이 계단을 내려간다.\n잠시 뒤, 누군가 뒤따라 내려간다. 얼굴이 보이지 않는다."
+        },
+        {
+          "type": "effect",
+          "effect": "static"
+        },
+        {
+          "type": "item",
+          "kind": "clue",
+          "name": "CCTV 속 두 번째 사람",
+          "text": "도윤이를 따라 지하로 내려간 사람이 있다.",
+          "effects": [
+            {
+              "add": "clues",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "type": "goto",
+          "scene": "s2"
+        }
+      ]
+    },
+    "s2": {
+      "title": "2. 용의자",
+      "blocks": [
+        {
+          "type": "location",
+          "place": "2학년 3반 교실",
+          "time": "오후 4:20 · 방과 후"
+        },
+        {
+          "type": "profile",
+          "character": "minho",
+          "tag": "용의자 1",
+          "rows": [
+            {
+              "label": "관계",
+              "value": "도윤의 단짝"
+            },
+            {
+              "label": "그날 밤",
+              "value": "\"집에서 게임하고 있었어.\""
+            }
+          ],
+          "text": "말할 때 자꾸 눈을 피한다."
+        },
+        {
+          "type": "profile",
+          "character": "yuna",
+          "tag": "용의자 2",
+          "rows": [
+            {
+              "label": "관계",
+              "value": "부반장"
+            },
+            {
+              "label": "그날 밤",
+              "value": "\"학원 끝나고 바로 집에 갔어.\""
+            }
+          ],
+          "text": "학원 수업은 9시에 끝났다."
+        },
+        {
+          "type": "document",
+          "style": "testimony",
+          "label": "진술서",
+          "title": "진술인: 박 선생님",
+          "text": "11월 1일 밤 10시 30분쯤 창고 열쇠가 [[교무실 서랍]]에서 없어진 걸 알았습니다.\n누가 가져갔는지는 모르겠습니다."
+        },
+        {
+          "type": "investigate",
+          "prompt": "교실을 조사하자. 모두 살펴봐야 다음으로 갈 수 있다.",
+          "spots": [
+            {
+              "name": "도윤의 책상",
+              "text": "서랍 안쪽에 연필로 쓴 숫자: 1 · 0 · 3 · ?"
+            },
+            {
+              "name": "사물함",
+              "text": "사물함은 비어 있다. 바닥에 젖은 발자국."
+            },
+            {
+              "name": "칠판",
+              "text": "지우다 만 글씨가 남아 있다. 「창고 열쇠는 ___에」"
+            },
+            {
+              "name": "창가",
+              "text": "창밖으로 지하 창고 환기구가 보인다. 희미한 불빛.",
+              "effects": [
+                {
+                  "set": "key",
+                  "value": true
+                },
+                {
+                  "add": "clues",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "kind": "clue",
+          "name": "숫자 메모 1 · 0 · 3 · ?",
+          "text": "도윤의 책상 서랍에 적혀 있던 숫자. 마지막 자리는 지워졌다."
+        },
+        {
+          "type": "gauge",
+          "var": "tension",
+          "style": "danger"
+        },
+        {
+          "type": "choice",
+          "prompt": "누구를 먼저 만나 볼까?",
+          "options": [
+            {
+              "text": "강민호에게 간다",
+              "effects": [
+                {
+                  "add": "tension",
+                  "value": 10
+                }
+              ]
+            },
+            {
+              "text": "최유나에게 간다",
+              "effects": [
+                {
+                  "add": "tension",
+                  "value": 5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "dialogue",
+          "character": "minho",
+          "kind": "whisper",
+          "text": "…지하에 가지 마. 진짜로."
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
+      ]
+    },
+    "s3": {
+      "title": "3. 지하 창고",
+      "blocks": [
+        {
+          "type": "break",
+          "style": "time",
+          "text": "그날 밤 10시 52분"
+        },
+        {
+          "type": "mood",
+          "mood": "fog"
+        },
+        {
+          "type": "location",
+          "place": "본관 지하 1층 · 창고 앞",
+          "time": "오후 10:52"
+        },
+        {
+          "type": "effect",
+          "effect": "spotlight"
+        },
+        {
+          "type": "narration",
+          "text": "손전등 불빛 끝에 번호 자물쇠가 걸려 있었다.",
+          "format": {
+            "anim": "blur"
+          }
+        },
+        {
+          "type": "input",
+          "prompt": "자물쇠 비밀번호 네 자리는?",
+          "placeholder": "숫자 4자리",
+          "answers": [
+            "1031"
+          ],
+          "hint": "도윤의 메모 1·0·3·? — 실종된 날의 전날은 10월 31일.",
+          "correct": {
+            "effects": [
+              {
+                "add": "clues",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "effect",
+          "effect": "crack"
+        },
+        {
+          "type": "countdown",
+          "label": "자동 잠금까지",
+          "time": "00:00:15",
+          "ticking": true
+        },
+        {
+          "type": "dialogue",
+          "character": "me",
+          "kind": "shout",
+          "text": "도윤아! 거기 있어?!"
+        },
+        {
+          "type": "effect",
+          "effect": "siren"
+        },
+        {
+          "type": "qte",
+          "prompt": "문이 닫히고 있다! 문을 붙잡아!",
+          "taps": 12,
+          "time": 5,
+          "success": {
+            "text": "간신히 문틈에 몸을 밀어 넣었다!",
+            "effects": [
+              {
+                "add": "tension",
+                "value": -10
+              }
+            ]
+          },
+          "fail": {
+            "text": "쾅— 문이 닫혔다.",
+            "effects": [
+              {
+                "add": "tension",
+                "value": 30
+              }
+            ],
+            "goto": "s4b"
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s4"
+        }
+      ]
+    },
+    "s4": {
+      "title": "4. 창고 안",
+      "blocks": [
+        {
+          "type": "mood",
+          "mood": "danger"
+        },
+        {
+          "type": "effect",
+          "effect": "heartbeat"
+        },
+        {
+          "type": "narration",
+          "text": "구석에 웅크린 도윤이 고개를 들었다.\n그리고 그 뒤, 어둠 속에서 누군가 일어섰다.",
+          "format": {
+            "anim": "typewriter"
+          }
+        },
+        {
+          "type": "dice",
+          "prompt": "손전등을 그쪽으로 비춘다 — 얼굴을 볼 수 있을까?",
+          "chance": 60,
+          "success": {
+            "text": "불빛에 얼굴이 드러났다!",
+            "goto": "s5"
+          },
+          "fail": {
+            "text": "손전등이 꺼졌다.",
+            "effects": [
+              {
+                "add": "tension",
+                "value": 20
+              }
+            ],
+            "goto": "s4b"
+          }
+        }
+      ]
+    },
+    "s4b": {
+      "title": "4. 어둠",
+      "blocks": [
+        {
+          "type": "effect",
+          "effect": "drip"
+        },
+        {
+          "type": "gauge",
+          "var": "tension",
+          "style": "danger"
+        },
+        {
+          "type": "narration",
+          "text": "어둠 속에서 발소리만 가까워졌다.\n…그리고 모든 게 조용해졌다.",
+          "format": {
+            "anim": "tremble"
+          }
+        },
+        {
+          "type": "ending",
+          "endingId": "dark"
+        }
+      ]
+    },
+    "s5": {
+      "title": "5. 진실",
+      "blocks": [
+        {
+          "type": "mood",
+          "mood": "warm"
+        },
+        {
+          "type": "dialogue",
+          "character": "teacher",
+          "text": "…왜 하필 너희가 여기까지 온 거니."
+        },
+        {
+          "type": "document",
+          "style": "report",
+          "title": "사건 보고서 #1103",
+          "byline": "한빛경찰서 · 작성자 [[김OO]] 경위",
+          "text": "피의자 박OO(교사)는 [[창고에 숨겨 둔 시험지 유출]] 사실을 들킬까 봐 학생을 가둔 혐의를 인정하였음."
+        },
+        {
+          "type": "item",
+          "kind": "achievement",
+          "name": "진실을 밝힌 자",
+          "text": "주사위 판정에 성공하고 범인의 얼굴을 확인했다."
+        },
+        {
+          "type": "ending",
+          "endingId": "truth"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "truth": {
+      "title": "진실",
+      "kind": "true",
+      "description": "도윤이를 구하고 범인을 밝혀냈다."
+    },
+    "dark": {
+      "title": "어둠 속으로",
+      "kind": "bad",
+      "description": "문이 닫혔거나, 불이 꺼졌다. 다시 도전해 보세요."
+    }
+  }
+}

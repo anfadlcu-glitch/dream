@@ -290,6 +290,9 @@ async function start() {
       el('a', { class: 'sample-link', href: 'read.html?story=showcase' },
         el('strong', { text: '연출 견본집' }),
         el('span', { text: 'SNS·전화·편지·화면 연출을 한 번에 →' })),
+      el('a', { class: 'sample-link', href: 'read.html?story=thriller' },
+        el('strong', { text: '스릴러 견본 「사라진 반장」' }),
+        el('span', { text: '조사·단서 수첩·CCTV·연타·주사위 →' })),
     ),
   ));
   loadPage();
