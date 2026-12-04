@@ -46,7 +46,28 @@ export function drawInput(block, ctx) {
     box.classList.add('wrong');
   });
 
-  box.append(form, message);
+  // 키패드 모양: 휴대폰 잠금 화면처럼 숫자 단추로 입력
+  if (block.style === 'keypad') {
+    input.setAttribute('inputmode', 'none');
+    input.setAttribute('readonly', '');
+    input.classList.add('i-keypad-field');
+    input.placeholder = block.placeholder ? ctx.text(block.placeholder) : '● ● ● ●';
+    const press = (key) => {
+      if (input.disabled || !input.isConnected) return;
+      if (key === '⌫') input.value = input.value.slice(0, -1);
+      else if (key === '✓') form.requestSubmit();
+      else if (input.value.length < 12) input.value += key;
+    };
+    const pad = el('div', { class: 'i-keypad', role: 'group', 'aria-label': '숫자 키패드' },
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].map((k) => el('button', {
+        class: `key${k === '✓' ? ' ok' : ''}`, type: 'button', 'aria-label': k === '⌫' ? '지우기' : k === '✓' ? '확인' : k, text: k, onclick: () => press(k),
+      })));
+    submit.hidden = true;
+    box.classList.add('keypad');
+    box.append(form, pad, message);
+  } else {
+    box.append(form, message);
+  }
   ctx.append(box);
   return 1;
 }

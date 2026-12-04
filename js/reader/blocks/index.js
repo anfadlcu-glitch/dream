@@ -25,6 +25,15 @@ import { drawLocation } from './location.js';
 import { drawSearch } from './search.js';
 import { drawDice } from './dice.js';
 import { drawQte } from './qte.js';
+import { drawRandomBlock } from './random.js';
+import { drawEmail } from './email.js';
+import { drawVoice } from './voice.js';
+import { drawMusic } from './music.js';
+import { drawPhoto } from './photo.js';
+import { drawReceipt } from './receipt.js';
+import { drawTimeline } from './timeline.js';
+import { drawPoll } from './poll.js';
+import { drawQuote } from './quote.js';
 
 export const DRAWERS = {
   narration: drawNarration,
@@ -53,4 +62,13 @@ export const DRAWERS = {
   search: drawSearch,
   dice: drawDice,
   qte: drawQte,
+  random: drawRandomBlock,
+  email: drawEmail,
+  voice: drawVoice,
+  music: drawMusic,
+  photo: drawPhoto,
+  receipt: drawReceipt,
+  timeline: drawTimeline,
+  poll: drawPoll,
+  quote: drawQuote,
 };

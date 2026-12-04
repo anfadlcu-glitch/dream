@@ -5,7 +5,7 @@
 import { el, avatar, formatClass, writeText } from '../dom.js';
 import { DIALOGUE_KINDS } from '../../engine/story.js';
 
-const KIND_NAMES = { thought: '속마음', shout: '', whisper: '속삭임' };
+const KIND_NAMES = { thought: '속마음', shout: '', whisper: '속삭임', phone: '📞 전화 너머', echo: '메아리', sing: '♪' };
 
 export async function drawDialogue(block, ctx) {
   const who = ctx.character(block.character);

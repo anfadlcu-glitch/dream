@@ -41,6 +41,7 @@ const settings = {
   leading: savedSettings.leading ?? 'normal',
   font: savedSettings.font ?? 'sans',
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
+  auto: ['slow', 'normal', 'fast'].includes(savedSettings.auto) ? savedSettings.auto : 'off', // 자동 진행
 };
 applySettings();
 
@@ -60,6 +61,21 @@ function changeText(changes) {
   Object.assign(settings, changes);
   storage.set('settings', { ...storage.get('settings', {}), ...changes });
   applySettings();
+  if ('auto' in changes) reader?.refreshAuto();
+}
+
+// ── 전에 고른 선택지 기록 (작품마다, 이 브라우저에만) ──
+function pickedStore(storyId) {
+  const key = `picked:${storyId}`;
+  const set = new Set(storage.get(key, []));
+  return {
+    has: (k) => set.has(k),
+    add: (k) => {
+      if (set.has(k)) return;
+      set.add(k);
+      storage.set(key, [...set].slice(-2000)); // 너무 커지지 않게
+    },
+  };
 }
 const openText = () => screens.textSettingsSheet({ settings, onChange: changeText });
 
@@ -123,6 +139,7 @@ function startReading(game) {
     onMenu: openMenu,
     onEnding: (endingId) => recordEnding(storage, story.meta.id, endingId),
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
+    picked: pickedStore(story.meta.id),
     actions: {
       collection: openCollection,
       restart: () => startReading(newGame(story)),

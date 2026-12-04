@@ -1,16 +1,19 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
 import { visibleOptions, timeoutOption } from '../../engine/player.js';
+import { CHOICE_STYLES } from '../../engine/story.js';
 
 /** @returns {number} 보이는 선택지 수 (0이면 막다른 길) */
 export function drawChoice(block, ctx) {
-  const wrap = el('div', { class: 'b-choice', role: 'group', 'aria-label': '선택지' });
+  const style = CHOICE_STYLES.includes(block.style) ? block.style : 'list';
+  const wrap = el('div', { class: `b-choice c-style-${style}`, role: 'group', 'aria-label': '선택지' });
+  const label = (option) => [option.icon ? el('span', { class: 'c-icon', 'aria-hidden': 'true', text: ctx.text(option.icon) }) : null, el('span', { class: 'c-label', text: ctx.text(option.text ?? '') })];
   if (block.prompt) wrap.append(el('p', { class: 'c-prompt', text: ctx.text(block.prompt) }));
 
   // 불러오기로 다시 그릴 때: 고른 선택지만 표시
   if (ctx.chosen !== undefined) {
     const option = block.options?.[ctx.chosen];
-    wrap.append(el('button', { class: 'c-option chosen', type: 'button', disabled: true, text: ctx.text(option?.text ?? '') }));
+    wrap.append(el('button', { class: 'c-option chosen', type: 'button', disabled: true }, label(option ?? {})));
     ctx.append(wrap);
     return 1;
   }
@@ -18,7 +21,9 @@ export function drawChoice(block, ctx) {
   const options = visibleOptions(block, ctx.vars);
   const buttons = new Map();
   for (const { option, index } of options) {
-    const button = el('button', { class: 'c-option', type: 'button', text: ctx.text(option.text) });
+    const before = ctx.wasPicked?.(index);
+    const button = el('button', { class: `c-option${before ? ' picked-before' : ''}`, type: 'button' }, label(option),
+      before ? el('small', { class: 'c-before', text: '✓ 전에 골랐어요' }) : null);
     buttons.set(index, button);
     button.addEventListener('click', () => {
       for (const b of wrap.querySelectorAll('button')) {

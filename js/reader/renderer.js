@@ -14,7 +14,10 @@ import { fillText } from '../engine/names.js';
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
 const SILENT_BLOCKS = ['mood'];
 
-export function createReader({ story, names, game, settings, onMenu, onEnding, actions, endingRate = null }) {
+/** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
+export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
+
+export function createReader({ story, names, game, settings, onMenu, onEnding, actions, endingRate = null, picked = null }) {
   let state = game;
   let busy = false;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
@@ -47,8 +50,22 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
   document.addEventListener('keydown', onKey);
 
   function tap() {
+    clearTimeout(autoTimer);
     if (busy) fastForward();
     else advance();
+  }
+
+  // ── 자동 진행: 탭하지 않아도 정한 시간마다 다음 블록 (선택지에서는 멈춤) ──
+  let autoTimer = null;
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+    const delay = AUTO_DELAYS[settings.auto];
+    if (!delay || finished || waitingChoice !== null || !root.isConnected) return;
+    autoTimer = setTimeout(() => {
+      if (!root.isConnected) return;
+      if (document.querySelector('.sheet-backdrop')) return scheduleAuto(); // 메뉴를 보는 중에는 기다림
+      if (!busy) advance();
+    }, delay);
   }
 
   // ── 시간 연출 ──
@@ -180,7 +197,11 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
 
         if (PAUSING_BLOCKS.includes(result.block.type)) {
           const blockIndex = result.index;
-          const count = draw(result.block, makeContext({ onChoose: (optionIndex) => pick(blockIndex, optionIndex) }));
+          const sceneId = state.sceneId;
+          const count = draw(result.block, makeContext({
+            onChoose: (optionIndex) => pick(blockIndex, optionIndex),
+            wasPicked: (optionIndex) => Boolean(picked?.has(`${sceneId}|${blockIndex}|${optionIndex}`)),
+          }));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
           else waitingChoice = blockIndex;
           break;
@@ -196,10 +217,12 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
       busy = false;
       fast = false;
       updateHint();
+      scheduleAuto();
     }
   }
 
   function pick(blockIndex, optionIndex) {
+    picked?.add(`${state.sceneId}|${blockIndex}|${optionIndex}`); // 다음에 다시 읽을 때 '전에 골랐어요' 표시
     const result = choose(story, state, blockIndex, optionIndex);
     state = result.game;
     waitingChoice = null;
@@ -243,8 +266,10 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
     root,
     begin,
     getGame: () => state,
+    refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
     currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
     destroy: () => {
+      clearTimeout(autoTimer);
       fastForward();
       document.removeEventListener('keydown', onKey);
       root.remove();

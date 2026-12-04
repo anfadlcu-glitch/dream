@@ -19,9 +19,12 @@ const PARTICLES = {
   fireflies: { count: 24, glyph: '', ms: 4200 },
   confetti: { count: 60, glyph: '', ms: 3400 },
   drip: { count: 18, glyph: '', ms: 3600 },
+  stars: { count: 34, glyph: '★', ms: 3400 },
+  bubbles: { count: 26, glyph: '', ms: 4200 },
+  ash: { count: 40, glyph: '', ms: 4600 },
 };
 // 화면 전체(독자 화면)에 잠깐 붙였다 떼는 효과: [클래스, 시간]
-const STAGE = { shake: ['fx-shake', 500], glitch: ['fx-glitch', 700], zoom: ['fx-zoom', 600], dizzy: ['fx-dizzy', 1600] };
+const STAGE = { shake: ['fx-shake', 500], glitch: ['fx-glitch', 700], zoom: ['fx-zoom', 600], dizzy: ['fx-dizzy', 1600], quake: ['fx-quake', 1200], ripple: ['fx-ripple', 1800], rewind: ['fx-rewind', 1400] };
 // 화면 위에 잠깐 덮는 막: [클래스, 시간]
 const LAYERS = {
   flash: ['fx-flash', 450],
@@ -35,6 +38,8 @@ const LAYERS = {
   crack: ['fx-crack', 2200],
   blush: ['fx-blush', 2200],
   bloom: ['fx-bloom', 2000],
+  flicker: ['fx-flicker', 1600],
+  ink: ['fx-ink', 2400],
 };
 
 const rand = (min, max) => min + Math.random() * (max - min);

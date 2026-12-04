@@ -164,6 +164,8 @@ function segmented(label, options, value, onPick) {
   );
 }
 
+const AUTO_SPEEDS = [['off', '끄기'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']];
+
 function timerToggle(settings, onChange) {
   const input = el('input', { type: 'checkbox', role: 'switch' });
   input.checked = settings.noTimer === true;
@@ -183,6 +185,7 @@ export function textSettingsSheet({ settings, onChange }) {
     segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
+    segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
     timerToggle(settings, onChange),
     el('p', { class: 'hint', text: '이 브라우저의 모든 작품에 똑같이 적용돼요.' }),
   ]);
