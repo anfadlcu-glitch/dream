@@ -280,3 +280,14 @@ textarea.code { font-family: ui-monospace, Menlo, monospace; font-size: 13px !im
   font-size: 0.9rem;
 }
 .preview-banner .btn.small { background: var(--surface); color: var(--text); border-color: transparent; }
+
+/* 발행 탭 */
+.genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 8px; }
+.radio-row { display: flex; flex-direction: column; }
+.cover-preview { display: flex; align-items: flex-end; gap: 10px; }
+.cover-preview img { width: 96px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: var(--line); }
+.publish-result input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; font-size: 0.85rem; }
+a.btn { text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; }
+
+[hidden] { display: none !important; }
+.ed-field input[type="password"] { min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; }

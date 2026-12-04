@@ -1,7 +1,7 @@
 /**
  * 작가 에디터의 시작점
  *
- * 화면: 내 작품 목록 → 작품 편집(탭: 장면/캐릭터/엔딩/작품 정보/변수/검사/백업) → 미리보기
+ * 화면: 내 작품 목록 → 작품 편집(탭: 장면/캐릭터/엔딩/작품 정보/변수/검사/발행/백업) → 미리보기
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
@@ -22,6 +22,7 @@ import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
 import { checkView } from './views/check.js';
 import { backupView } from './views/backup.js';
+import { publishView } from './views/publish.js';
 import { openPreviewSheet } from './views/preview.js';
 
 const TABS = [
@@ -31,6 +32,7 @@ const TABS = [
   { id: 'info', label: '작품 정보', view: infoView },
   { id: 'variables', label: '변수 (고급)', view: variablesView },
   { id: 'check', label: '검사', view: checkView },
+  { id: 'publish', label: '발행', view: publishView },
   { id: 'backup', label: '백업', view: backupView },
 ];
 
@@ -68,6 +70,7 @@ window.addEventListener('pagehide', () => saveTimer && saveNow());
 const ctx = {
   get story() { return state.story; },
   state,
+  storage,
   changed,
   /** 지금 탭을 다시 그림. focus: 다시 그린 뒤 커서를 둘 곳 */
   refresh({ focus } = {}) {
