@@ -43,6 +43,7 @@ export const BLOCK_LABELS = {
   timeline: { icon: '🕰', label: '타임라인' },
   poll: { icon: '🗳', label: '투표' },
   quote: { icon: '❝', label: '인용구' },
+  phone: { icon: '📱', label: '가상 휴대폰' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -56,17 +57,17 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['messenger', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    blocks: ['messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
     effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
     icon: '🔍', label: '스릴러·추리', desc: '조사하기, 단서 수첩, 사건 문서, CCTV, 카운트다운, 비밀번호, 연타', theme: 'midnight',
-    blocks: ['investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
+    blocks: ['phone', 'investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
     effects: ['siren', 'spotlight', 'static', 'glitch', 'heartbeat', 'crack', 'zoom', 'flicker', 'rewind'],
   },
   horror: {
     icon: '👻', label: '호러', desc: '장소, CCTV, 도망치기 연타, 정신력 게이지, 지직거림·핏방울', theme: 'horror',
-    blocks: ['location', 'cctv', 'qte', 'voice', 'countdown', 'gauge', 'investigate', 'item', 'photo', 'document', 'random', 'quote', 'notify', 'call', 'messenger'],
+    blocks: ['location', 'phone', 'cctv', 'qte', 'voice', 'countdown', 'gauge', 'investigate', 'item', 'photo', 'document', 'random', 'quote', 'notify', 'call', 'messenger'],
     effects: ['static', 'drip', 'crack', 'flicker', 'glitch', 'spotlight', 'ash', 'heartbeat', 'blackout', 'dizzy', 'ink'],
   },
   fantasy: {
@@ -181,6 +182,11 @@ export function newBlock(type, story) {
     case 'timeline': return { type, title: '', rows: [{ label: '', value: '' }, { label: '', value: '' }] };
     case 'poll': return { type, question: '', options: [{ text: '', percent: 50 }, { text: '', percent: 50 }], votes: '' };
     case 'quote': return { type, text: '', source: '' };
+    case 'phone': return {
+      type, intro: '휴대폰을 발견했다.', time: '01:02', wallpaper: 'night',
+      lock: { code: '', hint: '' },
+      apps: [{ app: 'messages', badge: 1, text: '' }, { app: 'notes', text: '', memory: '' }],
+    };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }
 }
@@ -209,6 +215,7 @@ export function sceneUsage(story, sceneId) {
     if (scene.next === sceneId) uses.push(`「${name}」의 다음 장면`);
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) uses.push(`「${name}」의 장면 이동`);
+      if (b.type === 'system' && b.display === 'popup') for (const o of b.buttons ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 시스템창 버튼 "${o.text}"`);
       if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 ${b.type === 'random' ? '운명 뽑기' : '선택지'} "${o.text}"`);
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
@@ -229,6 +236,7 @@ export function removeScene(story, sceneId) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) b.scene = '';
       if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
+      if (b.type === 'system') for (const o of b.buttons ?? []) if (o.goto === sceneId) o.goto = '';
       for (const branch of [b.decline, b.correct, b.wrong, b.success, b.fail]) if (branch?.goto === sceneId) delete branch.goto;
     }
   }

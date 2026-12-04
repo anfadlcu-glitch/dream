@@ -9,11 +9,22 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
 const TINT_NAMES = { lavender: '🟣 라벤더', pink: '🩷 분홍', mint: '🟢 민트', sky: '🔵 하늘', peach: '🟠 복숭아', lemon: '🟡 레몬', red: '🔴 빨강', mono: '⚪ 무채색' };
+const DISPLAY_NAMES = { inline: '📄 글 사이에 띄우기', popup: '🪟 화면 가운데 팝업 (버튼을 눌러야 넘어감)' };
+const PHONE_APP_NAMES = { messages: '💬 메시지', call: '📞 전화', notes: '📝 메모', gallery: '🖼 사진', sns: '# SNS', voice: '🎙 음성 메모' };
+const PHONE_APP_HINTS = {
+  messages: '한 줄에 하나: "이름: 내용"\n나: 내가 보낸 말\n예) 수신인 불명: 지금 당장 지하실로…',
+  call: '한 줄에 하나: "이름 · 시간 · 부재중"\n예) 엄마 · 오전 1:02 · 부재중',
+  notes: '첫 줄 = 제목, 나머지 = 내용\n[[강조할 말]]은 라벤더 형광펜\n예) 12월 5일의 기록\n[[지하실 열쇠는 서재 책상]] 세 번째 서랍에 있다.',
+  gallery: '한 줄에 사진 설명 하나\n예) 바다에서 찍은 사진',
+  sns: '한 줄에 하나: "@아이디: 글"\n예) @haru_0612: 오늘 하늘 예쁘다',
+  voice: '한 줄에 하나: "제목 | 받아 적은 내용"\n예) 새 녹음 3 | …거기 누구 있어요?',
+};
+const WALLPAPER_NAMES = { night: '🌌 밤하늘', dusk: '🌇 노을', ocean: '🌊 바다', rose: '🌸 장밋빛', forest: '🌲 숲', mono: '⬛ 흑백' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
 const EFFECT_NAMES = {
   shake: '흔들림 (화면이 흔들려요)',
@@ -117,7 +128,7 @@ function resolveNewCharacter(ctx, value) {
 
 /** 블록 종류 → 카드 배지 색 묶음 (모양만 정함) */
 const BADGE_KIND = {
-  narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration',
+  narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration', phone: 'messenger',
   messenger: 'messenger', sns: 'messenger', call: 'messenger', notify: 'messenger', email: 'messenger', voice: 'messenger',
   system: 'system', gauge: 'system', profile: 'system', item: 'system',
   choice: 'choice', goto: 'choice', ending: 'choice', input: 'choice', dice: 'choice', qte: 'choice', random: 'choice', investigate: 'choice',
@@ -152,7 +163,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
@@ -788,7 +799,86 @@ function system(ctx, block, body) {
       selectBox([{ value: '', label: '🎨 기본 색 (테마 따라감)' }, ...SYSTEM_TINTS.map((s) => ({ value: s, label: TINT_NAMES[s] }))], block.tint ?? '', (v) => { if (v) block.tint = v; else delete block.tint; ctx.changed(); }, { 'aria-label': '시스템창 색' }),
     ),
     textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '내용. {$var1}처럼 쓰면 변수 값이 보여요', 'aria-label': '내용' }),
+    selectBox(SYSTEM_DISPLAYS.map((s) => ({ value: s, label: DISPLAY_NAMES[s] })), block.display ?? 'inline', (v) => {
+      if (v === 'popup') block.display = v;
+      else { delete block.display; delete block.buttons; }
+      ctx.changed();
+      ctx.refresh();
+    }, { 'aria-label': '띄우는 방식' }),
   );
+  if (block.display !== 'popup') return;
+  if (!Array.isArray(block.buttons)) block.buttons = [];
+  body.append(el('p', { class: 'hint', text: '팝업 안쪽 아래에 버튼이 붙어요. 버튼을 안 만들면 [확인] 하나만 나와요.' }));
+  block.buttons.forEach((button, i) => {
+    const card = el('div', { class: 'opt' },
+      el('div', { class: 'opt-head' },
+        el('span', { class: 'opt-no', text: `${i + 1}` }),
+        textInput(button.text, (v) => { button.text = v; ctx.changed(); }, { placeholder: i === 0 ? '예: 수락' : '예: 거절', 'aria-label': `${i + 1}번 버튼 글` }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => { block.buttons.splice(i, 1); ctx.changed(); ctx.refresh(); } }),
+      ),
+      el('div', { class: 'inline' },
+        el('span', { class: 'cond-word', text: '→' }),
+        selectBox(sceneOptions(ctx.story, '(이 장면에서 계속)'), button.goto ?? '', (v) => {
+          button.goto = resolveNewScene(ctx, v, button.text);
+          ctx.changed();
+          if (v === '__new') ctx.refresh();
+        }, { 'aria-label': `${i + 1}번 버튼 누르면 가는 곳` }),
+      ),
+      fold(button.effects?.length ? '호감도·기억 바꾸기 (설정됨)' : '+ 누르면 기억·호감도 바꾸기', effectsEditor(ctx, {
+        get: () => button.effects,
+        set: (effects) => (effects ? (button.effects = effects) : delete button.effects),
+      })),
+    );
+    body.append(card);
+  });
+  if (block.buttons.length < 4) {
+    body.append(smallButton('+ 버튼 추가', () => { block.buttons.push({ text: '' }); ctx.changed(); ctx.refresh(); }));
+  }
+}
+
+/** 가상 휴대폰: 잠금화면 → 홈 → 앱. 앱마다 '기억'을 붙이면 독자가 열었을 때 저장 */
+function phone(ctx, block, body) {
+  if (!Array.isArray(block.apps)) block.apps = [];
+  if (!block.lock) block.lock = {};
+  const codeInput = textInput(block.lock.code, (v) => { block.lock.code = v.replace(/\D/g, '').slice(0, 6); ctx.changed(); }, { placeholder: '잠금 비밀번호 (숫자, 비우면 잠금 없음)', 'aria-label': '잠금 비밀번호', inputmode: 'numeric' });
+  codeInput.addEventListener('input', () => { codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6); }); // 숫자만 보이게
+  body.append(
+    textInput(block.intro, (v) => { block.intro = v || undefined; ctx.changed(); }, { placeholder: '글 사이에 보일 문장 예: 휴대폰을 발견했다.', 'aria-label': '소개 문장' }),
+    el('div', { class: 'inline' },
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '01:02', 'aria-label': '휴대폰 시각', class: 'short' }),
+      textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜 예: 12월 5일 금요일', 'aria-label': '휴대폰 날짜' }),
+    ),
+    selectBox(PHONE_WALLPAPERS.map((w) => ({ value: w, label: WALLPAPER_NAMES[w] })), block.wallpaper ?? 'night', (v) => { block.wallpaper = v; ctx.changed(); }, { 'aria-label': '배경화면' }),
+    el('div', { class: 'inline' },
+      codeInput,
+      textInput(block.lock.hint, (v) => { block.lock.hint = v || undefined; ctx.changed(); }, { placeholder: '틀렸을 때 힌트', 'aria-label': '비밀번호 힌트' }),
+    ),
+    el('div', { class: 'inline' },
+      textInput(block.notification?.app, (v) => { block.notification = { ...block.notification, app: v || undefined }; ctx.changed(); }, { placeholder: 'MESSAGE', 'aria-label': '잠금화면 알림 앱 이름', class: 'short' }),
+      textInput(block.notification?.text, (v) => { block.notification = { ...block.notification, text: v || undefined }; ctx.changed(); }, { placeholder: '잠금화면 알림 (비우면 없음)', 'aria-label': '잠금화면 알림 내용' }),
+    ),
+    el('p', { class: 'ed-label', text: '📱 앱 (홈 화면에 보여요)' }),
+  );
+  block.apps.forEach((app, i) => {
+    const card = el('div', { class: 'opt' },
+      el('div', { class: 'opt-head' },
+        selectBox(PHONE_APPS.map((a) => ({ value: a, label: PHONE_APP_NAMES[a] })), app.app, (v) => { app.app = v; ctx.changed(); ctx.refresh(); }, { 'aria-label': `${i + 1}번 앱 종류` }),
+        numberInput(app.badge ?? 0, (v) => { const n = Math.min(99, Math.max(0, Math.round(Number(v) || 0))); if (n) app.badge = n; else delete app.badge; ctx.changed(); }, { min: 0, max: 99, 'aria-label': `${i + 1}번 앱 빨간 숫자`, class: 'num badge-num', title: '빨간 숫자 (0이면 없음)' }),
+        iconButton('↑', '위로', () => moveItem(block.apps, i, i - 1) && (ctx.changed(), ctx.refresh()), { disabled: i === 0 }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => { block.apps.splice(i, 1); ctx.changed(); ctx.refresh(); } }),
+      ),
+      textArea(app.text, (v) => { app.text = v; ctx.changed(); }, { placeholder: PHONE_APP_HINTS[app.app] ?? '', 'aria-label': `${i + 1}번 앱 내용`, rows: 4 }),
+      textInput(app.memory, (v) => { app.memory = v || undefined; ctx.changed(); }, { placeholder: '✦ 기억 (열면 「기억의 조각이 저장되었습니다!」, 수첩에 들어감)', 'aria-label': `${i + 1}번 앱 기억` }),
+      fold(app.effects?.length ? '열면 바뀌는 변수 (설정됨)' : '+ 열면 기억 플래그·호감도 바꾸기', effectsEditor(ctx, {
+        get: () => app.effects,
+        set: (effects) => (effects ? (app.effects = effects) : delete app.effects),
+      })),
+    );
+    body.append(card);
+  });
+  if (block.apps.length < 8) {
+    body.append(smallButton('+ 앱 추가', () => { block.apps.push({ app: PHONE_APPS.find((a) => !block.apps.some((x) => x.app === a)) ?? 'notes', text: '' }); ctx.changed(); ctx.refresh(); }));
+  }
 }
 
 function gotoBlock(ctx, block, body) {

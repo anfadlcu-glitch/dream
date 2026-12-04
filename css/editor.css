@@ -405,3 +405,6 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 .pair-head { display: flex; gap: 6px; align-items: center; }
 .pair-head input { flex: 1; min-width: 0; }
 .icon-input { width: 3.2em !important; flex: none !important; text-align: center; padding-left: 4px !important; padding-right: 4px !important; }
+.editor input.short, .sheet input.short { flex: 0 0 6.5em; min-width: 0; }
+.opt-head .badge-num { flex: 0 0 4.2em !important; width: 4.2em; min-width: 0; }
+.opt-head select { flex: 1; min-width: 0; }
