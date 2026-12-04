@@ -47,8 +47,8 @@ export function step(story, game) {
       return { kind: 'scene', game: enterScene(game, block.scene) };
     }
 
-    if (block.type === 'choice') {
-      // 선택지는 고르기 전까지 index를 넘기지 않음 → 이 상태로 세이브해도 선택지가 다시 나옴
+    if (PAUSING_BLOCKS.includes(block.type)) {
+      // 선택지·전화는 고르기 전까지 index를 넘기지 않음 → 이 상태로 세이브해도 다시 나옴
       return { kind: 'block', block, index: i, game: { ...game, index: i } };
     }
     const next = { ...game, index: i + 1, trail: [...game.trail, { index: i }] };
@@ -63,9 +63,27 @@ export function step(story, game) {
   return { kind: 'deadEnd', game: { ...game, index: scene.blocks.length } };
 }
 
+/** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절) */
+export const PAUSING_BLOCKS = ['choice', 'call'];
+
+/**
+ * 블록의 선택지 목록
+ *   choice → 작가가 쓴 선택지
+ *   call   → [받기] 또는 [받기, 거절]. 거절에는 decline의 효과·이동이 붙음
+ */
+export function blockOptions(block) {
+  if (block?.type === 'choice') return Array.isArray(block.options) ? block.options : [];
+  if (block?.type === 'call') {
+    const options = [{ text: '받기' }];
+    if (block.decline) options.push({ text: '거절', effects: block.decline.effects, goto: block.decline.goto, declined: true });
+    return options;
+  }
+  return [];
+}
+
 /** 지금 변수 상태에서 보이는 선택지만 (원래 번호와 함께) */
 export function visibleOptions(block, vars) {
-  return (block.options ?? [])
+  return blockOptions(block)
     .map((option, index) => ({ option, index }))
     .filter(({ option }) => evaluate(option.if, vars));
 }
@@ -76,7 +94,7 @@ export function visibleOptions(block, vars) {
  */
 export function choose(story, game, blockIndex, optionIndex) {
   const block = story.scenes[game.sceneId]?.blocks[blockIndex];
-  const option = block?.type === 'choice' ? block.options?.[optionIndex] : undefined;
+  const option = blockOptions(block)[optionIndex];
   if (!option) throw new Error('없는 선택지예요');
   if (!evaluate(option.if, game.vars)) throw new Error('지금은 고를 수 없는 선택지예요');
 

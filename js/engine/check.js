@@ -12,10 +12,11 @@
  *  - unreachableEnding 도달할 수 없는 엔딩
  *  - unusedEnding     어느 엔딩 블록에서도 쓰지 않는 엔딩
  *  - noSpeaker / emptyText / emptyChoice  빈칸
+ *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
 import { prepareStory } from './story.js';
-import { newGame, step, choose, visibleOptions } from './player.js';
+import { newGame, step, choose, visibleOptions, PAUSING_BLOCKS } from './player.js';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -45,6 +46,9 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         });
       }
       if (b.type === 'messenger' && !(b.messages ?? []).length) add('warn', 'emptyText', `${where}: 메신저에 메시지가 없어요.`, id);
+      if ((b.type === 'sns' || b.type === 'letter') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
+      if (b.type === 'call' && !b.from) add('warn', 'noSpeaker', `${where}: 전화 건 사람을 정하지 않았어요.`, id);
+      if (b.type === 'effect' && b.effect === 'bigtext' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 큰 글씨 연출에 글이 비어 있어요.`, id);
     });
   }
 
@@ -56,6 +60,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene) linked.add(b.scene);
       if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
+      if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);
     }
   }
@@ -96,7 +101,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       }
     } else if (r.kind === 'scene') {
       stack.push(r.game);
-    } else if (r.block.type === 'choice') {
+    } else if (PAUSING_BLOCKS.includes(r.block.type)) {
       const opts = visibleOptions(r.block, r.game.vars);
       if (opts.length === 0 && !noChoiceScenes.has(game.sceneId)) {
         noChoiceScenes.add(game.sceneId);

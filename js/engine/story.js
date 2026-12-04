@@ -10,13 +10,37 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
-export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto'];
+export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
+/** 편지 블록 모양: 편지 / 일기 / 쪽지 */
+export const LETTER_STYLES = ['letter', 'diary', 'memo'];
+/** 화면 연출 종류 (독자가 '연출 효과 끄기'를 켜면 전부 꺼짐) */
+export const EFFECTS = ['shake', 'flash', 'flash-red', 'blackout', 'bigtext', 'vibrate'];
 /** 작가가 고를 수 있는 테마 (임의 CSS는 받지 않음) */
-export const THEMES = ['default', 'midnight'];
+export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antique', 'neon', 'mono'];
+
+/**
+ * 글 꾸미기 (지문·대사): 정해진 값만 허용. 그 밖의 값은 조용히 버림
+ *   { bold: true, italic: true, size: 'large', align: 'center', tone: 'red' }
+ */
+export const TEXT_FORMAT = {
+  size: ['small', 'large', 'xlarge'],
+  align: ['center', 'right'],
+  tone: ['red', 'blue', 'gold', 'gray', 'accent'],
+};
+export function cleanFormat(format) {
+  if (!isObject(format)) return null;
+  const out = {};
+  if (format.bold === true) out.bold = true;
+  if (format.italic === true) out.italic = true;
+  for (const [key, allowed] of Object.entries(TEXT_FORMAT)) {
+    if (allowed.includes(format[key])) out[key] = format[key];
+  }
+  return Object.keys(out).length ? out : null;
+}
 
 /**
  * 버전 올리기 함수 모음. 예: 2버전이 생기면
@@ -26,6 +50,8 @@ export const THEMES = ['default', 'midnight'];
 const MIGRATIONS = {
   // 1 → 2: '장면 이동(goto)' 블록이 새로 생김. 예전 작품은 고칠 것이 없어서 그대로 둠.
   1: (story) => story,
+  // 2 → 3: SNS·전화·편지·화면 연출 블록, 글 꾸미기, 테마가 새로 생김. 예전 작품은 그대로.
+  2: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -101,7 +127,14 @@ export function prepareStory(raw) {
   story.scenes = isObject(story.scenes) ? story.scenes : {};
   for (const [id, scene] of Object.entries(story.scenes)) {
     const s = isObject(scene) ? scene : {};
-    story.scenes[id] = { ...s, blocks: Array.isArray(s.blocks) ? s.blocks.filter(isObject) : [] };
+    const blocks = Array.isArray(s.blocks) ? s.blocks.filter(isObject) : [];
+    for (const b of blocks) {
+      // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
+      const format = cleanFormat(b.format);
+      if (format) b.format = format;
+      else delete b.format;
+    }
+    story.scenes[id] = { ...s, blocks };
   }
 
   // ── 3. 검사 ──
@@ -143,6 +176,20 @@ export function prepareStory(raw) {
           }
         });
       }
+      const speakers = [];
+      if (block.type === 'call') speakers.push(block.from, ...(Array.isArray(block.lines) ? block.lines.map((l) => l?.from) : []));
+      if (block.type === 'sns') speakers.push(...[block.from, ...(Array.isArray(block.replies) ? block.replies.map((r) => r?.from) : [])].filter(Boolean));
+      for (const who of speakers) {
+        if (who && who !== 'me' && !story.characters[who]) warnings.push(`${where}: 캐릭터 "${who}"이(가) characters에 없어요.`);
+      }
+      if (block.type === 'call' && block.decline) {
+        if (block.decline.goto && !story.scenes[block.decline.goto]) warnings.push(`${where} 거절: 가는 곳 "${block.decline.goto}"이(가) 없는 장면이에요.`);
+        for (const eff of Array.isArray(block.decline.effects) ? block.decline.effects : []) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where} 거절: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'messenger') {
         for (const m of Array.isArray(block.messages) ? block.messages : []) {
           if (m.from !== 'me' && !story.characters[m.from]) warnings.push(`${where}: 메신저 보낸 사람 "${m.from}"이(가) characters에 없어요.`);

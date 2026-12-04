@@ -27,7 +27,7 @@ test('schemaVersion이 없으면 1로 보고 경고', () => {
   const s = minimal();
   delete s.schemaVersion;
   const r = prepareStory(s);
-  assert.equal(r.story.schemaVersion, 2, '1로 본 뒤 2로 변환');
+  assert.equal(r.story.schemaVersion, CURRENT_SCHEMA_VERSION, '1로 본 뒤 지금 버전으로 변환');
   assert.ok(r.warnings.some((w) => w.includes('schemaVersion')));
 });
 
@@ -76,9 +76,9 @@ test('원본 객체는 바뀌지 않는다', () => {
   assert.equal(s.meta.theme, undefined);
 });
 
-test('1버전 작품은 2버전으로 자동 변환된다 (경고 없음)', () => {
+test('1버전 작품은 지금 버전으로 자동 변환된다 (경고 없음)', () => {
   const r = prepareStory(minimal());
-  assert.equal(r.story.schemaVersion, 2);
+  assert.equal(r.story.schemaVersion, CURRENT_SCHEMA_VERSION);
   assert.deepEqual(r.warnings, []);
 });
 
