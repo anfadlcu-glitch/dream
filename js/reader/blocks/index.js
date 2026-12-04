@@ -5,6 +5,10 @@ import { drawChoice } from './choice.js';
 import { drawMessenger } from './messenger.js';
 import { drawSystem } from './system.js';
 import { drawEnding } from './ending.js';
+import { drawSns } from './sns.js';
+import { drawCall } from './call.js';
+import { drawLetter } from './letter.js';
+import { drawEffect } from './effect.js';
 
 export const DRAWERS = {
   narration: drawNarration,
@@ -13,4 +17,8 @@ export const DRAWERS = {
   messenger: drawMessenger,
   system: drawSystem,
   ending: drawEnding,
+  sns: drawSns,
+  call: drawCall,
+  letter: drawLetter,
+  effect: drawEffect,
 };

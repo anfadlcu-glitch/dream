@@ -34,7 +34,12 @@ const systemPrefersReduce = (() => {
   }
 })();
 const savedSettings = storage.get('settings', {});
-const settings = { reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce };
+const settings = {
+  reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
+  textSize: savedSettings.textSize ?? 'm',
+  leading: savedSettings.leading ?? 'normal',
+  font: savedSettings.font ?? 'sans',
+};
 applySettings();
 
 function setReduceMotion(value) {
@@ -44,7 +49,17 @@ function setReduceMotion(value) {
 }
 function applySettings() {
   document.body.classList.toggle('reduce-motion', settings.reduceMotion);
+  document.body.dataset.size = settings.textSize;
+  document.body.dataset.leading = settings.leading;
+  document.body.dataset.font = settings.font;
 }
+
+function changeText(changes) {
+  Object.assign(settings, changes);
+  storage.set('settings', { ...storage.get('settings', {}), ...changes });
+  applySettings();
+}
+const openText = () => screens.textSettingsSheet({ settings, onChange: changeText });
 
 // ── 화면 전환 ──
 function show(node) {
@@ -69,6 +84,7 @@ function showTitle() {
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
     onMotion: setReduceMotion,
+    onText: openText,
     top: work ? online.titleTop(work) : null,
     eyebrow: work ? online.eyebrowText(work) : undefined,
     cover: work ? online.titleCover(work, { hideAi: Boolean(storage.get('filters', {}).hideAi) }) : null,
@@ -126,6 +142,7 @@ function openMenu() {
     onRestart: () => startReading(newGame(story)),
     onTitle: showTitle,
     onMotion: setReduceMotion,
+    onText: openText,
   });
 }
 

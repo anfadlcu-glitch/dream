@@ -8,7 +8,7 @@
  */
 import { el } from './dom.js';
 import { DRAWERS } from './blocks/index.js';
-import { step, choose } from '../engine/player.js';
+import { step, choose, PAUSING_BLOCKS } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
 
 export function createReader({ story, names, game, settings, onMenu, onEnding, actions, endingRate = null }) {
@@ -61,6 +61,20 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
       wakers.add(done);
     });
   }
+  /** 블록 안에서 시간이 걸리는 연출(전화 통화 등). 그동안 탭하면 빨리감기 */
+  async function animate(fn) {
+    busy = true;
+    fast = false;
+    hint.hidden = false;
+    try {
+      await fn();
+    } finally {
+      busy = false;
+      fast = false;
+      updateHint();
+    }
+  }
+
   function fastForward() {
     fast = true;
     for (const wake of [...wakers]) wake();
@@ -97,6 +111,8 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
       onEnding,
       actions,
       endingRate,
+      stage: root,
+      animate,
       ...extra,
     };
   }
@@ -157,7 +173,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
         const draw = DRAWERS[result.block.type];
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
-        if (result.block.type === 'choice') {
+        if (PAUSING_BLOCKS.includes(result.block.type)) {
           const blockIndex = result.index;
           const count = draw(result.block, makeContext({ onChoose: (optionIndex) => pick(blockIndex, optionIndex) }));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');

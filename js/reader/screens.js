@@ -60,7 +60,7 @@ export function storageWarning() {
 }
 
 // ── 타이틀 화면 ──
-export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onLoad, onCollection, onMotion, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
+export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onLoad, onCollection, onMotion, onText, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
   const total = Object.keys(story.endings).length;
   return el('div', { class: 'screen title-screen' },
     top,
@@ -79,6 +79,7 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
       total ? el('button', { class: 'btn', type: 'button', text: `엔딩 도감 (${seen.length}/${total})`, onclick: onCollection }) : null,
     ),
     motionToggle(settings, onMotion),
+    onText ? el('button', { class: 'btn ghost small text-settings-btn', type: 'button', text: '가 글자 크기·글꼴 바꾸기', onclick: onText }) : null,
     persistent ? null : storageWarning(),
     bottom,
   );
@@ -147,12 +148,39 @@ function tile(icon, label, onclick) {
   );
 }
 
-export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion }) {
+// ── 글자 설정 (크기·줄 간격·글꼴) ──
+export const TEXT_SIZES = [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']];
+export const LEADINGS = [['tight', '좁게'], ['normal', '보통'], ['loose', '넓게']];
+export const FONTS = [['sans', '고딕'], ['serif', '명조']];
+
+function segmented(label, options, value, onPick) {
+  const buttons = options.map(([v, text]) => el('button', { type: 'button', 'aria-pressed': String(v === value), text, onclick: (e) => {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+    onPick(v);
+  } }));
+  return el('div', { class: 'seg-group', role: 'group', 'aria-label': label },
+    el('span', { class: 'seg-label', text: label }),
+    el('div', { class: 'seg' }, buttons),
+  );
+}
+
+export function textSettingsSheet({ settings, onChange }) {
+  return openSheet('글자 설정', () => [
+    el('p', { class: 'text-sample', text: '비가 그치자 골목에 고인 물웅덩이마다 하늘이 하나씩 담겼다. "같이 가자." 그 애가 말했다.' }),
+    segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
+    segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
+    segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
+    el('p', { class: 'hint', text: '이 브라우저의 모든 작품에 똑같이 적용돼요.' }),
+  ]);
+}
+
+export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText }) {
   return openSheet('메뉴', (close) => [
     el('div', { class: 'menu-grid' },
       tile('💾', '저장', () => { close(); onSave(); }),
       tile('📂', '불러오기', () => { close(); onLoad(); }),
       tile('📖', '엔딩 도감', () => { close(); onCollection(); }),
+      tile('가', '글자 설정', () => { close(); onText(); }),
     ),
     el('div', { class: 'menu-buttons' },
       confirmButton({ label: '↺ 처음부터 다시 하기', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 다시 시작', onConfirm: () => { close(); onRestart(); } }),

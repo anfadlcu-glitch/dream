@@ -53,3 +53,16 @@ export function confirmButton({ label, confirmLabel, className = 'btn', onConfir
   });
   return button;
 }
+
+/**
+ * 글 꾸미기 → CSS 클래스 이름 (story.js의 cleanFormat을 거친 값만 들어옴)
+ * { bold: true, size: 'large', tone: 'red' } → 'fmt-bold fmt-size-large fmt-tone-red'
+ */
+export function formatClass(format) {
+  if (!format) return '';
+  const out = [];
+  if (format.bold) out.push('fmt-bold');
+  if (format.italic) out.push('fmt-italic');
+  for (const key of ['size', 'align', 'tone']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
+  return out.join(' ');
+}
