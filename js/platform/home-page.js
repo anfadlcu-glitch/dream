@@ -296,6 +296,9 @@ async function start() {
       el('a', { class: 'sample-link', href: 'read.html?story=romance' },
         el('strong', { text: '로맨스 견본 「여름의 끝에서」' }),
         el('span', { text: '사진·음성·티켓·운명 뽑기·키패드 →' })),
+      el('a', { class: 'sample-link', href: 'read.html?story=phone' },
+        el('strong', { text: '휴대폰 견본 「새벽 1시 2분의 휴대폰」' }),
+        el('span', { text: '잠금 풀기·앱 열기·기억 저장·가운데 팝업 →' })),
     ),
   ));
   loadPage();

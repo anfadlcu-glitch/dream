@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 6,
+  "meta": {
+    "id": "phone",
+    "title": "새벽 1시 2분의 휴대폰",
+    "author": "예제",
+    "category": "original",
+    "genre": "thriller",
+    "theme": "default",
+    "summary": "6버전 견본: 가상 휴대폰(잠금화면·홈·앱·기억 저장), 화면 가운데 팝업 시스템창, 회차 진행도, BGM 배지, 이름 밑줄.",
+    "warnings": []
+  },
+  "reader": { "fields": { "이름": { "label": "이름", "default": "서윤" } } },
+  "characters": {
+    "haru": { "name": "윤하루", "messengerName": "하루", "color": "#4C7BE5" }
+  },
+  "variables": {
+    "accepted": { "type": "flag", "label": "의뢰 수락", "initial": false },
+    "memory_key": { "type": "flag", "label": "기억: 지하실 열쇠", "initial": false },
+    "memory_voice": { "type": "flag", "label": "기억: 마지막 녹음", "initial": false }
+  },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "title": "1화. 주인 없는 휴대폰",
+      "blocks": [
+        { "type": "music", "title": "새벽의 정적", "artist": "견본 BGM", "lines": [] },
+        { "type": "narration", "text": "그날 밤, {이름:은} 도서관 열람실에서 낯선 휴대폰 하나를 주웠다. 화면에는 금이 가 있었고, 아직 따뜻했다." },
+        { "type": "messenger", "room": "하루", "messages": [
+          { "from": "haru", "text": "{이름:아} 아직 학교야?", "time": "오전 12:58" },
+          { "from": "me", "text": "응. 근데 이상한 휴대폰을 주웠어" },
+          { "from": "haru", "text": "…그거 건드리지 마", "delay": 2200, "time": "오전 1:01" }
+        ] },
+        { "type": "system", "display": "popup", "style": "quest", "title": "의뢰가 도착했습니다", "text": "주인 없는 휴대폰의 비밀을 풀어 주세요.\n보상: 잃어버린 기억 한 조각",
+          "buttons": [
+            { "text": "수락", "effects": [{ "set": "accepted", "value": true }] },
+            { "text": "거절" }
+          ] },
+        { "type": "narration", "if": { "flag": "accepted" }, "text": "{이름:은} 숨을 고르고 휴대폰 화면을 켰다." },
+        { "type": "narration", "if": { "flag": "accepted", "value": false }, "text": "거절하려던 순간, 휴대폰이 스스로 켜졌다." },
+        { "type": "phone", "intro": "휴대폰을 발견했습니다.\n비밀번호를 풀어 단서를 확인하세요.", "time": "01:02", "date": "12월 5일 금요일", "wallpaper": "night",
+          "lock": { "code": "1205", "hint": "잠금화면에 적힌 오늘 날짜" },
+          "notification": { "app": "MESSAGE", "text": "수신인 불명: \"지금 당장 지하실로...\"" },
+          "apps": [
+            { "app": "messages", "badge": 2, "text": "수신인 불명: 지금 당장 지하실로...\n수신인 불명: 늦으면 다 사라져\n나: 누구세요?" },
+            { "app": "call", "text": "수신인 불명 · 오전 1:00 · 부재중\n하루 · 어제 오후 9:14\n수신인 불명 · 어제 오후 11:47 · 부재중" },
+            { "app": "notes", "text": "12월 5일의 기록\n오늘도 아무도 지하실 문을 열지 않았다.\n[[지하실 열쇠는 서재 책상 세 번째 서랍]]에 있다.", "memory": "지하실 열쇠는 서재 책상 세 번째 서랍", "effects": [{ "set": "memory_key", "value": true }] },
+            { "app": "gallery", "text": "닫힌 지하실 문\n서재 책상\n흐릿한 누군가의 뒷모습" },
+            { "app": "sns", "text": "@unknown_0102: 1시 2분에 다시 만나\n@haru_0612: 오늘 도서관 너무 조용하다" },
+            { "app": "voice", "badge": 1, "text": "새 녹음 3 | …거기 누구 있어요? 문 좀 열어 줘요…", "memory": "지하실에서 들려온 목소리", "effects": [{ "set": "memory_voice", "value": true }] }
+          ] },
+        { "type": "narration", "text": "휴대폰 화면이 꺼지자, 열람실의 불빛이 한 칸 어두워졌다." },
+        { "type": "choice", "prompt": "어떻게 할까?", "options": [
+          { "text": "하루에게 전화한다", "goto": "call" },
+          { "text": "서재 책상 세 번째 서랍을 연다", "goto": "key", "if": { "flag": "memory_key" } }
+        ] }
+      ]
+    },
+    "call": {
+      "title": "2화. 신호음",
+      "blocks": [
+        { "type": "dialogue", "character": "haru", "text": "{이름:아}, 그 휴대폰 어디서 났어? …아니, 지금 갈게." },
+        { "type": "ending", "endingId": "wait" }
+      ]
+    },
+    "key": {
+      "title": "2화. 세 번째 서랍",
+      "blocks": [
+        { "type": "narration", "text": "서랍 안에는 녹슨 열쇠가 있었다. {이름:은} 그것이 어디에 맞는지 이미 알고 있었다." },
+        { "type": "system", "style": "alert", "skin": "memo", "tint": "lavender", "title": "기억의 조각", "text": "지하실 열쇠를 손에 넣었다." },
+        { "type": "ending", "endingId": "door" }
+      ]
+    }
+  },
+  "endings": {
+    "wait": { "title": "하루를 기다리며", "kind": "normal", "description": "휴대폰은 하루에게 맡겼다." },
+    "door": { "title": "지하실 문 앞에서", "kind": "true", "description": "기억의 조각이 문을 가리켰다." }
+  }
+}
