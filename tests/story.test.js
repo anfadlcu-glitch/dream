@@ -27,7 +27,7 @@ test('schemaVersion이 없으면 1로 보고 경고', () => {
   const s = minimal();
   delete s.schemaVersion;
   const r = prepareStory(s);
-  assert.equal(r.story.schemaVersion, 1);
+  assert.equal(r.story.schemaVersion, 2, '1로 본 뒤 2로 변환');
   assert.ok(r.warnings.some((w) => w.includes('schemaVersion')));
 });
 
@@ -74,4 +74,18 @@ test('원본 객체는 바뀌지 않는다', () => {
   const s = minimal();
   prepareStory(s);
   assert.equal(s.meta.theme, undefined);
+});
+
+test('1버전 작품은 2버전으로 자동 변환된다 (경고 없음)', () => {
+  const r = prepareStory(minimal());
+  assert.equal(r.story.schemaVersion, 2);
+  assert.deepEqual(r.warnings, []);
+});
+
+test('장면 이동 블록의 가는 곳 검사', () => {
+  const s = minimal();
+  s.scenes.a.blocks.push({ type: 'goto', scene: '' }, { type: 'goto', scene: 'nowhere' });
+  const w = prepareStory(s).warnings.join('\n');
+  assert.match(w, /비어 있어요/);
+  assert.match(w, /nowhere/);
 });

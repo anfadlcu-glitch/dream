@@ -100,3 +100,30 @@ test('trail에 본 블록과 고른 선택지가 남는다 (불러오기용)', (
   g = choose(story, g, 2, 0).game;
   assert.deepEqual(g.trail, [{ index: 0 }, { index: 2, option: 0 }]);
 });
+
+test('장면 이동(goto) 블록: 조건이 맞으면 이동, 아니면 건너뜀', () => {
+  const s = {
+    start: 'a',
+    variables: { love: { type: 'number', initial: 0 } },
+    scenes: {
+      a: {
+        blocks: [
+          { type: 'goto', scene: 'b', if: { var: 'love', op: '>=', value: 50 } },
+          { type: 'goto', scene: '' }, // 가는 곳 비어 있음 → 무시
+          { type: 'narration', text: '호감도가 낮다' },
+        ],
+      },
+      b: { blocks: [{ type: 'narration', text: '고백 장면' }] },
+    },
+  };
+  const low = step(s, newGame(s));
+  assert.equal(low.block.text, '호감도가 낮다');
+
+  const high = step(s, { ...newGame(s), vars: { love: 60 } });
+  assert.equal(high.kind, 'scene');
+  assert.equal(high.game.sceneId, 'b');
+  assert.equal(step(s, high.game).block.text, '고백 장면');
+
+  const broken = { ...s, scenes: { a: { blocks: [{ type: 'goto', scene: 'zzz' }] } } };
+  assert.equal(step(broken, newGame(broken)).kind, 'error');
+});

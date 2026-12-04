@@ -10,10 +10,10 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
-export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending'];
+export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 /** 작가가 고를 수 있는 테마 (임의 CSS는 받지 않음) */
 export const THEMES = ['default', 'midnight'];
@@ -23,7 +23,10 @@ export const THEMES = ['default', 'midnight'];
  *   1: (story) => { ...바꾸기...; return story; }
  * 처럼 "1버전 → 2버전" 변환을 여기에 추가합니다.
  */
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  // 1 → 2: '장면 이동(goto)' 블록이 새로 생김. 예전 작품은 고칠 것이 없어서 그대로 둠.
+  1: (story) => story,
+};
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const DEFAULT_COLOR = '#8a8a9a';
@@ -121,6 +124,10 @@ export function prepareStory(raw) {
       checkVars(block.if, where);
       if (block.type === 'dialogue' && block.character !== 'me' && !story.characters[block.character]) {
         warnings.push(`${where}: 캐릭터 "${block.character}"이(가) characters에 없어요.`);
+      }
+      if (block.type === 'goto') {
+        if (!block.scene) warnings.push(`${where}: 장면 이동 블록에 가는 곳이 비어 있어요.`);
+        else if (!story.scenes[block.scene]) warnings.push(`${where}: 가는 곳 "${block.scene}"이(가) 없는 장면이에요.`);
       }
       if (block.type === 'ending' && !story.endings[block.endingId]) {
         warnings.push(`${where}: 엔딩 "${block.endingId}"이(가) endings에 없어요.`);

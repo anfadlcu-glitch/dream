@@ -27,7 +27,7 @@ function enterScene(game, sceneId) {
  * 다음에 보여 줄 것을 찾습니다. 조건(if)이 맞지 않는 블록은 건너뜁니다.
  * 돌려주는 값의 kind:
  *   'block'   → 블록 하나를 보여 주면 됨 (choice면 고를 때까지 멈춤)
- *   'scene'   → 장면이 끝나서 next 장면으로 넘어감 (장면 제목을 그리면 됨)
+ *   'scene'   → 다른 장면으로 넘어감: 장면 끝의 next, 또는 장면 이동(goto) 블록 (장면 제목을 그리면 됨)
  *   'deadEnd' → 더 갈 곳이 없음 (작가 실수: 선택지·next·엔딩이 없음)
  *   'error'   → 장면을 찾을 수 없음
  */
@@ -39,6 +39,13 @@ export function step(story, game) {
   for (let i = game.index; i < scene.blocks.length; i++) {
     const block = scene.blocks[i];
     if (!evaluate(block.if, game.vars)) continue;
+
+    if (block.type === 'goto') {
+      // 장면 이동 블록: "만약 ~이면 → 장면 3"
+      if (!block.scene) continue; // 가는 곳을 안 정했으면 무시
+      if (!story.scenes[block.scene]) return { kind: 'error', message: `장면 "${block.scene}"을(를) 찾을 수 없어요`, game };
+      return { kind: 'scene', game: enterScene(game, block.scene) };
+    }
 
     if (block.type === 'choice') {
       // 선택지는 고르기 전까지 index를 넘기지 않음 → 이 상태로 세이브해도 선택지가 다시 나옴
