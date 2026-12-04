@@ -76,7 +76,7 @@ test('새 블록 검사: 없는 캐릭터·없는 연출·빈 내용 경고', ()
 });
 
 test('테마: 8개, 모르는 테마는 기본으로', () => {
-  assert.equal(THEMES.length, 8);
+
   const { story } = prepareStory({ ...callStory(), meta: { theme: 'ocean' } });
   assert.equal(story.meta.theme, 'ocean');
   assert.equal(prepareStory({ ...callStory(), meta: { theme: 'hack' } }).story.meta.theme, 'default');
@@ -86,4 +86,72 @@ test('예전(2버전) 작품도 그대로 열림', () => {
   const r = prepareStory({ ...callStory(), schemaVersion: 2 });
   assert.equal(r.story.schemaVersion, 3);
   assert.equal(r.errors.length, 0);
+});
+
+// ── 추가 연출 (정답 입력, 시간 제한, 분위기 …) ──
+import { isCorrectAnswer, timeoutOption, blockOptions } from '../js/engine/player.js';
+import { EFFECTS, MOODS } from '../js/engine/story.js';
+
+const inputStory = (extra = {}) => ({
+  schemaVersion: 3, start: 'a',
+  variables: { clue: { type: 'flag', initial: false } },
+  scenes: {
+    a: { blocks: [
+      { type: 'input', prompt: '비밀번호는?', answers: ['0612', '육월 십이일'], correct: { effects: [{ set: 'clue', value: true }], goto: 'ok' }, ...extra },
+      { type: 'ending', endingId: 'stay' },
+    ] },
+    ok: { blocks: [{ type: 'ending', endingId: 'good' }] },
+    bad: { blocks: [{ type: 'ending', endingId: 'bad' }] },
+  },
+  endings: { good: {}, bad: {}, stay: {} },
+});
+
+test('정답 입력: 띄어쓰기·대소문자 무시하고 비교', () => {
+  const block = { answers: ['육월 십이일', 'June'] };
+  assert.ok(isCorrectAnswer(block, '육월십이일'));
+  assert.ok(isCorrectAnswer(block, '  june '));
+  assert.ok(!isCorrectAnswer(block, '0613'));
+  assert.ok(!isCorrectAnswer(block, ''));
+  assert.ok(!isCorrectAnswer({ answers: [''] }, ''), '빈 정답은 아무것도 안 맞음');
+});
+
+test('정답 입력: 맞히면 효과+이동, 틀림 갈래가 있으면 거기로', () => {
+  const { story } = prepareStory(inputStory({ wrong: { goto: 'bad' } }));
+  const r = step(story, newGame(story));
+  assert.equal(r.block.type, 'input');
+  assert.equal(blockOptions(r.block).length, 2);
+  const right = choose(story, r.game, r.index, 0);
+  assert.equal(right.game.sceneId, 'ok');
+  assert.equal(right.game.vars.clue, true);
+  assert.equal(choose(story, r.game, r.index, 1).game.sceneId, 'bad');
+  const checked = checkStory(inputStory({ wrong: { goto: 'bad' } }));
+  assert.ok(checked.stats.reachedEndings.includes('bad'));
+});
+
+test('정답 입력: 정답이 비어 있으면 검사에서 오류', () => {
+  const s = inputStory();
+  s.scenes.a.blocks[0].answers = ['  '];
+  assert.ok(checkStory(s).issues.some((i) => i.kind === 'noAnswer'));
+});
+
+test('시간 제한 선택지: 범위 정리와 시간 초과 때 고를 선택지', () => {
+  const s = callStory();
+  s.scenes.a.blocks = [{ type: 'choice', timeLimit: 999, options: [{ text: 'A' }, { text: 'B', if: { var: 'love', op: '>', value: 5 } }, { text: 'C' }] }];
+  const { story } = prepareStory(s);
+  const block = story.scenes.a.blocks[0];
+  assert.equal(block.timeLimit, 60);
+  assert.equal(timeoutOption(block, { love: 0 }), 2, '안 정하면 보이는 것 중 마지막');
+  block.timeoutOption = 1;
+  assert.equal(timeoutOption(block, { love: 0 }), 2, '정한 선택지가 안 보이면 마지막');
+  assert.equal(timeoutOption(block, { love: 10 }), 1);
+  s.scenes.a.blocks[0].timeLimit = 'abc';
+  assert.equal(prepareStory(s).story.scenes.a.blocks[0].timeLimit, undefined);
+});
+
+test('연출·분위기·글자 움직임 목록', () => {
+  assert.equal(EFFECTS.length, 16);
+  assert.ok(MOODS.includes('memory'));
+  assert.deepEqual(cleanFormat({ anim: 'typewriter' }), { anim: 'typewriter' });
+  assert.equal(cleanFormat({ anim: 'spin' }), null);
+  assert.equal(THEMES.length, 12);
 });

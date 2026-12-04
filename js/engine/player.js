@@ -63,8 +63,8 @@ export function step(story, game) {
   return { kind: 'deadEnd', game: { ...game, index: scene.blocks.length } };
 }
 
-/** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절) */
-export const PAUSING_BLOCKS = ['choice', 'call'];
+/** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
+export const PAUSING_BLOCKS = ['choice', 'call', 'input'];
 
 /**
  * 블록의 선택지 목록
@@ -78,7 +78,33 @@ export function blockOptions(block) {
     if (block.decline) options.push({ text: '거절', effects: block.decline.effects, goto: block.decline.goto, declined: true });
     return options;
   }
+  if (block?.type === 'input') {
+    // 0번 = 맞힘, 1번 = 틀림 (wrong을 정했을 때만. 안 정하면 맞힐 때까지 다시 입력)
+    const options = [{ text: '정답', effects: block.correct?.effects, goto: block.correct?.goto }];
+    if (block.wrong) options.push({ text: '오답', effects: block.wrong.effects, goto: block.wrong.goto, wrong: true });
+    return options;
+  }
   return [];
+}
+
+/** 정답 비교: 띄어쓰기·대소문자·앞뒤 공백 무시 */
+export function normalizeAnswer(text) {
+  return String(text ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+}
+
+export function isCorrectAnswer(block, text) {
+  const given = normalizeAnswer(text);
+  if (!given) return false;
+  const answers = Array.isArray(block?.answers) ? block.answers : [block?.answer];
+  return answers.some((a) => normalizeAnswer(a) === given && normalizeAnswer(a) !== '');
+}
+
+/** 시간 제한 선택지에서 시간이 다 되면 고를 선택지 (작가가 정한 번호, 안 정하면 보이는 것 중 마지막) */
+export function timeoutOption(block, vars) {
+  const visible = visibleOptions(block, vars);
+  if (!visible.length) return null;
+  const wanted = Number.isInteger(block.timeoutOption) ? visible.find((o) => o.index === block.timeoutOption) : null;
+  return (wanted ?? visible[visible.length - 1]).index;
 }
 
 /** 지금 변수 상태에서 보이는 선택지만 (원래 번호와 함께) */

@@ -13,14 +13,28 @@ import { variablesInCondition } from './conditions.js';
 export const CURRENT_SCHEMA_VERSION = 3;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
-export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect'];
+export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 /** 편지 블록 모양: 편지 / 일기 / 쪽지 */
 export const LETTER_STYLES = ['letter', 'diary', 'memo'];
 /** 화면 연출 종류 (독자가 '연출 효과 끄기'를 켜면 전부 꺼짐) */
-export const EFFECTS = ['shake', 'flash', 'flash-red', 'blackout', 'bigtext', 'vibrate'];
+export const EFFECTS = [
+  'shake', 'flash', 'flash-red', 'blackout', 'bigtext', 'vibrate',
+  // 날씨·분위기 입자 (몇 초 동안 화면 위로 떨어짐)
+  'rain', 'snow', 'petals', 'hearts', 'sparkle',
+  // 화면 효과
+  'glitch', 'zoom', 'whiteout', 'heartbeat', 'dizzy',
+];
+/** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
+export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy'];
+/** 대사 종류: 보통 / 속마음 / 외침 / 속삭임 */
+export const DIALOGUE_KINDS = ['say', 'thought', 'shout', 'whisper'];
+/** 장면 나눔 모양: 구분선 / 점 세 개 / 시간 흐름 / 챕터 제목 */
+export const BREAK_STYLES = ['line', 'dots', 'time', 'chapter'];
+/** 선택지 시간 제한 (초) */
+export const TIME_LIMIT = { min: 3, max: 60 };
 /** 작가가 고를 수 있는 테마 (임의 CSS는 받지 않음) */
-export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antique', 'neon', 'mono'];
+export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antique', 'neon', 'mono', 'forest', 'sunset', 'horror', 'dreamy'];
 
 /**
  * 글 꾸미기 (지문·대사): 정해진 값만 허용. 그 밖의 값은 조용히 버림
@@ -30,6 +44,8 @@ export const TEXT_FORMAT = {
   size: ['small', 'large', 'xlarge'],
   align: ['center', 'right'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],
+  // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
+  anim: ['typewriter', 'tremble', 'glow', 'blur'],
 };
 export function cleanFormat(format) {
   if (!isObject(format)) return null;
@@ -129,6 +145,11 @@ export function prepareStory(raw) {
     const s = isObject(scene) ? scene : {};
     const blocks = Array.isArray(s.blocks) ? s.blocks.filter(isObject) : [];
     for (const b of blocks) {
+      if (b.type === 'choice' && b.timeLimit !== undefined) {
+        const t = Number(b.timeLimit);
+        if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));
+        else delete b.timeLimit;
+      }
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       const format = cleanFormat(b.format);
       if (format) b.format = format;
@@ -190,6 +211,18 @@ export function prepareStory(raw) {
         }
       }
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
+      if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
+      if (block.type === 'input') {
+        for (const [key, label] of [['correct', '정답'], ['wrong', '오답']]) {
+          const branch = block[key];
+          if (!branch) continue;
+          if (branch.goto && !story.scenes[branch.goto]) warnings.push(`${where} ${label}: 가는 곳 "${branch.goto}"이(가) 없는 장면이에요.`);
+          for (const eff of Array.isArray(branch.effects) ? branch.effects : []) {
+            const name = eff?.set ?? eff?.add;
+            if (!story.variables[name]) warnings.push(`${where} ${label}: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+          }
+        }
+      }
       if (block.type === 'messenger') {
         for (const m of Array.isArray(block.messages) ? block.messages : []) {
           if (m.from !== 'me' && !story.characters[m.from]) warnings.push(`${where}: 메신저 보낸 사람 "${m.from}"이(가) characters에 없어요.`);

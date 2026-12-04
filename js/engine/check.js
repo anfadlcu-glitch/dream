@@ -48,6 +48,11 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'messenger' && !(b.messages ?? []).length) add('warn', 'emptyText', `${where}: 메신저에 메시지가 없어요.`, id);
       if ((b.type === 'sns' || b.type === 'letter') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       if (b.type === 'call' && !b.from) add('warn', 'noSpeaker', `${where}: 전화 건 사람을 정하지 않았어요.`, id);
+      if (b.type === 'input') {
+        const answers = (Array.isArray(b.answers) ? b.answers : []).filter((a) => String(a ?? '').trim());
+        if (!answers.length) add('error', 'noAnswer', `${where}: 정답 입력 블록에 정답이 없어요. (독자가 영원히 못 넘어가요)`, id);
+      }
+      if (b.type === 'notify' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 알림 내용이 비어 있어요.`, id);
       if (b.type === 'effect' && b.effect === 'bigtext' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 큰 글씨 연출에 글이 비어 있어요.`, id);
     });
   }
@@ -61,6 +66,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'goto' && b.scene) linked.add(b.scene);
       if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
+      if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);
     }
   }
