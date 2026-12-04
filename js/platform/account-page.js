@@ -1,0 +1,172 @@
+/**
+ * 내 정보 (account.html)
+ *   로그인 안 함 → 카카오 로그인
+ *   로그인 O, 프로필 X → 닉네임 + 만 14세 확인 (= 가입)
+ *   다 됨 → 닉네임 바꾸기, 내 작품 관리, 로그아웃
+ */
+import { el, confirmButton } from '../reader/dom.js';
+import { toast, formatDate } from '../editor/ui.js';
+import { createStorage } from '../engine/storage.js';
+import { importWork } from '../editor/works.js';
+import { CATEGORIES } from './catalog.js';
+import { validateNickname, safeNext } from './validate.js';
+import { siteHeader, inAppNotice } from './header.js';
+import * as api from './api.js';
+
+const app = document.getElementById('app');
+const params = new URLSearchParams(location.search);
+const next = safeNext(params.get('next'));
+
+function page(me, ...content) {
+  app.replaceChildren(siteHeader(me), el('main', { class: 'site-main' }, ...content));
+}
+
+function loginView(me) {
+  const redirect = `${location.origin}${location.pathname}${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+  const button = el('button', { class: 'btn kakao big', type: 'button', text: '카카오로 로그인', onclick: async () => {
+    button.disabled = true;
+    try {
+      await api.signInWithKakao(redirect);
+    } catch (e) {
+      toast(e.message);
+      button.disabled = false;
+    }
+  } });
+  page(me,
+    el('h1', { class: 'screen-title', text: '로그인' }),
+    el('p', { class: 'screen-sub', text: '작품 읽기는 로그인 없이 할 수 있어요. 작품을 올리거나 신고할 때만 로그인이 필요해요.' }),
+    inAppNotice({ reason: '이 안에서는 카카오 로그인이 막히거나 로그인이 유지되지 않을 수 있어요.' }),
+    button,
+    el('p', { class: 'hint', text: '만 14세 이상만 가입할 수 있어요. 카카오 계정의 닉네임은 사이트에 공개되지 않고, 이 사이트에서 쓸 닉네임을 따로 정해요.' }),
+  );
+}
+
+function signupView(me) {
+  const nick = el('input', { type: 'text', maxlength: 12, autocomplete: 'off', placeholder: '2~12자 (한글·영어·숫자·_)', 'aria-label': '닉네임' });
+  const age = el('input', { type: 'checkbox' });
+  const error = el('p', { class: 'form-error', role: 'alert' });
+  const submit = el('button', { class: 'btn primary big', type: 'submit', text: '가입 완료' });
+  const form = el('form', { class: 'panel form' },
+    el('label', { class: 'field' }, el('span', { class: 'field-label', text: '사이트에서 쓸 닉네임' }), nick),
+    el('label', { class: 'check' }, age, el('span', { text: '만 14세 이상입니다. (필수)' })),
+    error,
+    submit,
+  );
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const problem = validateNickname(nick.value) ?? (age.checked ? null : '만 14세 이상만 가입할 수 있어요.');
+    error.textContent = problem ?? '';
+    if (problem) return;
+    submit.disabled = true;
+    try {
+      await api.createProfile(me.user.id, nick.value.trim());
+      toast('가입했어요!');
+      if (next) location.href = next;
+      else render();
+    } catch (err) {
+      error.textContent = err.code === '23505' ? '이미 누가 쓰고 있는 닉네임이에요.' : err.message;
+      submit.disabled = false;
+    }
+  });
+  page(me,
+    el('h1', { class: 'screen-title', text: '가입 마무리' }),
+    el('p', { class: 'screen-sub', text: '카카오 로그인이 됐어요. 사이트에서 쓸 닉네임을 정하면 가입이 끝나요.' }),
+    form,
+    el('button', { class: 'btn ghost', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); render(); } }),
+  );
+}
+
+async function profileView(me) {
+  const nick = el('input', { type: 'text', maxlength: 12, value: me.profile.nickname, 'aria-label': '닉네임' });
+  const save = el('button', { class: 'btn small', type: 'button', text: '바꾸기', onclick: async () => {
+    const problem = validateNickname(nick.value);
+    if (problem) return toast(problem);
+    try {
+      await api.updateNickname(me.user.id, nick.value.trim());
+      toast('닉네임을 바꿨어요');
+      render();
+    } catch (err) {
+      toast(err.code === '23505' ? '이미 누가 쓰고 있는 닉네임이에요.' : err.message);
+    }
+  } });
+
+  const list = el('ul', { class: 'my-works' }, el('li', { class: 'hint', text: '불러오는 중…' }));
+  page(me,
+    next ? el('a', { class: 'btn primary big', href: next, text: '← 원래 보던 곳으로' }) : null,
+    el('h1', { class: 'screen-title', text: `${me.profile.nickname} 님` }),
+    el('section', { class: 'panel' },
+      el('span', { class: 'field-label', text: '닉네임' }),
+      el('div', { class: 'inline-row' }, nick, save),
+    ),
+    el('h2', { class: 'section-title', text: '내가 올린 작품' }),
+    list,
+    el('a', { class: 'btn', href: 'editor.html', text: '✎ 에디터 열기' }),
+    el('button', { class: 'btn ghost', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
+  );
+
+  try {
+    const works = await api.myWorks(me.user.id);
+    list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
+  } catch (e) {
+    list.replaceChildren(el('li', { class: 'form-error', text: e.message }));
+  }
+}
+
+function myWorkItem(w) {
+  const badges = [
+    w.visibility === 'private' ? el('span', { class: 'badge', text: '🔒 비공개' }) : el('span', { class: 'badge', text: '공개' }),
+    w.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 블라인드됨' }) : null,
+    el('span', { class: 'badge', text: CATEGORIES[w.category] ?? w.category }),
+  ];
+  const item = el('li', { class: 'panel' },
+    el('strong', { text: w.title }),
+    el('div', { class: 'badges' }, badges),
+    el('small', { class: 'hint', text: `마지막 수정 ${formatDate(new Date(w.updated_at).getTime())}` }),
+    el('div', { class: 'row-tools' },
+      el('a', { class: 'btn small', href: `read.html?id=${w.id}`, text: '읽기' }),
+      el('button', { class: 'btn small', type: 'button', text: '에디터로 가져오기', onclick: async () => {
+        try {
+          const full = await api.getWork(w.id);
+          const result = importWork(createStorage(), full.story);
+          if (!result.story) throw new Error(result.errors[0]);
+          // 에디터에서 다시 발행하면 이 작품이 업데이트되도록 연결
+          createStorage().set(`editor:publish:${result.story.meta.id}`, { remoteId: w.id, visibility: w.visibility, hadPassword: w.visibility === 'private', format: w.format, genres: full.genres, coverPath: full.cover_path, coverSource: full.cover_source });
+          toast('에디터 목록에 추가했어요');
+        } catch (e) {
+          toast(e.message);
+        }
+      } }),
+      confirmButton({ label: '삭제', confirmLabel: '되돌릴 수 없어요. 정말?', className: 'btn small ghost', onConfirm: async () => {
+        try {
+          const gone = await api.deleteWork(w.id);
+          if (gone?.cover_path) await api.removeCover(gone.cover_path);
+          item.remove();
+          toast('삭제했어요');
+        } catch (e) {
+          toast(e.message);
+        }
+      } }),
+    ),
+  );
+  return item;
+}
+
+async function render() {
+  if (!api.getClient()) {
+    page(null, el('p', { class: 'form-error', text: '서버에 연결할 수 없어요. 인터넷 연결을 확인하고 새로고침해 주세요.' }));
+    return;
+  }
+  // 카카오 로그인에서 돌아온 직후면 주소의 ?code= 를 처리 (라이브러리가 자동으로 함)
+  const me = await api.getMe();
+  if (params.has('code')) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('code');
+    history.replaceState(null, '', clean);
+  }
+  if (params.has('error_description')) toast(`로그인 실패: ${params.get('error_description')}`);
+  if (!me.user) return loginView(me);
+  if (!me.profile) return signupView(me);
+  return profileView(me);
+}
+
+render();
