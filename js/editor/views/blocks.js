@@ -9,7 +9,7 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
@@ -40,7 +40,18 @@ const EFFECT_NAMES = {
   crack: '금 가는 화면 (유리가 깨진 듯)',
   blush: '설렘 (분홍빛 테두리)',
   bloom: '눈부심 (부드러운 빛)',
+  stars: '별똥별 (별이 쏟아져요)',
+  bubbles: '물방울 (거품이 떠올라요)',
+  ash: '불씨 (불티가 날려요)',
+  flicker: '전등 깜빡임 (불이 꺼졌다 켜졌다)',
+  quake: '지진 (크게 흔들려요)',
+  ripple: '물결 (화면이 일렁여요)',
+  ink: '먹물 (어둠이 번져요)',
+  rewind: '되감기 (시간을 되돌리듯)',
 };
+const PHOTO_NAMES = { polaroid: '📸 폴라로이드', film: '🎞 필름' };
+const RECEIPT_NAMES = { receipt: '🧾 영수증', ticket: '🎫 티켓' };
+const CHOICE_STYLE_NAMES = { list: '☰ 목록 (기본)', grid: '▦ 2열 격자', card: '▭ 큰 카드' };
 const ITEM_NAMES = { clue: '🔍 단서', item: '🎁 아이템', memory: '📷 추억', achievement: '🏆 업적' };
 const DOCUMENT_NAMES = { news: '📰 뉴스 기사', report: '🗂 수사 보고서', testimony: '✍ 진술서', notice: '📌 공고문' };
 const GAUGE_NAMES = { heart: '♥ 하트 5칸', bar: '▬ 막대', danger: '⚠ 위험 막대 (빨강)' };
@@ -56,15 +67,18 @@ const MOOD_NAMES = {
   cold: '🧊 차가움 (푸르스름)',
   fog: '🌫 안개 (흐릿하게)',
   warm: '🕯 따뜻함 (주황빛)',
+  neon: '🌃 네온 (밤거리)',
+  snowy: '⛄ 눈 오는 날',
+  deep: '🌊 심해 (깊은 바다)',
 };
-const KIND_NAMES = { say: '💬 보통', thought: '💭 속마음', shout: '❗ 외침', whisper: '🤫 속삭임' };
+const KIND_NAMES = { say: '💬 보통', thought: '💭 속마음', shout: '❗ 외침', whisper: '🤫 속삭임', phone: '📞 전화 너머', echo: '🌀 메아리·회상', sing: '♪ 노래' };
 const BREAK_NAMES = { line: '── 구분선', dots: '· · · 점 세 개', time: '— 시간 흐름 —', chapter: '📖 챕터 제목' };
 const NOTIFY_APPS = ['메시지', '전화', '메일', '일정', '알람', '뉴스', 'SNS', '은행', '날씨'];
 const FORMAT_NAMES = {
   size: { small: '작게', large: '크게', xlarge: '아주 크게' },
   align: { center: '가운데', right: '오른쪽' },
   tone: { red: '빨강', blue: '파랑', gold: '금색', gray: '회색', accent: '테마색' },
-  anim: { typewriter: '타자기', tremble: '떨림', glow: '빛남', blur: '흐릿하게 나타남' },
+  anim: { typewriter: '타자기', tremble: '떨림', glow: '빛남', blur: '흐릿하게 나타남', wave: '물결', rainbow: '무지개', flicker: '깜빡임' },
 };
 const PLACEHOLDER_HINT = '{이름}, {이름:은} 처럼 쓰면 드림주 이름이 들어가요';
 
@@ -110,6 +124,12 @@ export function blockCard(ctx, scene, index) {
     el('span', { class: 'blk-tools' },
       iconButton('↑', '위로', () => moveItem(scene.blocks, index, index - 1) && (ctx.changed(), ctx.refresh()), { disabled: index === 0 }),
       iconButton('↓', '아래로', () => moveItem(scene.blocks, index, index + 1) && (ctx.changed(), ctx.refresh()), { disabled: index === scene.blocks.length - 1 }),
+      iconButton('⧉', '복제 (바로 아래에 똑같은 블록)', () => {
+        scene.blocks.splice(index + 1, 0, JSON.parse(JSON.stringify(block)));
+        ctx.changed();
+        ctx.refresh();
+        toast('블록을 복제했어요');
+      }),
       confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
         scene.blocks.splice(index, 1);
         ctx.changed();
@@ -122,6 +142,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
@@ -416,6 +437,7 @@ function input(ctx, block, body) {
   drawWrong();
   body.append(
     textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '질문 예: 하루의 휴대폰 비밀번호는?', 'aria-label': '질문' }),
+    selectBox(INPUT_STYLES.map((v) => ({ value: v, label: v === 'keypad' ? '🔢 숫자 키패드 (휴대폰 잠금 화면처럼)' : '⌨ 글자 입력칸' })), block.style ?? 'text', (v) => { if (v === 'text') delete block.style; else block.style = v; ctx.changed(); }, { 'aria-label': '입력 모양' }),
     textInput(block.placeholder, (v) => { block.placeholder = v || undefined; ctx.changed(); }, { placeholder: '입력칸 안내 (선택) 예: 숫자 4자리', 'aria-label': '입력칸 안내' }),
     el('span', { class: 'ed-label', text: '정답 (띄어쓰기·대소문자는 무시해요)' }),
     answers,
@@ -613,6 +635,137 @@ function qte(ctx, block, body) {
   );
 }
 
+function randomBlock(ctx, block, body) {
+  if (!Array.isArray(block.options)) block.options = [];
+  const list = el('div', { class: 'stack' });
+  const total = () => block.options.reduce((s, o) => s + (Number(o.weight) || 1), 0);
+  const draw = () => {
+    list.replaceChildren(...block.options.map((option, i) => el('div', { class: 'opt' },
+      el('div', { class: 'opt-head' },
+        el('span', { class: 'opt-no', text: `${i + 1}` }),
+        textInput(option.text, (v) => { option.text = v; ctx.changed(); }, { placeholder: '결과 예: 대길', 'aria-label': `${i + 1}번 결과` }),
+        block.options.length > 1 ? iconButton('✕', '지우기', () => { block.options.splice(i, 1); ctx.changed(); draw(); }) : null,
+      ),
+      el('div', { class: 'inline' },
+        el('span', { class: 'cond-word', text: '무게' }),
+        numberInput(option.weight ?? 1, (v) => { option.weight = v === '' ? 1 : Math.min(100, Math.max(1, Math.round(v))); ctx.changed(); }, { min: 1, max: 100, 'aria-label': `${i + 1}번 무게` }),
+        el('span', { class: 'cond-word', text: `≈ ${Math.round(((Number(option.weight) || 1) / total()) * 100)}%` }),
+      ),
+      el('div', { class: 'inline' },
+        el('span', { class: 'cond-word', text: '→' }),
+        selectBox(sceneOptions(ctx.story, '(이 장면에서 계속)'), option.goto ?? '', (v) => {
+          option.goto = resolveNewScene(ctx, v, option.text);
+          ctx.changed();
+          if (v === '__new') ctx.refresh();
+        }, { 'aria-label': '가는 곳' }),
+      ),
+      fold('호감도·기억 바꾸기', effectsEditor(ctx, {
+        get: () => option.effects,
+        set: (effects) => (effects ? (option.effects = effects) : delete option.effects),
+      })),
+    )), smallButton('+ 결과 추가', () => { block.options.push({ text: '', weight: 1, goto: '' }); ctx.changed(); draw(); }));
+  };
+  draw();
+  body.append(
+    textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '안내 (선택) 예: 오늘의 운세를 뽑아 보자', 'aria-label': '안내' }),
+    list,
+    el('p', { class: 'hint', text: '독자가 카드를 뽑으면 무게에 비례해서 결과가 정해져요 (무게 3은 무게 1보다 3배 잘 나와요). 숫자를 바꾼 뒤 %는 다시 열면 바뀌어요.' }),
+  );
+}
+
+function email(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      textInput(block.from, (v) => { block.from = v; ctx.changed(); }, { placeholder: '보낸 사람 예: 학생회', 'aria-label': '보낸 사람' }),
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '시간 (선택)', 'aria-label': '시간' }),
+    ),
+    textInput(block.to, (v) => { block.to = v || undefined; ctx.changed(); }, { placeholder: '받는 사람 (선택) 예: {이름}', 'aria-label': '받는 사람' }),
+    textInput(block.subject, (v) => { block.subject = v; ctx.changed(); }, { placeholder: '제목', 'aria-label': '제목' }),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `본문. ${PLACEHOLDER_HINT}`, 'aria-label': '본문' }),
+    textInput(block.attach, (v) => { block.attach = v || undefined; ctx.changed(); }, { placeholder: '첨부 파일 이름 (선택) 예: 사진.jpg', 'aria-label': '첨부' }),
+  );
+}
+
+function voice(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      speakerSelect(ctx, block.from, (v) => { block.from = v; }, '보낸 사람'),
+      textInput(block.length, (v) => { block.length = v || undefined; ctx.changed(); }, { placeholder: '길이 예: 0:12', 'aria-label': '길이' }),
+    ),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '음성 내용 (재생하면 받아쓰기로 보여요)', 'aria-label': '음성 내용' }),
+    el('p', { class: 'hint', text: '실제 소리는 나지 않아요. 독자가 ▶를 누르면 파형이 움직이고 글이 나와요.' }),
+  );
+}
+
+function music(ctx, block, body) {
+  if (!Array.isArray(block.lines)) block.lines = [];
+  body.append(
+    el('div', { class: 'inline' },
+      textInput(block.title, (v) => { block.title = v; ctx.changed(); }, { placeholder: '노래 제목', 'aria-label': '노래 제목' }),
+      textInput(block.artist, (v) => { block.artist = v || undefined; ctx.changed(); }, { placeholder: '부른 사람 (선택)', 'aria-label': '부른 사람' }),
+    ),
+    textArea(block.lines.join('\n'), (v) => { block.lines = v.split('\n'); ctx.changed(); }, { placeholder: '가사 몇 줄 (한 줄에 하나, 선택)', 'aria-label': '가사' }),
+    el('p', { class: 'hint', text: '실제 노래는 나오지 않아요. 저작권이 있는 가사는 짧게만 인용하거나 직접 지은 가사를 써 주세요.' }),
+  );
+}
+
+function photo(ctx, block, body) {
+  body.append(
+    selectBox(PHOTO_STYLES.map((v) => ({ value: v, label: PHOTO_NAMES[v] })), block.style ?? 'polaroid', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '사진 모양' }),
+    textInput(block.scene, (v) => { block.scene = v; ctx.changed(); }, { placeholder: '사진 속 장면 (이모지) 예: 🌊🏖☀', 'aria-label': '사진 속 장면' }),
+    el('div', { class: 'inline' },
+      textInput(block.caption, (v) => { block.caption = v || undefined; ctx.changed(); }, { placeholder: '사진 아래 글 (선택)', 'aria-label': '사진 아래 글' }),
+      textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: "날짜 (선택) '24 8 15", 'aria-label': '날짜' }),
+    ),
+    el('p', { class: 'hint', text: '그림 파일 대신 이모지로 장면을 만들어요. (그림 올리기는 저작권·용량 문제로 아직 없어요)' }),
+  );
+}
+
+function receipt(ctx, block, body) {
+  if (!Array.isArray(block.rows)) block.rows = [];
+  body.append(
+    el('div', { class: 'inline' },
+      selectBox(RECEIPT_STYLES.map((v) => ({ value: v, label: RECEIPT_NAMES[v] })), block.style ?? 'receipt', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '모양' }),
+      textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '가게 이름 / 공연 이름', 'aria-label': '제목' }),
+    ),
+    pairList(ctx, block.rows, { firstKey: 'label', secondKey: 'value', firstPh: '항목 예: 아메리카노', secondPh: '값 예: 4,500', addLabel: '+ 줄', area: false, min: 0 }),
+    textInput(block.footer, (v) => { block.footer = v || undefined; ctx.changed(); }, { placeholder: '아래 한 줄 (선택) 예: 2024.06.12 23:41', 'aria-label': '아래 한 줄' }),
+  );
+}
+
+function timeline(ctx, block, body) {
+  if (!Array.isArray(block.rows)) block.rows = [];
+  body.append(
+    textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '제목 (선택) 예: 11월 1일 밤', 'aria-label': '제목' }),
+    pairList(ctx, block.rows, { firstKey: 'label', secondKey: 'value', firstPh: '시간 예: 22:47', secondPh: '일어난 일', addLabel: '+ 사건', area: false }),
+  );
+}
+
+function poll(ctx, block, body) {
+  if (!Array.isArray(block.options)) block.options = [];
+  const list = el('div', { class: 'stack' });
+  const draw = () => list.replaceChildren(...block.options.map((o, i) => el('div', { class: 'inline' },
+    textInput(o.text, (v) => { o.text = v; ctx.changed(); }, { placeholder: `${i + 1}번 항목`, 'aria-label': `${i + 1}번 항목` }),
+    numberInput(o.percent ?? 0, (v) => { o.percent = v === '' ? 0 : Math.min(100, Math.max(0, Math.round(v))); ctx.changed(); }, { min: 0, max: 100, 'aria-label': `${i + 1}번 퍼센트` }),
+    el('span', { class: 'cond-word', text: '%' }),
+    block.options.length > 2 ? iconButton('✕', '지우기', () => { block.options.splice(i, 1); ctx.changed(); draw(); }) : null,
+  )), smallButton('+ 항목', () => { block.options.push({ text: '', percent: 0 }); ctx.changed(); draw(); }));
+  draw();
+  body.append(
+    textInput(block.question, (v) => { block.question = v; ctx.changed(); }, { placeholder: '질문 예: 둘 중 누가 범인일까?', 'aria-label': '질문' }),
+    list,
+    textInput(block.votes, (v) => { block.votes = v || undefined; ctx.changed(); }, { placeholder: '투표 수 (선택) 예: 1,204표 · 최종 결과', 'aria-label': '투표 수' }),
+    el('p', { class: 'hint', text: '보여 주기용 결과예요. 독자가 투표하지는 않아요.' }),
+  );
+}
+
+function quote(ctx, block, body) {
+  body.append(
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '글귀 예: 진실은 언제나 가장 가까운 곳에 숨어 있다.', 'aria-label': '글귀' }),
+    textInput(block.source, (v) => { block.source = v || undefined; ctx.changed(); }, { placeholder: '출처 (선택) 예: 낡은 일기장', 'aria-label': '출처' }),
+  );
+}
+
 function system(ctx, block, body) {
   body.append(
     el('div', { class: 'inline' },
@@ -667,7 +820,10 @@ function ending(ctx, block, body) {
 
 function choice(ctx, block, body) {
   if (!Array.isArray(block.options)) block.options = [];
-  body.append(textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '질문 (선택 사항) 예: 어떻게 할까?', 'aria-label': '질문' }));
+  body.append(
+    textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '질문 (선택 사항) 예: 어떻게 할까?', 'aria-label': '질문' }),
+    selectBox(CHOICE_STYLES.map((v) => ({ value: v, label: CHOICE_STYLE_NAMES[v] })), block.style ?? 'list', (v) => { if (v === 'list') delete block.style; else block.style = v; ctx.changed(); }, { 'aria-label': '선택지 모양' }),
+  );
 
   block.options.forEach((option, i) => {
     const effectsText = (option.effects ?? []).map((e) => {
@@ -682,6 +838,7 @@ function choice(ctx, block, body) {
     const card = el('div', { class: 'opt' },
       el('div', { class: 'opt-head' },
         el('span', { class: 'opt-no', text: `${i + 1}` }),
+        textInput(option.icon, (v) => { option.icon = v || undefined; ctx.changed(); }, { placeholder: '🙂', 'aria-label': `${i + 1}번 아이콘 (이모지, 선택)`, class: 'icon-input', maxlength: 4 }),
         textInput(option.text, (v) => { option.text = v; ctx.changed(); }, { placeholder: '선택지 글', 'aria-label': `${i + 1}번 선택지 글` }),
         iconButton('↑', '위로', () => moveItem(block.options, i, i - 1) && (ctx.changed(), ctx.refresh()), { disabled: i === 0 }),
         confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {

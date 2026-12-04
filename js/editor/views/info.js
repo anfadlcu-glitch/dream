@@ -24,6 +24,10 @@ const THEME_NAMES = {
   sunset: '노을 (주황·자주)',
   horror: '공포 (검붉은 어둠)',
   dreamy: '몽환 (라벤더·하늘)',
+  cherry: '벚꽃 (연분홍·흰)',
+  cyber: '사이버 (남보라·네온)',
+  library: '도서관 (짙은 녹색·가죽)',
+  candy: '캔디 (파스텔 민트)',
 };
 
 export function infoView(ctx) {
