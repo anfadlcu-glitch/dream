@@ -73,9 +73,11 @@ export function formatClass(format) {
  */
 export async function writeText(node, text, format, ctx) {
   if (format?.anim !== 'typewriter' || ctx.instant || ctx.reduceMotion) {
-    node.textContent = text;
+    setMarkedText(node, text);
     return;
   }
+  const marked = text;
+  text = text.replace(/[\uE000\uE001]/g, '');
   const chars = Array.from(text);
   node.classList.add('typing');
   for (let i = 1; i <= chars.length; i++) {
@@ -84,4 +86,20 @@ export async function writeText(node, text, format, ctx) {
     await ctx.wait(chars[i - 1] === '\n' ? 220 : 38);
   }
   node.classList.remove('typing');
+  setMarkedText(node, marked);
+}
+
+/**
+ * 글 넣기 + 드림주 이름 자리(표식 \uE000…\uE001)는 <span class="name-fill">로 (라벤더 밑줄)
+ * textContent·텍스트 노드만 쓰므로 작가 글이 HTML로 해석되지 않아요
+ */
+export function setMarkedText(node, text) {
+  const parts = String(text).split(/(\uE000[^\uE001]*\uE001)/);
+  if (parts.length === 1) {
+    node.textContent = text;
+    return;
+  }
+  node.replaceChildren(...parts.filter(Boolean).map((part) => (part.startsWith('\uE000')
+    ? el('span', { class: 'name-fill', text: part.slice(1, -1) })
+    : document.createTextNode(part.replace(/[\uE000\uE001]/g, '')))));
 }

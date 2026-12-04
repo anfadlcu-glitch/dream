@@ -21,5 +21,5 @@ export async function drawDialogue(block, ctx) {
       ),
     ),
   );
-  await writeText(text, ctx.text(block.text), block.format, ctx);
+  await writeText(text, (ctx.markedText ?? ctx.text)(block.text), block.format, ctx);
 }

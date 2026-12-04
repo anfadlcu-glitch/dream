@@ -4,5 +4,5 @@ import { el, formatClass, writeText } from '../dom.js';
 export async function drawNarration(block, ctx) {
   const p = el('p', { class: `b-narration ${formatClass(block.format)}`.trim() });
   ctx.append(p);
-  await writeText(p, ctx.text(block.text), block.format, ctx);
+  await writeText(p, (ctx.markedText ?? ctx.text)(block.text), block.format, ctx);
 }

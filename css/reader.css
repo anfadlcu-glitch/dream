@@ -1367,3 +1367,290 @@ p.fmt-anim-wave { display: block; }
 @keyframes ink { 0% { background-size: 0 0; opacity: 1; } 45% { background-size: 400vmax 400vmax; opacity: 1; } 70% { background-size: 400vmax 400vmax; opacity: 1; } 100% { background-size: 400vmax 400vmax; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .b-music.playing .mu-disc, .fmt-anim-wave, .fmt-anim-rainbow, .fmt-anim-flicker { animation: none; } }
 body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.reduce-motion .fmt-anim-flicker, body.reduce-motion .fmt-anim-tremble, body.reduce-motion .fmt-anim-glow { animation: none; }
+
+/* ======================================================================
+   6버전: 진행도 바, 이름 밑줄, BGM 배지, 가운데 팝업 시스템창, 가상 휴대폰
+   ====================================================================== */
+
+/* ---------- 위쪽 바: 회차 제목 + 진행도 ---------- */
+.topbar-center { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.topbar-center .topbar-title { width: 100%; flex: none; font-size: 0.92rem; }
+.progress { width: min(160px, 70%); height: 3px; border-radius: var(--radius-pill); background: var(--color-border); overflow: hidden; }
+.progress-fill { display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--color-primary); transition: width 0.4s ease; }
+
+/* ---------- 드림주 이름이 들어간 자리: 은은한 라벤더 밑줄 ---------- */
+.name-fill {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  -webkit-text-decoration-skip: none;
+  text-decoration-skip-ink: none;
+}
+
+/* ---------- BGM 배지 (작은 반투명 알약, 왼쪽 아래) ---------- */
+.bgm-badge {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 15;
+  max-width: 46vw;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.bgm-badge.muted { opacity: 0.6; text-decoration: line-through; }
+@media (min-width: 760px) { .bgm-badge { left: calc(50% - var(--reader-width) / 2 + 12px); } }
+
+/* ---------- 화면 가운데 팝업 시스템창 ---------- */
+.sys-overlay {
+  position: fixed;
+  isolation: isolate;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  background: var(--color-overlay);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: fade-in 0.25s ease both;
+  cursor: default;
+}
+.sys-overlay.leaving { animation: fade-out 0.26s ease both; }
+@keyframes fade-out { to { opacity: 0; } }
+.b-system.in-popup { margin: 0 !important; width: min(100%, 400px); max-height: 100%; overflow: auto; }
+/* 어두운 배경 위에서도 또렷하게: 유리는 조금 더 진하게 */
+.b-system.skin-glass.in-popup { background: var(--gradient-system-shine) 0 0 / 250% 100% no-repeat, var(--gradient-system-sheen), var(--color-system-bg-solid); }
+.b-system.in-popup::after { display: none; } /* 팝업에는 꼬리 없음 */
+.s-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+.s-action {
+  flex: 1;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-primary);
+  background: var(--color-secondary-bg);
+  color: var(--color-text);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.s-action.primary { background: var(--color-primary); color: var(--color-text-on-primary); }
+.s-action:active { transform: scale(0.97); }
+.b-system.was-popup { margin-top: var(--space-4) !important; }
+.s-picked { margin: var(--space-2) 0 0; font-size: 0.82rem; font-weight: 700; color: var(--color-system-label); }
+
+/* ---------- 가상 휴대폰: 글 사이 카드 ---------- */
+.b-phone-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.pc-icon { font-size: 1.4rem; }
+.pc-text { flex: 1; min-width: 0; margin: 0; white-space: pre-line; font-size: 0.95rem; }
+.pc-open { margin-left: auto; }
+.pc-done { flex-basis: 100%; color: var(--color-accent-strong); font-weight: 700; font-size: 0.82rem; }
+
+/* ---------- 가상 휴대폰: 아래에서 올라오는 시트 = 휴대폰 화면 ---------- */
+.phone-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--color-overlay);
+  animation: fade-in 0.25s ease both;
+  cursor: default;
+}
+.phone-backdrop.leaving { animation: fade-out 0.28s ease both; }
+.phone-backdrop.leaving .phone-sheet { animation: sheet-down 0.28s ease both; }
+@keyframes sheet-down { to { transform: translateY(40%); } }
+.phone-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  height: var(--phone-sheet-height);
+  border-radius: var(--radius-phone-sheet) var(--radius-phone-sheet) 0 0;
+  overflow: hidden;
+  background: var(--phone-wall-night);
+  color: var(--color-phone-ink);
+  box-shadow: var(--color-phone-shadow);
+  animation: slide-up 0.4s cubic-bezier(.2,.8,.3,1) both;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+.phone-sheet::before { content: ''; position: absolute; inset: 0; background: var(--color-phone-shade); pointer-events: none; }
+.vp-wall-dusk { background: var(--phone-wall-dusk); }
+.vp-wall-ocean { background: var(--phone-wall-ocean); }
+.vp-wall-rose { background: var(--phone-wall-rose); }
+.vp-wall-forest { background: var(--phone-wall-forest); }
+.vp-wall-mono { background: var(--phone-wall-mono); }
+.phone-sheet > * { position: relative; }
+.vp-handle { align-self: center; width: 40px; height: 5px; margin-top: 8px; border-radius: var(--radius-pill); background: var(--color-phone-ink-soft); }
+.vp-status { display: flex; align-items: center; justify-content: space-between; padding: 6px 22px 4px; font-size: 0.82rem; font-weight: 700; }
+.vp-icons { display: flex; align-items: center; gap: 6px; }
+.vp-signal { display: flex; align-items: flex-end; gap: 1.5px; height: 11px; }
+.vp-signal i { width: 3px; border-radius: 1px; background: currentColor; }
+.vp-signal i:nth-child(1) { height: 4px; } .vp-signal i:nth-child(2) { height: 6px; }
+.vp-signal i:nth-child(3) { height: 8.5px; } .vp-signal i:nth-child(4) { height: 11px; }
+.vp-wifi { width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--icon-wifi) center / contain no-repeat; mask: var(--icon-wifi) center / contain no-repeat; }
+.vp-battery { position: relative; width: 24px; height: 11px; padding: 1.5px; border: 1.5px solid var(--color-phone-ink-soft); border-radius: 3.5px; }
+.vp-battery::after { content: ''; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: var(--color-phone-ink-soft); }
+.vp-battery i { display: block; width: 72%; height: 100%; border-radius: 1.5px; background: currentColor; }
+.vp-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vp-screen > * { flex: 1; min-height: 0; }
+.vp-in { animation: ph-in 0.3s ease both; }
+@keyframes ph-in { from { opacity: 0; transform: scale(0.98); } }
+
+/* 1. 잠금화면 */
+.vp-lock { display: flex; flex-direction: column; align-items: center; padding: 8px 20px max(16px, env(safe-area-inset-bottom)); overflow: auto; }
+.vp-date { margin: 6px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--color-phone-ink-soft); min-height: 1.4em; }
+.vp-clock { margin: 0 0 12px; font-size: clamp(2.6rem, min(18vw, 9dvh), 4.6rem); font-weight: 300; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.vp-banner {
+  width: 100%;
+  flex: none;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--color-phone-glass-border);
+  background: var(--color-phone-glass-strong);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  margin-bottom: 14px;
+  animation: slide-up 0.5s 0.2s cubic-bezier(.2,.8,.3,1) both;
+}
+.vp-banner-app { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--color-phone-ink-soft); }
+.vp-banner-text { margin: 2px 0 0; font-size: 0.9rem; font-weight: 600; }
+.vp-lock-msg { margin: 6px 0 10px; font-size: 0.88rem; text-align: center; min-height: 1.4em; }
+.vp-dots { display: flex; gap: 16px; margin-bottom: clamp(10px, 2dvh, 18px); }
+.vp-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--color-phone-ink); transition: background 0.12s; }
+.vp-dots i.on { background: var(--color-phone-ink); }
+.vp-dots.shake { animation: shake 0.42s ease both; }
+.vp-keypad { --key: clamp(52px, 9.2dvh, 72px); display: grid; grid-template-columns: repeat(3, var(--key)); gap: clamp(8px, 1.6dvh, 14px) 22px; justify-content: center; }
+.vp-key {
+  width: var(--key);
+  height: var(--key);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-phone-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--color-phone-ink);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vp-key small { margin-top: 3px; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.15em; color: var(--color-phone-ink-soft); }
+.vp-key:active { background: var(--color-phone-glass-border); }
+.vp-key-del { background: transparent; font-size: 1.3rem; }
+.vp-unlock { margin-top: auto; min-height: 48px; padding: 0 22px; border: 1px solid var(--color-phone-glass-border); border-radius: var(--radius-pill); background: var(--color-phone-glass); color: var(--color-phone-ink); font-weight: 700; cursor: pointer; }
+
+/* 2. 홈 화면 */
+.vp-home { display: flex; flex-direction: column; padding: 18px 18px 0; }
+.vp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 8px; align-content: start; flex: 1; }
+.vp-app { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; color: var(--color-phone-ink); cursor: pointer; padding: 0; }
+.vp-app-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  font-size: 1.7rem;
+  box-shadow: 0 4px 12px var(--color-phone-shade);
+}
+.vp-app-messages .vp-app-icon { background: var(--color-app-messages); }
+.vp-app-call .vp-app-icon { background: var(--color-app-call); }
+.vp-app-notes .vp-app-icon { background: var(--color-app-notes); }
+.vp-app-gallery .vp-app-icon { background: var(--color-app-gallery); }
+.vp-app-sns .vp-app-icon { background: var(--color-app-sns); font-weight: 800; color: var(--color-phone-ink); }
+.vp-app-voice .vp-app-icon { background: var(--color-app-voice); }
+.vp-app-label { font-size: 0.72rem; font-weight: 600; text-shadow: 0 1px 2px var(--color-phone-shade); }
+.vp-badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-phone-badge); color: var(--color-phone-ink); font-size: 0.75rem; font-weight: 800; line-height: 22px; text-align: center; }
+.vp-dock { display: flex; justify-content: space-around; padding: 12px; margin: 12px 0; border-radius: 26px; background: var(--color-phone-glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.vp-dock .vp-app-label { display: none; }
+.vp-bottom { padding: 8px 0 max(14px, env(safe-area-inset-bottom)); }
+.vp-return { min-height: var(--tap-min); border-radius: var(--radius-pill); }
+
+/* 3. 앱 안 */
+.vp-appview { position: relative; display: flex; flex-direction: column; margin-top: 6px; background: var(--color-phone-app-bg); color: var(--color-text); border-radius: 18px 18px 0 0; overflow: hidden; }
+.vp-nav { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--color-border); }
+.vp-back { min-height: 40px; border: 0; background: none; color: var(--color-accent-strong); font-weight: 700; font-size: 1rem; cursor: pointer; }
+.vp-share { color: var(--color-accent-strong); padding: 0 8px; }
+.vp-app-body { flex: 1; overflow: auto; padding: 16px; }
+.vp-empty { color: var(--color-text-muted); text-align: center; }
+.vp-chat { display: flex; flex-direction: column; gap: 6px; }
+.vp-chat-with { margin: 0 0 8px; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--color-text-muted); }
+.vp-bubble { align-self: flex-start; max-width: 78%; margin: 0; padding: 8px 12px; border-radius: 4px 16px 16px 16px; background: var(--color-bubble-other); }
+.vp-bubble.mine { align-self: flex-end; border-radius: 16px 4px 16px 16px; background: var(--color-primary); color: var(--color-text-on-primary); }
+.vp-list { list-style: none; margin: 0; padding: 0; }
+.vp-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 12px 2px; border-bottom: 1px solid var(--color-border); }
+.vp-list li.missed .vp-li-main, .vp-list li.missed .vp-li-icon { color: var(--color-phone-missed); }
+.vp-li-icon { width: 1.2em; color: var(--color-text-muted); }
+.vp-li-main { flex: 1; font-weight: 600; }
+.vp-list small { color: var(--color-text-muted); font-size: 0.78rem; }
+.vp-note h3 { margin: 0 0 8px; font-size: 1.15rem; }
+.vp-note-text { margin: 0; white-space: pre-line; line-height: 1.8; }
+.vp-mark { padding: 0 2px; border-radius: 3px; background: var(--color-phone-mark); color: inherit; }
+.vp-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vp-photo { margin: 0; }
+.vp-photo-img { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; font-size: 1.6rem; background: var(--color-photo-tone-0); }
+.vp-tone-1 .vp-photo-img { background: var(--color-photo-tone-1); }
+.vp-tone-2 .vp-photo-img { background: var(--color-photo-tone-2); }
+.vp-tone-3 .vp-photo-img { background: var(--color-photo-tone-3); }
+.vp-photo figcaption { margin-top: 4px; font-size: 0.78rem; color: var(--color-text-muted); }
+.vp-feed { display: flex; flex-direction: column; gap: 10px; }
+.vp-post { padding: 12px; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.vp-post p { margin: 4px 0 0; }
+.vp-play { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--color-primary); color: var(--color-text-on-primary); cursor: pointer; }
+.vp-voice-text { flex-basis: 100%; margin: 4px 0 0 44px; font-size: 0.88rem; color: var(--color-text-muted); white-space: pre-line; }
+
+/* 기억의 조각 토스트 (라벤더 유리) */
+.vp-memory {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 16px 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-system-border);
+  background: var(--gradient-system-sheen), var(--color-system-bg-solid);
+  -webkit-backdrop-filter: blur(var(--blur-system));
+  backdrop-filter: blur(var(--blur-system));
+  box-shadow: var(--shadow-system);
+  color: var(--color-system-text);
+  text-align: center;
+  animation: sys-pop 0.5s cubic-bezier(.2,.8,.3,1.15) both;
+}
+.vp-memory-icon { font-size: 1.3rem; background: var(--gradient-system-label); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vp-memory small { color: var(--color-text-muted); }
+.vp-memory-ok { margin-top: 6px; min-height: 40px; min-width: 120px; border: 0; border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-text-on-primary); font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .phone-sheet, .vp-in, .vp-banner, .vp-memory, .vp-dots.shake, .sys-overlay { animation: none; } }

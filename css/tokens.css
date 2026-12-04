@@ -533,3 +533,43 @@
   --color-scroll-roll-light: #E7CF9C;
   --color-scroll-text: #4A3720;
 }
+
+/* =========================================================
+   가상 휴대폰 (6버전)
+   ========================================================= */
+:root {
+  --color-phone-ink: #FFFFFF;                 /* 배경화면 위 글자·아이콘 */
+  --color-phone-ink-soft: rgb(255 255 255 / 0.72);
+  --color-phone-glass: rgb(255 255 255 / 0.16);
+  --color-phone-glass-strong: rgb(255 255 255 / 0.26);
+  --color-phone-glass-border: rgb(255 255 255 / 0.28);
+  --color-phone-shade: rgb(8 10 24 / 0.35);   /* 배경화면을 살짝 어둡게 */
+  --color-phone-app-bg: #F7F6FB;              /* 앱 안 화면 */
+  --color-phone-badge: #FF3B30;               /* 빨간 숫자 배지 */
+  --color-phone-missed: #E5484D;              /* 부재중 전화 */
+  --color-phone-mark: rgb(139 127 255 / 0.28);/* 메모 형광펜 */
+  --color-phone-shadow: 0 -12px 40px rgb(10 12 30 / 0.35);
+  --radius-phone-sheet: 28px;
+  --phone-sheet-height: 88dvh;
+
+  /* 배경화면 */
+  --phone-wall-night: radial-gradient(120% 70% at 70% 10%, #3B3F8F 0%, transparent 60%), radial-gradient(90% 60% at 10% 90%, #2A5470 0%, transparent 60%), linear-gradient(180deg, #11142E, #1C2147 55%, #2C2A55);
+  --phone-wall-dusk: radial-gradient(100% 60% at 80% 0%, #F7B7A3 0%, transparent 60%), linear-gradient(180deg, #6B5B95, #C06C84 55%, #F8B195);
+  --phone-wall-ocean: radial-gradient(100% 60% at 20% 0%, #8FD3F4 0%, transparent 60%), linear-gradient(180deg, #1F4E79, #2E86AB 60%, #84D2F6);
+  --phone-wall-rose: radial-gradient(100% 60% at 30% 10%, #FFD1DC 0%, transparent 60%), linear-gradient(180deg, #B76E99, #E8A0BF 60%, #FBD3E9);
+  --phone-wall-forest: radial-gradient(100% 60% at 70% 0%, #A8E6CF 0%, transparent 55%), linear-gradient(180deg, #1E3D2F, #2F5D46 55%, #6E9E75);
+  --phone-wall-mono: linear-gradient(180deg, #2B2D33, #45484F 60%, #6B6E76);
+
+  /* 앱 아이콘 색 */
+  --color-app-messages: linear-gradient(160deg, #6EE27A, #2DB84C);
+  --color-app-call: linear-gradient(160deg, #7CE38B, #27A845);
+  --color-app-notes: linear-gradient(160deg, #FFE27A, #F5C518);
+  --color-app-gallery: conic-gradient(from 200deg, #FF6B6B, #FFD93D, #6BCB77, #4D96FF, #B983FF, #FF6B6B);
+  --color-app-sns: linear-gradient(160deg, #8B7FFF, #5A4BD6);
+  --color-app-voice: linear-gradient(160deg, #3A3D46, #16171C);
+  --color-photo-tone-0: linear-gradient(140deg, #C9D6FF, #E2E2E2);
+  --color-photo-tone-1: linear-gradient(140deg, #FBD3E9, #BB377D);
+  --color-photo-tone-2: linear-gradient(140deg, #A8E6CF, #3D8B6E);
+  --color-photo-tone-3: linear-gradient(140deg, #F6D365, #FDA085);
+  --icon-wifi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5l3.2-3.9a5 5 0 0 0-6.4 0zM5.4 13.3l2 2.4a7.6 7.6 0 0 1 9.2 0l2-2.4a10.8 10.8 0 0 0-13.2 0zM2 9.2l2 2.4a13.4 13.4 0 0 1 16 0l2-2.4a16.6 16.6 0 0 0-20 0z'/%3E%3C/svg%3E");
+}

@@ -1,0 +1,262 @@
+/**
+ * 가상 휴대폰: 아래에서 올라오는 시트 전체가 '캐릭터의 휴대폰 화면'
+ *   잠금화면(비밀번호) → 홈 화면(앱 아이콘) → 앱 안 (메시지·전화·메모·사진·SNS·음성 메모)
+ *   '기억'이 붙은 앱을 열면 「기억의 조각이 저장되었습니다!」 → 돌아갈 때 그 기억만 저장
+ *
+ * {
+ *   type: 'phone', intro: '휴대폰을 발견했다.', time: '01:02', date: '12월 5일 금요일', wallpaper: 'night',
+ *   lock: { code: '0612', hint: '그날의 날짜' },           // 없거나 비우면 잠금 없음
+ *   notification: { app: 'MESSAGE', text: '수신인 불명: "지금 당장 지하실로..."' },
+ *   apps: [{ app: 'notes', badge: 0, text: '12월 5일의 기록\n[[지하실 열쇠는 서재 책상]]에 있다.', memory: '지하실 열쇠의 위치', effects: [...] }]
+ * }
+ * 앱 글(text) 쓰는 법 — 한 줄에 하나
+ *   messages: "이름: 내용"  ("나: 내용"은 내가 보낸 말)
+ *   call:     "이름 · 시간 · 부재중"
+ *   notes:    첫 줄 = 제목, 나머지 = 내용. [[강조할 말]]은 라벤더 형광펜
+ *   gallery:  사진 설명
+ *   sns:      "@아이디: 글"
+ *   voice:    "제목 | 받아 적은 내용"
+ */
+import { el } from '../dom.js';
+import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js';
+import { phoneMemoryApps } from '../../engine/player.js';
+
+export const APP_INFO = {
+  messages: { icon: '💬', label: '메시지' },
+  call: { icon: '📞', label: '전화' },
+  notes: { icon: '📝', label: '메모' },
+  gallery: { icon: '🖼', label: '사진' },
+  sns: { icon: '#', label: 'SNS' },
+  voice: { icon: '🎙', label: '음성 메모' },
+};
+const KEY_LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
+
+const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+
+/** [[강조]] → 형광펜 (글자는 textContent로만 넣어서 HTML이 실행되지 않음) */
+function highlighted(text) {
+  return String(text).split(/(\[\[[^\]]*\]\])/).filter(Boolean)
+    .map((part) => (part.startsWith('[[') ? el('mark', { class: 'vp-mark', text: part.slice(2, -2) }) : part));
+}
+
+export function drawPhone(block, ctx) {
+  const apps = (Array.isArray(block.apps) ? block.apps : []).filter((a) => PHONE_APPS.includes(a?.app));
+  const memoryApps = new Set(phoneMemoryApps(block));
+  const card = el('section', { class: 'b-phone-card' },
+    el('span', { class: 'pc-icon', 'aria-hidden': 'true', text: '📱' }),
+    el('p', { class: 'pc-text', text: ctx.text(block.intro || '휴대폰을 발견했다.') }),
+  );
+
+  // 불러오기: 기록만 (몇 개의 기억을 얻었는지)
+  if (ctx.chosen !== undefined) {
+    const got = Array.isArray(ctx.opened) ? ctx.opened.length : 0;
+    card.append(el('small', { class: 'pc-done', text: got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
+    ctx.append(card);
+    return 1;
+  }
+
+  const opened = new Set();
+  const openButton = el('button', { class: 'btn small pc-open', type: 'button', text: '📱 휴대폰 열기' });
+  card.append(openButton);
+  ctx.append(card);
+
+  // ── 시트(휴대폰 화면) ──
+  const wall = PHONE_WALLPAPERS.includes(block.wallpaper) ? block.wallpaper : 'night';
+  const time = ctx.text(block.time || '01:02');
+  const screen = el('div', { class: 'vp-screen' });
+  const sheet = el('section', { class: `phone-sheet vp-wall-${wall}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': '휴대폰 화면' },
+    el('span', { class: 'vp-handle', 'aria-hidden': 'true' }),
+    el('div', { class: 'vp-status', 'aria-hidden': 'true' },
+      el('span', { class: 'vp-time', text: time }),
+      el('span', { class: 'vp-icons' },
+        el('span', { class: 'vp-signal' }, el('i'), el('i'), el('i'), el('i')),
+        el('span', { class: 'vp-wifi' }),
+        el('span', { class: 'vp-battery' }, el('i')),
+      ),
+    ),
+    screen,
+  );
+  const backdrop = el('div', { class: 'phone-backdrop' }, sheet);
+  backdrop.addEventListener('click', (e) => e.stopPropagation()); // 휴대폰을 만지는 동안 본문은 넘어가지 않음
+
+  function show(view) {
+    screen.replaceChildren(view);
+    if (!ctx.reduceMotion) {
+      view.classList.add('vp-in');
+    }
+  }
+
+  // ── 1. 잠금화면 ──
+  function lockScreen() {
+    const code = String(block.lock?.code ?? '').replace(/\D/g, '');
+    const view = el('div', { class: 'vp-lock' },
+      el('p', { class: 'vp-date', text: ctx.text(block.date || '') }),
+      el('p', { class: 'vp-clock', text: time }),
+    );
+    if (block.notification?.text) {
+      view.append(el('div', { class: 'vp-banner' },
+        el('span', { class: 'vp-banner-app', text: `💬 ${ctx.text(block.notification.app || 'MESSAGE')}` }),
+        el('p', { class: 'vp-banner-text', text: ctx.text(block.notification.text) }),
+      ));
+    }
+    if (!code) {
+      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '⌃ 눌러서 열기', onclick: () => show(homeScreen()) }));
+      return view;
+    }
+    let typed = '';
+    let wrong = 0;
+    const dots = el('div', { class: 'vp-dots', 'aria-hidden': 'true' }, [...code].map(() => el('i')));
+    const status = el('p', { class: 'vp-lock-msg', role: 'status', text: '비밀번호를 입력하세요' });
+    const drawDots = () => dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < typed.length));
+    const press = (digit) => {
+      if (typed.length >= code.length) return;
+      typed += digit;
+      drawDots();
+      if (typed.length < code.length) return;
+      if (typed === code) {
+        status.textContent = '잠금 해제';
+        setTimeout(() => show(homeScreen()), ctx.reduceMotion ? 0 : 250);
+        return;
+      }
+      wrong += 1;
+      status.textContent = block.lock?.hint ? `틀렸어요 · 힌트: ${ctx.text(block.lock.hint)}` : '비밀번호가 틀렸어요';
+      dots.classList.remove('shake');
+      void dots.offsetWidth; // 흔들기를 다시 재생
+      dots.classList.add('shake');
+      setTimeout(() => { typed = ''; drawDots(); }, ctx.reduceMotion ? 0 : 380);
+    };
+    const key = (label, sub, onclick, extra = {}) => el('button', { class: 'vp-key', type: 'button', onclick, ...extra },
+      el('span', { text: label }), sub ? el('small', { text: sub }) : null);
+    const pad = el('div', { class: 'vp-keypad' },
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => key(String(n), KEY_LETTERS[n] ?? '', () => press(String(n)), { 'aria-label': String(n) })),
+      el('span'),
+      key('0', '', () => press('0'), { 'aria-label': '0' }),
+      key('⌫', '', () => { typed = typed.slice(0, -1); drawDots(); }, { 'aria-label': '지우기', class: 'vp-key vp-key-del' }),
+    );
+    view.append(status, dots, pad);
+    return view;
+  }
+
+  // ── 2. 홈 화면 ──
+  function homeScreen() {
+    const icon = (app, index) => {
+      const info = APP_INFO[app.app];
+      const badge = !opened.has(index) && app.badge ? el('span', { class: 'vp-badge', text: String(app.badge) }) : null;
+      return el('button', { class: `vp-app vp-app-${app.app}`, type: 'button', onclick: () => show(appScreen(app, index)) },
+        el('span', { class: 'vp-app-icon', 'aria-hidden': 'true', text: info.icon }, badge),
+        el('span', { class: 'vp-app-label', text: ctx.text(app.title || info.label) }),
+      );
+    };
+    const dockKinds = ['call', 'messages'];
+    const items = apps.map((app, index) => ({ app, index }));
+    const dock = items.filter(({ app }) => dockKinds.includes(app.app)).slice(0, 4);
+    const grid = items.filter((it) => !dock.includes(it));
+    return el('div', { class: 'vp-home' },
+      el('div', { class: 'vp-grid' }, grid.map(({ app, index }) => icon(app, index))),
+      dock.length ? el('div', { class: 'vp-dock' }, dock.map(({ app, index }) => icon(app, index))) : null,
+      el('div', { class: 'vp-bottom' },
+        el('button', { class: 'btn primary vp-return', type: 'button', text: '스토리로 돌아가기', onclick: finish }),
+      ),
+    );
+  }
+
+  // ── 3. 앱 안 ──
+  function appScreen(app, index) {
+    const info = APP_INFO[app.app];
+    const body = el('div', { class: `vp-app-body vp-body-${app.app}` }, appContent(app, ctx));
+    const view = el('div', { class: 'vp-appview' },
+      el('header', { class: 'vp-nav' },
+        el('button', { class: 'vp-back', type: 'button', text: `‹ ${ctx.text(app.title || info.label)}`, onclick: () => show(homeScreen()) }),
+        el('span', { class: 'vp-share', 'aria-hidden': 'true', text: '⇪' }),
+      ),
+      body,
+    );
+    if (memoryApps.has(index) && !opened.has(index)) {
+      // 기억의 조각 토스트 (돌아갈 때 이 기억이 저장됨)
+      const toast = el('div', { class: 'vp-memory', role: 'status' },
+        el('span', { class: 'vp-memory-icon', 'aria-hidden': 'true', text: '✦' }),
+        el('strong', { text: '기억의 조각이 저장되었습니다!' }),
+        app.memory ? el('small', { text: ctx.text(app.memory) }) : null,
+        el('button', { class: 'vp-memory-ok', type: 'button', text: '확인', onclick: () => toast.remove() }),
+      );
+      setTimeout(() => view.append(toast), ctx.reduceMotion ? 0 : 450);
+    }
+    opened.add(index);
+    return view;
+  }
+
+  // ── 돌아가기 ──
+  function finish() {
+    const done = () => {
+      backdrop.remove();
+      document.body.classList.remove('no-scroll');
+      const got = [...opened].filter((i) => memoryApps.has(i)).length;
+      openButton.remove();
+      card.append(el('small', { class: 'pc-done', text: got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
+      ctx.onChoose(0, { opened: [...opened] });
+    };
+    if (ctx.reduceMotion) return done();
+    backdrop.classList.add('leaving');
+    setTimeout(done, 280);
+  }
+
+  function open() {
+    document.body.classList.add('no-scroll');
+    ctx.stage.append(backdrop);
+    show(lockScreen());
+    sheet.querySelector('button')?.focus({ preventScroll: true });
+  }
+  openButton.addEventListener('click', () => { if (!backdrop.isConnected) open(); });
+  open();
+  return 1;
+}
+
+/** 앱 종류별 내용 */
+function appContent(app, ctx) {
+  const rows = lines(ctx.text(app.text));
+  const empty = el('p', { class: 'vp-empty', text: '내용이 없어요' });
+  if (!rows.length) return empty;
+  switch (app.app) {
+    case 'messages': {
+      const parsed = rows.map((r) => { const m = r.match(/^([^:：]+)[:：]\s*(.*)$/); return m ? { who: m[1].trim(), text: m[2] } : { who: '', text: r }; });
+      const other = parsed.find((p) => p.who && p.who !== '나')?.who ?? '';
+      return el('div', { class: 'vp-chat' },
+        other ? el('p', { class: 'vp-chat-with', text: other }) : null,
+        parsed.map((p) => el('p', { class: `vp-bubble${p.who === '나' ? ' mine' : ''}`, text: p.text })));
+    }
+    case 'call':
+      return el('ul', { class: 'vp-list' }, rows.map((r) => {
+        const [name, when = '', note = ''] = r.split(/\s*[·|]\s*/);
+        const missed = /부재/.test(note);
+        return el('li', { class: missed ? 'missed' : '' },
+          el('span', { class: 'vp-li-icon', 'aria-hidden': 'true', text: missed ? '↙' : '↗' }),
+          el('span', { class: 'vp-li-main', text: name }),
+          el('small', { text: [when, note].filter(Boolean).join(' · ') }));
+      }));
+    case 'notes': {
+      const [title, ...rest] = rows;
+      return el('article', { class: 'vp-note' },
+        el('h3', {}, highlighted(title)),
+        el('p', { class: 'vp-note-text' }, highlighted(rest.join('\n'))));
+    }
+    case 'gallery':
+      return el('div', { class: 'vp-gallery' }, rows.map((caption, i) => el('figure', { class: `vp-photo vp-tone-${i % 4}` },
+        el('span', { class: 'vp-photo-img', 'aria-hidden': 'true', text: '📷' }),
+        el('figcaption', { text: caption }))));
+    case 'sns':
+      return el('div', { class: 'vp-feed' }, rows.map((r) => {
+        const m = r.match(/^(@[^:：]+)[:：]\s*(.*)$/);
+        return el('article', { class: 'vp-post' }, el('strong', { text: m ? m[1] : '@unknown' }), el('p', { text: m ? m[2] : r }));
+      }));
+    case 'voice':
+      return el('ul', { class: 'vp-list' }, rows.map((r) => {
+        const [title, script = ''] = r.split(/\s*\|\s*/);
+        const detail = el('p', { class: 'vp-voice-text', hidden: true, text: script || '(소리만 녹음되어 있다)' });
+        const play = el('button', { class: 'vp-play', type: 'button', 'aria-label': `${title} 재생`, text: '▶' });
+        play.addEventListener('click', () => { detail.hidden = !detail.hidden; play.textContent = detail.hidden ? '▶' : '❚❚'; });
+        return el('li', { class: 'vp-voice' }, play, el('span', { class: 'vp-li-main', text: title }), detail);
+      }));
+    default:
+      return empty;
+  }
+}

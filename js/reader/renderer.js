@@ -8,7 +8,7 @@
  */
 import { el } from './dom.js';
 import { DRAWERS } from './blocks/index.js';
-import { step, choose, PAUSING_BLOCKS } from '../engine/player.js';
+import { step, choose, isPausing } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
 
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
@@ -30,13 +30,42 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const toasts = el('div', { class: 'toasts', 'aria-live': 'polite' });
   // 위쪽 바: ‹ 타이틀로 · 지금 회차(장면) 제목 · 🔖 저장 · ☰ 메뉴
   const topTitle = el('h1', { class: 'topbar-title', text: story.meta.title });
+  const progressFill = el('span', { class: 'progress-fill' });
+  // BGM 배지: 노래 블록이 나오면 작게 떠 있음. 탭하면 음소거 표시를 켜고 끔
+  const bgm = el('button', { class: 'bgm-badge', type: 'button', hidden: true, 'aria-pressed': 'false' });
+  bgm.addEventListener('click', () => {
+    settings.bgmMuted = !settings.bgmMuted;
+    drawBgm();
+  });
+  let bgmTitle = '';
+  function setBgm(title) {
+    bgmTitle = title;
+    drawBgm();
+  }
+  function drawBgm() {
+    bgm.hidden = !bgmTitle;
+    bgm.classList.toggle('muted', Boolean(settings.bgmMuted));
+    bgm.setAttribute('aria-pressed', String(Boolean(settings.bgmMuted)));
+    bgm.setAttribute('aria-label', `배경음악 ${bgmTitle}, ${settings.bgmMuted ? '음소거됨. 누르면 다시 켜기' : '누르면 음소거'}`);
+    bgm.textContent = `${settings.bgmMuted ? '🔇' : '♪'} BGM: ${bgmTitle}`;
+  }
+  function updateProgress() {
+    const total = story.scenes[state.sceneId]?.blocks.length || 1;
+    const p = state.endingId ? 100 : Math.round((Math.min(state.index, total) / total) * 100);
+    progressFill.style.setProperty('--p', `${p}%`);
+    progressFill.parentElement?.setAttribute('aria-valuenow', String(p));
+  }
   const header = el('header', { class: 'topbar' },
     el('button', { class: 'icon-btn topbar-back', type: 'button', 'aria-label': '타이틀로', text: '‹', onclick: () => actions.title() }),
-    topTitle,
+    el('div', { class: 'topbar-center' },
+      topTitle,
+      // 회차(장면) 진행도: 이 장면에서 몇 번째 블록까지 봤는지
+      el('div', { class: 'progress', role: 'progressbar', 'aria-label': '이번 회차 진행도', 'aria-valuemin': '0', 'aria-valuemax': '100' }, progressFill),
+    ),
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
-  const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint);
+  const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
 
   root.addEventListener('click', (event) => {
     if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
@@ -126,6 +155,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       reduceMotion: settings.reduceMotion,
       noTimer: settings.reduceMotion || settings.noTimer,
       text: (s) => fillText(s, { names, vars: state.vars }),
+      markedText: (s) => fillText(s, { names, vars: state.vars, mark: true }), // 지문·대사: 이름 자리에 밑줄
       append: (node) => {
         log.append(node);
         scroll();
@@ -200,11 +230,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         const draw = DRAWERS[result.block.type];
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
-        if (PAUSING_BLOCKS.includes(result.block.type)) {
+        if (isPausing(result.block)) {
           const blockIndex = result.index;
           const sceneId = state.sceneId;
           const count = draw(result.block, makeContext({
-            onChoose: (optionIndex) => pick(blockIndex, optionIndex),
+            onChoose: (optionIndex, extra) => pick(blockIndex, optionIndex, extra),
             wasPicked: (optionIndex) => Boolean(picked?.has(`${sceneId}|${blockIndex}|${optionIndex}`)),
           }));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
@@ -215,6 +245,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         await draw(result.block, makeContext());
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
+        if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
         if (SILENT_BLOCKS.includes(result.block.type)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
         break;
       }
@@ -223,17 +254,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       fast = false;
       updateHint();
       scheduleAuto();
+      updateProgress();
     }
   }
 
-  function pick(blockIndex, optionIndex) {
+  function pick(blockIndex, optionIndex, extra) {
     picked?.add(`${state.sceneId}|${blockIndex}|${optionIndex}`); // 다음에 다시 읽을 때 '전에 골랐어요' 표시
-    const result = choose(story, state, blockIndex, optionIndex);
+    const result = choose(story, state, blockIndex, optionIndex, extra);
     state = result.game;
     waitingChoice = null;
     showChanges(result.changes);
     if (result.moved) drawSceneTitle();
     updateHint();
+    updateProgress();
     advance(); // 고른 뒤 바로 다음 내용 하나 보여 주기
   }
 
@@ -261,7 +294,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       const block = scene?.blocks[entry.index];
       const draw = block && DRAWERS[block.type];
       if (!draw) continue;
-      draw(block, makeContext({ instant: true, chosen: entry.option, onEnding: () => false }));
+      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, onEnding: () => false }));
+      if (block.type === 'music') setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
     }
     if (state.endingId) finish();
     else advance();
@@ -277,6 +311,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       clearTimeout(autoTimer);
       fastForward();
       document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('no-scroll'); // 팝업·휴대폰이 열린 채로 나가도 스크롤이 풀리게
       root.remove();
     },
   };
