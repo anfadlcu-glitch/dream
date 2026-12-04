@@ -7,9 +7,9 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { BLOCK_LABELS, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
@@ -30,7 +30,21 @@ const EFFECT_NAMES = {
   whiteout: '하얘짐 (눈앞이 하얘져요)',
   heartbeat: '두근 (빨간 테두리가 맥박처럼)',
   dizzy: '어지러움 (흐려지고 기울어요)',
+  leaves: '낙엽 (나뭇잎이 흩날려요)',
+  fireflies: '반딧불 (빛이 떠올라요)',
+  confetti: '꽃가루 (축하!)',
+  drip: '핏방울 (붉은 방울이 떨어져요)',
+  static: '노이즈 (TV 지지직)',
+  siren: '사이렌 (빨강·파랑 깜빡임)',
+  spotlight: '손전등 (가운데만 밝고 주변이 어두워요)',
+  crack: '금 가는 화면 (유리가 깨진 듯)',
+  blush: '설렘 (분홍빛 테두리)',
+  bloom: '눈부심 (부드러운 빛)',
 };
+const ITEM_NAMES = { clue: '🔍 단서', item: '🎁 아이템', memory: '📷 추억', achievement: '🏆 업적' };
+const DOCUMENT_NAMES = { news: '📰 뉴스 기사', report: '🗂 수사 보고서', testimony: '✍ 진술서', notice: '📌 공고문' };
+const GAUGE_NAMES = { heart: '♥ 하트 5칸', bar: '▬ 막대', danger: '⚠ 위험 막대 (빨강)' };
+const WEATHERS = ['', '☀', '⛅', '☁', '☂', '❄', '🌫', '⚡', '🌙'];
 const MOOD_NAMES = {
   none: '원래대로 (테마 색)',
   night: '🌙 밤',
@@ -39,6 +53,9 @@ const MOOD_NAMES = {
   memory: '📷 회상 (빛바랜 사진)',
   danger: '⚠ 위험 (붉은 어둠)',
   dreamy: '✨ 꿈결',
+  cold: '🧊 차가움 (푸르스름)',
+  fog: '🌫 안개 (흐릿하게)',
+  warm: '🕯 따뜻함 (주황빛)',
 };
 const KIND_NAMES = { say: '💬 보통', thought: '💭 속마음', shout: '❗ 외침', whisper: '🤫 속삭임' };
 const BREAK_NAMES = { line: '── 구분선', dots: '· · · 점 세 개', time: '— 시간 흐름 —', chapter: '📖 챕터 제목' };
@@ -102,7 +119,10 @@ export function blockCard(ctx, scene, index) {
   );
 
   const body = el('div', { class: 'blk-body' });
-  const editors = { narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock };
+  const editors = {
+    narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
+    item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
+  };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
@@ -300,7 +320,7 @@ function effect(ctx, block, body) {
   const textBox = textInput(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '크게 보여 줄 한 줄 (예: 쾅!)', 'aria-label': '큰 글씨' });
   textBox.hidden = block.effect !== 'bigtext';
   body.append(
-    selectBox(EFFECTS.map((v) => ({ value: v, label: EFFECT_NAMES[v] })), block.effect ?? 'shake', (v) => {
+    selectBox(effectOptions(ctx.story.meta.genre), block.effect ?? 'shake', (v) => {
       block.effect = v;
       textBox.hidden = v !== 'bigtext';
       ctx.changed();
@@ -308,6 +328,15 @@ function effect(ctx, block, body) {
     textBox,
     el('p', { class: 'hint', text: '독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지 연출은 나오지 않아요. 번쩍임·지직·두근은 지뢰 태그에 적어 두면 좋아요.' }),
   );
+}
+
+/** 연출 목록: 장르 추천 연출을 ★로 맨 앞에 */
+function effectOptions(genre) {
+  const picks = GENRE_INFO[genre]?.effects ?? [];
+  return [
+    ...picks.filter((v) => EFFECTS.includes(v)).map((v) => ({ value: v, label: `★ ${EFFECT_NAMES[v]}` })),
+    ...EFFECTS.filter((v) => !picks.includes(v)).map((v) => ({ value: v, label: EFFECT_NAMES[v] })),
+  ];
 }
 
 function mood(ctx, block, body) {
@@ -352,9 +381,10 @@ function notify(ctx, block, body) {
 }
 
 /** 정답 입력에서 맞혔을 때/틀렸을 때 가는 곳과 변수 */
-function branchEditor(ctx, branch, title, fallback) {
+function branchEditor(ctx, branch, title, fallback, { withText = '' } = {}) {
   return el('div', { class: 'branch-box' },
     el('span', { class: 'ed-label', text: title }),
+    withText ? textInput(branch.text, (v) => { branch.text = v || undefined; ctx.changed(); }, { placeholder: withText, 'aria-label': `${title} 글` }) : null,
     el('div', { class: 'inline' },
       el('span', { class: 'cond-word', text: '→' }),
       selectBox(sceneOptions(ctx.story, fallback), branch.goto ?? '', (v) => {
@@ -401,6 +431,185 @@ function input(ctx, block, body) {
       el('span', { text: '한 번 틀리면 다른 길로 보내기' }),
     ),
     wrongBox,
+  );
+}
+
+/** 이름+설명 한 쌍짜리 목록 (조사할 곳, 검색 결과, 프로필 줄) */
+function pairList(ctx, list, { firstKey, secondKey, firstPh, secondPh, addLabel, area = true, extra = null, min = 1 }) {
+  const box = el('div', { class: 'stack' });
+  const draw = () => {
+    box.replaceChildren(...list.map((item, i) => el('div', { class: 'pair' },
+      el('div', { class: 'pair-head' },
+        textInput(item[firstKey], (v) => { item[firstKey] = v; ctx.changed(); }, { placeholder: firstPh, 'aria-label': `${i + 1}번 ${firstPh}` }),
+        list.length > min ? iconButton('✕', '지우기', () => { list.splice(i, 1); ctx.changed(); draw(); }) : null,
+      ),
+      (area ? textArea : textInput)(item[secondKey], (v) => { item[secondKey] = v; ctx.changed(); }, { placeholder: secondPh, 'aria-label': `${i + 1}번 ${secondPh}` }),
+      extra ? extra(item) : null,
+    )), smallButton(addLabel, () => { list.push({ [firstKey]: '', [secondKey]: '' }); ctx.changed(); draw(); }));
+  };
+  draw();
+  return box;
+}
+
+function item(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      selectBox(ITEM_KINDS.map((v) => ({ value: v, label: ITEM_NAMES[v] })), block.kind ?? 'item', (v) => { block.kind = v; ctx.changed(); }, { 'aria-label': '종류' }),
+      textInput(block.name, (v) => { block.name = v; ctx.changed(); }, { placeholder: '이름 예: 피 묻은 손수건', 'aria-label': '이름', class: block.name ? '' : 'missing' }),
+    ),
+    textArea(block.text, (v) => { block.text = v || undefined; ctx.changed(); }, { placeholder: '설명 (선택) — 수첩에도 함께 보여요', 'aria-label': '설명' }),
+    fold('호감도·기억 바꾸기 (얻었을 때)', effectsEditor(ctx, {
+      get: () => block.effects,
+      set: (effects) => (effects ? (block.effects = effects) : delete block.effects),
+    })),
+    el('p', { class: 'hint', text: '독자 메뉴의 📒 수첩에 모여요. 「기억」 변수를 켜 두면 나중에 조건으로 쓸 수 있어요 (예: 열쇠를 얻었으면 문이 열림).' }),
+  );
+}
+
+function investigate(ctx, block, body) {
+  if (!Array.isArray(block.spots)) block.spots = [];
+  body.append(
+    textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '안내 (선택) 예: 방을 조사하자', 'aria-label': '안내' }),
+    el('span', { class: 'ed-label', text: '조사할 곳 (독자가 모두 눌러 봐야 넘어가요)' }),
+    pairList(ctx, block.spots, {
+      firstKey: 'name', secondKey: 'text', firstPh: '조사할 곳 예: 책상', secondPh: '눌렀을 때 나오는 글', addLabel: '+ 조사할 곳',
+      extra: (spot) => fold('호감도·기억 바꾸기', effectsEditor(ctx, {
+        get: () => spot.effects,
+        set: (effects) => (effects ? (spot.effects = effects) : delete spot.effects),
+      })),
+    }),
+  );
+}
+
+function documentBlock(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      selectBox(DOCUMENT_STYLES.map((v) => ({ value: v, label: DOCUMENT_NAMES[v] })), block.style ?? 'news', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '문서 모양' }),
+      textInput(block.label, (v) => { block.label = v || undefined; ctx.changed(); }, { placeholder: '머리말 (비우면 기본) 예: 속보', 'aria-label': '머리말' }),
+    ),
+    textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '제목', 'aria-label': '제목' }),
+    textInput(block.byline, (v) => { block.byline = v || undefined; ctx.changed(); }, { placeholder: '작성자·날짜 (선택) 예: 한빛일보 · 11월 3일', 'aria-label': '작성자' }),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '본문. [[가릴 말]]처럼 쓰면 검은 줄로 가려져요', 'aria-label': '본문' }),
+    el('p', { class: 'hint', text: '예: 범인은 [[김OO]]이다 → 범인은 ███이다. 가린 글은 독자 화면에 아예 들어가지 않아요.' }),
+  );
+}
+
+function cctv(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      textInput(block.camera, (v) => { block.camera = v || undefined; ctx.changed(); }, { placeholder: '카메라 예: CAM 03 · 주차장', 'aria-label': '카메라' }),
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '녹화 시각 예: 23:41:07', 'aria-label': '녹화 시각' }),
+    ),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '화면에 보이는 장면', 'aria-label': '장면' }),
+  );
+}
+
+function countdown(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      textInput(block.label, (v) => { block.label = v || undefined; ctx.changed(); }, { placeholder: '이름 예: 폭발까지', 'aria-label': '이름' }),
+      textInput(block.time, (v) => { block.time = v; ctx.changed(); }, { placeholder: '00:10:00 또는 D-3', 'aria-label': '남은 시간' }),
+    ),
+    el('label', { class: 'check' },
+      el('input', { type: 'checkbox', checked: Boolean(block.ticking), onchange: (e) => { if (e.target.checked) block.ticking = true; else delete block.ticking; ctx.changed(); } }),
+      el('span', { text: '실제로 1초씩 줄어들게 하기 (00:10:00 · 03:00 모양일 때)' }),
+    ),
+    el('p', { class: 'hint', text: '보여 주기용 시계예요. 0이 되어도 이야기는 독자가 탭해야 넘어가요. 진짜 시간 제한은 선택지의 「시간 제한」이나 연타 블록을 쓰세요.' }),
+  );
+}
+
+function profile(ctx, block, body) {
+  if (!Array.isArray(block.rows)) block.rows = [];
+  body.append(
+    el('div', { class: 'inline' },
+      speakerSelect(ctx, block.character, (v) => { block.character = v || undefined; }, '누구의 프로필?'),
+      textInput(block.tag, (v) => { block.tag = v || undefined; ctx.changed(); }, { placeholder: '꼬리표 예: 용의자 1', 'aria-label': '꼬리표' }),
+    ),
+    textInput(block.name, (v) => { block.name = v || undefined; ctx.changed(); }, { placeholder: '보여 줄 이름 (비우면 캐릭터 이름)', 'aria-label': '이름' }),
+    el('span', { class: 'ed-label', text: '항목' }),
+    pairList(ctx, block.rows, { firstKey: 'label', secondKey: 'value', firstPh: '항목 예: 나이', secondPh: '내용 예: 17세', addLabel: '+ 항목', area: false, min: 0 }),
+    textArea(block.text, (v) => { block.text = v || undefined; ctx.changed(); }, { placeholder: '메모 (선택)', 'aria-label': '메모' }),
+  );
+}
+
+function gauge(ctx, block, body) {
+  const numbers = Object.entries(ctx.story.variables).filter(([, v]) => v.type === 'number');
+  if (!numbers.length) {
+    body.append(el('p', { class: 'hint', text: '⚠ 게이지로 보여 줄 숫자 변수가 없어요. 「캐릭터」 탭에서 호감도를 만들거나 「변수」 탭에서 숫자 변수(체력·정신력 등)를 먼저 만들어 주세요.' }));
+    return;
+  }
+  body.append(
+    el('div', { class: 'inline' },
+      selectBox([{ value: '', label: '— 변수 고르기 —' }, ...numbers.map(([id, v]) => ({ value: id, label: v.label ?? id }))], block.var ?? '', (v) => { block.var = v; ctx.changed(); }, { 'aria-label': '변수', class: block.var ? '' : 'missing' }),
+      selectBox(GAUGE_STYLES.map((v) => ({ value: v, label: GAUGE_NAMES[v] })), block.style ?? 'bar', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '모양' }),
+    ),
+    el('div', { class: 'inline' },
+      textInput(block.label, (v) => { block.label = v || undefined; ctx.changed(); }, { placeholder: '이름 (비우면 변수 이름)', 'aria-label': '게이지 이름' }),
+      numberInput(block.max, (v) => { if (v === '' || !(v > 0)) delete block.max; else block.max = Math.round(v); ctx.changed(); }, { placeholder: '최댓값 100', 'aria-label': '최댓값' }),
+    ),
+    el('p', { class: 'hint', text: '이 블록이 나온 순간의 변수 값을 보여 줘요.' }),
+  );
+}
+
+function calendar(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      textInput(block.date, (v) => { block.date = v; ctx.changed(); }, { placeholder: '날짜 예: 6월 12일', 'aria-label': '날짜' }),
+      selectBox(['', '월', '화', '수', '목', '금', '토', '일'].map((v) => ({ value: v, label: v ? `${v}요일` : '요일 없음' })), block.weekday ?? '', (v) => { block.weekday = v || undefined; ctx.changed(); }, { 'aria-label': '요일' }),
+      selectBox(WEATHERS.map((v) => ({ value: v, label: v || '날씨 없음' })), block.weather ?? '', (v) => { block.weather = v || undefined; ctx.changed(); }, { 'aria-label': '날씨' }),
+    ),
+    textInput(block.text, (v) => { block.text = v || undefined; ctx.changed(); }, { placeholder: '아래 한 줄 (선택) 예: D-100, 실종 2일째', 'aria-label': '아래 한 줄' }),
+  );
+}
+
+function location(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      textInput(block.place, (v) => { block.place = v; ctx.changed(); }, { placeholder: '장소 예: 폐병원 3층', 'aria-label': '장소' }),
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '시간 (선택) 예: 오후 11:42', 'aria-label': '시간' }),
+    ),
+    textInput(block.text, (v) => { block.text = v || undefined; ctx.changed(); }, { placeholder: '한 줄 설명 (선택)', 'aria-label': '설명' }),
+  );
+}
+
+function search(ctx, block, body) {
+  if (!Array.isArray(block.results)) block.results = [];
+  body.append(
+    textInput(block.query, (v) => { block.query = v; ctx.changed(); }, { placeholder: '검색어 예: 윤하루 전학', 'aria-label': '검색어' }),
+    el('span', { class: 'ed-label', text: '검색 결과' }),
+    pairList(ctx, block.results, { firstKey: 'title', secondKey: 'text', firstPh: '결과 제목', secondPh: '한두 줄 내용', addLabel: '+ 검색 결과', area: false, min: 0 }),
+  );
+}
+
+function dice(ctx, block, body) {
+  if (!block.success) block.success = {};
+  if (!block.fail) block.fail = {};
+  body.append(
+    textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '무엇을 판정할까? 예: 자물쇠를 부술 수 있을까?', 'aria-label': '판정 내용' }),
+    el('div', { class: 'inline' },
+      el('span', { class: 'cond-word', text: '성공 확률' }),
+      numberInput(block.chance ?? 50, (v) => { block.chance = v === '' ? 50 : Math.min(99, Math.max(1, Math.round(v))); ctx.changed(); }, { min: 1, max: 99, 'aria-label': '성공 확률 (%)' }),
+      el('span', { class: 'cond-word', text: '% (1~99)' }),
+    ),
+    branchEditor(ctx, block.success, '성공하면', '(이 장면에서 계속)', { withText: '성공 글 (비우면 「성공!」)' }),
+    branchEditor(ctx, block.fail, '실패하면', '(이 장면에서 계속)', { withText: '실패 글 (비우면 「실패…」)' }),
+  );
+}
+
+function qte(ctx, block, body) {
+  if (!block.success) block.success = {};
+  if (!block.fail) block.fail = {};
+  body.append(
+    textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '상황 예: 문이 닫히고 있다! 붙잡아!', 'aria-label': '상황' }),
+    el('div', { class: 'inline' },
+      numberInput(block.time ?? 5, (v) => { block.time = v === '' ? 5 : Math.min(QTE_LIMIT.time[1], Math.max(QTE_LIMIT.time[0], Math.round(v))); ctx.changed(); }, { 'aria-label': '시간 (초)' }),
+      el('span', { class: 'cond-word', text: '초 안에' }),
+      numberInput(block.taps ?? 10, (v) => { block.taps = v === '' ? 10 : Math.min(QTE_LIMIT.taps[1], Math.max(QTE_LIMIT.taps[0], Math.round(v))); ctx.changed(); }, { 'aria-label': '누를 횟수' }),
+      el('span', { class: 'cond-word', text: '번 누르기' }),
+    ),
+    branchEditor(ctx, block.success, '성공하면', '(이 장면에서 계속)', { withText: '성공 글 (비우면 「해냈다!」)' }),
+    branchEditor(ctx, block.fail, '실패하면', '(이 장면에서 계속)', { withText: '실패 글 (비우면 「늦었다…」)' }),
+    el('p', { class: 'hint', text: `시간 ${QTE_LIMIT.time[0]}~${QTE_LIMIT.time[1]}초, 횟수 ${QTE_LIMIT.taps[0]}~${QTE_LIMIT.taps[1]}번. 독자가 「시간 제한 끄기」를 켜면 시간 없이 횟수만 채우면 돼요 (항상 성공).` }),
   );
 }
 

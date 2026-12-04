@@ -3,6 +3,7 @@ import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
 import { THEMES } from '../../engine/story.js';
+import { GENRE_INFO } from '../model.js';
 import { fillText, resolveNames } from '../../engine/names.js';
 
 const CATEGORIES = [
@@ -79,6 +80,8 @@ export function infoView(ctx) {
         meta.warnings = v.split(',').map((s) => s.trim()).filter(Boolean);
         ctx.changed();
       }, { placeholder: '쉼표로 구분 (예: 사망, 가벼운 공포)' }), '독자가 시작 전에 볼 수 있게 표시돼요.'),
+      field('장르', selectBox(Object.entries(GENRE_INFO).map(([id, g]) => ({ value: id, label: `${g.icon} ${g.label}` })), meta.genre ?? 'free', (v) => { meta.genre = v; ctx.changed(); }),
+        '「블록 추가」 메뉴에 이 장르에 어울리는 블록이 먼저 떠요. 다른 블록도 「블록 모두 보기」에서 쓸 수 있어요.'),
       field('테마', selectBox(THEMES.map((t) => ({ value: t, label: THEME_NAMES[t] ?? t })), meta.theme ?? 'default', (v) => { meta.theme = v; ctx.changed(); })),
       checkbox(meta.hasSound, (v) => { meta.hasSound = v; ctx.changed(); }, '소리가 나오는 작품이에요 (시작 전에 안내창이 떠요)'),
     ),

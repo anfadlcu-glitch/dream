@@ -13,6 +13,7 @@ import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
 import { createEmptyStory, randomWorkId } from './model.js';
+import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork } from './works.js';
 import { homeView } from './views/home.js';
 import { scenesView } from './views/scenes.js';
@@ -102,9 +103,16 @@ function showHome() {
     storage,
     onOpen: (id) => (id ? openWork(id) : showHome()),
     onNew: () => {
-      const story = createEmptyStory();
-      saveWork(storage, story);
-      openWork(story.meta.id);
+      // 먼저 장르를 고르고 → 그 장르에 맞는 테마·추천 블록으로 시작
+      app.replaceChildren(genrePicker({
+        onPick: (genre) => {
+          const story = createEmptyStory(undefined, genre);
+          saveWork(storage, story);
+          openWork(story.meta.id);
+        },
+        onBack: showHome,
+      }));
+      window.scrollTo(0, 0);
     },
     onSample: async () => {
       try {

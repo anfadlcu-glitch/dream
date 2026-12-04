@@ -4,21 +4,43 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, selectBox, smallButton, toast } from '../ui.js';
 import { blockCard, sceneOptions } from './blocks.js';
-import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js';
+import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js';
 import { openPasteSheet } from './paste.js';
 
 /** 블록 종류 고르는 줄. 누르면 그 자리에 블록 추가 */
 function insertMenu(ctx, scene, at, { open = false } = {}) {
   const wrap = el('div', { class: `insert${open ? ' open' : ''}` });
-  const chips = el('div', { class: 'chips', role: 'group', 'aria-label': '추가할 블록 종류' },
-    Object.entries(BLOCK_LABELS).map(([type, info]) => el('button', {
+  const chip = (type) => {
+    const info = BLOCK_LABELS[type];
+    return el('button', {
       class: 'chip', type: 'button', onclick: () => {
         scene.blocks.splice(at, 0, newBlock(type, ctx.story));
         ctx.changed();
         ctx.refresh({ focus: `[data-block="${at}"] textarea, [data-block="${at}"] select, [data-block="${at}"] input` });
       },
-    }, el('span', { 'aria-hidden': 'true', text: info.icon }), info.label)),
-  );
+    }, el('span', { 'aria-hidden': 'true', text: info.icon }), info.label);
+  };
+  // 기본 블록 → 장르 추천 블록 → (접힌) 나머지 블록
+  const genre = ctx.story.meta.genre ?? 'free';
+  const menu = blockMenu(genre);
+  const group = (label, types, cls = '') => el('div', { class: `chip-group ${cls}` },
+    el('span', { class: 'chip-group-label', text: label }),
+    el('div', { class: 'chips', role: 'group', 'aria-label': label }, types.map(chip)));
+  const chips = el('div', { class: 'chips-panel' }, group('기본', menu.basic));
+  if (menu.recommended.length) {
+    const info = GENRE_INFO[genre];
+    chips.append(group(`${info.icon} ${info.label} 추천`, menu.recommended, 'recommended'));
+    const rest = group('다른 장르 블록', menu.others, 'others');
+    rest.hidden = true;
+    const more = el('button', { class: 'more-blocks', type: 'button', 'aria-expanded': 'false', text: `블록 모두 보기 (+${menu.others.length}) ▾`, onclick: () => {
+      rest.hidden = !rest.hidden;
+      more.setAttribute('aria-expanded', String(!rest.hidden));
+      more.textContent = rest.hidden ? `블록 모두 보기 (+${menu.others.length}) ▾` : '접기 ▴';
+    } });
+    chips.append(more, rest);
+  } else {
+    chips.append(group('연출·장르 블록', menu.others));
+  }
   if (open) {
     wrap.append(el('p', { class: 'insert-label', text: '블록 추가' }), chips);
   } else {

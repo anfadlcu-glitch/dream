@@ -189,8 +189,15 @@ textarea.code { font-family: ui-monospace, Menlo, monospace; font-size: 13px !im
   line-height: 1;
   cursor: pointer;
 }
-.insert .chips { display: none; }
-.insert.open .chips { display: flex; }
+.insert .chips-panel { display: none; }
+.insert.open .chips-panel { display: grid; gap: 10px; width: 100%; }
+.chips-panel .chips { display: flex; }
+.chip-group { display: grid; gap: 6px; justify-items: center; }
+.chip-group[hidden] { display: none; }
+.chip-group-label { font-size: 0.75rem; font-weight: 800; color: var(--muted); letter-spacing: 0.04em; }
+.chip-group.recommended { padding: 10px 8px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.chip-group.recommended .chip-group-label { color: var(--accent); }
+.more-blocks { justify-self: center; border: none; background: none; color: var(--accent); font-weight: 700; font-size: 0.85rem; padding: 6px 10px; cursor: pointer; }
 .insert.open { padding: 8px 0; }
 .insert-label { margin: 8px 0 6px; font-weight: 700; font-size: 0.85rem; color: var(--muted); }
 .chips { flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -383,3 +390,26 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 .blk .fold > summary::before { content: none; }
 .blk .fold[open] > summary { color: var(--accent); }
 .stack { display: grid; gap: 8px; }
+
+/* ---------- 장르 고르기 ---------- */
+.genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 18px 0; }
+.genre-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; min-height: 150px; }
+.genre-card:hover, .genre-card:focus-visible { border-color: var(--accent); }
+.genre-card:active { transform: scale(0.98); }
+.genre-icon { font-size: 1.8rem; }
+.genre-card strong { font-size: 1.02rem; }
+.genre-card small { color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+.genre-blocks { margin-top: auto; padding-top: 6px; letter-spacing: 0.1em; }
+.g-romance { background: linear-gradient(160deg, #fff0f5, var(--surface) 60%); }
+.g-thriller { background: linear-gradient(160deg, #e9edf5, var(--surface) 60%); }
+.g-horror { background: linear-gradient(160deg, #f5e6e6, var(--surface) 60%); }
+.g-fantasy { background: linear-gradient(160deg, #f6efdc, var(--surface) 60%); }
+.g-daily { background: linear-gradient(160deg, #eaf6ee, var(--surface) 60%); }
+.blk-item, .blk-investigate { border-left-color: #c39a3a; }
+.blk-document, .blk-cctv, .blk-countdown { border-left-color: #3a3f4a; }
+.blk-profile, .blk-gauge { border-left-color: #e05a8a; }
+.blk-calendar, .blk-location, .blk-search { border-left-color: #3fa37a; }
+.blk-dice, .blk-qte { border-left-color: #d9694a; }
+.pair { display: grid; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); }
+.pair-head { display: flex; gap: 6px; align-items: center; }
+.pair-head input { flex: 1; min-width: 0; }
