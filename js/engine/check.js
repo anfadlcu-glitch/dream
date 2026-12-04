@@ -1,0 +1,135 @@
+/**
+ * 발행 전 검사
+ *
+ * 작품을 실제로 "모든 선택지를 다 골라 보며" 끝까지 따라가 봅니다. (엔진 그대로 사용)
+ * 그래서 조건·변수 때문에 못 가는 곳까지 찾아낼 수 있어요.
+ *
+ * 찾아내는 것:
+ *  - deadEnd          막다른 길: 엔딩 없이 이야기가 끝나 버림
+ *  - noChoice         선택지가 나왔는데 조건 때문에 고를 게 하나도 없음
+ *  - unlinkedScene    어디에서도 연결되지 않은 장면
+ *  - unreachableScene 연결은 됐지만 조건 때문에 절대 못 가는 장면
+ *  - unreachableEnding 도달할 수 없는 엔딩
+ *  - unusedEnding     어느 엔딩 블록에서도 쓰지 않는 엔딩
+ *  - noSpeaker / emptyText / emptyChoice  빈칸
+ *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
+ */
+import { prepareStory } from './story.js';
+import { newGame, step, choose, visibleOptions } from './player.js';
+
+export function checkStory(raw, { maxStates = 20000 } = {}) {
+  const issues = [];
+  const add = (level, kind, message, sceneId = null) => issues.push({ level, kind, message, sceneId });
+
+  const prepared = prepareStory(raw);
+  for (const e of prepared.errors) add('error', 'fatal', e);
+  if (!prepared.story) return { issues, stats: null };
+  const story = prepared.story;
+  for (const w of prepared.warnings) add('warn', 'schema', w);
+
+  const sceneName = (id) => story.scenes[id]?.title || id;
+
+  // ── 1. 빈칸 검사 ──
+  for (const [id, scene] of Object.entries(story.scenes)) {
+    scene.blocks.forEach((b, i) => {
+      const where = `「${sceneName(id)}」 ${i + 1}번째 블록`;
+      if ((b.type === 'narration' || b.type === 'dialogue' || b.type === 'system') && !String(b.text ?? '').trim()) {
+        add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
+      }
+      if (b.type === 'dialogue' && !b.character) add('warn', 'noSpeaker', `${where}: 말하는 사람을 정하지 않았어요.`, id);
+      if (b.type === 'choice') {
+        const opts = Array.isArray(b.options) ? b.options : [];
+        if (opts.length === 0) add('error', 'emptyChoice', `${where}: 선택지가 하나도 없어요.`, id);
+        opts.forEach((o, j) => {
+          if (!String(o.text ?? '').trim()) add('warn', 'emptyText', `${where}: ${j + 1}번 선택지 글이 비어 있어요.`, id);
+        });
+      }
+      if (b.type === 'messenger' && !(b.messages ?? []).length) add('warn', 'emptyText', `${where}: 메신저에 메시지가 없어요.`, id);
+    });
+  }
+
+  // ── 2. 연결 안 된 장면 (어디서도 가리키지 않음) ──
+  const linked = new Set([story.start]);
+  const usedEndings = new Set();
+  for (const scene of Object.values(story.scenes)) {
+    if (scene.next) linked.add(scene.next);
+    for (const b of scene.blocks) {
+      if (b.type === 'goto' && b.scene) linked.add(b.scene);
+      if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
+      if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);
+    }
+  }
+  for (const id of Object.keys(story.scenes)) {
+    if (!linked.has(id)) add('warn', 'unlinkedScene', `「${sceneName(id)}」 장면은 어디에서도 연결되지 않았어요.`, id);
+  }
+  for (const id of Object.keys(story.endings)) {
+    if (!usedEndings.has(id)) add('warn', 'unusedEnding', `엔딩 「${story.endings[id].title ?? id}」을(를) 쓰는 엔딩 블록이 없어요.`);
+  }
+
+  // ── 3. 실제로 따라가 보기 ──
+  const visited = new Set();
+  const entered = new Set();
+  const reachedEndings = new Set();
+  const deadEndScenes = new Set();
+  const noChoiceScenes = new Set();
+  const stack = [newGame(story)];
+  let truncated = false;
+
+  while (stack.length) {
+    const game = stack.pop();
+    const key = `${game.sceneId}|${game.index}|${game.endingId}|${JSON.stringify(game.vars)}`;
+    if (visited.has(key)) continue;
+    if (visited.size >= maxStates) {
+      truncated = true;
+      break;
+    }
+    visited.add(key);
+    entered.add(game.sceneId);
+
+    const r = step(story, game);
+    if (r.kind === 'error') {
+      add('error', 'broken', `「${sceneName(game.sceneId)}」: ${r.message}`, game.sceneId);
+    } else if (r.kind === 'deadEnd') {
+      if (!game.endingId && !deadEndScenes.has(game.sceneId)) {
+        deadEndScenes.add(game.sceneId);
+        add('error', 'deadEnd', `「${sceneName(game.sceneId)}」에서 이야기가 끊겨요. 선택지, 다음 장면, 엔딩 중 하나가 필요해요.`, game.sceneId);
+      }
+    } else if (r.kind === 'scene') {
+      stack.push(r.game);
+    } else if (r.block.type === 'choice') {
+      const opts = visibleOptions(r.block, r.game.vars);
+      if (opts.length === 0 && !noChoiceScenes.has(game.sceneId)) {
+        noChoiceScenes.add(game.sceneId);
+        add('error', 'noChoice', `「${sceneName(game.sceneId)}」: 조건 때문에 고를 수 있는 선택지가 하나도 없는 경우가 있어요.`, game.sceneId);
+      }
+      for (const { index } of opts) stack.push(choose(story, r.game, r.index, index).game);
+    } else if (r.block.type === 'ending') {
+      if (r.block.endingId) reachedEndings.add(r.block.endingId);
+    } else {
+      stack.push(r.game);
+    }
+  }
+
+  if (!truncated) {
+    for (const id of Object.keys(story.scenes)) {
+      if (linked.has(id) && !entered.has(id)) {
+        add('warn', 'unreachableScene', `「${sceneName(id)}」 장면은 연결은 됐지만, 조건 때문에 갈 수 있는 방법이 없어요.`, id);
+      }
+    }
+    for (const id of Object.keys(story.endings)) {
+      if (usedEndings.has(id) && !reachedEndings.has(id)) {
+        add('warn', 'unreachableEnding', `엔딩 「${story.endings[id].title ?? id}」에 도달하는 방법이 없어요.`);
+      }
+    }
+  }
+
+  return {
+    issues,
+    stats: {
+      reachedEndings: [...reachedEndings],
+      totalEndings: Object.keys(story.endings).length,
+      statesExplored: visited.size,
+      truncated,
+    },
+  };
+}
