@@ -89,3 +89,9 @@ test('장면 이동 블록의 가는 곳 검사', () => {
   assert.match(w, /비어 있어요/);
   assert.match(w, /nowhere/);
 });
+
+test('메신저 이름이 비어 있으면 캐릭터 이름을 쓴다', () => {
+  const s = minimal();
+  s.characters = { a: { name: '하루', messengerName: '' } };
+  assert.equal(prepareStory(s).story.characters.a.messengerName, '하루');
+});

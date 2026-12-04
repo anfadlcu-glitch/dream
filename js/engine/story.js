@@ -81,8 +81,8 @@ export function prepareStory(raw) {
     if (c.color && !COLOR.test(c.color)) warnings.push(`캐릭터 "${id}"의 색 "${c.color}"는 #RRGGBB 형식이 아니에요.`);
     story.characters[id] = {
       ...c,
-      name: String(c.name ?? id),
-      messengerName: String(c.messengerName ?? c.name ?? id),
+      name: String(c.name || id),
+      messengerName: String(c.messengerName || c.name || id),
       color: COLOR.test(c.color ?? '') ? c.color : DEFAULT_COLOR,
     };
   }

@@ -1,0 +1,72 @@
+// 작품 정보: 제목, 소개, 분류, 지뢰 태그, 테마, 드림주 이름 칸
+import { el, confirmButton } from '../../reader/dom.js';
+import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
+import { THEMES } from '../../engine/story.js';
+import { fillText, resolveNames } from '../../engine/names.js';
+
+const CATEGORIES = [
+  { value: 'original', label: '1차 창작' },
+  { value: 'fanfic', label: '2차 창작' },
+  { value: 'dream', label: '드림' },
+];
+const THEME_NAMES = { default: '기본 (밝음)', midnight: '한밤 (어두움)' };
+
+export function infoView(ctx) {
+  const story = ctx.story;
+  const meta = story.meta;
+  const fields = story.reader.fields;
+
+  const preview = el('p', { class: 'name-preview' });
+  const updatePreview = () => {
+    preview.textContent = fillText(story.reader.preview || '"{이름:아}, 같이 가자." {이름:은} 고개를 끄덕였다.', { names: resolveNames(story, {}) });
+  };
+
+  const fieldRows = el('div', { class: 'cards' });
+  for (const [key, def] of Object.entries(fields)) {
+    fieldRows.append(el('div', { class: 'card field-card' },
+      el('div', { class: 'card-row' },
+        el('code', { class: 'grow', text: `{${key}}` }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
+          delete fields[key];
+          ctx.changed();
+          ctx.refresh();
+        } }),
+      ),
+      el('div', { class: 'inline' },
+        textInput(def.label, (v) => { def.label = v || undefined; ctx.changed(); }, { placeholder: `입력칸 이름 (${key})`, 'aria-label': `${key} 입력칸 이름` }),
+        textInput(def.default, (v) => { def.default = v; updatePreview(); ctx.changed(); }, { placeholder: '기본값', 'aria-label': `${key} 기본값` }),
+      ),
+    ));
+  }
+
+  const newKey = textInput('', () => {}, { placeholder: '새 이름표 (예: 애칭)', maxlength: 10, 'aria-label': '새 이름표' });
+  const addField = () => {
+    const key = newKey.value.trim().replace(/[{}:\s$]/g, '');
+    if (!key || fields[key]) return;
+    fields[key] = { label: key, default: '' };
+    ctx.changed();
+    ctx.refresh();
+  };
+
+  updatePreview();
+  return el('div', { class: 'view' },
+    el('section', { class: 'card' },
+      field('제목', textInput(meta.title, (v) => { meta.title = v; ctx.changed(); })),
+      field('작가 이름', textInput(meta.author, (v) => { meta.author = v; ctx.changed(); })),
+      field('소개', textArea(meta.summary, (v) => { meta.summary = v; ctx.changed(); }, { placeholder: '한두 줄로 작품 소개' })),
+      field('분류', selectBox(CATEGORIES, meta.category ?? 'original', (v) => { meta.category = v; ctx.changed(); })),
+      field('지뢰 태그', textInput((meta.warnings ?? []).join(', '), (v) => {
+        meta.warnings = v.split(',').map((s) => s.trim()).filter(Boolean);
+        ctx.changed();
+      }, { placeholder: '쉼표로 구분 (예: 사망, 가벼운 공포)' }), '독자가 시작 전에 볼 수 있게 표시돼요.'),
+      field('테마', selectBox(THEMES.map((t) => ({ value: t, label: THEME_NAMES[t] ?? t })), meta.theme ?? 'default', (v) => { meta.theme = v; ctx.changed(); })),
+      checkbox(meta.hasSound, (v) => { meta.hasSound = v; ctx.changed(); }, '소리가 나오는 작품이에요 (시작 전에 안내창이 떠요)'),
+    ),
+    el('h2', { class: 'section-title', text: '드림주 이름 칸' }),
+    el('p', { class: 'view-intro', text: '독자가 시작할 때 입력하는 칸이에요. 본문에 {이름}, {이름:은}처럼 쓰면 바뀌어요. 칸을 모두 지우면 이름 입력 없이 바로 시작해요(일반 글).' }),
+    fieldRows,
+    el('div', { class: 'inline' }, newKey, smallButton('+ 이름표 추가', addField)),
+    field('미리보기 문장', textInput(story.reader.preview, (v) => { story.reader.preview = v || undefined; updatePreview(); ctx.changed(); }, { placeholder: '"{이름:아}, 같이 가자." {이름:은} 고개를 끄덕였다.' }), '이름 입력 화면에서 조사가 어떻게 바뀌는지 보여 주는 문장이에요.'),
+    el('div', { class: 'preview-box' }, el('span', { class: 'preview-label', text: '기본 이름일 때' }), preview),
+  );
+}
