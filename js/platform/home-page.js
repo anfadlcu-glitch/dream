@@ -283,9 +283,14 @@ async function start() {
     list,
     status,
     more,
-    el('a', { class: 'sample-link', href: 'read.html?story=sample' },
-      el('strong', { text: '처음 오셨나요?' }),
-      el('span', { text: '선택지로 결말이 바뀌는 예제 작품을 먼저 읽어 보세요 →' })),
+    el('div', { class: 'sample-links' },
+      el('a', { class: 'sample-link', href: 'read.html?story=sample' },
+        el('strong', { text: '처음 오셨나요?' }),
+        el('span', { text: '선택지로 결말이 바뀌는 예제 작품 →' })),
+      el('a', { class: 'sample-link', href: 'read.html?story=showcase' },
+        el('strong', { text: '연출 견본집' }),
+        el('span', { text: 'SNS·전화·편지·화면 연출을 한 번에 →' })),
+    ),
   ));
   loadPage();
   // 인기 태그·로그인 상태는 늦게 와도 되니 따로 불러와서 그 부분만 바꿈

@@ -18,7 +18,7 @@ const params = new URLSearchParams(location.search);
 const next = safeNext(params.get('next'));
 
 function page(me, ...content) {
-  app.replaceChildren(siteHeader(me), el('main', { class: 'site-main' }, ...content));
+  app.replaceChildren(siteHeader(me), el('main', { class: 'site-main narrow' }, ...content));
 }
 
 function loginView(me) {

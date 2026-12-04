@@ -44,7 +44,7 @@ index.html            첫 화면 (작품 목록·거르기)
 read.html             독자 화면
 account.html          로그인·가입·내 작품
 editor.html           작가 에디터
-css/reader.css        화면 꾸미기 + 테마(default, midnight)
+css/reader.css        화면 꾸미기 + 테마 8개 + 새 연출 블록
 css/platform.css      사이트 공통 꾸미기 (목록, 위쪽 바 …)
 css/editor.css        에디터 꾸미기
 js/engine/            ★ '두뇌' — 화면을 전혀 모르는 계산 코드 (테스트 가능)
@@ -162,7 +162,7 @@ netlify.toml          Netlify 배포 설정
 - `warnings`: 지뢰 태그. 타이틀에 ⚠ 표시
 - `fandom`: (선택) 원작 이름. `category`가 `fanfic`(2차)이나 `dream`(드림)일 때만 쓰여요. 50자까지
 - `hasSound`: 소리가 있는 작품이면 `true` → 시작 전에 안내창
-- `theme`: `default` 또는 `midnight` (정해진 테마만 가능)
+- `theme`: 정해진 테마 8개 중 하나 (아래 「3버전에서 새로 생긴 블록」 참고)
 
 ### reader (드림주 이름 칸)
 
@@ -293,6 +293,54 @@ netlify.toml          Netlify 배포 설정
 `op` 종류: `>=` 이상, `<=` 이하, `>` 초과, `<` 미만, `==` 같음, `!=` 다름
 
 **팁:** 같은 자리에 조건이 다른 엔딩 블록을 여러 개 두면, 조건이 맞는 첫 번째 엔딩으로 끝나요. (샘플의 `run` 장면 참고)
+
+### 3버전에서 새로 생긴 블록 (`schemaVersion: 3`)
+
+예제: `stories/showcase.json` (「연출 견본집」, 주소 `read.html?story=showcase`)
+
+**SNS 게시글** — 특정 서비스가 아닌 '일반 SNS' 모양
+```json
+{ "type": "sns", "from": "jin", "name": "서진 (학생회)", "handle": "@seojin", "time": "오전 7:42",
+  "text": "오늘 옥상 출입 금지입니다.", "likes": 128, "reposts": 31,
+  "replies": [{ "from": "me", "text": "{이름:도} 궁금해요!" }] }
+```
+`name`을 비우면 캐릭터 이름을 써요. `from`에 `"me"`를 쓰면 드림주예요.
+
+**전화** — 독자가 「받기」를 눌러야 이어져요
+```json
+{ "type": "call", "from": "haru",
+  "lines": [{ "from": "haru", "text": "여보세요?" }, { "from": "me", "text": "응" }],
+  "decline": { "goto": "missed", "effects": [{ "add": "haru_love", "value": -5 }] } }
+```
+`decline`을 쓰면 「거절」 버튼이 생겨요. 거절하면 `effects`가 적용되고 `goto` 장면으로 가요. (둘 다 생략 가능)
+
+**편지·일기·쪽지**
+```json
+{ "type": "letter", "style": "letter", "title": "{이름}에게", "date": "6월 12일",
+  "text": "고마웠어.", "sign": "— 하루", "folded": true }
+```
+`style`: `letter`(편지) / `diary`(일기, 줄 노트) / `memo`(노란 쪽지). `folded: true`면 「펼쳐 보기」를 눌러야 보여요.
+
+**화면 연출**
+```json
+{ "type": "effect", "effect": "shake" }
+{ "type": "effect", "effect": "bigtext", "text": "쾅!" }
+```
+`effect`: `shake`(흔들림) `flash`(하얗게 번쩍) `flash-red`(빨갛게 번쩍) `blackout`(암전) `bigtext`(큰 글씨) `vibrate`(진동)
+→ 독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지는 나오지 않아요. 번쩍임이 있으면 지뢰 태그에 적어 주세요.
+
+**글 꾸미기** — 지문(`narration`)과 대사(`dialogue`)에 `format`을 붙여요. 정해진 값만 돼요 (그 밖의 값은 무시)
+```json
+{ "type": "narration", "text": "쾅—!", "format": { "bold": true, "size": "large", "align": "center", "tone": "red" } }
+```
+- `bold`, `italic`: `true`
+- `size`: `small` / `large` / `xlarge`
+- `align`: `center` / `right`
+- `tone`: `red` / `blue` / `gold` / `gray` / `accent`(테마색)
+
+**테마** (`meta.theme`): `default`(기본) `midnight`(한밤) `paper`(종이) `spring`(봄) `ocean`(바다) `antique`(고서) `neon`(네온) `mono`(흑백)
+
+**독자 글자 설정:** 독자는 메뉴(☰) → 「글자 설정」에서 글자 크기·줄 간격·글꼴(고딕/명조)을 바꿀 수 있어요. 작가가 정하는 게 아니에요.
 
 ### endings (엔딩 목록)
 

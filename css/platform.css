@@ -302,3 +302,14 @@ body.reduce-motion .skeleton { animation: none; }
 .lock-screen .field input { text-align: center; letter-spacing: 0.2em; }
 
 .title-screen { position: relative; }
+
+/* ---------- 넓은 화면 (태블릿·PC) ---------- */
+body.site #app { max-width: 1040px; }
+@media (min-width: 760px) {
+  .site-main { padding-left: 24px; padding-right: 24px; }
+  .work-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .work-list > li, .work-list .work-card { height: 100%; }
+  .chip-row { margin: 0; padding: 2px 0; flex-wrap: wrap; overflow: visible; }
+}
+.site-main.narrow { max-width: 600px; margin: 0 auto; }
+.sample-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
