@@ -11,7 +11,7 @@ import { DRAWERS } from './blocks/index.js';
 import { step, choose } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
 
-export function createReader({ story, names, game, settings, onMenu, onEnding, actions }) {
+export function createReader({ story, names, game, settings, onMenu, onEnding, actions, endingRate = null }) {
   let state = game;
   let busy = false;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
@@ -96,6 +96,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
       character,
       onEnding,
       actions,
+      endingRate,
       ...extra,
     };
   }

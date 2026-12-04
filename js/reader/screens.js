@@ -60,9 +60,11 @@ export function storageWarning() {
 }
 
 // ── 타이틀 화면 ──
-export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onLoad, onCollection, onMotion }) {
+export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onLoad, onCollection, onMotion, top = null, cover = null, bottom = null }) {
   const total = Object.keys(story.endings).length;
   return el('div', { class: 'screen title-screen' },
+    top,
+    cover,
     el('p', { class: 'eyebrow', text: '인터랙티브 소설' }),
     el('h1', { class: 'cover-title', text: story.meta.title }),
     story.meta.author ? el('p', { class: 'cover-author', text: story.meta.author }) : null,
@@ -78,6 +80,7 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
     ),
     motionToggle(settings, onMotion),
     persistent ? null : storageWarning(),
+    bottom,
   );
 }
 

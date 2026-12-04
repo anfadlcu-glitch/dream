@@ -2,7 +2,9 @@
  * 독자 화면의 시작점. 화면 흐름을 관리합니다.
  *   타이틀 → (소리 고지) → 이름 입력 → 읽기 → 엔딩
  *
- * 다른 작품 열기: 주소 뒤에 ?story=파일이름  (stories/파일이름.json)
+ * 작품 여는 방법 두 가지
+ *   read.html?id=작품번호     서버에 올라간 작품 (비공개면 비밀번호를 물어봄)
+ *   read.html?story=파일이름  stories/파일이름.json (예제·테스트용)
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js';
@@ -12,12 +14,16 @@ import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings } from '../e
 import { createReader } from './renderer.js';
 import { el } from './dom.js';
 import * as screens from './screens.js';
+import * as online from '../platform/reader-online.js';
+import { getMe } from '../platform/api.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
 let story = null;
 let names = {};
 let reader = null;
+let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
+let me = null; // 로그인 정보 (신고 버튼용)
 
 // ── 설정 (연출 효과 끄기) ──
 const systemPrefersReduce = (() => {
@@ -56,10 +62,16 @@ function showTitle() {
     persistent: storage.isPersistent(),
     hasSaves: listSlots(storage, id).some(Boolean),
     settings,
-    onStart: () => (story.meta.hasSound ? screens.soundNotice(showNames) : showNames()),
+    onStart: () => {
+      if (work) online.countPlayOnce(storage, work.id);
+      return story.meta.hasSound ? screens.soundNotice(showNames) : showNames();
+    },
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
     onMotion: setReduceMotion,
+    top: work ? online.titleTop(work) : null,
+    cover: work ? online.titleCover(work, { hideAi: Boolean(storage.get('filters', {}).hideAi) }) : null,
+    bottom: work ? online.titleBottom(work, me) : null,
   }));
 }
 
@@ -91,6 +103,7 @@ function startReading(game) {
     settings,
     onMenu: openMenu,
     onEnding: (endingId) => recordEnding(storage, story.meta.id, endingId),
+    endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
     actions: {
       collection: openCollection,
       restart: () => startReading(newGame(story)),
@@ -156,20 +169,28 @@ function showError(title, details = []) {
 }
 
 // ── 시작 ──
+async function loadRaw(params) {
+  const id = params.get('id');
+  if (id !== null) {
+    if (!online.isWorkId(id)) throw new Error('작품 주소가 올바르지 않아요');
+    work = await online.fetchWork(app, id);
+    getMe().then((m) => { me = m; }).catch(() => {});
+    return work.story;
+  }
+  const file = params.get('story') ?? 'sample';
+  if (!/^[a-zA-Z0-9_-]{1,60}$/.test(file)) throw new Error('작품 주소가 올바르지 않아요');
+  const res = await fetch(`stories/${file}.json`, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('작품을 불러오지 못했어요');
+  return res.json();
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
-  const file = params.get('story') ?? 'sample';
-  if (!/^[a-zA-Z0-9_-]{1,60}$/.test(file)) {
-    showError('작품 주소가 올바르지 않아요');
-    return;
-  }
   let raw;
   try {
-    const res = await fetch(`stories/${file}.json`, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(String(res.status));
-    raw = await res.json();
-  } catch {
-    showError('작품을 불러오지 못했어요', ['주소가 맞는지, 인터넷이 연결되어 있는지 확인해 주세요.']);
+    raw = await loadRaw(params);
+  } catch (e) {
+    showError(e.message.startsWith('작품') ? e.message : '작품을 불러오지 못했어요', ['주소가 맞는지, 인터넷이 연결되어 있는지 확인해 주세요.']);
     return;
   }
   const result = prepareStory(raw);
@@ -180,6 +201,11 @@ async function boot() {
     return;
   }
   story = result.story;
+  if (work) {
+    // 저장·도감이 다른 작품과 섞이지 않게 서버 번호를 씀. 작가 이름은 사이트 닉네임으로 (사칭 방지)
+    story.meta.id = `w-${work.id}`;
+    story.meta.author = work.author?.nickname ?? '';
+  }
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
   showTitle();
