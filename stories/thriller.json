@@ -7,7 +7,7 @@
     "category": "original",
     "genre": "thriller",
     "theme": "midnight",
-    "summary": "스릴러 장르 블록 견본: 장소, CCTV, 사건 문서, 용의자 프로필, 조사하기, 단서 수첩, 카운트다운, 연타, 주사위, 비밀번호.",
+    "summary": "스릴러 장르 블록 견본: 장소, CCTV, 사건 문서, 용의자 프로필, 조사하기, 단서 수첩, 카운트다운, 연타, 주사위, 비밀번호, 타임라인.",
     "warnings": [
       "번쩍이는 화면",
       "지직거리는 화면",
@@ -432,6 +432,28 @@
           "type": "dialogue",
           "character": "teacher",
           "text": "…왜 하필 너희가 여기까지 온 거니."
+        },
+        {
+          "type": "timeline",
+          "title": "11월 1일 밤, 무슨 일이 있었나",
+          "rows": [
+            {
+              "label": "22:30",
+              "value": "교무실에서 창고 열쇠가 사라짐"
+            },
+            {
+              "label": "22:47",
+              "value": "도윤, 지하 계단으로 내려감 (CAM 07)"
+            },
+            {
+              "label": "22:48",
+              "value": "누군가 뒤따라 내려감"
+            },
+            {
+              "label": "23:00",
+              "value": "창고 문 자동 잠금"
+            }
+          ]
         },
         {
           "type": "document",

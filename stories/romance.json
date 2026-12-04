@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 5,
+  "meta": {
+    "id": "romance",
+    "title": "여름의 끝에서",
+    "author": "예제",
+    "category": "original",
+    "genre": "romance",
+    "theme": "cherry",
+    "summary": "로맨스·드림 견본: 사진, 노래, 음성 메시지, 메일, 영화 티켓, 투표, 운명 뽑기, 카드형 선택지, 잠금 화면 키패드.",
+    "warnings": []
+  },
+  "reader": {
+    "fields": {
+      "이름": {
+        "label": "이름",
+        "default": "여름"
+      }
+    }
+  },
+  "characters": {
+    "haru": {
+      "name": "윤하루",
+      "messengerName": "하루",
+      "color": "#e46a95"
+    },
+    "jin": {
+      "name": "서진",
+      "color": "#4c7be5"
+    }
+  },
+  "variables": {
+    "haru_love": {
+      "type": "number",
+      "initial": 30,
+      "min": 0,
+      "max": 100,
+      "label": "하루 호감도",
+      "character": "haru"
+    }
+  },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "title": "1. 마지막 여름방학",
+      "blocks": [
+        {
+          "type": "quote",
+          "text": "여름은 끝나도,\n그 여름의 우리는 끝나지 않았으면 했다.",
+          "source": "{이름}의 일기장 첫 장"
+        },
+        {
+          "type": "calendar",
+          "date": "8월 30일",
+          "weekday": "금",
+          "weather": "☀",
+          "text": "방학 D-2"
+        },
+        {
+          "type": "mood",
+          "mood": "warm"
+        },
+        {
+          "type": "photo",
+          "style": "polaroid",
+          "scene": "🌊🏖🍉",
+          "caption": "작년 여름, 하루랑",
+          "date": "'23 8 15"
+        },
+        {
+          "type": "voice",
+          "from": "haru",
+          "length": "0:09",
+          "text": "{이름:아}, 내일 시간 돼? …아, 아니다. 그냥 보고 싶어서."
+        },
+        {
+          "type": "effect",
+          "effect": "blush"
+        },
+        {
+          "type": "dialogue",
+          "character": "me",
+          "kind": "thought",
+          "text": "방금… 보고 싶다고 했어?"
+        },
+        {
+          "type": "random",
+          "prompt": "오늘의 연애운 카드를 뽑아 보자",
+          "options": [
+            {
+              "text": "🌸 대길 — 고백하기 좋은 날",
+              "weight": 2,
+              "effects": [
+                {
+                  "add": "haru_love",
+                  "value": 10
+                }
+              ]
+            },
+            {
+              "text": "☁ 소길 — 천천히 다가가세요",
+              "weight": 2
+            },
+            {
+              "text": "⚡ 흉 — 말실수 주의!",
+              "weight": 1,
+              "effects": [
+                {
+                  "add": "haru_love",
+                  "value": -5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "gauge",
+          "var": "haru_love",
+          "style": "heart"
+        },
+        {
+          "type": "goto",
+          "scene": "s2"
+        }
+      ]
+    },
+    "s2": {
+      "title": "2. 데이트",
+      "blocks": [
+        {
+          "type": "email",
+          "from": "씨네마 예매센터",
+          "to": "{이름}",
+          "subject": "[예매 완료] 「여름의 끝에서」 2매",
+          "time": "오후 2:10",
+          "text": "고객님의 예매가 완료되었습니다.\n상영 30분 전까지 입장해 주세요.",
+          "attach": "모바일티켓.png"
+        },
+        {
+          "type": "receipt",
+          "style": "ticket",
+          "title": "여름의 끝에서",
+          "rows": [
+            {
+              "label": "일시",
+              "value": "8.31 (토) 19:30"
+            },
+            {
+              "label": "좌석",
+              "value": "H열 7, 8번"
+            }
+          ],
+          "footer": "CINEMA 3관"
+        },
+        {
+          "type": "location",
+          "place": "영화관 앞",
+          "time": "오후 7:12"
+        },
+        {
+          "type": "choice",
+          "style": "card",
+          "prompt": "하루가 팝콘을 들고 물었다. \"뭐 마실래?\"",
+          "options": [
+            {
+              "icon": "🥤",
+              "text": "콜라! 영화엔 콜라지",
+              "effects": [
+                {
+                  "add": "haru_love",
+                  "value": 5
+                }
+              ]
+            },
+            {
+              "icon": "🧃",
+              "text": "네가 고른 걸로",
+              "effects": [
+                {
+                  "add": "haru_love",
+                  "value": 10
+                }
+              ]
+            },
+            {
+              "icon": "💧",
+              "text": "물이면 돼"
+            }
+          ]
+        },
+        {
+          "type": "music",
+          "title": "여름 끝 (OST)",
+          "artist": "영화 「여름의 끝에서」",
+          "lines": [
+            "노을이 지면 우린",
+            "조금 더 솔직해질 수 있을까"
+          ]
+        },
+        {
+          "type": "effect",
+          "effect": "stars"
+        },
+        {
+          "type": "dialogue",
+          "character": "haru",
+          "kind": "sing",
+          "text": "노을이 지면 우린…"
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
+      ]
+    },
+    "s3": {
+      "title": "3. 잠금 화면",
+      "blocks": [
+        {
+          "type": "break",
+          "style": "time",
+          "text": "그날 밤"
+        },
+        {
+          "type": "mood",
+          "mood": "neon"
+        },
+        {
+          "type": "notify",
+          "app": "SNS",
+          "from": "jin",
+          "text": "야 너네 둘 영화관에서 봤다는 사람 있던데?? 투표 올라옴ㅋㅋ"
+        },
+        {
+          "type": "poll",
+          "question": "하루랑 {이름}, 사귄다 vs 안 사귄다",
+          "options": [
+            {
+              "text": "사귄다",
+              "percent": 78
+            },
+            {
+              "text": "아직 아니다",
+              "percent": 22
+            }
+          ],
+          "votes": "2학년 단톡 · 214표"
+        },
+        {
+          "type": "narration",
+          "text": "하루가 두고 간 휴대폰에 메시지가 왔다. 잠금 화면 비밀번호는… 내 생일?",
+          "format": {
+            "anim": "wave"
+          }
+        },
+        {
+          "type": "input",
+          "style": "keypad",
+          "prompt": "하루의 휴대폰 비밀번호 (네 자리)",
+          "answers": [
+            "0830"
+          ],
+          "hint": "오늘이 바로 내 생일이다. 8월 30일.",
+          "correct": {
+            "effects": [
+              {
+                "add": "haru_love",
+                "value": 5
+              }
+            ],
+            "goto": "s4"
+          }
+        }
+      ]
+    },
+    "s4": {
+      "title": "4. 고백",
+      "blocks": [
+        {
+          "type": "mood",
+          "mood": "snowy"
+        },
+        {
+          "type": "photo",
+          "style": "film",
+          "scene": "🎆👫🌙",
+          "caption": "배경 화면: 우리 둘"
+        },
+        {
+          "type": "effect",
+          "effect": "bloom"
+        },
+        {
+          "type": "dialogue",
+          "character": "haru",
+          "kind": "whisper",
+          "text": "…들켰네. 생일 축하해, {이름:아}. 좋아해.",
+          "format": {
+            "anim": "rainbow"
+          }
+        },
+        {
+          "type": "effect",
+          "effect": "hearts"
+        },
+        {
+          "type": "choice",
+          "style": "grid",
+          "options": [
+            {
+              "icon": "💕",
+              "text": "나도 좋아해",
+              "goto": "s5",
+              "effects": [
+                {
+                  "add": "haru_love",
+                  "value": 20
+                }
+              ]
+            },
+            {
+              "icon": "🙈",
+              "text": "조금만 생각해 볼게",
+              "goto": "s5b"
+            }
+          ]
+        }
+      ]
+    },
+    "s5": {
+      "title": "5. 여름의 끝에서",
+      "blocks": [
+        {
+          "type": "item",
+          "kind": "memory",
+          "name": "생일의 고백",
+          "text": "8월 30일, 하루가 좋아한다고 말했다."
+        },
+        {
+          "type": "gauge",
+          "var": "haru_love",
+          "style": "heart"
+        },
+        {
+          "type": "ending",
+          "endingId": "love"
+        }
+      ]
+    },
+    "s5b": {
+      "title": "5. 다음 여름에",
+      "blocks": [
+        {
+          "type": "dialogue",
+          "character": "haru",
+          "kind": "echo",
+          "text": "괜찮아. 기다릴게. 다음 여름에도."
+        },
+        {
+          "type": "ending",
+          "endingId": "wait"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "love": {
+      "title": "여름의 끝에서",
+      "kind": "true",
+      "description": "하루와 마음이 이어졌다."
+    },
+    "wait": {
+      "title": "다음 여름에",
+      "kind": "normal",
+      "description": "아직은 친구로."
+    }
+  }
+}

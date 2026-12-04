@@ -168,3 +168,11 @@ test('5버전 목록', () => {
   for (const e of ['stars', 'bubbles', 'flicker', 'quake', 'rewind']) assert.ok(EFFECTS.includes(e), e);
   for (const m of ['neon', 'snowy', 'deep']) assert.ok(MOODS.includes(m), m);
 });
+
+test('로맨스 견본 작품은 깨끗하고 두 엔딩 모두 갈 수 있다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const raw = JSON.parse(readFileSync(new URL('../stories/romance.json', import.meta.url), 'utf8'));
+  const r = checkStory(raw);
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.stats.reachedEndings.sort(), ['love', 'wait']);
+});

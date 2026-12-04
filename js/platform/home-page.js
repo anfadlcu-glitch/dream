@@ -293,6 +293,9 @@ async function start() {
       el('a', { class: 'sample-link', href: 'read.html?story=thriller' },
         el('strong', { text: '스릴러 견본 「사라진 반장」' }),
         el('span', { text: '조사·단서 수첩·CCTV·연타·주사위 →' })),
+      el('a', { class: 'sample-link', href: 'read.html?story=romance' },
+        el('strong', { text: '로맨스 견본 「여름의 끝에서」' }),
+        el('span', { text: '사진·음성·티켓·운명 뽑기·키패드 →' })),
     ),
   ));
   loadPage();

@@ -135,7 +135,7 @@ netlify.toml          Netlify 배포 설정
 
 ```jsonc
 {
-  "schemaVersion": 4,          // 지금 버전은 4 (1~3으로 쓴 예전 작품도 자동 변환돼서 열려요)
+  "schemaVersion": 5,          // 지금 버전은 5 (1~4로 쓴 예전 작품도 자동 변환돼서 열려요)
   "meta": { ... },             // 작품 정보
   "reader": { "fields": {...} },// 드림주 이름 칸
   "characters": { ... },       // 등장인물
@@ -436,6 +436,48 @@ netlify.toml          Netlify 배포 설정
 → 사이렌·노이즈·핏방울은 지뢰 태그에 적어 주세요.
 
 **분위기 3종 추가:** `cold`(차가움) `fog`(안개) `warm`(따뜻함)
+
+### 5버전에서 새로 생긴 것 (`schemaVersion: 5`)
+
+예제: `stories/romance.json` (로맨스 견본 「여름의 끝에서」, 주소 `read.html?story=romance`)
+
+| 블록 | 하는 일 |
+|---|---|
+| 🃏 `random` 운명 뽑기 | 뒤집힌 카드를 뽑으면 무게(`weight`)에 비례해서 결과가 정해져요. 결과마다 가는 곳·변수 바꾸기 |
+| 📧 `email` 메일 | 보낸 사람·제목·본문·첨부 |
+| 🎙 `voice` 음성 메시지 | ▶를 누르면 파형이 움직이고 받아쓰기 글이 나와요 (소리 없음) |
+| 🎵 `music` 노래 재생 | 제목·가수·가사 몇 줄 (소리 없음) |
+| 📸 `photo` 사진 | 이모지로 만드는 폴라로이드·필름 사진 |
+| 🧾 `receipt` 영수증·티켓 | 항목·값 목록 |
+| 🕰 `timeline` 타임라인 | 시간 순서 사건 기록 |
+| 🗳 `poll` 투표 | 작가가 정한 퍼센트로 막대가 차오르는 투표 결과 |
+| ❝ `quote` 인용구 | 장 시작 글귀, 낙서, 예언 |
+
+```json
+{ "type": "random", "prompt": "운세 카드를 뽑자", "options": [{ "text": "대길", "weight": 2, "goto": "lucky" }, { "text": "흉", "weight": 1 }] }
+{ "type": "email", "from": "학생회", "to": "{이름}", "subject": "제목", "time": "오후 2:10", "text": "본문", "attach": "사진.jpg" }
+{ "type": "voice", "from": "haru", "length": "0:09", "text": "보고 싶어서." }
+{ "type": "music", "title": "노래 제목", "artist": "가수", "lines": ["가사 한 줄", "두 번째 줄"] }
+{ "type": "photo", "style": "polaroid", "scene": "🌊🏖🍉", "caption": "작년 여름", "date": "'23 8 15" }
+{ "type": "receipt", "style": "ticket", "title": "영화 제목", "rows": [{ "label": "좌석", "value": "H7" }], "footer": "3관" }
+{ "type": "timeline", "title": "그날 밤", "rows": [{ "label": "22:47", "value": "지하로 내려감" }] }
+{ "type": "poll", "question": "누가 범인일까?", "options": [{ "text": "A", "percent": 70 }, { "text": "B", "percent": 30 }], "votes": "214표" }
+{ "type": "quote", "text": "글귀", "source": "출처" }
+```
+
+**선택지 모양** — 선택지 블록에 `"style": "grid"`(2열 격자) 또는 `"card"`(큰 카드), 선택지마다 `"icon": "💕"`(이모지)를 붙일 수 있어요.
+**키패드** — 정답 입력 블록에 `"style": "keypad"`를 쓰면 휴대폰 잠금 화면 같은 숫자 키패드가 나와요.
+**대사 종류 추가:** `phone`(📞 전화 너머) `echo`(메아리·회상) `sing`(♪ 노래)
+**글자 움직임 추가:** `wave`(물결) `rainbow`(무지개) `flicker`(깜빡임)
+**연출 8종 추가 (모두 34가지):** `stars`(별똥별) `bubbles`(물방울) `ash`(불씨) `flicker`(전등 깜빡임) `quake`(지진) `ripple`(물결) `ink`(먹물 번짐) `rewind`(되감기)
+**분위기 3종 추가:** `neon`(네온 밤거리) `snowy`(눈 오는 날) `deep`(심해)
+**테마 4개 추가 (모두 16개):** `cherry`(벚꽃) `cyber`(사이버) `library`(도서관) `candy`(캔디)
+
+**독자 기능**
+- 메뉴 → 「읽기 설정」 → **자동 진행**(끄기/느리게/보통/빠르게): 탭하지 않아도 글이 넘어가요. 선택지에서는 멈춰요.
+- **전에 고른 선택지 표시:** 다시 읽을 때 전에 고른 선택지에 「✓ 전에 골랐어요」가 보여요. (이 브라우저에만 저장)
+
+**에디터:** 블록 오른쪽 위 `⧉` 단추로 블록을 바로 아래에 복제할 수 있어요.
 
 ### endings (엔딩 목록)
 
