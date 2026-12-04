@@ -1,10 +1,12 @@
-# 인터랙티브 소설 플랫폼 (1~2단계: 독자 엔진 + 작가 에디터)
+# 인터랙티브 소설 플랫폼 (1~3단계: 독자 엔진 + 작가 에디터 + 사이트)
 
-선택지·분기·멀티엔딩이 되는 모바일 우선 웹소설 뷰어와 작가용 에디터예요.
-지금은 **서버 없이** 동작해요. 독자 화면은 작품 JSON 파일을 읽어서 보여 주고, 에디터는 내 브라우저에만 저장해요.
+선택지·분기·멀티엔딩이 되는 모바일 우선 웹소설 사이트예요.
+작품 목록·로그인·발행은 무료 서버 **Supabase**를 써요. (설정 방법은 6번)
 
-- 독자 화면: `index.html` (주소 그대로)
-- 작가 에디터: `editor.html` (주소 뒤에 `/editor.html`)
+- 첫 화면(작품 목록): `index.html` (주소 그대로)
+- 독자 화면: `read.html?id=작품번호` (서버 작품) / `read.html?story=sample` (파일 작품)
+- 내 정보·로그인: `account.html`
+- 작가 에디터: `editor.html` (쓰는 건 내 브라우저에 저장, 「발행」 탭에서 사이트에 올림)
 
 - 샘플 작품: `stories/sample.json` (「비 오는 날의 메시지」, 엔딩 5개)
 - 라이브러리 설치 없음. HTML + CSS + JavaScript만 사용
@@ -38,9 +40,12 @@ npm test
 ## 3. 폴더 설명
 
 ```
-index.html            독자 화면 (사이트의 첫 페이지)
+index.html            첫 화면 (작품 목록·거르기)
+read.html             독자 화면
+account.html          로그인·가입·내 작품
 editor.html           작가 에디터
 css/reader.css        화면 꾸미기 + 테마(default, midnight)
+css/platform.css      사이트 공통 꾸미기 (목록, 위쪽 바 …)
 css/editor.css        에디터 꾸미기
 js/engine/            ★ '두뇌' — 화면을 전혀 모르는 계산 코드 (테스트 가능)
   conditions.js       조건 판단 (호감도 50 이상? 폰 봤음?)
@@ -64,15 +69,26 @@ js/editor/            작가 에디터
   convert.js          원고 붙여넣기 자동 변환 (테스트 가능)
   works.js            내 작품 목록 저장/불러오기 (테스트 가능)
   ui.js               입력칸·드롭다운 같은 작은 부품
-  views/              탭별 화면 (장면, 캐릭터, 엔딩, 작품 정보, 변수, 검사, 백업 …)
-stories/              작품 JSON 파일
+  views/              탭별 화면 (장면, 캐릭터, 엔딩, 작품 정보, 변수, 검사, 발행, 백업 …)
+js/platform/          사이트 기능 (서버와 연결)
+  config.js           ★ Supabase 주소·공개 키, 사이트 이름
+  api.js              서버와 이야기하는 함수 모음 (화면은 이것만 씀)
+  catalog.js          분류·장르·이미지 출처·신고 사유 목록
+  validate.js         닉네임·비밀번호·표지 검사, 발행할 데이터 만들기 (테스트 가능)
+  inapp.js            인앱 브라우저(X, 카카오톡 …) 알아보기 (테스트 가능)
+  header.js           위쪽 바, 인앱 브라우저 안내
+  home-page.js        첫 화면 / account-page.js 내 정보 / reader-online.js 독자 화면의 서버 부분
+js/vendor/            남이 만든 라이브러리 (Supabase 2.119.2, 고치지 마세요)
+supabase/schema.sql   ★ 데이터베이스 설계 + 권한 규칙 (Supabase SQL Editor에 붙여 넣어 실행)
+supabase/test/        권한 테스트용 (내 컴퓨터 PostgreSQL에서만 씀)
+stories/              작품 JSON 파일 (예제)
 tests/                테스트 코드
 dev-server.js         내 컴퓨터용 미니 서버 (npm start)
 netlify.toml          Netlify 배포 설정
 ```
 
 **다른 작품 열기:** `stories/내작품.json`을 만들고 주소 뒤에 `?story=내작품`을 붙이세요.
-예) `http://localhost:8080/?story=내작품` (파일 이름은 영어·숫자·`-`·`_`만)
+예) `http://localhost:8080/read.html?story=내작품` (파일 이름은 영어·숫자·`-`·`_`만)
 
 ---
 
@@ -289,7 +305,61 @@ netlify.toml          Netlify 배포 설정
 
 ---
 
-## 6. 배포하기 (GitHub + Netlify, 무료)
+## 6. 서버 설정하기 (Supabase + 카카오 로그인)
+
+딱 한 번만 하면 돼요. 무료 요금제에서 카드 등록 없이 쓰면 **돈이 나가지 않아요.**
+
+> 🔑 **키 이야기:** `js/platform/config.js`에는 **공개 키(`sb_publishable_…`)만** 넣어요. 누가 봐도 괜찮은 키예요 (권한 규칙이 데이터를 지켜요).
+> `sb_secret_…` 이나 `service_role` 키는 **절대** 코드나 채팅에 넣지 마세요. 모든 권한을 무시하는 열쇠예요.
+
+### 6-1. 데이터베이스 만들기
+
+1. Supabase 대시보드 → 왼쪽 **SQL Editor** → **New query**
+2. `supabase/schema.sql` 파일 내용을 전부 복사해서 붙여 넣고 **Run**
+3. 아래쪽에 `Success. No rows returned`가 나오면 끝. (여러 번 실행해도 괜찮아요)
+4. 왼쪽 **Table Editor**에 `profiles`, `works`, `reports` … 표가 생겼는지 확인
+
+### 6-2. 카카오 개발자 설정
+
+1. [developers.kakao.com](https://developers.kakao.com) → 로그인 → **내 애플리케이션 → 애플리케이션 추가하기** (앱 이름은 사이트 이름)
+2. **앱 키**에서 **REST API 키**를 복사해 둠
+3. **카카오 로그인** → **활성화 설정 ON**
+4. **카카오 로그인 → Redirect URI**에 아래 주소를 등록
+   `https://hfgnbuisjyfpkniythbo.supabase.co/auth/v1/callback`
+5. **카카오 로그인 → 보안 → Client Secret** → 코드 생성 → 활성화 상태 **사용함**, 코드를 복사해 둠
+6. **카카오 로그인 → 동의항목**: **닉네임**, **프로필 사진**을 "선택 동의"로
+   - 사이트에는 카카오 닉네임을 보여 주지 않아요. Supabase가 요구해서 켜는 거예요.
+7. **플랫폼 → Web**에 사이트 주소 등록 (예: `https://내사이트.netlify.app`, 내 컴퓨터는 `http://localhost:8080`)
+
+### 6-3. Supabase에 카카오 연결
+
+1. Supabase → **Authentication → Sign In / Providers → Kakao** → 켜기
+2. **REST API Key**(Client ID)에 6-2의 REST API 키, **Client Secret Code**에 6-2의 Client Secret 붙여 넣기
+3. **Allow users without an email**이 보이면 켜기 (이메일 없이 가입 허용)
+4. **Authentication → URL Configuration**
+   - **Site URL**: 사이트 주소 (예: `https://내사이트.netlify.app`)
+   - **Redirect URLs**에 추가: `https://내사이트.netlify.app/account.html`, `http://localhost:8080/account.html`
+
+> ❓ 카카오 로그인에서 **KOE205** 같은 에러가 나면: 카카오가 이메일 동의를 요구받은 거예요.
+> 카카오 개발자 → **앱 설정 → 비즈니스**에서 "개인 개발자 비즈 앱"으로 전환한 뒤, 동의항목에서 **카카오계정(이메일)**을 "선택 동의"로 켜 주세요.
+> ❓ **redirect_uri mismatch**: 6-2의 4번 주소가 한 글자도 틀리지 않았는지 확인하세요.
+
+### 6-4. 관리하기 (대시보드에서)
+
+- **신고로 가려진 작품 되살리기:** Table Editor → `works` → 그 줄의 `blinded`를 `false`로. (신고 5개가 쌓이면 자동으로 `true`가 돼요. 숫자는 `config.js`와 `schema.sql`의 `REPORT_BLIND_LIMIT` / `>= 5`)
+- **신고 내용 보기:** Table Editor → `reports`
+- **사용량 보기:** Settings → Usage (무료 한도: DB 500MB, 파일 1GB)
+- **주의:** 무료 프로젝트는 **일주일 동안 아무도 안 쓰면 일시 정지**돼요. 대시보드에서 Restore를 누르면 다시 켜져요.
+
+### 6-5. 권한 테스트 (선택)
+
+`npm test`를 실행할 때 내 컴퓨터에 PostgreSQL이 있으면 `tests/db-permissions.test.js`가
+"남의 작품 수정·삭제 불가", "비공개 작품 노출 불가" 같은 규칙 21가지를 진짜 데이터베이스로 확인해요.
+PostgreSQL이 없으면 이 테스트만 건너뛰어요(skip).
+
+---
+
+## 7. 배포하기 (GitHub + Netlify, 무료)
 
 1. 이 폴더를 GitHub 저장소에 올립니다. (이미 올라가 있다면 생략)
 2. [netlify.com](https://www.netlify.com)에 GitHub 계정으로 가입/로그인
@@ -300,11 +370,18 @@ netlify.toml          Netlify 배포 설정
 
 이후로는 GitHub에 올릴 때마다 Netlify가 **자동으로 다시 배포**해요.
 
+> ⚠ Netlify 주소가 정해지면 **6-3의 Site URL·Redirect URLs**와 **6-2의 7번(플랫폼 Web)**에 그 주소를 꼭 넣어 주세요. 안 넣으면 로그인 후 엉뚱한 곳으로 돌아가요.
+> Supabase 프로젝트를 바꾸면 `js/platform/config.js`와 `netlify.toml`의 주소도 같이 바꿔야 해요.
+
 ---
 
-## 7. 알아 두면 좋은 것
+## 8. 알아 두면 좋은 것
 
 - **저장:** 세이브·엔딩 도감은 독자의 브라우저에 저장돼요. X(트위터) 인앱 브라우저처럼 저장이 막힌 곳에서는 타이틀에 안내가 뜨고, 창을 닫으면 사라질 수 있어요.
 - **연출 효과 끄기:** 타이틀과 메뉴에 있어요. 켜면 메시지 시간차·흔들림 같은 움직임이 사라져요. 휴대폰의 "동작 줄이기" 설정도 처음에 자동으로 따라요.
+- **로그인:** 읽기는 로그인 없이, 작품 올리기·신고만 로그인(카카오)이 필요해요. 만 14세 이상만 가입할 수 있어요.
+- **인앱 브라우저:** X·카카오톡 안에서 열면 로그인이 막힐 수 있어서 "외부 브라우저로 열기" 안내가 떠요. 아이폰은 버튼으로 못 열어서 메뉴 안내만 보여요.
+- **비공개 작품:** 주소 + 비밀번호를 아는 사람만 읽을 수 있어요. 비밀번호는 서버에 암호화(bcrypt)해서 저장해요.
+- **엔딩 달성률:** "이 작품을 읽기 시작한 사람" 중 그 엔딩을 본 사람의 비율이에요. 브라우저마다 한 번씩 세요.
 - **보안:** 작품 글은 항상 '글자'로만 표시돼요. JSON에 HTML이나 스크립트를 써도 실행되지 않아요.
 - **버전:** `schemaVersion`이 더 높은(미래) 작품이나 모르는 블록 종류(예: 폰 화면)는 에러 없이 건너뛰어요.
