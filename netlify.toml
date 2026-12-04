@@ -1,0 +1,19 @@
+# Netlify 설정
+# 빌드 과정이 없는 사이트라서, 폴더 그대로 올리면 됩니다.
+[build]
+  publish = "."
+  command = ""
+
+# 보안 헤더: 우리 사이트의 파일만 실행되게 막아 둠 (외부 스크립트 차단)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# 작품 파일은 고치면 바로 반영되도록 캐시하지 않음
+[[headers]]
+  for = "/stories/*"
+  [headers.values]
+    Cache-Control = "no-cache"
