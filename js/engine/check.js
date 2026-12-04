@@ -38,6 +38,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       }
       if (b.type === 'dialogue' && !b.character) add('warn', 'noSpeaker', `${where}: 말하는 사람을 정하지 않았어요.`, id);
+      if (b.type === 'random' && !(b.options ?? []).length) add('error', 'emptyChoice', `${where}: 운명 뽑기에 결과가 하나도 없어요.`, id);
+      if ((b.type === 'email' || b.type === 'quote') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       if (b.type === 'choice') {
         const opts = Array.isArray(b.options) ? b.options : [];
         if (opts.length === 0) add('error', 'emptyChoice', `${where}: 선택지가 하나도 없어요.`, id);
@@ -68,7 +70,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
     if (scene.next) linked.add(scene.next);
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene) linked.add(b.scene);
-      if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
+      if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto) linked.add(o.goto);
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'dice' || b.type === 'qte') for (const k of ['success', 'fail']) if (b[k]?.goto) linked.add(b[k].goto);

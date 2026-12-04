@@ -129,3 +129,42 @@ test('스릴러 견본 작품은 깨끗하고 두 엔딩 모두 갈 수 있다',
   assert.deepEqual(r.issues, []);
   assert.deepEqual(r.stats.reachedEndings.sort(), ['dark', 'truth']);
 });
+
+// ── 5버전 ──
+test('운명 뽑기: 무게에 비례해서 뽑고, 조건이 안 맞는 결과는 빼고, 검사기는 모든 결과를 따라간다', async () => {
+  const { drawRandom } = await import('../js/engine/player.js');
+  const block = { type: 'random', options: [{ text: 'A', weight: 1 }, { text: 'B', weight: 3 }, { text: 'C', weight: 1, if: { flag: 'found' } }] };
+  assert.equal(drawRandom(block, { found: false }, () => 0.1), 0);
+  assert.equal(drawRandom(block, { found: false }, () => 0.5), 1);
+  assert.equal(drawRandom(block, { found: false }, () => 0.99), 1, 'C는 조건이 안 맞아서 못 나옴');
+  assert.equal(drawRandom(block, { found: true }, () => 0.99), 2);
+  const s = base([{ type: 'random', options: [{ text: '길', weight: 2 }, { text: '흉', goto: 'b' }] }], { b: { blocks: [{ type: 'ending', endingId: 'bad' }] } });
+  const r = checkStory(s);
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.stats.reachedEndings.sort(), ['bad', 'e']);
+  assert.ok(PAUSING_BLOCKS.includes('random'));
+});
+
+test('선택지 모양·키패드·무게·퍼센트는 정해진 값만', () => {
+  const { story } = prepareStory(base([
+    { type: 'choice', style: 'hack', options: [{ text: 'x' }] },
+    { type: 'choice', style: 'grid', options: [{ text: 'x' }] },
+    { type: 'input', style: 'keypad', answers: ['1'] },
+    { type: 'input', style: '<b>', answers: ['1'] },
+    { type: 'random', options: [{ text: 'a', weight: 999 }, { text: 'b', weight: -3 }] },
+    { type: 'poll', options: [{ text: 'a', percent: 150 }] },
+  ]));
+  const b = story.scenes.a.blocks;
+  assert.equal(b[0].style, undefined);
+  assert.equal(b[1].style, 'grid');
+  assert.equal(b[2].style, 'keypad');
+  assert.equal(b[3].style, undefined);
+  assert.deepEqual(b[4].options.map((o) => o.weight), [100, 1]);
+  assert.equal(b[5].options[0].percent, 100);
+});
+
+test('5버전 목록', () => {
+  for (const t of ['random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote']) assert.ok(BLOCK_TYPES.includes(t), t);
+  for (const e of ['stars', 'bubbles', 'flicker', 'quake', 'rewind']) assert.ok(EFFECTS.includes(e), e);
+  for (const m of ['neon', 'snowy', 'deep']) assert.ok(MOODS.includes(m), m);
+});

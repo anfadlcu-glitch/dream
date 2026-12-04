@@ -34,6 +34,15 @@ export const BLOCK_LABELS = {
   search: { icon: '🔎', label: '검색 화면' },
   dice: { icon: '🎲', label: '주사위' },
   qte: { icon: '👆', label: '연타 (QTE)' },
+  random: { icon: '🃏', label: '운명 뽑기' },
+  email: { icon: '📧', label: '메일' },
+  voice: { icon: '🎙', label: '음성 메시지' },
+  music: { icon: '🎵', label: '노래 재생' },
+  photo: { icon: '📸', label: '사진' },
+  receipt: { icon: '🧾', label: '영수증·티켓' },
+  timeline: { icon: '🕰', label: '타임라인' },
+  poll: { icon: '🗳', label: '투표' },
+  quote: { icon: '❝', label: '인용구' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -47,28 +56,28 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['messenger', 'call', 'letter', 'sns', 'notify', 'profile', 'gauge', 'calendar', 'item', 'location'],
-    effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'heartbeat'],
+    blocks: ['messenger', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
     icon: '🔍', label: '스릴러·추리', desc: '조사하기, 단서 수첩, 사건 문서, CCTV, 카운트다운, 비밀번호, 연타', theme: 'midnight',
-    blocks: ['investigate', 'item', 'document', 'cctv', 'countdown', 'input', 'qte', 'profile', 'location', 'search', 'notify', 'call'],
-    effects: ['siren', 'spotlight', 'static', 'glitch', 'heartbeat', 'crack', 'zoom'],
+    blocks: ['investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
+    effects: ['siren', 'spotlight', 'static', 'glitch', 'heartbeat', 'crack', 'zoom', 'flicker', 'rewind'],
   },
   horror: {
     icon: '👻', label: '호러', desc: '장소, CCTV, 도망치기 연타, 정신력 게이지, 지직거림·핏방울', theme: 'horror',
-    blocks: ['location', 'cctv', 'qte', 'countdown', 'gauge', 'investigate', 'item', 'document', 'notify', 'call', 'messenger'],
-    effects: ['static', 'drip', 'crack', 'glitch', 'spotlight', 'heartbeat', 'blackout', 'dizzy'],
+    blocks: ['location', 'cctv', 'qte', 'voice', 'countdown', 'gauge', 'investigate', 'item', 'photo', 'document', 'random', 'quote', 'notify', 'call', 'messenger'],
+    effects: ['static', 'drip', 'crack', 'flicker', 'glitch', 'spotlight', 'ash', 'heartbeat', 'blackout', 'dizzy', 'ink'],
   },
   fantasy: {
     icon: '🗡', label: '판타지', desc: '상태창, 주사위 판정, 체력 게이지, 아이템 획득, 장소', theme: 'antique',
-    blocks: ['system', 'dice', 'gauge', 'item', 'location', 'profile', 'document', 'qte', 'letter', 'investigate'],
-    effects: ['sparkle', 'fireflies', 'bloom', 'leaves', 'shake', 'flash', 'whiteout'],
+    blocks: ['system', 'dice', 'random', 'gauge', 'item', 'location', 'profile', 'quote', 'document', 'qte', 'letter', 'investigate', 'timeline'],
+    effects: ['sparkle', 'fireflies', 'stars', 'bloom', 'leaves', 'quake', 'ripple', 'shake', 'flash', 'whiteout'],
   },
   daily: {
     icon: '☕', label: '일상·학원', desc: '메신저, SNS, 알림, 달력, 검색 화면, 쪽지', theme: 'default',
-    blocks: ['messenger', 'sns', 'notify', 'calendar', 'search', 'letter', 'call', 'profile', 'gauge', 'item'],
-    effects: ['confetti', 'petals', 'leaves', 'snow', 'rain', 'sparkle'],
+    blocks: ['messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
+    effects: ['confetti', 'petals', 'leaves', 'snow', 'rain', 'bubbles', 'sparkle'],
   },
 };
 
@@ -163,6 +172,15 @@ export function newBlock(type, story) {
     case 'search': return { type, query: '', results: [{ title: '', text: '' }] };
     case 'dice': return { type, prompt: '', chance: 50, success: {}, fail: {} };
     case 'qte': return { type, prompt: '', taps: 10, time: 5, success: {}, fail: {} };
+    case 'random': return { type, prompt: '', options: [{ text: '', weight: 1, goto: '' }, { text: '', weight: 1, goto: '' }] };
+    case 'email': return { type, from: '', subject: '', time: '', text: '' };
+    case 'voice': return { type, from: firstChar || 'me', length: '0:12', text: '' };
+    case 'music': return { type, title: '', artist: '', lines: [''] };
+    case 'photo': return { type, style: 'polaroid', scene: '📷', caption: '', date: '' };
+    case 'receipt': return { type, style: 'receipt', title: '', rows: [{ label: '', value: '' }], footer: '' };
+    case 'timeline': return { type, title: '', rows: [{ label: '', value: '' }, { label: '', value: '' }] };
+    case 'poll': return { type, question: '', options: [{ text: '', percent: 50 }, { text: '', percent: 50 }], votes: '' };
+    case 'quote': return { type, text: '', source: '' };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }
 }
@@ -191,7 +209,7 @@ export function sceneUsage(story, sceneId) {
     if (scene.next === sceneId) uses.push(`「${name}」의 다음 장면`);
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) uses.push(`「${name}」의 장면 이동`);
-      if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 선택지 "${o.text}"`);
+      if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 ${b.type === 'random' ? '운명 뽑기' : '선택지'} "${o.text}"`);
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
       if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
@@ -210,7 +228,7 @@ export function removeScene(story, sceneId) {
     if (scene.next === sceneId) delete scene.next;
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) b.scene = '';
-      if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
+      if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
       for (const branch of [b.decline, b.correct, b.wrong, b.success, b.fail]) if (branch?.goto === sceneId) delete branch.goto;
     }
   }

@@ -10,12 +10,22 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
   // 4버전: 장르별 블록
-  'item', 'investigate', 'document', 'cctv', 'countdown', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte'];
+  'item', 'investigate', 'document', 'cctv', 'countdown', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
+  // 5버전
+  'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote'];
+/** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
+export const CHOICE_STYLES = ['list', 'grid', 'card'];
+/** 정답 입력 모양: 글자 / 숫자 키패드 */
+export const INPUT_STYLES = ['text', 'keypad'];
+/** 사진 모양: 폴라로이드 / 필름 */
+export const PHOTO_STYLES = ['polaroid', 'film'];
+/** 영수증 모양: 영수증 / 티켓 */
+export const RECEIPT_STYLES = ['receipt', 'ticket'];
 /** 작품 장르: 에디터의 '블록 추가' 메뉴에 장르에 맞는 블록이 먼저 떠요 */
 export const GENRES = ['free', 'romance', 'thriller', 'horror', 'fantasy', 'daily'];
 /** 수집 블록 종류: 단서 / 아이템 / 추억 / 업적 */
@@ -40,17 +50,19 @@ export const EFFECTS = [
   'leaves', 'fireflies', 'confetti', 'drip',
   // 4버전: 화면 효과
   'static', 'siren', 'spotlight', 'crack', 'blush', 'bloom',
+  // 5버전
+  'stars', 'bubbles', 'ash', 'flicker', 'quake', 'ripple', 'ink', 'rewind',
 ];
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
-export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm'];
+export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep'];
 /** 대사 종류: 보통 / 속마음 / 외침 / 속삭임 */
-export const DIALOGUE_KINDS = ['say', 'thought', 'shout', 'whisper'];
+export const DIALOGUE_KINDS = ['say', 'thought', 'shout', 'whisper', 'phone', 'echo', 'sing'];
 /** 장면 나눔 모양: 구분선 / 점 세 개 / 시간 흐름 / 챕터 제목 */
 export const BREAK_STYLES = ['line', 'dots', 'time', 'chapter'];
 /** 선택지 시간 제한 (초) */
 export const TIME_LIMIT = { min: 3, max: 60 };
 /** 작가가 고를 수 있는 테마 (임의 CSS는 받지 않음) */
-export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antique', 'neon', 'mono', 'forest', 'sunset', 'horror', 'dreamy'];
+export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antique', 'neon', 'mono', 'forest', 'sunset', 'horror', 'dreamy', 'cherry', 'cyber', 'library', 'candy'];
 
 /**
  * 글 꾸미기 (지문·대사): 정해진 값만 허용. 그 밖의 값은 조용히 버림
@@ -61,7 +73,7 @@ export const TEXT_FORMAT = {
   align: ['center', 'right'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],
   // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
-  anim: ['typewriter', 'tremble', 'glow', 'blur'],
+  anim: ['typewriter', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
 };
 export function cleanFormat(format) {
   if (!isObject(format)) return null;
@@ -86,6 +98,8 @@ const MIGRATIONS = {
   2: (story) => story,
   // 3 → 4: 장르, 단서·조사·문서·CCTV·주사위·연타 등 장르별 블록이 새로 생김. 예전 작품은 그대로.
   3: (story) => story,
+  // 4 → 5: 운명 뽑기·메일·음성·노래·사진·영수증·타임라인·투표·인용구 블록, 선택지 모양, 키패드. 예전 작품은 그대로.
+  4: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -175,6 +189,10 @@ export function prepareStory(raw) {
         b.taps = clampInt(b.taps, ...QTE_LIMIT.taps, 10);
         b.time = clampInt(b.time, ...QTE_LIMIT.time, 5);
       }
+      if (b.type === 'choice' && b.style !== undefined && !CHOICE_STYLES.includes(b.style)) delete b.style;
+      if (b.type === 'input' && b.style !== undefined && !INPUT_STYLES.includes(b.style)) delete b.style;
+      if (b.type === 'random' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.weight = clampInt(o.weight ?? 1, 1, 100, 1);
+      if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
       if (b.type === 'gauge' && b.max !== undefined) b.max = clampInt(b.max, 1, 100000, 100);
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       const format = cleanFormat(b.format);
@@ -212,7 +230,7 @@ export function prepareStory(raw) {
       if (block.type === 'ending' && !story.endings[block.endingId]) {
         warnings.push(`${where}: 엔딩 "${block.endingId}"이(가) endings에 없어요.`);
       }
-      if (block.type === 'choice') {
+      if (block.type === 'choice' || block.type === 'random') {
         (Array.isArray(block.options) ? block.options : []).forEach((opt, j) => {
           const w = `${where} ${j + 1}번 선택지`;
           if (opt.goto && !story.scenes[opt.goto]) warnings.push(`${w}: 가는 곳 "${opt.goto}"이(가) 없는 장면이에요.`);

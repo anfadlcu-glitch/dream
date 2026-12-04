@@ -74,7 +74,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random'];
 
 /**
  * 블록의 선택지 목록
@@ -82,7 +82,7 @@ export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice',
  *   call   → [받기] 또는 [받기, 거절]. 거절에는 decline의 효과·이동이 붙음
  */
 export function blockOptions(block) {
-  if (block?.type === 'choice') return Array.isArray(block.options) ? block.options : [];
+  if (block?.type === 'choice' || block?.type === 'random') return Array.isArray(block.options) ? block.options : [];
   if (block?.type === 'call') {
     const options = [{ text: '받기' }];
     if (block.decline) options.push({ text: '거절', effects: block.decline.effects, goto: block.decline.goto, declined: true });
@@ -113,6 +113,22 @@ export function blockOptions(block) {
 export function rollDice(block, random = Math.random) {
   const chance = Number.isFinite(block?.chance) ? block.chance : 50;
   return random() * 100 < chance ? 0 : 1;
+}
+
+/**
+ * 운명 뽑기: 보이는 선택지 중 무게(weight)에 비례해서 하나를 고름
+ * @returns {number|null} 원래 선택지 번호
+ */
+export function drawRandom(block, vars, random = Math.random) {
+  const visible = visibleOptions(block, vars);
+  if (!visible.length) return null;
+  const weights = visible.map(({ option }) => Math.max(1, Number(option.weight) || 1));
+  let r = random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < visible.length; i++) {
+    r -= weights[i];
+    if (r < 0) return visible[i].index;
+  }
+  return visible[visible.length - 1].index;
 }
 
 /** 정답 비교: 띄어쓰기·대소문자·앞뒤 공백 무시 */
