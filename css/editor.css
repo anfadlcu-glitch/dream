@@ -329,3 +329,26 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 .meta-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 0.9rem; }
 .meta-list dt { color: var(--muted); }
 .meta-list dd { margin: 0; }
+
+/* ── 깔끔하게 ── */
+/* 블록 아래 조건 접기: 작은 글자 링크처럼 */
+.blk > .fold { border-top: 0; padding-top: 0; margin-top: -4px; }
+.blk > .fold > summary { min-height: 36px; font-size: 0.8rem; font-weight: 500; }
+.blk > .fold > summary::before { content: none; }
+.blk > .fold[open] > summary { color: var(--accent); }
+.blk > .fold[open] { border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 0; }
+/* 블록 위 도구(↑↓✕)는 흐리게, 누를 때만 진하게 */
+.blk-tools .icon-btn { color: var(--muted); font-size: 0.95rem; }
+.blk-tools .icon-btn:active { color: var(--text); }
+.blk-tools .icon-btn.del.armed { color: #fff; }
+/* 탭이 옆으로 더 있다는 표시 */
+.ed-tabs { mask-image: linear-gradient(to right, #000 85%, transparent); -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 32px; }
+/* 위험한 버튼(장면 삭제 등)은 빨간 글자로 구분 */
+.card .btn.small.ghost:not(.armed) { color: var(--danger); border-color: transparent; }
+/* 선택지 안의 접기·도구도 같은 모양으로 */
+.opt > .fold, .msg > .fold { border-top: 0; padding-top: 0; }
+.opt > .fold > summary, .msg > .fold > summary { min-height: 34px; font-size: 0.8rem; font-weight: 500; }
+.opt > .fold > summary::before, .msg > .fold > summary::before { content: none; }
+.opt > .fold[open] > summary, .msg > .fold[open] > summary { color: var(--accent); }
+.opt-head .icon-btn, .msg-head .icon-btn { color: var(--muted); font-size: 0.95rem; }
+.opt-head .icon-btn.del.armed, .msg-head .icon-btn.del.armed { color: #fff; }

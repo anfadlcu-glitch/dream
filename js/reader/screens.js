@@ -140,12 +140,21 @@ export function nameScreen({ story, lastNames, onSubmit, onBack }) {
 }
 
 // ── 읽는 중 메뉴 ──
+function tile(icon, label, onclick) {
+  return el('button', { class: 'menu-tile', type: 'button', onclick },
+    el('span', { class: 'menu-tile-icon', 'aria-hidden': 'true', text: icon }),
+    el('span', { text: label }),
+  );
+}
+
 export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion }) {
   return openSheet('메뉴', (close) => [
+    el('div', { class: 'menu-grid' },
+      tile('💾', '저장', () => { close(); onSave(); }),
+      tile('📂', '불러오기', () => { close(); onLoad(); }),
+      tile('📖', '엔딩 도감', () => { close(); onCollection(); }),
+    ),
     el('div', { class: 'menu-buttons' },
-      el('button', { class: 'btn', type: 'button', text: '💾 저장하기', onclick: () => { close(); onSave(); } }),
-      el('button', { class: 'btn', type: 'button', text: '📂 불러오기', onclick: () => { close(); onLoad(); } }),
-      el('button', { class: 'btn', type: 'button', text: '📖 엔딩 도감', onclick: () => { close(); onCollection(); } }),
       confirmButton({ label: '↺ 처음부터 다시 하기', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 다시 시작', onConfirm: () => { close(); onRestart(); } }),
       confirmButton({ label: '타이틀로', className: 'btn ghost', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 이동', onConfirm: () => { close(); onTitle(); } }),
     ),

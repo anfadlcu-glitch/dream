@@ -71,7 +71,7 @@ export function blockCard(ctx, scene, index) {
 
   const card = el('article', { class: `blk blk-${block.type}`, 'data-block': index }, head, body);
   if (block.type !== 'goto') {
-    card.append(fold(`고급: 보이는 조건${condText ? ' ●' : ''}`, conditionEditor(ctx, {
+    card.append(fold(condText ? '보이는 조건 고치기' : '+ 조건 달기', conditionEditor(ctx, {
       get: () => block.if,
       set: (cond) => (cond ? (block.if = cond) : delete block.if),
     })));
@@ -178,11 +178,11 @@ function choice(ctx, block, body) {
           if (v === '__new') ctx.refresh();
         }, { 'aria-label': '가는 곳' }),
       ),
-      fold(`호감도·기억 바꾸기${effectsText ? `: ${effectsText}` : ''}`, effectsEditor(ctx, {
+      fold(effectsText ? `호감도·기억: ${effectsText}` : '+ 호감도·기억 바꾸기', effectsEditor(ctx, {
         get: () => option.effects,
         set: (effects) => (effects ? (option.effects = effects) : delete option.effects),
       })),
-      fold(`고급: 보이는 조건${condText ? `: ${condText}` : ''}`, conditionEditor(ctx, {
+      fold(condText ? `보이는 조건: ${condText}` : '+ 조건 달기', conditionEditor(ctx, {
         get: () => option.if,
         set: (cond) => (cond ? (option.if = cond) : delete option.if),
         emptyText: '조건 없음: 항상 고를 수 있어요',

@@ -63,7 +63,7 @@ body.no-scroll { overflow: hidden; }
 
 .loading { text-align: center; color: var(--muted); padding-top: 40vh; }
 
-button, input { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 
 /* ---------- 버튼 ---------- */
 .btn {
@@ -475,3 +475,24 @@ body.reduce-motion *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* 메뉴: 자주 쓰는 3개는 한 줄에 */
+.menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.menu-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 78px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.menu-tile:active { transform: scale(0.97); }
+.menu-tile-icon { font-size: 1.4rem; line-height: 1; }
