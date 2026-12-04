@@ -1,4 +1,5 @@
 // 작품 정보: 제목, 소개, 분류, 지뢰 태그, 테마, 드림주 이름 칸
+import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
 import { THEMES } from '../../engine/story.js';
@@ -48,13 +49,19 @@ export function infoView(ctx) {
     ctx.refresh();
   };
 
+  // 원작: 2차 창작·드림일 때만 보임
+  const fandomField = field('원작', textInput(meta.fandom, (v) => { meta.fandom = v; ctx.changed(); }, { maxlength: FANDOM_MAX, placeholder: '예: 원작 작품 이름' }),
+    '같은 원작 작품끼리 모아 볼 수 있어요. 독자가 찾기 쉽게 정식 이름으로 써 주세요.');
+  fandomField.hidden = !FANDOM_CATEGORIES.includes(meta.category);
+
   updatePreview();
   return el('div', { class: 'view' },
     el('section', { class: 'card' },
       field('제목', textInput(meta.title, (v) => { meta.title = v; ctx.changed(); })),
       field('작가 이름', textInput(meta.author, (v) => { meta.author = v; ctx.changed(); })),
       field('소개', textArea(meta.summary, (v) => { meta.summary = v; ctx.changed(); }, { placeholder: '한두 줄로 작품 소개' })),
-      field('분류', selectBox(CATEGORIES, meta.category ?? 'original', (v) => { meta.category = v; ctx.changed(); })),
+      field('분류', selectBox(CATEGORIES, meta.category ?? 'original', (v) => { meta.category = v; fandomField.hidden = !FANDOM_CATEGORIES.includes(v); ctx.changed(); })),
+      fandomField,
       field('지뢰 태그', textInput((meta.warnings ?? []).join(', '), (v) => {
         meta.warnings = v.split(',').map((s) => s.trim()).filter(Boolean);
         ctx.changed();

@@ -59,7 +59,7 @@ function passwordScreen(app, id, resolve) {
 
 /** 타이틀 맨 위 작은 글씨: "드림 · 인터랙티브" */
 export function eyebrowText(work) {
-  return [CATEGORIES[work.category], work.format === 'general' ? '소설' : '인터랙티브 소설'].filter(Boolean).join(' · ');
+  return [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null, work.format === 'general' ? '소설' : '인터랙티브 소설'].filter(Boolean).join(' · ');
 }
 
 /** 타이틀 화면 위쪽: 목록으로 돌아가기 + 분류 */

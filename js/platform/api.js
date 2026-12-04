@@ -7,6 +7,7 @@
  * 필요한 것: 페이지에 <script src="js/vendor/supabase-2.119.2.js"></script> (window.supabase)
  */
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { searchTerm } from './validate.js';
 
 let client = null;
 
@@ -127,25 +128,36 @@ export async function getMe() {
 }
 
 // ── 작품 목록·읽기 ──
-const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, cover_path, cover_source, created_at, author:profiles(nickname)';
+// work_list = 목록 전용 표 (작가 닉네임·읽은 사람 수 포함, 본문 없음). schema.sql 참고
+const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays';
 
 /**
  * 공개 작품 목록
- * filters: { category, format, genre, excludeTags: [] }
+ * filters: { category, format, genre, fandom, excludeTags: [], q(검색어), sort: 'new' | 'popular' }
  */
 export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) {
-  let q = need().from('works').select(LIST_COLUMNS)
-    .eq('visibility', 'public').eq('blinded', false)
-    .order('created_at', { ascending: false })
-    .range(page * pageSize, page * pageSize + pageSize - 1);
+  let q = need().from('work_list').select(LIST_COLUMNS)
+    .eq('visibility', 'public').eq('blinded', false);
   if (filters.category) q = q.eq('category', filters.category);
   if (filters.format) q = q.eq('format', filters.format);
   if (filters.genre) q = q.contains('genres', [filters.genre]);
+  if (filters.fandom) q = q.eq('fandom', filters.fandom);
   if (filters.excludeTags?.length) {
     const list = filters.excludeTags.map((t) => `"${String(t).replace(/["\\]/g, '')}"`).join(',');
     q = q.not('warnings', 'ov', `{${list}}`);
   }
-  return check(await q);
+  const term = searchTerm(filters.q);
+  if (term) q = q.or(`title.ilike.*${term}*,fandom.ilike.*${term}*`);
+  if (filters.sort === 'popular') q = q.order('plays', { ascending: false });
+  q = q.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
+  const rows = check(await q);
+  // 화면 코드는 author.nickname 모양을 씀
+  return rows.map((r) => ({ ...r, author: { nickname: r.author_nickname } }));
+}
+
+/** 인기 태그: [{ kind: 'fandom' | 'genre', tag, works }] */
+export async function popularTags(limit = 12) {
+  return check(await need().rpc('popular_tags', { p_limit: limit })) ?? [];
 }
 
 /** 작품 하나. 비공개(또는 없음)면 null */

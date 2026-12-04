@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateNickname, validatePassword, validateCoverFile, suggestFormat, buildWorkRow, safeNext, parseTags } from '../js/platform/validate.js';
+import { validateNickname, validatePassword, validateCoverFile, suggestFormat, buildWorkRow, safeNext, parseTags, normalizeFandom, searchTerm } from '../js/platform/validate.js';
 import { detectInApp, externalOpenUrl } from '../js/platform/inapp.js';
 import { createEmptyStory } from '../js/editor/model.js';
 
@@ -100,4 +100,22 @@ test('엔딩 달성률 글자', async () => {
   assert.match(friendlyError({ code: '23505', message: 'duplicate key' }), /이미/);
   assert.match(friendlyError({ message: 'new row violates row-level security policy' }), /권한/);
   assert.match(coverUrl('u1/a b.png'), /\/storage\/v1\/object\/public\/covers\/u1\/a%20b\.png$/);
+});
+
+test('원작 이름 정리와 발행 데이터', () => {
+  assert.equal(normalizeFandom('  #  원작   이름 '), '원작 이름');
+  assert.equal(normalizeFandom(null), '');
+  const story = (category, fandom) => ({ meta: { title: '제목', category, fandom }, scenes: {} });
+  assert.equal(buildWorkRow(story('dream', '#내 원작'), {}).row.fandom, '내 원작');
+  assert.equal(buildWorkRow(story('fanfic', '   '), {}).row.fandom, null, '비어 있으면 없음');
+  assert.equal(buildWorkRow(story('original', '원작'), {}).row.fandom, null, '1차 창작은 원작 없음');
+  assert.match(buildWorkRow(story('dream', '가'.repeat(51)), {}).errors.join(), /원작 이름은 50자/);
+});
+
+test('검색어 정리: 서버 검색 문법을 깨는 글자 제거', () => {
+  assert.equal(searchTerm('  #소꿉친구 '), '소꿉친구');
+  assert.equal(searchTerm('a,b),title.eq.x'), 'a b title eq x');
+  assert.equal(searchTerm('100% "진심" *'), '100 진심');
+  assert.equal(searchTerm(',,,'), '');
+  assert.equal(searchTerm('가'.repeat(40)).length, 30);
 });

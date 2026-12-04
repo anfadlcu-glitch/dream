@@ -8,7 +8,7 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast } from '../ui.js';
 import { checkStory } from '../../engine/check.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES } from '../../platform/catalog.js';
-import { buildWorkRow, suggestFormat, validateCoverFile, validatePassword } from '../../platform/validate.js';
+import { buildWorkRow, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
 import * as api from '../../platform/api.js';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
@@ -214,6 +214,7 @@ function form(ctx, box, me) {
       el('h2', { class: 'section-title', text: '분류' }),
       el('dl', { class: 'meta-list' },
         el('dt', { text: '분류' }), el('dd', { text: CATEGORIES[story.meta.category] ?? CATEGORIES.original }),
+        ['fanfic', 'dream'].includes(story.meta.category) ? [el('dt', { text: '원작' }), el('dd', { text: normalizeFandom(story.meta.fandom) || '(안 씀) 작품 정보 탭에서 쓸 수 있어요' })] : null,
         el('dt', { text: '지뢰 태그' }), el('dd', { text: (story.meta.warnings ?? []).join(', ') || '없음' }),
       ),
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),

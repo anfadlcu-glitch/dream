@@ -54,6 +54,8 @@ export function buildWorkRow(story, settings) {
   if (genres.length > MAX_GENRES) errors.push(`장르는 ${MAX_GENRES}개까지 고를 수 있어요.`);
   const warnings = (meta.warnings ?? []).map((w) => String(w).trim()).filter(Boolean).slice(0, 20);
   const visibility = settings.visibility === 'private' ? 'private' : 'public';
+  const fandom = FANDOM_CATEGORIES.includes(category) ? normalizeFandom(meta.fandom) : '';
+  if (fandom.length > FANDOM_MAX) errors.push(`원작 이름은 ${FANDOM_MAX}자 이하로 써 주세요.`);
 
   if (visibility === 'private') {
     const needPassword = settings.isNew || !settings.hadPassword || settings.password;
@@ -78,6 +80,7 @@ export function buildWorkRow(story, settings) {
       format,
       genres: genres.slice(0, MAX_GENRES),
       warnings,
+      fandom: fandom || null,
       visibility,
       story,
       cover_path: hasCover ? settings.coverPath ?? null : null,
@@ -92,6 +95,28 @@ export function buildWorkRow(story, settings) {
 export function safeNext(next) {
   if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
   return next;
+}
+
+/** 원작 칸: 2차 창작·드림만, 50자까지 */
+export const FANDOM_MAX = 50;
+export const FANDOM_CATEGORIES = ['fanfic', 'dream'];
+
+/** 원작 이름 정리: 앞의 #, 겹친 띄어쓰기 제거 ("#  원작  이름" → "원작 이름") */
+export function normalizeFandom(text) {
+  return String(text ?? '').replace(/^[#＃\s]+/, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 검색어 정리. 서버 검색 문법을 깨는 글자(쉼표, 괄호, 따옴표, *, % …)는 띄어쓰기로 바꿈
+ * 결과가 빈 글자면 검색 안 함
+ */
+export function searchTerm(text) {
+  return String(text ?? '')
+    .replace(/^[#＃\s]+/, '')
+    .replace(/[,()"'`\\*%:.;{}[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 30);
 }
 
 /** 지뢰 태그 입력 정리 (쉼표로 구분, 중복 제거) */
