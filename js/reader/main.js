@@ -142,6 +142,7 @@ function openCollection() {
 }
 
 function toast(text) {
+  document.querySelectorAll('.app-toast').forEach((n) => n.remove());
   const t = el('div', { class: 'app-toast', role: 'status', text });
   document.body.append(t);
   setTimeout(() => t.remove(), 2500);
