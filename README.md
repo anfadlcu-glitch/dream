@@ -271,6 +271,10 @@ netlify.toml          Netlify 배포 설정
 
 // 시스템창 (style: status 상태창 / alert 알림 / quest 퀘스트 / warning 경고)
 { "type": "system", "style": "status", "title": "상태창", "text": "호감도: {$haru_love}" }
+//   모양(skin)과 색(tint)도 고를 수 있어요 (둘 다 빼면 영롱한 유리 + 테마 색)
+//   skin: glass 영롱한 유리 / game 게임 시스템 / pixel 레트로 RPG / note 쪽지 / memo 메모지 / hologram 홀로그램 / card 깔끔한 카드 / scroll 두루마리
+//   tint: lavender 라벤더 / pink 분홍 / mint 민트 / sky 하늘 / peach 복숭아 / lemon 레몬 / red 빨강 / mono 무채색
+{ "type": "system", "style": "quest", "skin": "memo", "tint": "pink", "title": "오늘의 할 일", "text": "열쇠 찾기" }
 
 // 장면 이동 (조건이 맞으면 그 장면으로, 아니면 건너뜀)
 { "type": "goto", "scene": "confess", "if": { "var": "haru_love", "op": ">=", "value": 50 } }

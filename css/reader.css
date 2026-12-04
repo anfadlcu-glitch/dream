@@ -374,8 +374,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .b-system.closed { width: min(100%, 200px); padding-bottom: var(--space-3); }
 .b-system.closed .s-title, .b-system.closed .s-text { display: none; }
 .b-system.closed .s-close { transform: rotate(45deg); } /* 접힌 창: ✕가 + 모양 → 다시 펼치기 */
-.b-system.enter { animation: sys-pop 0.55s cubic-bezier(.2,.8,.3,1.15) both, sys-shine 1.6s 0.3s ease-out both; }
-.b-system:not(.enter) { background-position: 100% 0, 0 0, 0 0; }
+.b-system.enter { animation: sys-pop 0.55s cubic-bezier(.2,.8,.3,1.15) both; }
+.b-system.skin-glass.enter { animation: sys-pop 0.55s cubic-bezier(.2,.8,.3,1.15) both, sys-shine 1.6s 0.3s ease-out both; }
+.b-system.skin-glass:not(.enter) { background-position: 100% 0, 0 0, 0 0; }
 @keyframes sys-pop { from { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(4px); } }
 @keyframes sys-shine { from { background-position: 100% 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 0 0; } }
 @keyframes sys-rim { to { --sys-angle: 360deg; } }
@@ -384,8 +385,179 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .sys-warning { --color-system-label: var(--color-danger); --color-system-border: color-mix(in srgb, var(--color-danger) 45%, transparent); }
 .sys-warning .s-title { color: var(--color-danger); }
 .sys-warning.enter { animation: shake 0.45s ease both; }
+/* ---------- 시스템창 색 고르기 (tokens.css의 sys-tint-*) ----------
+   색을 고르면 유리 모양도 그 색으로 물들어요. 고르지 않으면 테마 색을 따라가요 */
+.b-system { --sys-main: var(--color-accent); --sys-deep: var(--color-accent-strong); --sys-paper: var(--color-badge-system); }
+.b-system.tinted {
+  --color-system-bg: color-mix(in srgb, var(--sys-main) 16%, transparent);
+  --color-system-bg-solid: color-mix(in srgb, var(--sys-main) 14%, var(--color-surface));
+  --color-system-border: color-mix(in srgb, var(--sys-main) 45%, transparent);
+  --color-system-label: var(--sys-deep);
+  --color-system-tail: color-mix(in srgb, var(--sys-main) 15%, var(--color-bg));
+  --gradient-system-label: linear-gradient(90deg, var(--sys-deep), var(--sys-main));
+  --shadow-system: 0 10px 34px color-mix(in srgb, var(--sys-main) 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-surface) 75%, transparent);
+}
+
+/* ---------- 시스템창 모양 (skin-*) — 유리(기본) 말고 7가지 ---------- */
+/* 공통: 유리 효과를 끄고 각 모양이 새로 칠함 */
+.b-system:not(.skin-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.b-system:not(.skin-glass)::before { animation: none; }
+.b-system:not(.skin-glass) .s-label { background: none; color: var(--sys-deep); }
+
+/* 🎮 게임 시스템: 어두운 HUD, 네 모서리 괄호, 주사선 */
+.b-system.skin-game {
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--sys-main) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sys-main) 22%, var(--color-hud-bg)), var(--color-hud-bg));
+  color: var(--color-hud-text);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  text-align: left;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--sys-main) 35%, transparent), inset 0 0 30px color-mix(in srgb, var(--sys-main) 15%, transparent);
+}
+.skin-game::before {
+  inset: -5px;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask: none;
+  mask: none;
+  --b: linear-gradient(var(--sys-main), var(--sys-main));
+  background:
+    var(--b) top left / 16px 2px no-repeat, var(--b) top left / 2px 16px no-repeat,
+    var(--b) top right / 16px 2px no-repeat, var(--b) top right / 2px 16px no-repeat,
+    var(--b) bottom left / 16px 2px no-repeat, var(--b) bottom left / 2px 16px no-repeat,
+    var(--b) bottom right / 16px 2px no-repeat, var(--b) bottom right / 2px 16px no-repeat;
+}
+.skin-game::after { inset: 0; left: 0; bottom: 0; width: auto; height: auto; transform: none; clip-path: none; border: 0; border-radius: inherit; background: repeating-linear-gradient(0deg, var(--color-hud-scan) 0 1px, transparent 1px 3px); pointer-events: none; }
+.b-system.skin-game .s-label { color: var(--sys-main); }
+.skin-game .s-label::before { content: '[ '; }
+.skin-game .s-label::after { content: ' ]'; }
+.skin-game .s-title { justify-content: flex-start; color: color-mix(in srgb, var(--sys-main) 55%, var(--color-hud-text)); text-shadow: 0 0 10px color-mix(in srgb, var(--sys-main) 70%, transparent); }
+.skin-game .s-close { color: var(--sys-main); }
+
+/* 👾 레트로 RPG 대화창: 두 겹 흰 테두리, 딱딱한 그림자, 깜빡이는 ▼ */
+.b-system.skin-pixel {
+  border-radius: 2px;
+  border: 3px solid var(--color-pixel-border);
+  background: color-mix(in srgb, var(--sys-main) 30%, var(--color-pixel-bg));
+  color: var(--color-pixel-text);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  text-align: left;
+  box-shadow: 0 0 0 3px var(--color-pixel-outline), 6px 6px 0 3px color-mix(in srgb, var(--sys-main) 45%, var(--color-pixel-outline));
+}
+.skin-pixel::before { inset: 3px; padding: 0; border-radius: 0; -webkit-mask: none; mask: none; background: none; border: 2px solid color-mix(in srgb, var(--sys-main) 55%, var(--color-pixel-border)); }
+.skin-pixel::after { content: '▼'; left: auto; right: 14px; bottom: 8px; width: auto; height: auto; transform: none; clip-path: none; border: 0; background: none; color: var(--color-pixel-text); font-size: 0.7rem; animation: blink 1s steps(2, start) infinite; }
+.b-system.skin-pixel .s-label { color: color-mix(in srgb, var(--sys-main) 50%, var(--color-pixel-text)); }
+.skin-pixel .s-label::before { content: '▶ '; }
+.skin-pixel .s-title { justify-content: flex-start; }
+.skin-pixel .s-close { color: var(--color-pixel-text); border-radius: 0; }
+
+/* ✉ 쪽지: 줄 그어진 종이, 살짝 기울고, 오른쪽 위가 접힘, 아래는 찢긴 자국 */
+.b-system.skin-note {
+  --paper: color-mix(in srgb, var(--sys-paper) 45%, var(--color-note-paper));
+  border: 0;
+  border-radius: 2px;
+  padding-top: var(--space-4);
+  background: repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--sys-main) 28%, transparent) 27px 28px) 0 38px, var(--paper);
+  color: var(--color-note-text);
+  font-family: var(--font-serif);
+  text-align: left;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 2px 6px var(--color-note-shadow), 0 12px 22px var(--color-note-shadow);
+}
+.skin-note .s-text { line-height: 28px; }
+.skin-note .s-title { justify-content: flex-start; }
+.skin-note .s-bar { margin-right: 22px; }
+.skin-note::before { inset: 0 0 auto auto; width: 26px; height: 26px; padding: 0; border-radius: 0 0 0 4px; -webkit-mask: none; mask: none; background: linear-gradient(225deg, var(--color-bg) 50%, color-mix(in srgb, var(--sys-main) 18%, var(--paper)) 50%); box-shadow: -2px 2px 3px var(--color-note-fold); }
+.skin-note::after { left: 0; bottom: -7px; width: 100%; height: 8px; transform: none; clip-path: none; border: 0; border-radius: 0; background: radial-gradient(circle at 5px 0, var(--paper) 5px, transparent 5.5px) 0 0 / 10px 8px repeat-x; }
+.skin-note .s-label::before { content: '✎ '; }
+
+/* 📝 메모지: 정사각 포스트잇, 위에 테이프, 오른쪽 아래가 살짝 말림 */
+.b-system:where(.skin-memo) { --sys-paper: var(--color-memo-paper); }
+.b-system.skin-memo {
+  width: min(88%, 320px);
+  min-height: 190px;
+  margin-top: var(--space-6) !important;
+  border: 0;
+  border-radius: 2px 2px 22px 2px / 2px 2px 10px 2px;
+  padding-top: var(--space-5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sys-paper) 85%, var(--sys-main)) 0 14%, var(--sys-paper) 14%);
+  color: var(--color-memo-text);
+  text-align: left;
+  transform: rotate(1.6deg);
+  box-shadow: 0 14px 18px -10px var(--color-memo-shadow), 0 2px 4px var(--color-note-shadow);
+}
+.skin-memo::before { inset: auto; top: -12px; left: 50%; width: 92px; height: 24px; padding: 0; border-radius: 2px; transform: translateX(-50%) rotate(-3deg); -webkit-mask: none; mask: none; background: var(--color-memo-tape); box-shadow: 0 1px 2px var(--color-note-shadow); }
+.skin-memo::after { display: none; }
+.skin-memo .s-title { justify-content: flex-start; font-size: 1.05rem; }
+.skin-memo .s-label::before { content: '📌 '; }
+
+/* 🛰 홀로그램: 투명하게 빛나는 화면 + 주사선 + 아래 빛줄기 */
+.b-system.skin-hologram {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--sys-main) 60%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sys-main) 20%, transparent), color-mix(in srgb, var(--sys-main) 6%, transparent));
+  color: color-mix(in srgb, var(--sys-deep) 70%, var(--color-text));
+  text-shadow: 0 0 8px color-mix(in srgb, var(--sys-main) 55%, transparent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--sys-main) 30%, transparent), inset 0 0 24px color-mix(in srgb, var(--sys-main) 22%, transparent);
+}
+.skin-hologram::before { inset: 0; padding: 0; -webkit-mask: none; mask: none; background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--sys-main) 14%, transparent) 0 1px, transparent 1px 4px); animation: holo-flicker 5s steps(1) infinite !important; }
+.skin-hologram::after { bottom: -26px; width: 64%; height: 26px; transform: translateX(-50%); clip-path: polygon(8% 0, 92% 0, 62% 100%, 38% 100%); border: 0; border-radius: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--sys-main) 38%, transparent), transparent); }
+.b-system.skin-hologram .s-label { color: var(--sys-main); }
+@keyframes holo-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: 0.4; } 49% { opacity: 1; } 82% { opacity: 0.7; } 83% { opacity: 1; } }
+
+/* ▭ 깔끔한 카드: 흰 카드 + 위쪽 색 띠 */
+.b-system.skin-card {
+  border: 1px solid var(--color-border);
+  border-top: 5px solid var(--sys-main);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  box-shadow: var(--shadow-card);
+}
+.skin-card::before, .skin-card::after { display: none; }
+.skin-card .s-title { justify-content: flex-start; }
+
+/* 📜 두루마리: 양피지 + 위아래 말린 막대 */
+.b-system.skin-scroll {
+  width: min(94%, 420px);
+  margin-top: 40px !important;
+  margin-bottom: 44px !important;
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-5) var(--space-5);
+  background: linear-gradient(90deg, var(--color-scroll-paper-edge), var(--color-scroll-paper) 8%, var(--color-scroll-paper) 92%, var(--color-scroll-paper-edge));
+  color: var(--color-scroll-text);
+  font-family: var(--font-serif);
+  box-shadow: 0 10px 20px var(--color-note-shadow);
+}
+.skin-scroll::before, .skin-scroll::after {
+  content: '';
+  display: block;
+  inset: auto;
+  left: -10px;
+  right: -10px;
+  width: auto;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  transform: none;
+  clip-path: none;
+  -webkit-mask: none;
+  mask: none;
+  background: linear-gradient(180deg, var(--color-scroll-roll-light), var(--color-scroll-roll) 60%, var(--color-scroll-roll-light));
+  box-shadow: 0 2px 4px var(--color-note-shadow);
+}
+.skin-scroll::before { top: -12px; }
+.skin-scroll::after { bottom: -12px; }
+.b-system.skin-scroll .s-label { color: color-mix(in srgb, var(--sys-deep) 60%, var(--color-scroll-text)); }
+.skin-scroll .s-label::before { content: '❦ '; }
+
 /* "움직임 줄이기"를 켠 독자: 등장·반짝임·테두리 회전 모두 없음 */
-@media (prefers-reduced-motion: reduce) { .b-system.enter, .sys-warning.enter, .b-system::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .b-system.enter, .sys-warning.enter, .b-system::before, .b-system::after { animation: none !important; } }
 
 /* 엔딩 */
 .b-ending {

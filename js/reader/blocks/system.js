@@ -1,6 +1,6 @@
 // 시스템창: 상태창(status) / 알림(alert) / 퀘스트(quest) / 경고(warning)
 import { el } from '../dom.js';
-import { SYSTEM_STYLES } from '../../engine/story.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js';
 
 const DEFAULT_TITLES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const ICONS = { status: '▣', alert: '🔔', quest: '❖', warning: '⚠' };
@@ -14,7 +14,9 @@ function toggle(event) {
 
 export function drawSystem(block, ctx) {
   const style = SYSTEM_STYLES.includes(block.style) ? block.style : 'status';
-  const box = el('section', { class: `b-system sys-${style}${ctx.instant ? '' : ' enter'}`, role: style === 'warning' ? 'alert' : null },
+  const skin = SYSTEM_SKINS.includes(block.skin) ? block.skin : 'glass';
+  const tint = SYSTEM_TINTS.includes(block.tint) ? ` tinted sys-tint-${block.tint}` : '';
+  const box = el('section', { class: `b-system sys-${style} skin-${skin}${tint}${ctx.instant ? '' : ' enter'}`, role: style === 'warning' ? 'alert' : null },
     el('div', { class: 's-bar' },
       el('span', { class: 's-label', 'aria-hidden': 'true', text: 'SYSTEM' }),
       // ✕: 이 창만 작게 접어요 (이야기 진행에는 영향 없음). 다시 누르면 펼침

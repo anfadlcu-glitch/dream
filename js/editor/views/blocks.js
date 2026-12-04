@@ -9,9 +9,11 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
+const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
+const TINT_NAMES = { lavender: '🟣 라벤더', pink: '🩷 분홍', mint: '🟢 민트', sky: '🔵 하늘', peach: '🟠 복숭아', lemon: '🟡 레몬', red: '🔴 빨강', mono: '⚪ 무채색' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
 const EFFECT_NAMES = {
   shake: '흔들림 (화면이 흔들려요)',
@@ -778,8 +780,12 @@ function quote(ctx, block, body) {
 function system(ctx, block, body) {
   body.append(
     el('div', { class: 'inline' },
-      selectBox(SYSTEM_STYLES.map((s) => ({ value: s, label: SYSTEM_NAMES[s] })), block.style ?? 'status', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '시스템창 모양' }),
+      selectBox(SYSTEM_STYLES.map((s) => ({ value: s, label: SYSTEM_NAMES[s] })), block.style ?? 'status', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '시스템창 종류' }),
       textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '제목 (비우면 기본 제목)', 'aria-label': '제목' }),
+    ),
+    el('div', { class: 'inline' },
+      selectBox(SYSTEM_SKINS.map((s) => ({ value: s, label: SKIN_NAMES[s] })), block.skin ?? 'glass', (v) => { if (v === 'glass') delete block.skin; else block.skin = v; ctx.changed(); }, { 'aria-label': '시스템창 모양' }),
+      selectBox([{ value: '', label: '🎨 기본 색 (테마 따라감)' }, ...SYSTEM_TINTS.map((s) => ({ value: s, label: TINT_NAMES[s] }))], block.tint ?? '', (v) => { if (v) block.tint = v; else delete block.tint; ctx.changed(); }, { 'aria-label': '시스템창 색' }),
     ),
     textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '내용. {$var1}처럼 쓰면 변수 값이 보여요', 'aria-label': '내용' }),
   );

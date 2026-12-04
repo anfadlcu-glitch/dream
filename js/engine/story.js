@@ -37,6 +37,10 @@ export const GAUGE_STYLES = ['heart', 'bar', 'danger'];
 /** 연타(QTE) 범위 */
 export const QTE_LIMIT = { taps: [3, 30], time: [2, 15] };
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
+/** 시스템창 모양: 영롱한 유리(기본) / 게임 HUD / 레트로 RPG / 쪽지 / 메모지 / 홀로그램 / 깔끔한 카드 / 두루마리 */
+export const SYSTEM_SKINS = ['glass', 'game', 'pixel', 'note', 'memo', 'hologram', 'card', 'scroll'];
+/** 시스템창 색 (모양과 따로 고름) */
+export const SYSTEM_TINTS = ['lavender', 'pink', 'mint', 'sky', 'peach', 'lemon', 'red', 'mono'];
 /** 편지 블록 모양: 편지 / 일기 / 쪽지 */
 export const LETTER_STYLES = ['letter', 'diary', 'memo'];
 /** 화면 연출 종류 (독자가 '연출 효과 끄기'를 켜면 전부 꺼짐) */
@@ -191,6 +195,10 @@ export function prepareStory(raw) {
       }
       if (b.type === 'choice' && b.style !== undefined && !CHOICE_STYLES.includes(b.style)) delete b.style;
       if (b.type === 'input' && b.style !== undefined && !INPUT_STYLES.includes(b.style)) delete b.style;
+      if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
+        if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
+        if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
+      }
       if (b.type === 'random' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.weight = clampInt(o.weight ?? 1, 1, 100, 1);
       if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
       if (b.type === 'gauge' && b.max !== undefined) b.max = clampInt(b.max, 1, 100000, 100);

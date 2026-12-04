@@ -176,3 +176,22 @@ test('로맨스 견본 작품은 깨끗하고 두 엔딩 모두 갈 수 있다',
   assert.deepEqual(r.issues, []);
   assert.deepEqual(r.stats.reachedEndings.sort(), ['love', 'wait']);
 });
+
+test('시스템창 모양·색: 정해진 이름만 남고 모르는 값(임의 CSS 등)은 버림', async () => {
+  const { prepareStory, SYSTEM_SKINS, SYSTEM_TINTS } = await import('../js/engine/story.js');
+  assert.ok(SYSTEM_SKINS.includes('memo') && SYSTEM_SKINS.includes('game') && SYSTEM_SKINS.length >= 8);
+  assert.ok(SYSTEM_TINTS.includes('pink') && SYSTEM_TINTS.length >= 8);
+  const raw = {
+    schemaVersion: 5, meta: { id: 't', title: 't' }, start: 's',
+    scenes: { s: { blocks: [
+      { type: 'system', text: 'a', skin: 'memo', tint: 'pink' },
+      { type: 'system', text: 'b', skin: 'red; background:url(x)', tint: '#ff0000' },
+    ] } },
+  };
+  const { story } = prepareStory(raw);
+  const [a, b] = story.scenes.s.blocks;
+  assert.equal(a.skin, 'memo');
+  assert.equal(a.tint, 'pink');
+  assert.equal(b.skin, undefined);
+  assert.equal(b.tint, undefined);
+});

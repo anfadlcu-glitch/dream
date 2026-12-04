@@ -491,3 +491,45 @@
   --color-fx-confetti-saturation: 85%;
   --color-fx-confetti-lightness: 60%;
 }
+
+/* =========================================================
+   시스템창 색 (작가가 블록마다 고름) — 모든 모양이 이 세 값으로 칠해져요
+   --sys-main 또렷한 색 / --sys-deep 진한 글자색 / --sys-paper 연한 바탕
+   ========================================================= */
+.b-system.sys-tint-lavender { --sys-main: #8B7FFF; --sys-deep: #5A4BD6; --sys-paper: #EDE9FF; }
+.b-system.sys-tint-pink     { --sys-main: #FF8FC0; --sys-deep: #B83A76; --sys-paper: #FFE4F0; }
+.b-system.sys-tint-mint     { --sys-main: #4FD1A5; --sys-deep: #1C7F5E; --sys-paper: #DBF6EA; }
+.b-system.sys-tint-sky      { --sys-main: #5BB8F5; --sys-deep: #1D69A0; --sys-paper: #DCEFFD; }
+.b-system.sys-tint-peach    { --sys-main: #FFA36B; --sys-deep: #B3561F; --sys-paper: #FFE8D8; }
+.b-system.sys-tint-lemon    { --sys-main: #F2C94C; --sys-deep: #8A6608; --sys-paper: #FFF5C2; }
+.b-system.sys-tint-red      { --sys-main: #FF6B6B; --sys-deep: #B83232; --sys-paper: #FFE1E1; }
+.b-system.sys-tint-mono     { --sys-main: #8A8F9C; --sys-deep: #3A3E48; --sys-paper: #EEF0F3; }
+
+/* 시스템창 모양별 고정 색 */
+:root {
+  /* 게임 시스템 (어두운 HUD) */
+  --color-hud-bg: rgb(14 16 34 / 0.9);
+  --color-hud-text: #E8ECFF;
+  --color-hud-scan: rgb(255 255 255 / 0.035);
+  /* 레트로 RPG 대화창 */
+  --color-pixel-bg: #14173A;
+  --color-pixel-border: #F4F4F4;
+  --color-pixel-outline: #05060F;
+  --color-pixel-text: #FFFFFF;
+  /* 쪽지 */
+  --color-note-paper: #FFFDF6;
+  --color-note-text: #2E2A24;
+  --color-note-shadow: rgb(40 30 10 / 0.1);
+  --color-note-fold: rgb(40 30 10 / 0.12);
+  /* 메모지 */
+  --color-memo-paper: #FFF1A0;
+  --color-memo-text: #3A3320;
+  --color-memo-tape: rgb(255 255 255 / 0.55);
+  --color-memo-shadow: rgb(60 50 10 / 0.28);
+  /* 두루마리 */
+  --color-scroll-paper: #F6E7C6;
+  --color-scroll-paper-edge: #E8D2A2;
+  --color-scroll-roll: #C9A465;
+  --color-scroll-roll-light: #E7CF9C;
+  --color-scroll-text: #4A3720;
+}
