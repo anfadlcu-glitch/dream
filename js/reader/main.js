@@ -137,6 +137,7 @@ function startReading(game) {
     game,
     settings,
     onMenu: openMenu,
+    onSave: () => openSaves('save'),
     onEnding: (endingId) => recordEnding(storage, story.meta.id, endingId),
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
     picked: pickedStore(story.meta.id),

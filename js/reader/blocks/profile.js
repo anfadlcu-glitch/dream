@@ -5,7 +5,7 @@
 import { el, avatar } from '../dom.js';
 
 export function drawProfile(block, ctx) {
-  const who = block.character ? ctx.character(block.character) : { name: '???', color: '#8a8a9a' };
+  const who = block.character ? ctx.character(block.character) : { name: '???', color: 'var(--color-character-fallback)' };
   const name = block.name ? ctx.text(block.name) : who.name;
   const rows = (Array.isArray(block.rows) ? block.rows : []).filter((r) => String(r?.label ?? '').trim() || String(r?.value ?? '').trim());
   ctx.append(el('section', { class: `b-profile${ctx.instant ? '' : ' enter'}`, 'aria-label': `${name} 프로필`, vars: { '--c': who.color } },

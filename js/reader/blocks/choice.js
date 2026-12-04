@@ -7,13 +7,19 @@ import { CHOICE_STYLES } from '../../engine/story.js';
 export function drawChoice(block, ctx) {
   const style = CHOICE_STYLES.includes(block.style) ? block.style : 'list';
   const wrap = el('div', { class: `b-choice c-style-${style}`, role: 'group', 'aria-label': '선택지' });
-  const label = (option) => [option.icon ? el('span', { class: 'c-icon', 'aria-hidden': 'true', text: ctx.text(option.icon) }) : null, el('span', { class: 'c-label', text: ctx.text(option.text ?? '') })];
+  // 조건(if)이 붙은 선택지 = 특별 선택지: 흰 바탕 + 오른쪽 작은 보라 열쇠
+  const label = (option) => [
+    option.icon ? el('span', { class: 'c-icon', 'aria-hidden': 'true', text: ctx.text(option.icon) }) : null,
+    el('span', { class: 'c-label', text: ctx.text(option.text ?? '') }),
+    option.if ? el('span', { class: 'c-key', role: 'img', 'aria-label': '특별 선택지' }) : null,
+  ];
+  const special = (option) => (option?.if ? ' special' : '');
   if (block.prompt) wrap.append(el('p', { class: 'c-prompt', text: ctx.text(block.prompt) }));
 
   // 불러오기로 다시 그릴 때: 고른 선택지만 표시
   if (ctx.chosen !== undefined) {
     const option = block.options?.[ctx.chosen];
-    wrap.append(el('button', { class: 'c-option chosen', type: 'button', disabled: true }, label(option ?? {})));
+    wrap.append(el('button', { class: `c-option chosen${special(option)}`, type: 'button', disabled: true }, label(option ?? {})));
     ctx.append(wrap);
     return 1;
   }
@@ -22,7 +28,7 @@ export function drawChoice(block, ctx) {
   const buttons = new Map();
   for (const { option, index } of options) {
     const before = ctx.wasPicked?.(index);
-    const button = el('button', { class: `c-option${before ? ' picked-before' : ''}`, type: 'button' }, label(option),
+    const button = el('button', { class: `c-option${special(option)}${before ? ' picked-before' : ''}`, type: 'button' }, label(option),
       before ? el('small', { class: 'c-before', text: '✓ 전에 골랐어요' }) : null);
     buttons.set(index, button);
     button.addEventListener('click', () => {
@@ -62,6 +68,8 @@ export function drawChoice(block, ctx) {
   }
 
   ctx.append(wrap);
+  // 선택지는 화면 가운데에 오도록 스크롤
+  wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   wrap.querySelector('button')?.focus({ preventScroll: true });
   return options.length;
 }

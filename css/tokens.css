@@ -1,0 +1,478 @@
+/* =========================================================
+   디자인 토큰 — 색·글꼴·여백·둥글기·그림자는 "여기서만" 정해요.
+   다른 CSS 파일은 var(--...)만 씁니다. (tests/design-tokens.test.js가 검사)
+
+   이름은 '어디에 쓰는지' 기준이에요 (--color-bg, --color-text …).
+   그래서 다크 모드는 나중에 이 파일에 값만 바꾼 묶음을 하나 더 넣으면 돼요:
+     @media (prefers-color-scheme: dark) { :root { --color-bg: …; } }
+   ========================================================= */
+
+:root {
+  /* ── 색: 바탕 ── */
+  --color-bg: #FAF8F5;              /* 웜 오프화이트 */
+  --color-surface: #FFFFFF;         /* 카드: 에디터 블록, 메신저 영역 */
+  --color-surface-muted: #F1F2F6;   /* 보조 면 */
+  --color-border: #E5E7EB;
+  --color-overlay: rgb(30 32 40 / 0.42);   /* 아래에서 올라오는 창 뒤 어둡게 */
+
+  /* ── 색: 글자 ── */
+  --color-text: #1E2028;                      /* 딥 차콜 */
+  --color-text-muted: rgb(30 32 40 / 0.66);   /* 보조 글자: 배경 대비 5.1:1 (작은 글씨 기준 4.5:1 통과) */
+  --color-text-on-primary: #FAF8F5;
+  --color-text-on-dark: #FFFFFF;
+
+  /* ── 색: 주요 동작 ── */
+  --color-primary: #1E2235;          /* 메인 선택지·내 말풍선·주요 버튼 */
+  --color-secondary-bg: #FFFFFF;     /* 보조·특별 선택지 */
+  --color-secondary-border: #1E2235;
+  --color-accent: #8B7FFF;           /* 보라: 열쇠 아이콘, 강조 */
+  --color-on-accent: #FFFFFF;
+  --color-accent-strong: #6C5FE0;    /* 보라 글자 (흰 바탕에서 읽힐 만큼 진하게) */
+  --color-danger: #D9534F;
+  --color-success: #2F9E64;
+  --color-gold: #B8892B;
+  --color-focus-ring: rgb(139 127 255 / 0.55);
+  --color-character-fallback: #8A8A9A;   /* 색을 안 정한 등장인물 */
+
+  /* ── 시스템창 (라벤더 유리) ── */
+  --color-system-bg: rgb(139 127 255 / 0.14);
+  --color-system-bg-solid: #EEEBFF;  /* 흐림 효과가 안 되는 인앱 브라우저용 단색 */
+  --color-system-border: rgb(139 127 255 / 0.35);
+  --color-system-label: #6C5FE0;
+  --color-system-text: var(--color-text);
+  --gradient-system-rim: linear-gradient(135deg, rgb(139 127 255 / 0.55), rgb(120 200 255 / 0.35), rgb(255 160 220 / 0.4), rgb(139 127 255 / 0.55));
+  --blur-system: 12px;
+  --mask-solid: #000;   /* 마스크용 '꽉 찬 칸' (색이 아니라 모양을 자르는 데 씀) */
+  --icon-bookmark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-4.5L6 21z'/%3E%3C/svg%3E");
+  --icon-key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 3a6.5 6.5 0 0 0-6.2 8.4L2 17.7V22h4.3v-2.2h2.2v-2.2h2.2l1.9-1.9A6.5 6.5 0 1 0 14.5 3zm2 6.2a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z'/%3E%3C/svg%3E");
+
+  /* ── 메신저 ── */
+  --color-chat-area: var(--color-surface);
+  --color-chat-head: var(--color-surface-muted);
+  --color-bubble-other: #EEEFF3;     /* 회색 말풍선 */
+  --color-bubble-other-text: var(--color-text);
+  --color-bubble-mine: var(--color-primary);
+  --color-bubble-mine-text: var(--color-text-on-primary);
+  --color-unread: #8B7FFF;
+
+  /* ── 에디터 블록 배지 (연한 색) ── */
+  --color-badge-narration: #FFF4CC;  /* 지문: 연노랑 */
+  --color-badge-messenger: #DDF5E4;  /* 메신저: 연초록 */
+  --color-badge-system: #ECE8FF;     /* 시스템: 연보라 (카드 배경도) */
+  --color-badge-choice: #FFE7D1;     /* 분기·선택지: 연주황 */
+  --color-badge-other: var(--color-surface-muted);
+  --color-handle: rgb(30 32 40 / 0.3);
+
+  /* ── 글꼴 ── */
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --font-serif: 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;   /* 독자가 '명조'를 고를 때 */
+  --font-mono: ui-monospace, 'D2Coding', 'SF Mono', Menlo, 'Courier New', monospace;
+  --font-size-body: 17px;
+  --font-size-small: 0.82rem;
+  --line-height-body: 1.7;
+
+  /* ── 여백 (4px 단위) ── */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
+  --space-4: 16px; --space-5: 24px; --space-6: 32px;
+
+  /* ── 둥글기 ── */
+  --radius-sm: 10px;
+  --radius-card: 16px;    /* 카드·시스템창 */
+  --radius-pill: 999px;   /* 선택지 버튼 */
+
+  /* ── 그림자 (아주 옅게) ── */
+  --shadow-card: 0 1px 2px rgb(30 32 40 / 0.04), 0 4px 14px rgb(30 32 40 / 0.05);
+  --shadow-raised: 0 8px 30px rgb(30 32 40 / 0.08);
+  --shadow-system: 0 8px 28px rgb(108 95 224 / 0.16);
+
+  /* ── 크기 ── */
+  --tap-min: 52px;        /* 엄지로 누르기 편한 높이 */
+  --reader-width: 720px;
+}
+
+/* =========================================================
+   작가 테마 (작가는 이름만 고름) — 기본 색 변수만 덮어써요
+   ========================================================= */
+[data-theme='midnight'] {
+  --color-bg: #15151d;
+  --color-surface: #20202b;
+  --color-text: #ecebf2;
+  --color-text-muted: #9b99ab;
+  --color-border: #33334a;
+  --color-accent: #8e9bff;
+  --color-on-accent: #15151d;
+  --color-chat-area: #2a3442;
+  --color-bubble-mine: #e9d84b;
+  --color-bubble-mine-text: #1b1b1b;
+  --color-danger: #ff6b6b;
+  --color-gold: #e3b955;
+}
+
+/* ---- 테마 6개 추가 (작가는 이름만 고름) ---- */
+[data-theme='paper'] { /* 종이: 따뜻한 미색, 갈색 글자 */
+  --color-bg: #f3ead8; --color-surface: #fbf6ea; --color-text: #3b3024; --color-text-muted: #8a7a63; --color-border: #e2d4b8;
+  --color-accent: #9a5b2e; --color-on-accent: #fff8ee; --color-chat-area: #d8c9ad; --color-bubble-mine: #f2d88a; --color-bubble-mine-text: #3b3024;
+  --color-danger: #b5432f; --color-gold: #b0862a;
+}
+[data-theme='spring'] { /* 봄: 연분홍·연두 */
+  --color-bg: #fdf3f5; --color-surface: #ffffff; --color-text: #3a2e35; --color-text-muted: #9a8590; --color-border: #f3dde3;
+  --color-accent: #e46f96; --color-on-accent: #ffffff; --color-chat-area: #cfe7c9; --color-bubble-mine: #ffe08a; --color-bubble-mine-text: #3a2e35;
+  --color-danger: #d9485f; --color-gold: #d6a23a;
+}
+[data-theme='ocean'] { /* 바다: 맑은 하늘색 */
+  --color-bg: #eef6fa; --color-surface: #ffffff; --color-text: #1f3340; --color-text-muted: #6f8796; --color-border: #d4e6ef;
+  --color-accent: #1f8fbf; --color-on-accent: #ffffff; --color-chat-area: #a9cfe2; --color-bubble-mine: #fff09a; --color-bubble-mine-text: #1f3340;
+  --color-danger: #d4534b; --color-gold: #c39a2c;
+}
+[data-theme='antique'] { /* 고서: 어두운 양피지, 금빛 */
+  --color-bg: #2a2219; --color-surface: #352b20; --color-text: #eadcc3; --color-text-muted: #b09c7d; --color-border: #4a3c2c;
+  --color-accent: #d4a85a; --color-on-accent: #2a2219; --color-chat-area: #3d3226; --color-bubble-mine: #d4a85a; --color-bubble-mine-text: #2a2219;
+  --color-danger: #e0715c; --color-gold: #e3bd6a;
+}
+[data-theme='neon'] { /* 네온: 검은 바탕 형광 */
+  --color-bg: #0b0b14; --color-surface: #151526; --color-text: #eef0ff; --color-text-muted: #8f91b5; --color-border: #2a2a48;
+  --color-accent: #29f0c8; --color-on-accent: #0b0b14; --color-chat-area: #1c1c35; --color-bubble-mine: #ff4fd8; --color-bubble-mine-text: #0b0b14;
+  --color-danger: #ff5577; --color-gold: #ffd24a;
+}
+[data-theme='forest'] { /* 숲: 짙은 초록·이끼 */
+  --color-bg: #eef3ea; --color-surface: #fbfdf8; --color-text: #23301f; --color-text-muted: #6e7d68; --color-border: #d5e0cd;
+  --color-accent: #3f7d4e; --color-on-accent: #ffffff; --color-chat-area: #bcd3b4; --color-bubble-mine: #f0e08a; --color-bubble-mine-text: #23301f;
+  --color-danger: #c4533f; --color-gold: #b28a2c;
+}
+[data-theme='sunset'] { /* 노을: 주황·자주 */
+  --color-bg: #fff1e8; --color-surface: #fffaf6; --color-text: #3d2530; --color-text-muted: #9a7684; --color-border: #f4d9cb;
+  --color-accent: #e2604a; --color-on-accent: #ffffff; --color-chat-area: #f2c4b0; --color-bubble-mine: #ffd97a; --color-bubble-mine-text: #3d2530;
+  --color-danger: #c7354a; --color-gold: #c98a1e;
+}
+[data-theme='horror'] { /* 공포: 검붉은 어둠 */
+  --color-bg: #0e0b0b; --color-surface: #1a1313; --color-text: #e8dede; --color-text-muted: #8f7a7a; --color-border: #2f2222;
+  --color-accent: #c0262f; --color-on-accent: #ffffff; --color-chat-area: #1f1616; --color-bubble-mine: #7a1d22; --color-bubble-mine-text: #f5e9e9;
+  --color-danger: #ff3b45; --color-gold: #b8913e;
+}
+[data-theme='cherry'] { /* 벚꽃: 연분홍·흰 */
+  --color-bg: #fff5f8; --color-surface: #ffffff; --color-text: #3d2a33; --color-text-muted: #a07e8c; --color-border: #f6dce6;
+  --color-accent: #e46a95; --color-on-accent: #ffffff; --color-chat-area: #f7cfdd; --color-bubble-mine: #fff2a8; --color-bubble-mine-text: #3d2a33;
+  --color-danger: #d6455f; --color-gold: #c99a3a;
+}
+[data-theme='cyber'] { /* 사이버: 남보라·네온 청록 */
+  --color-bg: #0f0c1f; --color-surface: #1a1533; --color-text: #e7e4ff; --color-text-muted: #9b93c9; --color-border: #2d2650;
+  --color-accent: #29e6d0; --color-on-accent: #0f0c1f; --color-chat-area: #221b44; --color-bubble-mine: #b44cff; --color-bubble-mine-text: #ffffff;
+  --color-danger: #ff3d81; --color-gold: #ffd35c;
+}
+[data-theme='library'] { /* 도서관: 짙은 녹색·갈색 가죽 */
+  --color-bg: #1d2620; --color-surface: #27322b; --color-text: #ece3cf; --color-text-muted: #a9a088; --color-border: #3a463d;
+  --color-accent: #c8a15a; --color-on-accent: #1d2620; --color-chat-area: #2f3b33; --color-bubble-mine: #c8a15a; --color-bubble-mine-text: #1d2620;
+  --color-danger: #d0664f; --color-gold: #e0b862;
+}
+[data-theme='candy'] { /* 캔디: 파스텔 민트·라임 */
+  --color-bg: #f1fbf7; --color-surface: #ffffff; --color-text: #2b3a38; --color-text-muted: #7e9693; --color-border: #d6efe6;
+  --color-accent: #ff8fab; --color-on-accent: #ffffff; --color-chat-area: #bfe9dc; --color-bubble-mine: #fff0a6; --color-bubble-mine-text: #2b3a38;
+  --color-danger: #ef5b6b; --color-gold: #e3a92e;
+}
+[data-theme='dreamy'] { /* 몽환: 라벤더·하늘 */
+  --color-bg: #f3f0fb; --color-surface: #fdfcff; --color-text: #2f2a45; --color-text-muted: #8780a6; --color-border: #e2dcf3;
+  --color-accent: #8a6cf0; --color-on-accent: #ffffff; --color-chat-area: #d6d0f2; --color-bubble-mine: #ffe3f3; --color-bubble-mine-text: #2f2a45;
+  --color-danger: #d6456e; --color-gold: #c39a3a;
+}
+[data-theme='mono'] { /* 흑백: 원고지 느낌 */
+  --color-bg: #ffffff; --color-surface: #f6f6f6; --color-text: #111111; --color-text-muted: #6b6b6b; --color-border: #dedede;
+  --color-accent: #111111; --color-on-accent: #ffffff; --color-chat-area: #dcdcdc; --color-bubble-mine: #ffffff; --color-bubble-mine-text: #111111;
+  --color-danger: #c22; --color-gold: #8a6d1d;
+}
+
+
+/* 테마·분위기를 쓰면 나머지 색은 그 테마의 기본 색에서 자동으로 만들어요
+   (var()로 만든 토큰은 선언한 곳에서 값이 정해지므로, 테마를 쓰는 곳에서 다시 선언) */
+[data-theme]:not([data-theme='default']),
+.reader[data-mood]:not([data-mood='none']) {
+  --color-primary: var(--color-accent);
+  --color-text-on-primary: var(--color-on-accent);
+  --color-secondary-bg: var(--color-surface);
+  --color-secondary-border: var(--color-accent);
+  --color-accent-strong: var(--color-accent);
+  --color-surface-muted: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
+  --color-overlay: rgb(0 0 0 / 0.5);
+  --color-system-bg: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --color-system-bg-solid: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  --color-system-border: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  --color-system-label: var(--color-accent);
+  --color-system-text: var(--color-text);
+  --color-bubble-other: var(--color-surface);
+  --color-bubble-other-text: var(--color-text);
+  --color-unread: var(--color-gold);
+  --color-chat-head: color-mix(in srgb, var(--color-chat-area) 80%, var(--color-text) 20%);
+}
+/* 분위기는 메신저 색을 정하지 않으므로 그 분위기의 바탕색을 따라가요 */
+.reader[data-mood]:not([data-mood='none']) {
+  --color-chat-area: var(--color-surface-muted);
+  --color-bubble-mine: var(--color-primary);
+  --color-bubble-mine-text: var(--color-text-on-primary);
+}
+
+/* =========================================================
+   분위기 (장면 안에서 배경·글자색이 천천히 바뀜)
+   ========================================================= */
+.reader[data-mood='night'] {
+  --color-bg: #141a2c; --color-surface: #1e2640; --color-text: #dfe4f3; --color-text-muted: #8e98b8; --color-border: #2c3657; --color-accent: #9fb0ff; --color-on-accent: #141a2c;
+}
+.reader[data-mood='dusk'] {
+  --color-bg: #fbe3d2; --color-surface: #fff3ea; --color-text: #3e2430; --color-text-muted: #96707c; --color-border: #f0cdb9; --color-accent: #d9603f;
+}
+.reader[data-mood='rain'] {
+  --color-bg: #dfe5ea; --color-surface: #eef2f5; --color-text: #26323c; --color-text-muted: #6c7b87; --color-border: #c9d3db; --color-accent: #4c7395;
+}
+.reader[data-mood='memory'] {
+  --color-bg: #efe3c8; --color-surface: #f8efdb; --color-text: #4a3b26; --color-text-muted: #8f7b5b; --color-border: #dccaa4; --color-accent: #9c7234;
+}
+.reader[data-mood='danger'] {
+  --color-bg: #1c0d0f; --color-surface: #2a1417; --color-text: #f3dede; --color-text-muted: #b58a8e; --color-border: #4a2227; --color-accent: #ff4d5e; --color-on-accent: #1c0d0f;
+}
+.reader[data-mood='dreamy'] {
+  --color-bg: #f1e9fb; --color-surface: #fbf7ff; --color-text: #3a2f52; --color-text-muted: #8b7fa8; --color-border: #e0d4f3; --color-accent: #a070e8;
+}
+.reader[data-mood='cold'] {
+  --color-bg: #e6edf2; --color-surface: #f3f7fa; --color-text: #1f2b36; --color-text-muted: #667788; --color-border: #cfd9e2; --color-accent: #2f6f9a;
+}
+.reader[data-mood='fog'] {
+  --color-bg: #d9dbdc; --color-surface: #e8e9ea; --color-text: #3a3d40; --color-text-muted: #7b7f83; --color-border: #c6c9cb; --color-accent: #5f6870;
+}
+.reader[data-mood='warm'] {
+  --color-bg: #fff4e2; --color-surface: #fffaf1; --color-text: #3f2c1c; --color-text-muted: #957a60; --color-border: #f1dcc0; --color-accent: #d9822b;
+}
+.reader[data-mood='neon'] {
+  --color-bg: #0c0a1a; --color-surface: #17122e; --color-text: #f0e9ff; --color-text-muted: #a59ad0; --color-border: #2c2453; --color-accent: #ff3ea5; --color-on-accent: #0c0a1a;
+}
+.reader[data-mood='snowy'] {
+  --color-bg: #f4f8fc; --color-surface: #ffffff; --color-text: #24323f; --color-text-muted: #7d8ea0; --color-border: #dde7f1; --color-accent: #5b8fc7;
+}
+.reader[data-mood='deep'] {
+  --color-bg: #04192b; --color-surface: #0b2840; --color-text: #d3ecff; --color-text-muted: #7fa5c4; --color-border: #153a59; --color-accent: #3fc4e8; --color-on-accent: #04192b;
+}
+/* =========================================================
+   블록별 특수 색 (편지지·CCTV 화면·연출 등 테마와 상관없이 고정인 색)
+   이름: --color-<쓰는 곳>-<용도>  (bg 바탕 / text 글자 / border 테두리 / shadow 그림자 / glow 빛)
+   ========================================================= */
+:root {
+
+  /* 대사 */
+  --color-dialogue-avatar-text: #fff;
+
+  /* 엔딩 */
+
+  /* 호감도 변화 표시 */
+  --color-toast-shadow: rgb(0 0 0 / 0.12);
+
+  /* 아래에서 올라오는 창 */
+
+  /* 독자 글자 설정 */
+  --color-reading-seg-shadow: rgba(0, 0, 0, 0.12);
+
+  /* 글 꾸미기 */
+  --color-tone-blue-text: #3d7be0;
+
+  /* 전화 */
+  --color-screen-phone-call-bg: #2b2d42;
+  --color-screen-phone-call-bg-2: #1b1c2b;
+  --color-screen-phone-call-text: #f1f1f6;
+  --color-screen-phone-call-status-text: #b9bbd0;
+  --color-screen-phone-call-btn-text: #fff;
+  --color-screen-phone-accept-bg: #2fb36b;
+  --color-screen-phone-decline-bg: #e0474c;
+  --color-screen-phone-call-line-bg: rgba(255, 255, 255, 0.08);
+  --color-screen-phone-mine-bg: rgba(255, 255, 255, 0.16);
+  --color-screen-phone-ended-bg: #3a3b4d;
+  --color-screen-phone-ended-bg-2: #2a2b3a;
+
+  /* 편지·일기·쪽지 */
+  --color-paper-letter-shadow: rgba(0, 0, 0, 0.1);
+  --color-paper-letter-bg: #fffaf0;
+  --color-paper-letter-text: #3b3326;
+  --color-paper-letter-border: #eadfc8;
+  --color-paper-letter-bg-2: #fdfdf8;
+  --color-paper-letter-bg-3: #d7e3ef;
+  --color-paper-letter-text-2: #2e3442;
+  --color-paper-letter-border-2: #e88c8c;
+  --color-paper-letter-bg-4: #fff59a;
+  --color-paper-letter-text-3: #3d3a1f;
+
+  /* 화면 연출 */
+  --color-fx-flash-bg: #fff;
+  --color-fx-red-bg: #e02424;
+  --color-fx-blackout-bg: #000;
+  --color-fx-shadow: rgba(47, 179, 107, 0.5);
+  --color-fx-shadow-2: rgba(47, 179, 107, 0);
+  --color-fx-heartbeat-bg: rgba(200, 20, 40, 0.55);
+  --color-fx-rain-bg: rgba(120, 150, 190, 0.75);
+  --color-fx-snow-glow: rgba(120, 140, 170, 0.7);
+  --color-fx-hearts-text: #ff5c8a;
+  --color-fx-sparkle-text: #f6c945;
+  --color-fx-glow: #ff2a6d;
+  --color-fx-glow-2: #05d9e8;
+  --color-fx-fireflies-bg: #f8f28a;
+  --color-fx-fireflies-shadow: rgba(248, 242, 138, 0.7);
+  --color-fx-drip-bg: #8c0f16;
+  --color-fx-static-bg: rgba(255, 255, 255, 0.12);
+  --color-fx-static-bg-2: rgba(0, 0, 0, 0.25);
+  --color-fx-static-bg-3: rgba(255, 255, 255, 0.35);
+  --color-fx-static-bg-4: #555;
+  --color-fx-spotlight-bg: rgba(0, 0, 0, 0.92);
+  --color-fx-blush-bg: rgba(255, 110, 150, 0.45);
+  --color-fx-bloom-bg: rgba(255, 255, 255, 0.85);
+  --color-fx-bloom-bg-2: rgba(255, 240, 220, 0.3);
+  --color-fx-bg: rgba(230, 30, 40, 0.38);
+  --color-fx-bg-2: rgba(30, 80, 230, 0.38);
+  --color-fx-stars-text: #ffd84d;
+  --color-fx-stars-glow: rgba(255, 216, 77, 0.8);
+  --color-fx-bubbles-border: rgba(140, 200, 240, 0.8);
+  --color-fx-bubbles-bg: rgba(255, 255, 255, 0.8);
+  --color-fx-bubbles-bg-2: rgba(170, 220, 250, 0.15);
+  --color-fx-ash-bg: #ff8a3d;
+  --color-fx-ash-shadow: rgba(255, 110, 40, 0.7);
+  --color-fx-ink-bg: rgba(10, 10, 20, 0.95);
+
+  /* 분위기 */
+  --color-fx-mood-reader-shadow: rgba(255, 30, 50, 0.35);
+  --color-fx-mood-log-glow: rgba(160, 112, 232, 0.25);
+  --color-fx-mood-reader-bg: rgba(235, 237, 238, 0.75);
+  --color-fx-mood-reader-bg-2: rgba(235, 237, 238, 0.8);
+  --color-fx-mood-log-glow-2: rgba(255, 62, 165, 0.25);
+  --color-fx-mood-reader-shadow-2: rgba(0, 10, 30, 0.8);
+
+  /* 휴대폰 알림 */
+  --color-screen-notify-card-shadow: rgba(0, 0, 0, 0.1);
+
+  /* 입력칸 공통 */
+  --color-input-armed-text: #fff;
+
+  /* 단서·아이템 획득 */
+  --color-item-k-memory-border: #ff7aa2;
+  --color-item-label-text: #e0558a;
+
+  /* 문서 */
+  --color-paper-document-bg: #fbfaf6;
+  --color-paper-document-text: #22201c;
+  --color-paper-document-border: #e4e0d4;
+  --color-paper-document-shadow: rgba(0, 0, 0, 0.08);
+  --color-paper-document-byline-text: #77716a;
+  --color-paper-document-redact-bg: #111;
+  --color-paper-document-label-text: #c0262f;
+  --color-paper-document-report-bg: #f4f1e6;
+
+  /* CCTV */
+  --color-screen-cctv-bg: #101412;
+  --color-screen-cctv-text: #d8e3dc;
+  --color-screen-cctv-border: #2a2d2c;
+  --color-screen-cctv-shadow: rgba(0, 0, 0, 0.9);
+  --color-screen-cctv-bg-2: rgba(255, 255, 255, 0.05);
+  --color-screen-cctv-bg-3: rgba(255, 255, 255, 0.06);
+  --color-screen-cctv-rec-text: #ff4b4b;
+
+  /* 카운트다운 */
+  --color-screen-countdown-bg: #0d0d10;
+  --color-screen-countdown-text: #ff3b45;
+  --color-screen-countdown-label-text: #f0c0c4;
+  --color-screen-countdown-digits-glow: rgba(255, 59, 69, 0.7);
+
+  /* 게이지 */
+  --color-gauge-gg-danger-x: #d83a3a;
+  --color-gauge-gg-fill-bg: #f0b13a;
+  --color-gauge-on-text: #ff5c8a;
+
+  /* 달력 */
+  --color-calendar-shadow: rgba(0, 0, 0, 0.08);
+  --color-calendar-cal-top-text: #fff;
+
+  /* 검색 화면 */
+  --color-screen-search-title-text: #3b63c4;
+  --color-screen-search-title-text-2: #8fb0ff;
+
+  /* 주사위 */
+  --color-dice-ok-text: #2f9e64;
+
+  /* 연타 */
+  --color-qte-btn-text: #fff;
+  --color-qte-btn-shadow: #000;
+
+  /* 선택지 안의 접기·도구도 같은 모양으로 */
+  --color-choice-option-shadow: rgba(0, 0, 0, 0.08);
+  --color-choice-armed-text: #fff;
+
+  /* 글자 움직임 추가 */
+  --color-tone-anim-rainbow-bg: #ff5c8a;
+  --color-tone-anim-rainbow-bg-2: #ffb347;
+  --color-tone-anim-rainbow-bg-3: #f6e05e;
+  --color-tone-anim-rainbow-bg-4: #5fd38d;
+  --color-tone-anim-rainbow-bg-5: #5aa9ff;
+  --color-tone-anim-rainbow-bg-6: #a070e8;
+
+  /* 운명 뽑기 */
+  --color-random-rd-card-bg: #000;
+  --color-random-rd-card-shadow: rgba(0, 0, 0, 0.18);
+
+  /* 음성 메시지 */
+  --color-voice-vc-play-text: #fff;
+
+  /* 노래 재생 */
+  --color-music-disc-bg: #222;
+
+  /* 사진 */
+  --color-photo-pic-bg: #cfe3f5;
+  --color-photo-pic-bg-2: #f4d6c6;
+  --color-photo-date-text: #ff8c3a;
+  --color-photo-date-glow: rgba(255, 140, 58, 0.6);
+  --color-photo-frame-bg: #fff;
+  --color-photo-frame-shadow: rgba(0, 0, 0, 0.16);
+  --color-photo-caption-text: #3a3530;
+  --color-photo-frame-bg-2: #1b1b1b;
+  --color-photo-frame-bg-3: #f1f1f1;
+  --color-photo-caption-text-2: #ddd;
+
+  /* 영수증·티켓 */
+  --color-paper-receipt-bg: #fffef9;
+  --color-paper-receipt-text: #2a2a2a;
+  --color-paper-receipt-shadow: rgba(0, 0, 0, 0.1);
+  --color-paper-receipt-title-border: #999;
+  --color-paper-receipt-footer-text: #666;
+
+  /* 카카오 버튼 */
+  --color-brand-kakao-bg: #fee500;
+  --color-brand-kakao-text: rgba(0, 0, 0, 0.85);
+
+  /* 정렬 + 거르기 */
+  --color-filter-segmented-shadow: rgba(0, 0, 0, 0.12);
+
+  /* 작품 목록 */
+  --color-works-empty-text: #fff;
+  --color-works-empty-bg: #8e9bff;
+  --color-works-empty-bg-2: #5b6cf0;
+  --color-works-cat-dream-bg: #ffa8c5;
+  --color-works-cat-dream-bg-2: #e7609a;
+  --color-works-cat-fanfic-bg: #8fd6c4;
+  --color-works-cat-fanfic-bg-2: #3a9e88;
+  --color-works-cat-dream-text: #c43c7a;
+  --color-works-cat-fanfic-text: #2b7d6b;
+
+  /* 독자 화면: 서버 작품 */
+  --color-online-cover-img-shadow: rgba(0, 0, 0, 0.16);
+
+
+  /* 검사 */
+  --color-check-good-border: #3fa37a;
+
+  /* 블록 위 도구 */
+  --color-block-tools-armed-text: #fff;
+
+
+  /* 장르 고르기 */
+  --color-genre-romance-bg: #fff0f5;
+  --color-genre-thriller-bg: #e9edf5;
+  --color-genre-horror-bg: #f5e6e6;
+  --color-genre-fantasy-bg: #f6efdc;
+  --color-genre-daily-bg: #eaf6ee;
+
+  /* 금 가는 연출 · 종이 꽃가루 (꽃가루 색상은 조각마다 무지개로 돌고, 채도·밝기만 고정) */
+  --color-fx-crack-line: rgb(255 255 255 / 0.85);
+  --color-fx-crack-bg: rgb(10 12 16 / 0.25);
+  --color-fx-confetti-saturation: 85%;
+  --color-fx-confetti-lightness: 60%;
+}

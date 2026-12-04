@@ -17,7 +17,7 @@ const SILENT_BLOCKS = ['mood'];
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-export function createReader({ story, names, game, settings, onMenu, onEnding, actions, endingRate = null, picked = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null }) {
   let state = game;
   let busy = false;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
@@ -28,9 +28,13 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
   const log = el('div', { class: 'log', 'aria-live': 'polite' });
   const hint = el('p', { class: 'tap-hint', 'aria-hidden': 'true', text: '화면을 탭하면 계속 ▾' });
   const toasts = el('div', { class: 'toasts', 'aria-live': 'polite' });
+  // 위쪽 바: ‹ 타이틀로 · 지금 회차(장면) 제목 · 🔖 저장 · ☰ 메뉴
+  const topTitle = el('h1', { class: 'topbar-title', text: story.meta.title });
   const header = el('header', { class: 'topbar' },
-    el('h1', { class: 'topbar-title', text: story.meta.title }),
-    el('button', { class: 'icon-btn', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
+    el('button', { class: 'icon-btn topbar-back', type: 'button', 'aria-label': '타이틀로', text: '‹', onclick: () => actions.title() }),
+    topTitle,
+    el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
+    el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
   const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint);
 
@@ -109,8 +113,8 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
   }
 
   function character(id) {
-    if (id === 'me') return { name: names['이름'] ?? '나', messengerName: names['이름'] ?? '나', color: 'var(--accent)' };
-    return story.characters[id] ?? { name: id ?? '???', messengerName: id ?? '???', color: '#8a8a9a' };
+    if (id === 'me') return { name: names['이름'] ?? '나', messengerName: names['이름'] ?? '나', color: 'var(--color-accent-strong)' };
+    return story.characters[id] ?? { name: id ?? '???', messengerName: id ?? '???', color: 'var(--color-character-fallback)' };
   }
 
   function makeContext(extra = {}) {
@@ -141,6 +145,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
   function drawSceneTitle() {
     delete root.dataset.mood; // 장면이 바뀌면 분위기는 원래대로
     const title = story.scenes[state.sceneId]?.title;
+    topTitle.textContent = title ? fillText(title, { names, vars: state.vars }) : story.meta.title;
     if (title) log.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }));
   }
 
