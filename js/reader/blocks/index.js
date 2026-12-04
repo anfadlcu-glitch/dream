@@ -13,6 +13,18 @@ import { drawMood } from './mood.js';
 import { drawNotify } from './notify.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
+import { drawItem } from './item.js';
+import { drawInvestigate } from './investigate.js';
+import { drawDocument } from './document.js';
+import { drawCctv } from './cctv.js';
+import { drawCountdown } from './countdown.js';
+import { drawProfile } from './profile.js';
+import { drawGauge } from './gauge.js';
+import { drawCalendar } from './calendar.js';
+import { drawLocation } from './location.js';
+import { drawSearch } from './search.js';
+import { drawDice } from './dice.js';
+import { drawQte } from './qte.js';
 
 export const DRAWERS = {
   narration: drawNarration,
@@ -29,4 +41,16 @@ export const DRAWERS = {
   notify: drawNotify,
   break: drawBreak,
   input: drawInput,
+  item: drawItem,
+  investigate: drawInvestigate,
+  document: drawDocument,
+  cctv: drawCctv,
+  countdown: drawCountdown,
+  profile: drawProfile,
+  gauge: drawGauge,
+  calendar: drawCalendar,
+  location: drawLocation,
+  search: drawSearch,
+  dice: drawDice,
+  qte: drawQte,
 };

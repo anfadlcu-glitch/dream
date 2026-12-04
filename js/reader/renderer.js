@@ -32,7 +32,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
   const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint);
 
   root.addEventListener('click', (event) => {
-    if (event.target.closest('button:not(:disabled), a, input, label, select, textarea')) return;
+    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
     tap();
   });
 
@@ -187,6 +187,7 @@ export function createReader({ story, names, game, settings, onMenu, onEnding, a
         }
 
         await draw(result.block, makeContext());
+        if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (SILENT_BLOCKS.includes(result.block.type)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
         break;

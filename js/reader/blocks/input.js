@@ -28,9 +28,9 @@ export function drawInput(block, ctx) {
     e.preventDefault();
     if (!input.value.trim()) return;
     const done = (index, text, cls) => {
-      input.disabled = true;
-      submit.disabled = true;
       input.blur();
+      // 잠긴 입력칸은 눌러도 반응이 없어서 '탭하면 계속'을 막으므로, 답한 글로 바꿔 둠
+      form.replaceWith(el('p', { class: 'i-answer', text: `「${input.value.trim()}」` }));
       message.textContent = text;
       message.className = `i-message ${cls}`;
       ctx.onChoose(index);

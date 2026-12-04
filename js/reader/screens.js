@@ -188,13 +188,14 @@ export function textSettingsSheet({ settings, onChange }) {
   ]);
 }
 
-export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText }) {
+export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onNotebook = null }) {
   return openSheet('메뉴', (close) => [
     el('div', { class: 'menu-grid' },
       tile('💾', '저장', () => { close(); onSave(); }),
       tile('📂', '불러오기', () => { close(); onLoad(); }),
       tile('📖', '엔딩 도감', () => { close(); onCollection(); }),
       tile('가', '읽기 설정', () => { close(); onText(); }),
+      onNotebook ? tile('📒', '수첩', () => { close(); onNotebook(); }) : null,
     ),
     el('div', { class: 'menu-buttons' },
       confirmButton({ label: '↺ 처음부터 다시 하기', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 다시 시작', onConfirm: () => { close(); onRestart(); } }),
@@ -241,6 +242,23 @@ export function savesSheet({ mode, slots, onSave, onLoad }) {
 }
 
 // ── 엔딩 도감 ──
+/** 수첩: 지금까지 모은 단서·아이템·추억·업적 */
+export function notebookSheet({ items, labels }) {
+  return openSheet(`수첩 (${items.length})`, () => {
+    if (!items.length) return el('p', { class: 'hint', text: '아직 모은 것이 없어요. 이야기를 읽다 보면 단서나 아이템이 여기에 쌓여요.' });
+    const groups = Object.entries(labels)
+      .map(([kind, info]) => [info, items.filter((it) => it.kind === kind)])
+      .filter(([, list]) => list.length);
+    return groups.map(([info, list]) => el('section', { class: 'nb-group' },
+      el('h3', { class: 'nb-title', text: `${info.icon} ${info.group} ${list.length}` }),
+      el('ul', { class: 'nb-list' }, list.map((it) => el('li', {},
+        el('strong', { text: it.name }),
+        it.text ? el('small', { text: it.text }) : null,
+      ))),
+    ));
+  });
+}
+
 export function collectionSheet({ story, seen }) {
   const ids = Object.keys(story.endings);
   return openSheet(`엔딩 도감 ${seen.length}/${ids.length}`, () =>

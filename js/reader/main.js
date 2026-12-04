@@ -9,7 +9,8 @@
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js';
 import { newGame } from '../engine/player.js';
-import { resolveNames } from '../engine/names.js';
+import { resolveNames, fillText } from '../engine/names.js';
+import { ITEM_LABELS } from './blocks/item.js';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings } from '../engine/saves.js';
 import { createReader } from './renderer.js';
 import { el } from './dom.js';
@@ -144,7 +145,25 @@ function openMenu() {
     onTitle: showTitle,
     onMotion: setReduceMotion,
     onText: openText,
+    onNotebook: hasItemBlocks() ? openNotebook : null,
   });
+}
+
+// ── 수첩 (단서·아이템 블록이 있는 작품에서만 메뉴에 보임) ──
+function hasItemBlocks() {
+  return Object.values(story.scenes).some((s) => s.blocks.some((b) => b.type === 'item'));
+}
+function openNotebook() {
+  // 카드에 적힌 설명을 함께 보여 주기 (이름이 같은 첫 단서 블록의 설명)
+  const texts = new Map();
+  for (const s of Object.values(story.scenes)) {
+    for (const b of s.blocks) if (b.type === 'item' && b.name && !texts.has(b.name)) texts.set(b.name, b.text ?? '');
+  }
+  const items = (reader?.getGame().items ?? []).map((it) => {
+    const fill = (s) => fillText(s, { names, vars: reader.getGame().vars });
+    return { ...it, name: fill(it.name), text: fill(texts.get(it.name) ?? '') };
+  });
+  screens.notebookSheet({ items, labels: ITEM_LABELS });
 }
 
 function openSaves(mode) {
