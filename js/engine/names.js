@@ -1,0 +1,47 @@
+/**
+ * 드림주 이름 치환
+ *
+ * 본문에 쓰는 자리표시자:
+ *   {이름}         → 여름
+ *   {성}{이름}     → 한여름
+ *   {이름:은}      → 여름은   (조사 자동: 하루라면 '하루는')
+ *   {애칭:아}      → 름이야
+ *   {$haru_love}   → 변수 값 (상태창에 호감도 보여 줄 때)
+ *
+ * 작품에 없는 이름표({없는칸})는 건드리지 않고 그대로 둡니다.
+ */
+import { josaFor } from './josa.js';
+
+const PLACEHOLDER = /\{(\$?)([^{}:\s]+)(?::([^{}\s]+))?\}/g;
+export const NAME_MAX_LENGTH = 12;
+
+export function fillText(text, { names = {}, vars = {} } = {}) {
+  if (typeof text !== 'string') return '';
+  return text.replace(PLACEHOLDER, (whole, isVar, key, josa) => {
+    let value;
+    if (isVar) {
+      if (!Object.hasOwn(vars, key)) return whole;
+      value = vars[key];
+      if (typeof value === 'boolean') value = value ? '예' : '아니오';
+    } else {
+      if (!Object.hasOwn(names, key)) return whole;
+      value = names[key];
+    }
+    value = String(value);
+    return josa ? value + josaFor(value, josa) : value;
+  });
+}
+
+/**
+ * 독자가 입력한 이름을 정리합니다.
+ * 빈칸이면 작가가 정한 기본값을 쓰고, 너무 긴 이름은 자릅니다.
+ */
+export function resolveNames(story, input = {}) {
+  const fields = story.reader?.fields ?? {};
+  const out = {};
+  for (const [key, def] of Object.entries(fields)) {
+    const raw = typeof input[key] === 'string' ? input[key].replace(/[{}]/g, '').trim() : '';
+    out[key] = (raw || def.default || key).slice(0, NAME_MAX_LENGTH);
+  }
+  return out;
+}
