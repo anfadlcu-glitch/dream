@@ -113,6 +113,14 @@ function resolveNewCharacter(ctx, value) {
   return id;
 }
 
+/** 블록 종류 → 카드 배지 색 묶음 (모양만 정함) */
+const BADGE_KIND = {
+  narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration',
+  messenger: 'messenger', sns: 'messenger', call: 'messenger', notify: 'messenger', email: 'messenger', voice: 'messenger',
+  system: 'system', gauge: 'system', profile: 'system', item: 'system',
+  choice: 'choice', goto: 'choice', ending: 'choice', input: 'choice', dice: 'choice', qte: 'choice', random: 'choice', investigate: 'choice',
+};
+
 export function blockCard(ctx, scene, index) {
   const block = scene.blocks[index];
   const info = BLOCK_LABELS[block.type] ?? { icon: '?', label: block.type };
@@ -147,7 +155,8 @@ export function blockCard(ctx, scene, index) {
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
-  const card = el('article', { class: `blk blk-${block.type}`, 'data-block': index }, head, body);
+  const card = el('article', { class: `blk blk-${block.type} kind-${BADGE_KIND[block.type] ?? 'other'}`, 'data-block': index },
+    el('span', { class: 'blk-handle', 'aria-hidden': 'true', text: '⋮⋮' }), head, body);
   if (block.type !== 'goto') {
     card.append(fold(condText ? '보이는 조건 고치기' : '+ 조건 달기', conditionEditor(ctx, {
       get: () => block.if,
