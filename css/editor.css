@@ -372,7 +372,14 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 .blk-call { border-left-color: #2fb36b; }
 .blk-letter { border-left-color: #b08a5a; }
 .blk-effect { border-left-color: #e05a8a; }
+.blk-mood { border-left-color: #5a6bd9; }
+.blk-input { border-left-color: #2a9db5; }
+.blk-notify { border-left-color: #e0a030; }
+.blk-break { border-left-color: #9a96a6; }
+.branch-box { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.branch-box .ed-label { margin: 0; }
 .blk .fold { border-top: 0; padding-top: 0; }
 .blk .fold > summary { min-height: 34px; font-size: 0.8rem; font-weight: 500; }
 .blk .fold > summary::before { content: none; }
 .blk .fold[open] > summary { color: var(--accent); }
+.stack { display: grid; gap: 8px; }

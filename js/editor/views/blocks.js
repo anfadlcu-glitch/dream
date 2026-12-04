@@ -9,7 +9,7 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
@@ -20,11 +20,34 @@ const EFFECT_NAMES = {
   blackout: '암전 (잠깐 까매졌다 밝아져요)',
   bigtext: '큰 글씨 한 줄',
   vibrate: '진동 (휴대폰이 부르르)',
+  rain: '비 (빗줄기가 내려요)',
+  snow: '눈 (눈송이가 내려요)',
+  petals: '꽃잎 (벚꽃이 흩날려요)',
+  hearts: '하트 (하트가 떨어져요)',
+  sparkle: '반짝임 (별빛이 반짝여요)',
+  glitch: '지직 (화면이 고장 난 듯)',
+  zoom: '확대 (화면이 쿵 다가와요)',
+  whiteout: '하얘짐 (눈앞이 하얘져요)',
+  heartbeat: '두근 (빨간 테두리가 맥박처럼)',
+  dizzy: '어지러움 (흐려지고 기울어요)',
 };
+const MOOD_NAMES = {
+  none: '원래대로 (테마 색)',
+  night: '🌙 밤',
+  dusk: '🌇 노을',
+  rain: '☔ 비 오는 날',
+  memory: '📷 회상 (빛바랜 사진)',
+  danger: '⚠ 위험 (붉은 어둠)',
+  dreamy: '✨ 꿈결',
+};
+const KIND_NAMES = { say: '💬 보통', thought: '💭 속마음', shout: '❗ 외침', whisper: '🤫 속삭임' };
+const BREAK_NAMES = { line: '── 구분선', dots: '· · · 점 세 개', time: '— 시간 흐름 —', chapter: '📖 챕터 제목' };
+const NOTIFY_APPS = ['메시지', '전화', '메일', '일정', '알람', '뉴스', 'SNS', '은행', '날씨'];
 const FORMAT_NAMES = {
   size: { small: '작게', large: '크게', xlarge: '아주 크게' },
   align: { center: '가운데', right: '오른쪽' },
   tone: { red: '빨강', blue: '파랑', gold: '금색', gray: '회색', accent: '테마색' },
+  anim: { typewriter: '타자기', tremble: '떨림', glow: '빛남', blur: '흐릿하게 나타남' },
 };
 const PLACEHOLDER_HINT = '{이름}, {이름:은} 처럼 쓰면 드림주 이름이 들어가요';
 
@@ -79,7 +102,7 @@ export function blockCard(ctx, scene, index) {
   );
 
   const body = el('div', { class: 'blk-body' });
-  const editors = { narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect };
+  const editors = { narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
@@ -123,6 +146,7 @@ function formatEditor(ctx, block) {
     row('크기', ...TEXT_FORMAT.size.map((v) => toggle(FORMAT_NAMES.size[v], 'size', v))),
     row('정렬', ...TEXT_FORMAT.align.map((v) => toggle(FORMAT_NAMES.align[v], 'align', v))),
     row('색', ...TEXT_FORMAT.tone.map((v) => toggle(FORMAT_NAMES.tone[v], 'tone', v, `fmt-tone-${v}`))),
+    row('움직임', ...TEXT_FORMAT.anim.map((v) => toggle(FORMAT_NAMES.anim[v], 'anim', v))),
   ));
 }
 
@@ -130,7 +154,7 @@ function describeFormat(format) {
   if (!format) return '';
   return [
     format.bold && '굵게', format.italic && '기울임',
-    format.size && FORMAT_NAMES.size[format.size], format.align && FORMAT_NAMES.align[format.align], format.tone && FORMAT_NAMES.tone[format.tone],
+    format.size && FORMAT_NAMES.size[format.size], format.align && FORMAT_NAMES.align[format.align], format.tone && FORMAT_NAMES.tone[format.tone], format.anim && FORMAT_NAMES.anim[format.anim],
   ].filter(Boolean).join(' · ');
 }
 
@@ -148,7 +172,12 @@ function dialogue(ctx, block, body) {
     if (v === '__new' || !block.character) ctx.refresh();
     else who.classList.remove('missing');
   }, { 'aria-label': '말하는 사람', class: block.character ? '' : 'missing' });
-  body.append(who, textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
+  const kind = selectBox(DIALOGUE_KINDS.map((v) => ({ value: v, label: KIND_NAMES[v] })), block.kind ?? 'say', (v) => {
+    if (v === 'say') delete block.kind;
+    else block.kind = v;
+    ctx.changed();
+  }, { 'aria-label': '대사 종류' });
+  body.append(el('div', { class: 'inline' }, who, kind), textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
 }
 
 /** 말하는 사람 고르기 (공통) */
@@ -383,6 +412,38 @@ function choice(ctx, block, body) {
     ctx.changed();
     ctx.refresh();
   }));
+  body.append(timerEditor(ctx, block));
+}
+
+/** 시간 제한: N초 안에 안 고르면 정해 둔 선택지가 저절로 골라짐 */
+function timerEditor(ctx, block) {
+  const pickBox = el('div', { class: 'inline' });
+  const drawPick = () => {
+    pickBox.replaceChildren();
+    if (!block.timeLimit) return;
+    const options = block.options.map((o, i) => ({ value: String(i), label: `${i + 1}번: ${o.text || '(빈 선택지)'}` }));
+    pickBox.append(
+      el('span', { class: 'cond-word', text: '시간이 다 되면' }),
+      selectBox([{ value: '', label: '맨 아래 선택지' }, ...options], Number.isInteger(block.timeoutOption) ? String(block.timeoutOption) : '', (v) => {
+        if (v === '') delete block.timeoutOption;
+        else block.timeoutOption = Number(v);
+        ctx.changed();
+      }, { 'aria-label': '시간이 다 되면 골라질 선택지' }),
+    );
+  };
+  drawPick();
+  const seconds = numberInput(block.timeLimit, (v) => {
+    if (v === '' || !(v > 0)) delete block.timeLimit;
+    else block.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(v)));
+    ctx.changed();
+    drawPick();
+  }, { min: TIME_LIMIT.min, max: TIME_LIMIT.max, placeholder: '없음', 'aria-label': '시간 제한 (초)' });
+  const summary = block.timeLimit ? `⏱ 시간 제한: ${block.timeLimit}초` : '+ 시간 제한 걸기';
+  return fold(summary, el('div', { class: 'stack' },
+    el('div', { class: 'inline' }, seconds, el('span', { class: 'cond-word', text: `초 안에 고르기 (${TIME_LIMIT.min}~${TIME_LIMIT.max}초, 비우면 제한 없음)` })),
+    pickBox,
+    el('p', { class: 'hint', text: '독자가 「시간 제한 끄기」나 「연출 효과 끄기」를 켜면 제한 없이 기다려 줘요.' }),
+  ));
 }
 
 function messenger(ctx, block, body) {

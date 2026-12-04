@@ -18,6 +18,10 @@ export const BLOCK_LABELS = {
   call: { icon: '📞', label: '전화' },
   letter: { icon: '📜', label: '편지·일기' },
   effect: { icon: '✨', label: '화면 연출' },
+  mood: { icon: '🌙', label: '분위기' },
+  input: { icon: '⌨', label: '정답 입력' },
+  notify: { icon: '🔔', label: '휴대폰 알림' },
+  break: { icon: '⁂', label: '장면 나눔' },
 };
 
 export const PALETTE = ['#4C7BE5', '#D9694A', '#3FA37A', '#9B5DE5', '#E0A030', '#E05A8A', '#2A9DB5', '#7A7684'];
@@ -77,6 +81,10 @@ export function newBlock(type, story) {
     case 'call': return { type, from: firstChar, lines: [{ from: firstChar || 'me', text: '' }, { from: 'me', text: '' }] };
     case 'letter': return { type, style: 'letter', title: '', text: '', sign: '' };
     case 'effect': return { type, effect: 'shake' };
+    case 'mood': return { type, mood: 'night' };
+    case 'input': return { type, prompt: '', answers: [''], correct: {} };
+    case 'notify': return { type, app: '메시지', from: firstChar, text: '' };
+    case 'break': return { type, style: 'line' };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }
 }
@@ -106,6 +114,9 @@ export function sceneUsage(story, sceneId) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) uses.push(`「${name}」의 장면 이동`);
       if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 선택지 "${o.text}"`);
+      if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
+      if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
+      if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
     }
   }
   return uses;
@@ -120,6 +131,7 @@ export function removeScene(story, sceneId) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) b.scene = '';
       if (b.type === 'choice') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
+      for (const branch of [b.decline, b.correct, b.wrong]) if (branch?.goto === sceneId) delete branch.goto;
     }
   }
   if (story.start === sceneId) story.start = Object.keys(story.scenes)[0];

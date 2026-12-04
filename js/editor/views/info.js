@@ -19,6 +19,10 @@ const THEME_NAMES = {
   antique: '고서 (어두운 양피지·금빛)',
   neon: '네온 (검정·형광)',
   mono: '흑백 (원고지)',
+  forest: '숲 (초록·이끼)',
+  sunset: '노을 (주황·자주)',
+  horror: '공포 (검붉은 어둠)',
+  dreamy: '몽환 (라벤더·하늘)',
 };
 
 export function infoView(ctx) {
