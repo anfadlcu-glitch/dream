@@ -44,7 +44,9 @@ index.html            첫 화면 (작품 목록·거르기)
 read.html             독자 화면
 account.html          로그인·가입·내 작품
 editor.html           작가 에디터
-css/reader.css        화면 꾸미기 + 테마 8개 + 새 연출 블록
+css/tokens.css        ★ 디자인 토큰: 색·글꼴·여백·둥글기·그림자를 여기서만 정함 (작가 테마·분위기 포함)
+css/fonts/pretendard/ Pretendard 글꼴 (무료, SIL OFL 라이선스 — LICENSE.txt)
+css/reader.css        독자 화면 모양 (색은 tokens.css 변수만 씀)
 css/platform.css      사이트 공통 꾸미기 (목록, 위쪽 바 …)
 css/editor.css        에디터 꾸미기
 js/engine/            ★ '두뇌' — 화면을 전혀 모르는 계산 코드 (테스트 가능)
@@ -562,7 +564,30 @@ PostgreSQL이 없으면 이 테스트만 건너뛰어요(skip).
 
 ---
 
-## 8. 알아 두면 좋은 것
+## 8. 디자인 바꾸는 법 (디자인 토큰)
+
+색·글꼴·여백·둥글기·그림자는 전부 **`css/tokens.css` 한 파일**에 변수로 모여 있어요.
+다른 CSS는 `var(--color-text)`처럼 변수 이름만 씁니다.
+
+| 바꾸고 싶은 것 | 고칠 변수 (tokens.css) |
+|---|---|
+| 배경색 | `--color-bg` |
+| 본문 글자색 / 보조 글자색 | `--color-text` / `--color-text-muted` |
+| 카드(메신저·에디터 블록) | `--color-surface`, `--color-border` |
+| 선택지 버튼(남색) | `--color-primary`, `--color-text-on-primary` |
+| 특별(조건부) 선택지 | `--color-secondary-bg`, `--color-secondary-border`, 열쇠는 `--color-accent` |
+| 시스템창 유리 느낌 | `--color-system-bg`, `--blur-system`, `--gradient-system-rim` |
+| 에디터 블록 배지 | `--color-badge-narration` / `-messenger` / `-system` / `-choice` |
+| 글꼴·줄간격 | `--font-sans`, `--line-height-body` |
+| 둥글기·그림자 | `--radius-card`, `--radius-pill`, `--shadow-card` |
+
+- 변수 이름은 **용도** 기준이에요. 그래서 나중에 다크 모드는 tokens.css에 값만 바꾼 묶음을 하나 더 넣으면 됩니다.
+- 다른 CSS 파일에 `#fff` 같은 색 값을 직접 쓰면 `npm test`가 실패해요 (`tests/design-tokens.test.js`). 새 색이 필요하면 tokens.css에 이름을 붙여 추가하세요.
+- 같은 테스트가 글자 대비(본문 7:1 이상, 보조 글자 4.5:1 이상)도 확인해요.
+- 시스템창의 흐림 효과가 안 되는 인앱 브라우저에서는 연한 라벤더 단색으로 자동으로 바뀌어요.
+- "움직임 줄이기"(휴대폰 설정 또는 메뉴의 「연출 효과 끄기」)를 켜면 시스템창 등장 움직임이 꺼져요.
+
+## 9. 알아 두면 좋은 것
 
 - **저장:** 세이브·엔딩 도감은 독자의 브라우저에 저장돼요. X(트위터) 인앱 브라우저처럼 저장이 막힌 곳에서는 타이틀에 안내가 뜨고, 창을 닫으면 사라질 수 있어요.
 - **연출 효과 끄기:** 타이틀과 메뉴에 있어요. 켜면 메시지 시간차·흔들림 같은 움직임이 사라져요. 휴대폰의 "동작 줄이기" 설정도 처음에 자동으로 따라요.
