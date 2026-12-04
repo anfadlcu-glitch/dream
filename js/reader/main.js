@@ -70,6 +70,7 @@ function showTitle() {
     onCollection: openCollection,
     onMotion: setReduceMotion,
     top: work ? online.titleTop(work) : null,
+    eyebrow: work ? online.eyebrowText(work) : undefined,
     cover: work ? online.titleCover(work, { hideAi: Boolean(storage.get('filters', {}).hideAi) }) : null,
     bottom: work ? online.titleBottom(work, me) : null,
   }));

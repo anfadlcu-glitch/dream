@@ -59,19 +59,21 @@ function form(ctx, box, me) {
   const genreNote = el('small', { class: 'hint' });
   const updateGenreNote = () => { genreNote.textContent = `${s.genres.length} / ${MAX_GENRES}개 골랐어요`; };
   updateGenreNote();
-  const genreBoxes = el('div', { class: 'genre-grid' }, GENRES.map((g) => {
-    const input = el('input', { type: 'checkbox', checked: s.genres.includes(g) });
-    input.addEventListener('change', () => {
-      if (input.checked && s.genres.length >= MAX_GENRES) {
-        input.checked = false;
+  // 장르: 눌러서 켜고 끄는 단추
+  const genreBoxes = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '장르' }, GENRES.map((g) => {
+    const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s.genres.includes(g)), text: g });
+    chip.addEventListener('click', () => {
+      const on = s.genres.includes(g);
+      if (!on && s.genres.length >= MAX_GENRES) {
         toast(`장르는 ${MAX_GENRES}개까지 고를 수 있어요`);
         return;
       }
-      s.genres = input.checked ? [...s.genres, g] : s.genres.filter((x) => x !== g);
+      s.genres = on ? s.genres.filter((x) => x !== g) : [...s.genres, g];
+      chip.setAttribute('aria-pressed', String(!on));
       updateGenreNote();
       remember();
     });
-    return el('label', { class: 'check' }, input, el('span', { text: g }));
+    return chip;
   }));
 
   // ── 공개 범위 ──
@@ -80,11 +82,11 @@ function form(ctx, box, me) {
   const pwField = field('비밀번호', pwInput, '비밀번호를 아는 사람만 읽을 수 있어요. 독자에게 주소와 비밀번호를 따로 알려 주세요.');
   const syncPw = () => { pwField.hidden = s.visibility !== 'private'; };
   syncPw();
-  const visibility = el('div', { class: 'radio-row', role: 'radiogroup', 'aria-label': '공개 범위' },
-    [['public', '공개 (목록에 보여요)'], ['private', '비공개 (주소 + 비밀번호)']].map(([value, label]) => {
+  const visibility = el('div', { class: 'option-cards', role: 'radiogroup', 'aria-label': '공개 범위' },
+    [['public', '🌐 공개', '첫 화면 목록에 보여요'], ['private', '🔒 비공개', '주소 + 비밀번호를 아는 사람만']].map(([value, label, desc]) => {
       const input = el('input', { type: 'radio', name: 'visibility', value, checked: s.visibility === value });
       input.addEventListener('change', () => { s.visibility = value; syncPw(); remember(); });
-      return el('label', { class: 'check' }, input, el('span', { text: label }));
+      return el('label', { class: 'option-card' }, input, el('strong', { text: label }), el('small', { text: desc }));
     }),
   );
 
@@ -93,7 +95,7 @@ function form(ctx, box, me) {
   const showPreview = () => {
     preview.replaceChildren();
     const src = newCover ? URL.createObjectURL(newCover) : api.coverUrl(s.coverPath);
-    if (!src) return preview.append(el('small', { class: 'hint', text: '표지 없음 (없어도 괜찮아요)' }));
+    if (!src) return preview.append(el('div', { class: 'cover-empty', 'aria-hidden': 'true', text: '표지 없음' }), el('small', { class: 'hint', text: '없어도 괜찮아요. 목록에는 제목 첫 글자로 보여요.' }));
     preview.append(
       el('img', { src, alt: '표지 미리보기', referrerpolicy: 'no-referrer' }),
       el('button', { class: 'btn small ghost', type: 'button', text: '표지 빼기', onclick: () => {
@@ -104,7 +106,8 @@ function form(ctx, box, me) {
       } }),
     );
   };
-  const fileInput = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
+  const fileInput = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'visually-hidden' });
+  const fileButton = el('label', { class: 'btn small file-btn' }, fileInput, el('span', { text: '🖼 이미지 고르기' }));
   fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0] ?? null;
     const problem = file && validateCoverFile(file);
@@ -209,7 +212,10 @@ function form(ctx, box, me) {
     result,
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '분류' }),
-      el('p', { class: 'hint', text: `분류: ${CATEGORIES[story.meta.category] ?? CATEGORIES.original} · 지뢰 태그: ${(story.meta.warnings ?? []).join(', ') || '없음'}` }),
+      el('dl', { class: 'meta-list' },
+        el('dt', { text: '분류' }), el('dd', { text: CATEGORIES[story.meta.category] ?? CATEGORIES.original }),
+        el('dt', { text: '지뢰 태그' }), el('dd', { text: (story.meta.warnings ?? []).join(', ') || '없음' }),
+      ),
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
       field('형식', selectBox(Object.entries(FORMATS).map(([value, label]) => ({ value, label })), s.format, (v) => { s.format = v; remember(); }),
         '선택지가 있으면 인터랙티브, 쭉 읽는 글이면 일반이에요.'),
@@ -225,7 +231,7 @@ function form(ctx, box, me) {
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '표지 (선택)' }),
       preview,
-      field('이미지 파일', fileInput, 'JPG·PNG·WEBP, 2MB 이하'),
+      el('div', { class: 'row-tools' }, fileButton, el('small', { class: 'hint', text: 'JPG·PNG·WEBP, 2MB 이하' })),
       field('이미지 출처 (표지가 있으면 필수)', source, 'AI로 만든 그림은 꼭 「AI 생성」을 골라 주세요. 독자가 AI 이미지를 숨길 수 있어요.'),
     ),
     problems,

@@ -8,8 +8,9 @@ export function siteHeader(me) {
   return el('header', { class: 'site-top' },
     el('a', { class: 'site-name', href: './', text: SITE_NAME }),
     el('nav', { class: 'site-nav' },
-      el('a', { class: 'btn small', href: 'editor.html', text: '✎ 글쓰기' }),
-      el('a', { class: 'btn small primary', href: 'account.html', text: nick ? `${nick} 님` : me?.user ? '가입 마무리' : '로그인' }),
+      el('a', { class: 'btn small', href: 'editor.html', 'aria-label': '글쓰기' }, '✎', el('span', { class: 'nav-label', text: ' 글쓰기' })),
+      el('a', { class: 'btn small primary', href: 'account.html' },
+        el('span', { class: 'nav-text', text: nick ? `${nick} 님` : me?.user ? '가입 마무리' : '로그인' })),
     ),
   );
 }

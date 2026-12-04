@@ -33,11 +33,17 @@ function loginView(me) {
     }
   } });
   page(me,
-    el('h1', { class: 'screen-title', text: '로그인' }),
-    el('p', { class: 'screen-sub', text: '작품 읽기는 로그인 없이 할 수 있어요. 작품을 올리거나 신고할 때만 로그인이 필요해요.' }),
     inAppNotice({ reason: '이 안에서는 카카오 로그인이 막히거나 로그인이 유지되지 않을 수 있어요.' }),
-    button,
-    el('p', { class: 'hint', text: '만 14세 이상만 가입할 수 있어요. 카카오 계정의 닉네임은 사이트에 공개되지 않고, 이 사이트에서 쓸 닉네임을 따로 정해요.' }),
+    el('section', { class: 'panel login-panel' },
+      el('h1', { class: 'screen-title', text: '로그인' }),
+      el('p', { class: 'screen-sub', text: '작품 읽기는 로그인 없이 할 수 있어요.' }),
+      el('ul', { class: 'login-why' },
+        el('li', { text: '✎ 내 작품 올리기·고치기' }),
+        el('li', { text: '🚩 작품 신고하기' }),
+      ),
+      button,
+      el('p', { class: 'hint', text: '만 14세 이상만 가입할 수 있어요. 카카오 닉네임은 공개되지 않고, 사이트에서 쓸 닉네임을 따로 정해요.' }),
+    ),
   );
 }
 
@@ -93,15 +99,21 @@ async function profileView(me) {
   const list = el('ul', { class: 'my-works' }, el('li', { class: 'hint', text: '불러오는 중…' }));
   page(me,
     next ? el('a', { class: 'btn primary big', href: next, text: '← 원래 보던 곳으로' }) : null,
-    el('h1', { class: 'screen-title', text: `${me.profile.nickname} 님` }),
+    el('div', { class: 'profile-head' },
+      el('span', { class: 'profile-avatar', 'aria-hidden': 'true', text: Array.from(me.profile.nickname)[0] ?? '?' }),
+      el('div', {},
+        el('h1', { class: 'screen-title', text: `${me.profile.nickname} 님` }),
+        el('p', { class: 'hint', text: '카카오로 로그인했어요' }),
+      ),
+    ),
     el('section', { class: 'panel' },
-      el('span', { class: 'field-label', text: '닉네임' }),
+      el('span', { class: 'field-label', text: '닉네임 바꾸기' }),
       el('div', { class: 'inline-row' }, nick, save),
     ),
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
     el('a', { class: 'btn', href: 'editor.html', text: '✎ 에디터 열기' }),
-    el('button', { class: 'btn ghost', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
+    el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
 
   try {
@@ -114,13 +126,13 @@ async function profileView(me) {
 
 function myWorkItem(w) {
   const badges = [
-    w.visibility === 'private' ? el('span', { class: 'badge', text: '🔒 비공개' }) : el('span', { class: 'badge', text: '공개' }),
-    w.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 블라인드됨' }) : null,
-    el('span', { class: 'badge', text: CATEGORIES[w.category] ?? w.category }),
+    el('span', { class: `badge cat-${w.category}`, text: CATEGORIES[w.category] ?? w.category }),
+    w.visibility === 'private' ? el('span', { class: 'badge soft', text: '🔒 비공개' }) : el('span', { class: 'badge soft', text: '공개' }),
+    w.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 가려짐' }) : null,
   ];
-  const item = el('li', { class: 'panel' },
-    el('strong', { text: w.title }),
+  const item = el('li', { class: 'panel my-work' },
     el('div', { class: 'badges' }, badges),
+    el('strong', { class: 'work-title', text: w.title }),
     el('small', { class: 'hint', text: `마지막 수정 ${formatDate(new Date(w.updated_at).getTime())}` }),
     el('div', { class: 'row-tools' },
       el('a', { class: 'btn small', href: `read.html?id=${w.id}`, text: '읽기' }),

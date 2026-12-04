@@ -291,3 +291,41 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 
 [hidden] { display: none !important; }
 .ed-field input[type="password"] { min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.chip[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+.option-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.option-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  line-height: 1.4;
+}
+.option-card input { position: absolute; opacity: 0; pointer-events: none; }
+.option-card small { color: var(--muted); font-size: 0.78rem; }
+.option-card:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.option-card:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.file-btn { position: relative; cursor: pointer; }
+.file-btn:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cover-empty { width: 96px; aspect-ratio: 3 / 4; border-radius: 10px; border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--muted); flex: none; }
+.cover-preview .hint { align-self: center; }
+.meta-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 0.9rem; }
+.meta-list dt { color: var(--muted); }
+.meta-list dd { margin: 0; }

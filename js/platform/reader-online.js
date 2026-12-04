@@ -30,8 +30,9 @@ function passwordScreen(app, id, resolve) {
   const input = el('input', { type: 'password', autocomplete: 'off', maxlength: 50, 'aria-label': '비밀번호', enterkeyhint: 'go' });
   const error = el('p', { class: 'form-error', role: 'alert' });
   const button = el('button', { class: 'btn primary big', type: 'submit', text: '열기' });
-  const form = el('form', { class: 'screen name-screen' },
-    el('h1', { class: 'screen-title', text: '🔒 비공개 작품' }),
+  const form = el('form', { class: 'screen name-screen lock-screen' },
+    el('div', { class: 'lock-icon', 'aria-hidden': 'true', text: '🔒' }),
+    el('h1', { class: 'screen-title', text: '비공개 작품' }),
     el('p', { class: 'screen-sub', text: '작가에게 받은 비밀번호를 넣어 주세요. 주소가 틀렸거나 지워진 작품일 수도 있어요.' }),
     el('label', { class: 'field' }, el('span', { class: 'field-label', text: '비밀번호' }), input),
     error,
@@ -56,11 +57,15 @@ function passwordScreen(app, id, resolve) {
   input.focus();
 }
 
+/** 타이틀 맨 위 작은 글씨: "드림 · 인터랙티브" */
+export function eyebrowText(work) {
+  return [CATEGORIES[work.category], work.format === 'general' ? '소설' : '인터랙티브 소설'].filter(Boolean).join(' · ');
+}
+
 /** 타이틀 화면 위쪽: 목록으로 돌아가기 + 분류 */
 export function titleTop(work) {
   return el('div', { class: 'title-top' },
     el('a', { class: 'link-back', href: './', text: '← 작품 목록' }),
-    el('span', { class: 'badge', text: CATEGORIES[work.category] ?? '' }),
     work.visibility === 'private' ? el('span', { class: 'badge', text: '🔒 비공개' }) : null,
   );
 }
@@ -82,7 +87,10 @@ export function titleCover(work, { hideAi }) {
 }
 
 function coverImg(src) {
-  return el('img', { class: 'cover-img', src, alt: '작품 표지', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  const img = el('img', { class: 'cover-img', src, alt: '작품 표지', decoding: 'async', referrerpolicy: 'no-referrer' });
+  // 표지를 못 불러오면 깨진 그림 대신 그냥 숨김
+  img.addEventListener('error', () => img.closest('figure')?.remove(), { once: true });
+  return img;
 }
 
 /** 타이틀 화면 아래쪽: 신고 버튼 */
