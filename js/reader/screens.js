@@ -171,7 +171,7 @@ function timerToggle(settings, onChange) {
   return el('label', { class: 'toggle' },
     el('span', {},
       el('strong', { text: '시간 제한 끄기' }),
-      el('small', { text: '⏱ 초 안에 골라야 하는 선택지를 천천히 고를 수 있어요' }),
+      el('small', { text: '제한 시간이 있는 선택지도 천천히 고를 수 있어요' }),
     ),
     input,
   );

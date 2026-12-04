@@ -306,7 +306,101 @@ function effect(ctx, block, body) {
       ctx.changed();
     }, { 'aria-label': '연출 종류' }),
     textBox,
-    el('p', { class: 'hint', text: '독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지 연출은 나오지 않아요. 번쩍임은 지뢰 태그에 적어 두면 좋아요.' }),
+    el('p', { class: 'hint', text: '독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지 연출은 나오지 않아요. 번쩍임·지직·두근은 지뢰 태그에 적어 두면 좋아요.' }),
+  );
+}
+
+function mood(ctx, block, body) {
+  body.append(
+    selectBox(MOODS.map((v) => ({ value: v, label: MOOD_NAMES[v] })), block.mood ?? 'night', (v) => { block.mood = v; ctx.changed(); }, { 'aria-label': '분위기' }),
+    el('p', { class: 'hint', text: '여기부터 배경과 글자색이 천천히 바뀌어요. 장면이 바뀌거나 「원래대로」 블록을 만나면 테마 색으로 돌아와요. 독자 화면에는 글이 남지 않아요.' }),
+  );
+}
+
+function breakBlock(ctx, block, body) {
+  const style = () => block.style ?? 'line';
+  const textBox = textInput(block.text, (v) => { block.text = v || undefined; ctx.changed(); }, { 'aria-label': '나눔 글' });
+  const labelBox = textInput(block.label, (v) => { block.label = v || undefined; ctx.changed(); }, { placeholder: '작은 머리글 (선택) 예: CHAPTER 2', 'aria-label': '머리글' });
+  const sync = () => {
+    textBox.hidden = style() === 'dots';
+    textBox.placeholder = style() === 'chapter' ? '챕터 제목 예: 두 번째 여름' : style() === 'time' ? '예: 3시간 후 (비우면 「시간이 흘렀다」)' : '가운데 글 (선택)';
+    labelBox.hidden = style() !== 'chapter';
+  };
+  sync();
+  body.append(
+    selectBox(BREAK_STYLES.map((v) => ({ value: v, label: BREAK_NAMES[v] })), style(), (v) => { block.style = v; sync(); ctx.changed(); }, { 'aria-label': '나눔 모양' }),
+    labelBox,
+    textBox,
+  );
+}
+
+function notify(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      selectBox(NOTIFY_APPS.map((v) => ({ value: v, label: v })), NOTIFY_APPS.includes(block.app) ? block.app : '메시지', (v) => { block.app = v; ctx.changed(); }, { 'aria-label': '앱' }),
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '시간 (비우면 「지금」)', 'aria-label': '시간' }),
+    ),
+    selectBox(speakerOptions(ctx.story, { blank: '— 보낸 사람 (선택) —' }), block.from ?? '', (v) => {
+      block.from = resolveNewCharacter(ctx, v) || undefined;
+      ctx.changed();
+      if (v === '__new') ctx.refresh();
+    }, { 'aria-label': '보낸 사람' }),
+    textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '제목 (비우면 보낸 사람 이름)', 'aria-label': '제목' }),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `알림 내용. ${PLACEHOLDER_HINT}`, 'aria-label': '알림 내용' }),
+    el('p', { class: 'hint', text: '화면 위에서 알림이 잠깐 내려오고, 글 사이에도 알림 카드가 남아요.' }),
+  );
+}
+
+/** 정답 입력에서 맞혔을 때/틀렸을 때 가는 곳과 변수 */
+function branchEditor(ctx, branch, title, fallback) {
+  return el('div', { class: 'branch-box' },
+    el('span', { class: 'ed-label', text: title }),
+    el('div', { class: 'inline' },
+      el('span', { class: 'cond-word', text: '→' }),
+      selectBox(sceneOptions(ctx.story, fallback), branch.goto ?? '', (v) => {
+        branch.goto = resolveNewScene(ctx, v, title) || undefined;
+        ctx.changed();
+        if (v === '__new') ctx.refresh();
+      }, { 'aria-label': `${title} 가는 곳` }),
+    ),
+    fold('호감도·기억 바꾸기', effectsEditor(ctx, {
+      get: () => branch.effects,
+      set: (effects) => (effects ? (branch.effects = effects) : delete branch.effects),
+    })),
+  );
+}
+
+function input(ctx, block, body) {
+  if (!Array.isArray(block.answers)) block.answers = [];
+  if (!block.correct || typeof block.correct !== 'object') block.correct = {};
+  const answers = el('div', { class: 'stack' });
+  const drawAnswers = () => {
+    answers.replaceChildren(...block.answers.map((a, i) => el('div', { class: 'inline' },
+      textInput(a, (v) => { block.answers[i] = v; ctx.changed(); }, { placeholder: i === 0 ? '정답 예: 0412' : '다른 정답 (이렇게 써도 맞음)', 'aria-label': `정답 ${i + 1}` }),
+      block.answers.length > 1 ? iconButton('✕', '정답 지우기', () => { block.answers.splice(i, 1); ctx.changed(); drawAnswers(); }) : null,
+    )), smallButton('+ 다른 정답', () => { block.answers.push(''); ctx.changed(); drawAnswers(); }));
+  };
+  drawAnswers();
+  const wrongBox = el('div');
+  const drawWrong = () => wrongBox.replaceChildren(block.wrong ? branchEditor(ctx, block.wrong, '틀리면', '(이 장면에서 계속)') : el('p', { class: 'hint', text: '맞힐 때까지 다시 입력해요. 3번 틀리면 힌트가 보여요.' }));
+  drawWrong();
+  body.append(
+    textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '질문 예: 하루의 휴대폰 비밀번호는?', 'aria-label': '질문' }),
+    textInput(block.placeholder, (v) => { block.placeholder = v || undefined; ctx.changed(); }, { placeholder: '입력칸 안내 (선택) 예: 숫자 4자리', 'aria-label': '입력칸 안내' }),
+    el('span', { class: 'ed-label', text: '정답 (띄어쓰기·대소문자는 무시해요)' }),
+    answers,
+    textInput(block.hint, (v) => { block.hint = v || undefined; ctx.changed(); }, { placeholder: '힌트 (선택) 예: 하루의 생일', 'aria-label': '힌트' }),
+    branchEditor(ctx, block.correct, '맞히면', '(이 장면에서 계속)'),
+    el('label', { class: 'check' },
+      el('input', { type: 'checkbox', checked: Boolean(block.wrong), onchange: (e) => {
+        if (e.target.checked) block.wrong = {};
+        else delete block.wrong;
+        ctx.changed();
+        drawWrong();
+      } }),
+      el('span', { text: '한 번 틀리면 다른 길로 보내기' }),
+    ),
+    wrongBox,
   );
 }
 

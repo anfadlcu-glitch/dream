@@ -38,7 +38,7 @@ export function drawChoice(block, ctx) {
       el('span', { class: 'c-timer-fill', vars: { '--ms': `${ms}ms` } }),
       el('small', { class: 'c-timer-text', text: `⏱ ${block.timeLimit}초` }),
     );
-    wrap.prepend(bar);
+    wrap.querySelector('.c-option')?.before(bar); // 질문 아래, 선택지 위
     const started = Date.now();
     const tick = setInterval(() => {
       if (!wrap.isConnected) return clearInterval(tick); // 타이틀로 나가는 등 화면이 바뀌면 멈춤
