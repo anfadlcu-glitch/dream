@@ -72,6 +72,8 @@ export function friendlyError(error) {
   const msg = String(error?.message ?? error ?? '');
   const code = error?.code;
   if (code === '23505' || /duplicate key/.test(msg)) return '이미 있는 값이에요.';
+  // 표가 없음 = Supabase에 supabase/schema.sql을 아직 안 돌림 (README 6-1)
+  if (code === 'PGRST205' || code === '42P01' || /schema cache|does not exist/.test(msg)) return '사이트 서버가 아직 준비 중이에요. 잠시 뒤 다시 시도해 주세요. (관리자: README 6-1의 schema.sql 실행 필요)';
   if (code === '42501' || /permission denied|row-level security/.test(msg)) return '권한이 없어요. 로그인 상태를 확인해 주세요.';
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return '서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.';
   if (/JWT|token/i.test(msg)) return '로그인이 만료됐어요. 다시 로그인해 주세요.';

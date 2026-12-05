@@ -182,3 +182,10 @@ test('로그인 수단은 카카오·구글 두 가지, 모르는 수단은 거�
   assert.equal(api.providerLabel(null), '');
   await assert.rejects(api.signInWith('github', 'http://localhost/'), /지원하지 않는/);
 });
+
+test('서버 표가 없을 때(스키마 미설치) 영어 대신 한국어 안내', async () => {
+  const { friendlyError } = await import('../js/platform/api.js');
+  const msg = friendlyError({ code: 'PGRST205', message: "Could not find the table 'public.profiles' in the schema cache" });
+  assert.match(msg, /준비 중/);
+  assert.match(msg, /schema\.sql/);
+});
