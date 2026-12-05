@@ -219,7 +219,7 @@ function writePane() {
   const selectedSound = el('button', {
     class: 'w-selected-sound-btn', type: 'button', text: '[효과음]', 'aria-haspopup': 'dialog',
     onpointerdown: (e) => e.preventDefault(),
-    onclick: () => openSoundPicker({ withShutter: false }),
+    onclick: () => openSoundPicker({ extended: false }),
   });
   const selectedPreview = el('button', {
     class: 'w-selected-preview-btn', type: 'button', text: '여기서부터 미리보기',
@@ -389,10 +389,10 @@ function openNoticePicker() {
 }
 
 /** 미리 듣기는 선택한 글을 바꾸지 않아요. 목록을 열기 전의 고른 범위를 사용합니다. */
-function openSoundPicker({ withShutter, range = selectionRange() }) {
+function openSoundPicker({ extended, range = selectionRange() }) {
   closePop?.();
   let preview;
-  const list = el('ul', { class: 'w-sound-list', 'aria-label': '합성 효과음' }, soundOptions(withShutter).map(({ label, desc, id }) =>
+  const list = el('ul', { class: 'w-sound-list', 'aria-label': '합성 효과음' }, soundOptions(extended).map(({ label, desc, id }) =>
     el('li', { class: 'w-sound-row' },
       el('button', {
         class: 'w-sound-insert', type: 'button',
@@ -441,7 +441,7 @@ function groupItems(group, close) {
     el('div', { class: 'w-item-acts' },
       hasSel && item.tool ? act('고른 글에 적용', () => runTool(item.tool), true) : null,
       item.action === 'room' ? act('대화방 꾸미기', openRoomSheet) : null,
-      item.action === 'sound' ? act('효과음 고르기', () => openSoundPicker({ withShutter: true, range }), true) : null,
+      item.action === 'sound' ? act('효과음 고르기', () => openSoundPicker({ extended: true, range }), true) : null,
       ...item.forms.map((form) => act(item.forms.length === 1 ? '예시 넣기' : form.label, () => {
         edit((text, start) => insertScreenTemplate(text, start, form.lines));
         toast(`${item.label} 예시를 넣었어요. 글자만 바꾸면 돼요.`);
@@ -758,6 +758,10 @@ const SYNTAX = [
   ['[피] 내용', '붉게 꾹 찍히며 글자 아래로 핏방울이 흘러내려요'],
   ['[창문] 내용', '김 서린 유리창에 손가락으로 쓴 손글씨가 문질러지듯 떠올라요'],
   ['[소리: 노크] 똑. 똑. 똑.', '효과음 이름을 골라 빈 줄이나 문장 앞에 써요. 소리를 켠 독자가 탭으로 진행할 때 재생돼요.'],
+  ['[소리: 유리 긁기]', '공포·연출 → 효과음에서 미리 듣고 넣을 수 있어요.'],
+  ['[배경음: 빗소리] / [배경음: 끊기]', '빗소리를 시작하거나 현재 배경음을 끊어요. [배경음: 끊기] @여진: 먼저 가.처럼 쓰면 그 말풍선이 도착할 때 끊어요.'],
+  ['[여운] 먼저 가.', '다음 장면으로 넘어가기 전 남겨 둘 한 줄. # 장면 제목 바로 앞에 넣어 보세요.'],
+  ['[기록비교: 당일과 오늘]', '다음 줄에 2칸 들여 쓰고 이전: 이름 | 설명, 이후: 이름 | 설명, 단서: 발견한 점을 적어요. 이전사진: / 이후사진:은 선택이에요. 종이·단서 → 두 기록 비교에서 예시를 넣을 수 있어요.'],
   ['[공지: 기본] 내용', '별도 [공지] 버튼에서 기본·푸시·경고·토스트·위젯·시계·재난·퀘스트 연출을 골라 넣을 수 있어요. 기존 [공지]와 [공지: 낡은, 제목] 안내문은 그대로예요.'],
   ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
   ['[암전] 문장 / [흔들림] 문장', '화면이 1초쯤 깜깜해졌다가 밝아지며 등장 / 나오는 순간 화면이 흔들림'],

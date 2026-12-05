@@ -166,7 +166,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, sound: soundBlock, clock: clockBlock, notice: noticeBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -226,7 +226,7 @@ function describeFormat(format) {
 }
 
 function soundField(ctx, block, optional) {
-  const options = [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }].map(({ id, label }) => ({ value: id, label }));
+  const options = [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }, { id: 'glass-scratch', label: '유리 긁기' }].map(({ id, label }) => ({ value: id, label }));
   if (optional) options.unshift({ value: '', label: '효과음 없음' });
   return selectBox(options, resolveSoundEffect(block.sfx) ?? (optional ? '' : 'knock'), (v) => {
     if (v) block.sfx = v;
@@ -261,6 +261,27 @@ function noticeBlock(ctx, block, body) {
   if (hints[block.style]) body.append(textInput(block.label, (v) => { block.label = v; ctx.changed(); },
     { 'aria-label': hints[block.style], placeholder: hints[block.style] }));
   body.append(textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { 'aria-label': '공지 내용' }));
+}
+
+function ambientBlock(ctx, block, body) {
+  body.append(selectBox([{ value: 'rain', label: '빗소리 시작' }, { value: 'cut', label: '배경음 끊기' }],
+    block.mode, (v) => { block.mode = v; ctx.changed(); }, { 'aria-label': '배경음' }));
+}
+
+function echoBlock(ctx, block, body) {
+  body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
+    { 'aria-label': '남는 한 문장', maxlength: 180, placeholder: '다음 장면에 잠깐 남을 문장' }));
+}
+
+function compareBlock(ctx, block, body) {
+  for (const [key, label, limit] of [
+    ['title', '비교 제목', 45], ['beforeLabel', '이전 기록 이름', 45], ['before', '이전 기록 본문', 400],
+    ['beforeImage', '이전 사진 (로컬 경로)', 160], ['afterLabel', '이후 기록 이름', 45], ['after', '이후 기록 본문', 400],
+    ['afterImage', '이후 사진 (로컬 경로)', 160], ['clue', '찾을 차이', 400],
+  ]) {
+    body.append(textInput(block[key], (v) => { block[key] = v; ctx.changed(); },
+      { 'aria-label': label, maxlength: limit, placeholder: label }));
+  }
 }
 
 function narration(ctx, block, body) {

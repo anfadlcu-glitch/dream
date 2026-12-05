@@ -1,5 +1,7 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
 import { drawNarration } from './narration.js';
+import { drawEcho } from './echo.js';
+import { drawCompare } from './compare.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js';
 import { drawDialogue } from './dialogue.js';
 import { drawChoice } from './choice.js';
@@ -47,6 +49,8 @@ import { drawClock } from './clock.js';
 
 export const DRAWERS = {
   narration: drawNarration,
+  echo: drawEcho,
+  compare: drawCompare,
   sound: (_, ctx) => ctx.playOnce(),
   clock: drawClock,
   dialogue: drawDialogue,

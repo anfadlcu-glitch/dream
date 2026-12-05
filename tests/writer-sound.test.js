@@ -26,13 +26,13 @@ test('선택 없이도 넣거나 기존 소리 종류를 바꿀 수 있음', () 
   assert.equal(insertSound(text, 0, 0, '쿵').text, '[소리: 쿵] 문장이 있다.');
 });
 
-test('드래그 팔레트는 12종, 공포·연출 팔레트는 셔터까지 제공', () => {
+test('드래그 팔레트는 12종, 공포·연출 팔레트는 셔터와 유리 긁기까지 제공', () => {
   const palette = soundOptions(false);
   assert.deepEqual(palette.map(({ label }) => label), [
     '또각또각', '터벅터벅', '자박자박', '끼이익', '쿵', '쾅',
     '노크', '두근두근', '철컥', '딸깍', '지직', '진동',
   ]);
-  assert.equal(soundOptions(true).at(-1).id, 'shutter');
+  assert.deepEqual(soundOptions(true).slice(-2).map(({ id }) => id), ['shutter', 'glass-scratch']);
   for (const option of soundOptions(true)) {
     assert.equal(resolveSoundEffect(option.label), option.id);
     assert.ok(option.desc);
