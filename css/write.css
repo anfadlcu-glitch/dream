@@ -168,14 +168,15 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-text-wrap .w-text { display: block; }
 .w-selection-tools {
   position: absolute; z-index: 10; right: var(--space-2); bottom: 100%; margin-bottom: 4px;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 16px);
   padding: 2px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
   background: var(--color-bg); box-shadow: var(--shadow-raised);
 }
 .w-selection-tools[hidden] { display: none; }
-.w-selected-sound-btn, .w-sound-insert, .w-sound-preview {
+.w-selected-sound-btn, .w-selected-preview-btn, .w-sound-insert, .w-sound-preview {
   color: var(--color-text); background: transparent; font: inherit; cursor: pointer;
 }
-.w-selected-sound-btn {
+.w-selected-sound-btn, .w-selected-preview-btn {
   min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
   font-size: 13px; font-weight: 700;
 }
@@ -196,7 +197,7 @@ body.write-page #app { max-width: none; padding: 0; }
   flex: none; width: 40px; height: 40px; border: 1px solid var(--color-border);
   border-radius: var(--radius-sm); font-size: 13px;
 }
-.w-selected-sound-btn:hover, .w-sound-insert:hover, .w-sound-preview:hover { background: var(--color-surface); }
+.w-selected-sound-btn:hover, .w-selected-preview-btn:hover, .w-sound-insert:hover, .w-sound-preview:hover { background: var(--color-surface); }
 
 /* ── 공지·알림 전용 양식 (부드러운 종이 톤) ── */
 .w-notice-trigger { font-weight: 750; }

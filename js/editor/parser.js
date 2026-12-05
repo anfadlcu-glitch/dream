@@ -227,6 +227,10 @@ export function parseStory(source, options = {}) {
   const variables = {};
   /** @type {Array<{ text: string, flag: string, line: number }>} */
   const choices = [];
+  // 원고 탐색용 위치. Story에 들어가지 않으므로 발행/백업 데이터에는 남지 않아요.
+  /** @type {Map<number, {sceneId: string, block: any, textAt?: number, column?: number, length?: number, messageAt?: number}>} */
+  const anchors = new Map();
+  let sourceLine = 0;
   /** @type {Record<string, { title: string }>} */
   const endings = {};
   /** @type {Array<{ target: any, key: string, title: string, line: number }>} 장면 이름 → id는 끝에서 연결 */
@@ -332,6 +336,9 @@ export function parseStory(source, options = {}) {
   const push = (block, cond) => {
     if (cond) block.if = cond;
     scene.blocks.push(block);
+    if (!['goto', 'memory', 'pause', 'sound', 'rename', 'mood', 'callend'].includes(block.type) && !anchors.has(sourceLine)) {
+      anchors.set(sourceLine, { sceneId: scene.id, block });
+    }
     return block;
   };
   const characterId = (name) => {
@@ -619,6 +626,7 @@ export function parseStory(source, options = {}) {
       if (pending.delay !== undefined) msg.delay = pending.delay;
       if (pending.hesitate) msg.hesitate = true;
       pending = {};
+      anchors.set(line, { sceneId: scene.id, block: chat.block, messageAt: chat.block.messages.length });
       chat.block.messages.push(msg);
       chars += said.length;
       if (!said.trim()) warn(line, '말풍선 내용이 비어 있어요.');
@@ -878,11 +886,13 @@ export function parseStory(source, options = {}) {
 
   const addNarration = (text, line, cond) => {
     chars += text.length;
+    let textAt = 0;
     if (narr && narr.key === condKey(cond)) {
+      textAt = narr.block.text.length + 1;
       narr.block.text += `\n${text}`;
-      return;
-    }
-    narr = { key: condKey(cond), block: push({ type: 'narration', text }, cond) };
+    } else narr = { key: condKey(cond), block: push({ type: 'narration', text }, cond) };
+    const column = Math.max(0, lines[line - 1].lastIndexOf(text));
+    anchors.set(line, { sceneId: scene.id, block: narr.block, textAt, column, length: text.length });
   };
 
   /** ? 선택지 줄 */
@@ -902,6 +912,7 @@ export function parseStory(source, options = {}) {
       call.settings = false;
     }
     const host = optionsHost.block;
+    anchors.set(line, { sceneId: scene.id, block: host });
     host[optionsHost.list] ??= [];
     const flag = `c${choices.length + 1}`;
     variables[flag] = { type: 'flag', initial: false, label: text.slice(0, 40) };
@@ -1497,6 +1508,7 @@ export function parseStory(source, options = {}) {
   let lastLine = 0; // 바로 앞 (빈 줄·메모가 아닌) 줄 번호
   lines.forEach((raw, i) => {
     const line = i + 1;
+    sourceLine = line;
     const indented = /^( {2,}|\t)/.test(raw);
     const t = raw.trim();
     if (!t) { // 빈 줄: 문단 끝 (포스트잇·안내문은 여기서 끝)
@@ -1521,9 +1533,14 @@ export function parseStory(source, options = {}) {
     }
     ensureScene(line);
 
-    if (indented && phone) return addPhoneLine(t, line);
-    if (indented && screen) return addScreenLine(t, line);
-    if (screen?.loose && !indented && !/^(\[|\?|@|->|\/\/)/.test(t)) return addScreenLine(t, line);
+    if (indented && phone) {
+      anchors.set(line, { sceneId: scene.id, block: phone });
+      return addPhoneLine(t, line);
+    }
+    if (screen && (indented || (screen.loose && !/^(\[|\?|@|->|\/\/)/.test(t)))) {
+      anchors.set(line, { sceneId: scene.id, block: screen.block });
+      return addScreenLine(t, line);
+    }
     if (indented && lastOption) {
       if (t.startsWith('?')) {
         warn(line, '선택지 안에 선택지를 또 넣을 수는 없어요. 들여쓰기를 빼 주세요.');
@@ -1625,11 +1642,17 @@ export function parseStory(source, options = {}) {
     endings,
   };
 
+  const positions = new Map();
+  for (const scene of Object.values(story.scenes)) scene.blocks.forEach((block, i) => positions.set(block, i));
   return {
     story,
     issues,
     stats: textStats(chars),
     choices,
+    sourceAnchors: Array.from(anchors).sort(([a], [b]) => a - b).flatMap(([line, { sceneId, block, ...inner }]) => {
+      const index = positions.get(block) ?? -1;
+      return index < 0 ? [] : [{ line, sceneId, index, ...inner }];
+    }),
     characters: ['나', ...people.keys()],
   };
 }

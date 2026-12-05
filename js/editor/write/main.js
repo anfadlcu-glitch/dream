@@ -34,6 +34,7 @@ import { TOOL_GROUPS } from './groups.js';
 import { insertSound } from './sound-edit.js';
 import { soundOptions, previewSound } from './sound-picker.js';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
+import { applyPreviewLocation, previewLocation } from './preview-start.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -59,6 +60,8 @@ const state = {
   lastSnapAt: 0,
   dirty: false,
   previewStale: true,
+  previewAt: null,
+  returnToEdit: null,
 };
 let saveTimer = 0;
 let parseTimer = 0;
@@ -79,6 +82,7 @@ function openDoc(id) {
   saveNow();
   state.id = id;
   state.doc = doc;
+  state.previewAt = state.returnToEdit = null;
   state.lastSnapAt = Date.now();
   state.previewStale = true;
   storage.set('write:last', id);
@@ -193,6 +197,15 @@ function go(id) {
   if (id !== 'write') state.side = id;
   state.tab = id;
   render();
+  if (id === 'write' && state.returnToEdit && refs.text) {
+    const { source, start, end, scroll, pageScroll } = state.returnToEdit;
+    state.returnToEdit = null;
+    if (refs.text.value === source) {
+      refs.text.setSelectionRange(start, end);
+      refs.text.scrollTop = scroll;
+      window.scrollTo(0, pageScroll);
+    }
+  }
 }
 WIDE.addEventListener('change', () => state.id && render());
 
@@ -208,12 +221,25 @@ function writePane() {
     onpointerdown: (e) => e.preventDefault(),
     onclick: () => openSoundPicker({ withShutter: false }),
   });
-  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedSound);
+  const selectedPreview = el('button', {
+    class: 'w-selected-preview-btn', type: 'button', text: '여기서부터 미리보기',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => {
+      const { start, end, original: source } = selectionRange();
+      reparse(); // 250ms 입력 디바운스를 기다리지 않고, 방금 수정한 원고에서 찾아요.
+      if (!previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
+      state.previewAt = { source, start };
+      state.returnToEdit = { source, start, end, scroll: text.scrollTop, pageScroll: window.scrollY };
+      go('preview');
+    },
+  });
+  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedSound, selectedPreview);
   const showSelectionTools = () => {
     const selection = text.value.slice(text.selectionStart, text.selectionEnd);
     selectionTools.hidden = !selection.trim();
   };
   text.addEventListener('select', showSelectionTools);
+  text.addEventListener('selectionchange', showSelectionTools);
   text.addEventListener('pointerup', showSelectionTools);
   text.addEventListener('keyup', (e) => {
     if (e.key === 'Escape') selectionTools.hidden = true;
@@ -552,10 +578,14 @@ function renderSide() {
 function previewPane() {
   const story = prepareStory(structuredClone(state.parsed.story));
   const scenes = story.story ? Object.entries(story.story.scenes) : [];
+  const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
   const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
     el('option', { value: '', text: '처음부터' }),
+    pickedAt ? el('option', { value: 'selected', text: '고른 문장부터' }) : null,
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
+  if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
+  const contextHint = el('p', { class: 'hint', hidden: true, text: '선택한 위치부터 시작해요. 앞에서 한 선택과 기억은 재현하지 않아요.' });
   const start = () => {
     previewReader?.destroy();
     previewReader = null;
@@ -566,7 +596,17 @@ function previewPane() {
       return;
     }
     const game = newGame(ready);
-    if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
+    if (from.value === 'selected') {
+      const at = pickedAt?.source === state.doc.text && previewLocation(state.parsed, pickedAt.source, pickedAt.start);
+      if (!at || !applyPreviewLocation(ready, game, at)) {
+        from.querySelector('option[value="selected"]')?.remove();
+        from.value = '';
+        contextHint.hidden = true;
+        screen.replaceChildren(el('p', { class: 'hint', text: '원고가 바뀌었어요. 문장을 다시 선택하거나 시작할 장면을 골라 주세요.' }));
+        return;
+      }
+    } else if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
+    contextHint.hidden = from.value !== 'selected';
     screen.dataset.theme = ready.meta.theme ?? 'default';
     const savedSettings = storage.get('settings', {});
     previewReader = createReader({
@@ -580,7 +620,7 @@ function previewPane() {
       },
       scroller: screen,
       onMenu: () => openSheet('미리보기', (close) => [
-        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); start(); } }),
+        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); from.value = ''; start(); } }),
       ]),
       onEnding: () => false,
       actions: { collection: () => toast('미리보기는 엔딩 도감에 기록되지 않아요'), restart: start, title: start },
@@ -594,8 +634,9 @@ function previewPane() {
     from,
     el('button', { class: 'btn small primary', type: 'button', text: '↻ 지금 글로 다시 보기', onclick: start }),
   );
+  from.addEventListener('change', start);
   queueMicrotask(start);
-  return el('div', { class: 'w-preview-wrap' }, bar, screen,
+  return el('div', { class: 'w-preview-wrap' }, bar, contextHint, screen,
     el('p', { class: 'hint', text: '독자 화면과 똑같아요. 세이브·엔딩 도감에는 기록되지 않아요.' }));
 }
 
