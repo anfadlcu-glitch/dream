@@ -35,10 +35,14 @@ function systemBox(block, ctx, { animate, closable, id }) {
 
 let popupCount = 0;
 
+/** 경고 시스템창이 뜰 때 짧은 진동 (부르르-) */
+export const WARNING_BUZZ = [70, 50, 140];
+
 export function drawSystem(block, ctx) {
   if (block.display === 'popup') return drawPopup(block, ctx);
   const box = systemBox(block, ctx, { animate: !ctx.instant, closable: true });
   ctx.append(box);
+  if (block.style === 'warning' && !ctx.instant) ctx.vibrate?.(WARNING_BUZZ);
   // 시스템창은 화면 한가운데에 뜨도록 스크롤 (불러오기로 다시 그릴 때는 그대로)
   if (!ctx.instant) box.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   return undefined;
@@ -68,6 +72,7 @@ function drawPopup(block, ctx) {
   const titleId = `sys-popup-${++popupCount}`;
   const box = systemBox(block, ctx, { animate: !ctx.reduceMotion, closable: false, id: titleId });
   box.classList.add('in-popup');
+  if (block.style === 'warning') ctx.vibrate?.(WARNING_BUZZ);
   const actions = el('div', { class: 's-actions' });
   const overlay = el('div', { class: 'sys-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, box);
   box.append(actions);

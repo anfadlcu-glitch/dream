@@ -151,6 +151,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
   -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--color-border);
 }
+.topbar { transition: transform 0.3s ease, opacity 0.3s ease; }
+.reader.bars-hidden .topbar { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+.reader.bars-hidden .bgm-badge { opacity: 0.35; }
+body.reduce-motion .topbar { transition: none; }
 .topbar-title { flex: 1; margin: 0; font-size: 1rem; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .icon-btn { color: var(--color-text); }
 .topbar-back { font-size: 1.7rem; line-height: 1; }
@@ -290,6 +294,19 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .m-time { color: var(--color-text-muted); }
 .m-row .avatar { width: 36px; height: 36px; border-radius: 50%; }
 .typing .m-bubble { color: var(--color-text-muted); font-size: 0.85rem; }
+.m-row.hesitate .m-bubble { color: var(--color-text-muted); letter-spacing: 0.15em; animation: hesitate 1.2s ease both; }
+@keyframes hesitate { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+body.reduce-motion .m-row.hesitate .m-bubble { animation: none; }
+
+/* [스포] 가림막 */
+.b-spoiler { position: relative; margin: var(--space-3) 0; border-radius: var(--radius-sm); }
+.b-spoiler .b-narration { margin: 0; filter: blur(7px); user-select: none; transition: filter 0.3s ease; }
+.b-spoiler.revealed .b-narration { filter: none; user-select: text; }
+.spoiler-cover {
+  position: absolute; inset: 0; width: 100%; min-height: 44px;
+  border: 1px dashed var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-overlay); color: var(--color-text-soft); font-size: var(--text-small); cursor: pointer;
+}
 .dots::after { content: '…'; display: inline-block; animation: blink 1.2s steps(3, end) infinite; }
 
 /* 시스템창: 영롱한 라벤더 유리 (글래스모피즘)

@@ -5,8 +5,11 @@
  * - 화면을 탭하면 남은 메시지가 한 번에 나옴 (renderer의 빨리감기)
  * - typing: true → 말풍선이 톡 떠오르고 글자가 한 글자씩 써짐
  * - sfx: true → 글자가 써질 때 "토도독" 소리 (독자가 효과음을 끄면 조용)
+ * - 메시지마다: delay(ms) = [느림]/[빠름], hesitate = [망설임] → "..."가 1.2초 떴다가 사라진 뒤 도착 (썼다 지웠다)
  */
 import { el, avatar, typeText } from '../dom.js';
+
+export const HESITATE_MS = 1200;
 
 export async function drawMessenger(block, ctx) {
   const list = el('div', { class: 'm-list' });
@@ -26,6 +29,16 @@ export async function drawMessenger(block, ctx) {
     const mine = msg.from === 'me';
     const text = ctx.text(msg.text);
     const delay = typeof msg.delay === 'number' ? msg.delay : mine ? 500 : Math.min(600 + text.length * 45, 2200);
+
+    if (msg.hesitate && !ctx.instant) {
+      const dots = el('div', { class: `m-row hesitate${mine ? ' mine' : ''}` },
+        el('span', { class: 'm-bubble', role: 'img', 'aria-label': '망설이는 중' }, el('span', { class: 'hesitate-dots', 'aria-hidden': 'true', text: '...' })));
+      list.append(dots);
+      ctx.scroll();
+      await ctx.wait(HESITATE_MS);
+      dots.remove();
+      await ctx.wait(400);
+    }
 
     if (!ctx.instant) {
       if (mine) {

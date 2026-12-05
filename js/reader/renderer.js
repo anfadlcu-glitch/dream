@@ -68,6 +68,21 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   );
   const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
 
+  // ── 위쪽 바 자동 숨김: 아래로 읽어 내려가면 0.3초 동안 스르륵 숨고, 화면을 탭하거나 위로 올리면 다시 나옴 ──
+  let lastY = window.scrollY;
+  let keepBarsUntil = 0;
+  function showBars(ms = 0) {
+    root.classList.remove('bars-hidden');
+    keepBarsUntil = Date.now() + ms;
+  }
+  function onScroll() {
+    const y = window.scrollY;
+    if (y > lastY + 6 && y > 80 && Date.now() > keepBarsUntil) root.classList.add('bars-hidden');
+    else if (y < lastY - 6 || y <= 80) root.classList.remove('bars-hidden');
+    lastY = y;
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   // 브라우저는 독자가 화면을 누른 뒤에만 소리를 허락해요 → 누를 때마다 소리 장치 깨우기
   root.addEventListener('pointerdown', () => sfx.unlockAudio());
   root.addEventListener('click', (event) => {
@@ -86,6 +101,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   document.addEventListener('keydown', onKey);
 
   function tap() {
+    if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
     if (busy) fastForward();
     else advance();
@@ -173,6 +189,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
       sound: () => (settings.sfxMuted ? null : sfx), // 효과음 (독자가 끄면 null)
+      vibrate: (pattern) => { // 짧은 진동 (독자가 끄면 조용, 지원 안 하는 휴대폰은 무시)
+        if (settings.vibrateOff) return;
+        try { navigator.vibrate?.(pattern); } catch { /* 무시 */ }
+      },
       ...extra,
     };
   }
@@ -316,6 +336,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       clearTimeout(autoTimer);
       fastForward();
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll);
       document.body.classList.remove('no-scroll'); // 팝업·휴대폰이 열린 채로 나가도 스크롤이 풀리게
       root.remove();
     },
