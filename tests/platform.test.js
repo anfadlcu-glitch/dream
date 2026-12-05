@@ -149,3 +149,17 @@ test('분량은 독자가 읽는 글만 셈, 첫 문장은 200자로 자름', ()
   assert.equal(storyHook({ start: 's', scenes: { s: { blocks: [{ type: 'narration', text: '가'.repeat(300) }] } } }).length, 200);
   assert.equal(storyHook({ start: 's', scenes: { s: { blocks: [] } } }), null);
 });
+
+test('작가 링크: https만, 2개까지, 이름 필수 (서버 규칙과 같음)', async () => {
+  const { normalizeLinks, buildWorkRow } = await import('../js/platform/validate.js');
+  assert.deepEqual(normalizeLinks([{ label: ' X ', url: ' https://x.com/me ' }, { label: '', url: '' }]), { links: [{ label: 'X', url: 'https://x.com/me' }], errors: [] });
+  for (const url of ['javascript:alert(1)', 'http://x.com', 'https://x.com/"onclick', 'https://localhost', 'data:text/html,hi']) {
+    assert.ok(normalizeLinks([{ label: 'a', url }]).errors.length, url);
+  }
+  assert.ok(normalizeLinks([{ label: '', url: 'https://x.com' }]).errors.length);
+  assert.ok(normalizeLinks([{ label: '가'.repeat(21), url: 'https://x.com' }]).errors.length);
+  assert.ok(normalizeLinks([1, 2, 3].map((n) => ({ label: `l${n}`, url: `https://a${n}.com` }))).errors.length);
+  const { row } = buildWorkRow({ meta: { title: 't' }, scenes: {}, endings: {} }, { links: [{ label: 'X', url: 'https://x.com' }], commentsOff: true });
+  assert.deepEqual(row.links, [{ label: 'X', url: 'https://x.com' }]);
+  assert.equal(row.comments_off, true);
+});

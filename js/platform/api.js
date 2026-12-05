@@ -129,7 +129,7 @@ export async function getMe() {
 
 // ── 작품 목록·읽기 ──
 // work_list = 목록 전용 표 (작가 닉네임·읽은 사람 수 포함, 본문 없음). schema.sql 참고
-const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays, likes, reposts, bookmarks, appearance, hook, chars';
+const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays, likes, reposts, bookmarks, comments, appearance, hook, chars';
 
 /**
  * 공개 작품 목록
@@ -306,8 +306,62 @@ export async function getEndingStats(workId) {
 
 /** 작품 하나의 숫자: { plays, likes, reposts, bookmarks } */
 export async function workCounts(workId) {
-  const row = check(await need().from('work_stats').select('plays, likes, reposts, bookmarks').eq('work_id', workId).maybeSingle());
-  return { plays: Number(row?.plays ?? 0), likes: Number(row?.likes ?? 0), reposts: Number(row?.reposts ?? 0), bookmarks: Number(row?.bookmarks ?? 0) };
+  const row = check(await need().from('work_stats').select('plays, likes, reposts, bookmarks, comments').eq('work_id', workId).maybeSingle());
+  const n = (k) => Number(row?.[k] ?? 0);
+  return { plays: n('plays'), likes: n('likes'), reposts: n('reposts'), bookmarks: n('bookmarks'), comments: n('comments') };
+}
+
+// ── 여운 키워드 (엔딩 화면에서 고르기) ──
+export async function myAfterglow(workId) {
+  if (!(await getUser())) return [];
+  return (check(await need().from('afterglow_votes').select('keyword').eq('work_id', workId)) ?? []).map((r) => r.keyword);
+}
+export async function setAfterglow(workId, keyword, on) {
+  const table = need().from('afterglow_votes');
+  if (on) {
+    const { error } = await table.insert({ work_id: workId, keyword });
+    if (error && error.code !== '23505') check({ error });
+  } else {
+    check(await table.delete().eq('work_id', workId).eq('keyword', keyword));
+  }
+}
+
+// ── 댓글 ──
+const COMMENT_COLUMNS = 'id, body, created_at, user_id, author:profiles(nickname)';
+export const COMMENTS_PAGE = 30;
+export async function listComments(workId, page = 0) {
+  return check(await need().from('comments').select(COMMENT_COLUMNS).eq('work_id', workId)
+    .order('created_at', { ascending: false }).range(page * COMMENTS_PAGE, page * COMMENTS_PAGE + COMMENTS_PAGE - 1)) ?? [];
+}
+export async function addComment(workId, body) {
+  return check(await need().from('comments').insert({ work_id: workId, body }).select(COMMENT_COLUMNS).single());
+}
+export async function deleteComment(id) {
+  check(await need().from('comments').delete().eq('id', id));
+}
+
+// ── 응원 쪽지 (작가만 읽음, 보낸 사람은 작가에게 익명) ──
+export async function sendCheer(workId, body, endingId = null) {
+  // 보낸 사람은 다시 읽을 수 없어서, 넣은 뒤 돌려받지 않음(select 안 함)
+  check(await need().from('cheer_notes').insert({ work_id: workId, body, ending_id: endingId }));
+}
+/** 내 작품들에 온 응원 쪽지 (서버 규칙상 내 작품 것만 옴) */
+export async function cheerInbox() {
+  return check(await need().from('cheer_notes').select('id, work_id, body, ending_id, created_at').order('created_at', { ascending: false }).limit(200)) ?? [];
+}
+export async function deleteCheer(id) {
+  check(await need().from('cheer_notes').delete().eq('id', id));
+}
+
+// ── 막힘 제보 (로그인 없이, 장면 위치만) ──
+export async function reportStuck(workId, sceneId, blockIndex) {
+  check(await need().rpc('report_stuck', { p_work: workId, p_scene: sceneId, p_block: blockIndex }));
+}
+export async function stuckReports() {
+  return check(await need().from('stuck_reports').select('work_id, scene_id, block_index, reports, last_at').order('last_at', { ascending: false }).limit(200)) ?? [];
+}
+export async function deleteStuck(workId, sceneId, blockIndex) {
+  check(await need().from('stuck_reports').delete().eq('work_id', workId).eq('scene_id', sceneId).eq('block_index', blockIndex));
 }
 
 /** 달성률 글자: "이 엔딩을 본 독자 12%" */

@@ -8,7 +8,7 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast } from '../ui.js';
 import { checkStory } from '../../engine/check.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
 import * as api from '../../platform/api.js';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
@@ -48,6 +48,8 @@ function form(ctx, box, me) {
     coverPath: saved.coverPath ?? null,
     coverSource: saved.coverSource ?? '',
     appearance: saved.appearance === 'described' ? 'described' : 'none',
+    links: Array.isArray(saved.links) ? saved.links.slice(0, MAX_LINKS) : [],
+    commentsOff: saved.commentsOff === true,
   };
   const remember = () => storage.set(key(story), { ...s });
   let newCover = null; // 새로 고른 표지 파일
@@ -231,6 +233,25 @@ function form(ctx, box, me) {
       el('h2', { class: 'section-title', text: '공개 범위' }),
       visibility,
       pwField,
+    ),
+    el('section', { class: 'card' },
+      el('h2', { class: 'section-title', text: '독자와 소통' }),
+      el('label', { class: 'check' },
+        el('input', { type: 'checkbox', checked: s.commentsOff, onchange: (e) => { s.commentsOff = e.target.checked; remember(); } }),
+        el('span', { text: '댓글 끄기 (독자는 비공개 응원 쪽지만 보낼 수 있어요)' })),
+      el('span', { class: 'ed-label', text: `작가 링크 (선택, ${MAX_LINKS}개까지) — 엔딩 화면에 보여요` }),
+      ...Array.from({ length: MAX_LINKS }, (_, i) => {
+        const cur = () => s.links[i] ?? { label: '', url: '' };
+        const save = (patch) => {
+          s.links[i] = { ...cur(), ...patch };
+          s.links = s.links.map((l) => l ?? { label: '', url: '' });
+          remember();
+        };
+        return el('div', { class: 'row-tools link-row' },
+          el('input', { type: 'text', maxlength: LINK_LABEL_MAX, placeholder: '이름 (예: X)', 'aria-label': `링크 ${i + 1} 이름`, value: cur().label, oninput: (e) => save({ label: e.target.value }) }),
+          el('input', { type: 'url', maxlength: 300, placeholder: 'https://', 'aria-label': `링크 ${i + 1} 주소`, value: cur().url, inputmode: 'url', oninput: (e) => save({ url: e.target.value }) }));
+      }),
+      el('small', { class: 'hint', text: 'X·포스타입·후원 페이지 등. https:// 주소만 넣을 수 있어요.' }),
     ),
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '표지 (선택)' }),

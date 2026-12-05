@@ -142,7 +142,7 @@ function myWorkItem(w) {
           const result = importWork(createStorage(), full.story);
           if (!result.story) throw new Error(result.errors[0]);
           // 에디터에서 다시 발행하면 이 작품이 업데이트되도록 연결
-          createStorage().set(`editor:publish:${result.story.meta.id}`, { remoteId: w.id, visibility: w.visibility, hadPassword: w.visibility === 'private', format: w.format, genres: full.genres, coverPath: full.cover_path, coverSource: full.cover_source });
+          createStorage().set(`editor:publish:${result.story.meta.id}`, { remoteId: w.id, visibility: w.visibility, hadPassword: w.visibility === 'private', format: w.format, genres: full.genres, coverPath: full.cover_path, coverSource: full.cover_source, appearance: full.appearance, links: full.links ?? [], commentsOff: full.comments_off === true });
           toast('에디터 목록에 추가했어요');
         } catch (e) {
           toast(e.message);

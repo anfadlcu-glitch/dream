@@ -70,6 +70,9 @@ export function buildWorkRow(story, settings) {
   const hasCover = Boolean(settings.coverPath || settings.hasNewCover);
   if (hasCover && !COVER_SOURCES[settings.coverSource]) errors.push('표지 이미지의 출처를 골라 주세요. (직접/커미션/프리소스/AI)');
 
+  const linkResult = normalizeLinks(settings.links);
+  errors.push(...linkResult.errors);
+
   const size = new TextEncoder().encode(JSON.stringify(story)).length;
   if (size > 1_500_000) errors.push('작품이 너무 커요(1.5MB 초과). 장면을 나눠서 올려 주세요.');
 
@@ -89,9 +92,36 @@ export function buildWorkRow(story, settings) {
       cover_source: hasCover ? settings.coverSource : null,
       appearance: APPEARANCES[settings.appearance] ? settings.appearance : 'none',
       hook: storyHook(story),
+      links: linkResult.links,
+      comments_off: settings.commentsOff === true,
       chars: Math.min(storyChars(story), 10_000_000),
     },
   };
+}
+
+/** 작가 링크 (엔딩 화면): 2개까지, 이름 20자, https 주소만 — supabase/schema.sql의 valid_links와 같은 규칙 */
+export const MAX_LINKS = 2;
+export const LINK_LABEL_MAX = 20;
+export const LINK_URL = /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[^\s<>"'`]*)?$/;
+
+/**
+ * 입력 칸 → 서버에 넣을 링크 목록. 둘 다 빈 줄은 무시
+ * @param {Array<{ label?: string, url?: string }>} list
+ */
+export function normalizeLinks(list) {
+  const errors = [];
+  const links = [];
+  for (const item of Array.isArray(list) ? list : []) {
+    const label = String(item?.label ?? '').trim();
+    const url = String(item?.url ?? '').trim();
+    if (!label && !url) continue;
+    if (!label) errors.push('작가 링크에 보여 줄 이름을 써 주세요. (예: X, 포스타입)');
+    else if (label.length > LINK_LABEL_MAX) errors.push(`작가 링크 이름은 ${LINK_LABEL_MAX}자까지예요.`);
+    if (!LINK_URL.test(url) || url.length > 300) errors.push(`작가 링크 주소는 https://로 시작하는 주소만 쓸 수 있어요. (${url || '빈 칸'})`);
+    links.push({ label, url });
+  }
+  if (links.length > MAX_LINKS) errors.push(`작가 링크는 ${MAX_LINKS}개까지예요.`);
+  return { links: links.slice(0, MAX_LINKS), errors };
 }
 
 /**
