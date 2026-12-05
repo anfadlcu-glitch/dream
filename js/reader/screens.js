@@ -141,11 +141,8 @@ export function nameScreen({ story, lastNames, onSubmit, onBack }) {
 }
 
 // ── 읽는 중 메뉴 ──
-function tile(icon, label, onclick) {
-  return el('button', { class: 'menu-tile', type: 'button', onclick },
-    el('span', { class: 'menu-tile-icon', 'aria-hidden': 'true', text: icon }),
-    el('span', { text: label }),
-  );
+function tile(label, onclick) {
+  return el('button', { class: 'menu-tile', type: 'button', onclick, text: label });
 }
 
 // ── 글자 설정 (크기·줄 간격·글꼴) ──
@@ -219,15 +216,17 @@ export function textSettingsSheet({ settings, onChange }) {
   ]);
 }
 
-export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onNotebook = null }) {
+export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onNotebook = null, onStuck = null }) {
   return openSheet('메뉴', (close) => [
     el('div', { class: 'menu-grid' },
-      tile('💾', '저장', () => { close(); onSave(); }),
-      tile('📂', '불러오기', () => { close(); onLoad(); }),
-      tile('📖', '엔딩 도감', () => { close(); onCollection(); }),
-      tile('가', '읽기 설정', () => { close(); onText(); }),
-      onNotebook ? tile('📒', '수첩', () => { close(); onNotebook(); }) : null,
+      tile('저장', () => { close(); onSave(); }),
+      tile('불러오기', () => { close(); onLoad(); }),
+      tile('엔딩 도감', () => { close(); onCollection(); }),
+      tile('읽기 설정', () => { close(); onText(); }),
+      onNotebook ? tile('수첩', () => { close(); onNotebook(); }) : null,
     ),
+    onStuck ? el('button', { class: 'btn', type: 'button', text: '여기서 막혔어요 · 작가에게 알리기', onclick: () => { close(); onStuck(); } }) : null,
+    el('p', { class: 'hint', text: '문장을 길게 누르면 인용 카드 이미지를 만들 수 있어요.' }),
     el('div', { class: 'menu-buttons' },
       confirmButton({ label: '↺ 처음부터 다시 하기', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 다시 시작', onConfirm: () => { close(); onRestart(); } }),
       confirmButton({ label: '타이틀로', className: 'btn ghost', confirmLabel: '저장 안 한 진행은 사라져요. 한 번 더 누르면 이동', onConfirm: () => { close(); onTitle(); } }),

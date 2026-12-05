@@ -18,7 +18,7 @@ const SILENT_BLOCKS = ['mood', 'pause'];
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null, onQuote = null }) {
   let state = game;
   let busy = false;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
@@ -83,9 +83,36 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
   window.addEventListener('scroll', onScroll, { passive: true });
 
+  // ── 문장을 길게 누르면(0.55초) 인용 카드 ──
+  const QUOTABLE = '.b-narration, .m-bubble, .b-dialogue p, .d-text';
+  let pressTimer = 0;
+  let pressAt = null;
+  let swallowClick = false;
+  log.addEventListener('pointerdown', (e) => {
+    const target = onQuote && e.target instanceof Element ? e.target.closest(QUOTABLE) : null;
+    if (!target || target.closest('.b-spoiler:not(.revealed), .typing, .hesitate')) return;
+    pressAt = { x: e.clientX, y: e.clientY };
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      const text = (target.textContent ?? '').trim();
+      if (!text) return;
+      swallowClick = true;
+      setTimeout(() => { swallowClick = false; }, 700);
+      onQuote(text);
+    }, 550);
+  });
+  log.addEventListener('pointermove', (e) => {
+    if (pressAt && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 10) clearTimeout(pressTimer);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) log.addEventListener(type, () => clearTimeout(pressTimer));
+
   // 브라우저는 독자가 화면을 누른 뒤에만 소리를 허락해요 → 누를 때마다 소리 장치 깨우기
   root.addEventListener('pointerdown', () => sfx.unlockAudio());
   root.addEventListener('click', (event) => {
+    if (swallowClick) { // 길게 눌러 인용 카드를 연 직후의 탭은 '다음'으로 치지 않음
+      swallowClick = false;
+      return;
+    }
     if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
     tap();
   });
@@ -215,6 +242,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (message) {
       showNotice(message);
       log.append(el('div', { class: 'e-actions' },
+        actions.stuck ? el('button', { class: 'btn primary', type: 'button', text: '작가에게 알리기 (막힌 곳)', onclick: () => actions.stuck() }) : null,
         el('button', { class: 'btn', type: 'button', text: '처음부터 다시 하기', onclick: actions.restart }),
         el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title }),
       ));
@@ -235,7 +263,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       while (true) {
         const result = step(story, state);
         if (result.kind === 'error') {
-          finish(`⚠ ${result.message}`);
+          finish(result.message);
           break;
         }
         if (result.kind === 'deadEnd') {
@@ -245,7 +273,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         state = result.game;
         if (result.kind === 'scene') {
           if (++sceneJumps > 100) {
-            finish('⚠ 장면이 끝없이 돌고 있어요. 작품 연결을 확인해 주세요.');
+            finish('장면이 끝없이 돌고 있어요. 작품 연결을 확인해 주세요.');
             break;
           }
           drawSceneTitle();

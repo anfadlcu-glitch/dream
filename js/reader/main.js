@@ -19,7 +19,9 @@ import { createReader } from './renderer.js';
 import { el } from './dom.js';
 import * as screens from './screens.js';
 import * as online from '../platform/reader-online.js';
-import { getMe } from '../platform/api.js';
+import { getMe, reportStuck as sendStuck } from '../platform/api.js';
+import { drawQuoteCard, showCardSheet } from './card-image.js';
+import { SITE_NAME } from '../platform/config.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -155,10 +157,12 @@ function startReading(game) {
     onEnding: (endingId) => recordEnding(storage, story.meta.id, endingId),
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
     picked: pickedStore(story.meta.id),
+    onQuote: openQuote,
     actions: {
       collection: openCollection,
       restart: () => startReading(newGame(story)),
       title: showTitle,
+      stuck: work ? reportStuck : null,
     },
   });
   app.replaceChildren(reader.root);
@@ -178,7 +182,32 @@ function openMenu() {
     onMotion: setReduceMotion,
     onText: openText,
     onNotebook: hasItemBlocks() ? openNotebook : null,
+    onStuck: work ? reportStuck : null,
   });
+}
+
+// ── 인용 카드 (문장을 길게 눌렀을 때) ──
+async function openQuote(text) {
+  try {
+    const card = await drawQuoteCard({ quote: text.slice(0, 400), title: story.meta.title, author: story.meta.author, site: SITE_NAME });
+    await showCardSheet(card, { title: '인용 카드', fileName: `${story.meta.title.slice(0, 30)}-인용.png` });
+  } catch (e) {
+    toast(e.message || '이미지를 만들지 못했어요');
+  }
+}
+
+// ── 1초 막힘 제보: 지금 장면·위치만 작가에게 (로그인 필요 없음, 같은 곳은 한 번만) ──
+const stuckSent = new Set();
+function reportStuck() {
+  const game = reader?.getGame();
+  if (!game || !work) return;
+  const at = Math.max(0, game.index - 1); // 마지막으로 보인 블록
+  const key = `${game.sceneId}:${at}`;
+  if (stuckSent.has(key)) return toast('이미 알렸어요. 고마워요!');
+  stuckSent.add(key);
+  sendStuck(work.id, game.sceneId, at)
+    .then(() => toast('작가에게 막힌 곳을 알렸어요. 고마워요!'))
+    .catch(() => { stuckSent.delete(key); toast('알리지 못했어요. 인터넷 연결을 확인해 주세요.'); });
 }
 
 // ── 수첩 (단서·아이템 블록이 있는 작품에서만 메뉴에 보임) ──
