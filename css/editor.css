@@ -408,3 +408,12 @@ a.btn { text-decoration: none; text-align: center; display: inline-flex; align-i
 .editor input.short, .sheet input.short { flex: 0 0 6.5em; min-width: 0; }
 .opt-head .badge-num { flex: 0 0 4.2em !important; width: 4.2em; min-width: 0; }
 .opt-head select { flex: 1; min-width: 0; }
+
+/* 발행 결과는 입력 폼을 지나기 전에 먼저 보여 줘요. */
+.publish-status { min-width: 0; scroll-margin-top: 112px; }
+.publish-status p { margin: 0; overflow-wrap: anywhere; }
+.publish-status .section-title { margin: 0; }
+.publish-status-title { font-weight: 700; }
+.publish-status-actions .btn { min-height: 44px; }
+.publish-status input { min-width: 0; color: var(--color-text); font-size: max(16px, var(--text-ui)); }
+.publish-status-caution { color: var(--color-danger); }

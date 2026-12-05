@@ -51,9 +51,25 @@ export function readingTime(w) {
   return minutes ? `약 ${minutes}분` : null;
 }
 
-/** 줄 카드에 먼저 보여 줄 정보: 장르와 시간, 장르가 없으면 분류 */
+/** 모바일 카드의 짧은 장르 두 개. 둘 다 없으면 분류만 적어요. */
+export function workGenres(w) {
+  const values = Array.isArray(w.genres) ? w.genres.filter((value) => typeof value === 'string').map((value) => value.trim()).filter(Boolean) : [];
+  const genres = [...new Set(values)].slice(0, 2);
+  return genres.length ? genres : CATEGORIES[w.category] ? [CATEGORIES[w.category]] : [];
+}
+
 export function shortInfo(w) {
-  return [w.genres?.[0] || CATEGORIES[w.category], readingTime(w)].filter(Boolean).join(' · ');
+  return [...workGenres(w), readingTime(w)].filter(Boolean).join(' · ');
+}
+
+export function readingInfo(w, className = 'row-reading-info') {
+  const genres = workGenres(w);
+  const time = readingTime(w);
+  if (!genres.length && !time) return null;
+  return el('p', { class: className },
+    genres.flatMap((genre, index) => [index ? ' ' : null, el('span', { class: 'reading-genre', text: genre })]),
+    time ? ' ' : null,
+    time ? el('span', { class: 'reading-estimate', title: '글자 수 기준의 예상 시간. 선택에 따라 달라져요.', text: time }) : null);
 }
 
 /** 카드에서는 소개 한 줄을 먼저 쓰고, 소개가 없으면 공개 첫 문장만 써요. */
@@ -140,7 +156,6 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
     markCover(link.querySelector('.row-thumb'));
     rememberCard(hideAi && w.cover_source === 'ai' ? { ...w, cover_path: null } : w);
   });
-  const meta = shortInfo(w);
   const teaser = workTeaser(w);
   const secondary = [
     w.author?.nickname ?? w.author_nickname,
@@ -154,7 +169,7 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
       thumb,
       el('div', { class: 'row-body' },
         el('h3', { class: 'row-title', text: w.title }),
-        meta ? el('p', { class: 'row-reading-info', text: meta }) : null,
+        readingInfo(w),
         teaser ? el('p', { class: 'row-summary', text: teaser }) : null,
         secondary ? el('p', { class: 'row-tags', title: tagLine(w), text: secondary }) : null,
         w.warnings?.length ? el('p', { class: 'row-warn', text: `지뢰 ${w.warnings.join(', ')}` }) : null,

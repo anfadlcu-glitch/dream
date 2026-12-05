@@ -1,5 +1,6 @@
 import { loadAuto } from '../engine/saves.js';
 import { unfinishedRecent } from './recent.js';
+import { workHref } from './transition.js';
 
 // 이 값들은 저장소에 같이 배포하는 stories/sample.json을 가리켜요.
 export const SAMPLE_ENTRY = Object.freeze({
@@ -29,6 +30,11 @@ export function readingHistory(storage) {
   return entries.sort((a, b) => b.at - a.at);
 }
 
-export function homeEntry(storage) {
-  return readingHistory(storage)[0] ?? SAMPLE_ENTRY;
+export function homeEntry(storage, publicRows = []) {
+  const resume = readingHistory(storage)[0];
+  if (resume) return resume;
+  const work = publicRows.find((row) => row && WORK_ID.test(row.id)
+    && typeof row.title === 'string' && row.title.trim()
+    && (!row.visibility || row.visibility === 'public') && !row.blinded);
+  return work ? { kind: 'public', id: work.id, title: work.title, href: workHref(work.id), work } : SAMPLE_ENTRY;
 }

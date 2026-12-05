@@ -1,5 +1,5 @@
 /**
- * 첫 화면: 읽던 작품 또는 샘플을 먼저. 메뉴: 홈 | 1차 | 2차 | 드림 | 탐색
+ * 첫 화면: 읽던 작품, 공개 작품, 샘플 순으로 우선 안내. 메뉴: 홈 | 1차 | 2차 | 드림 | 탐색
  *
  * - 홈/1차/2차/드림: 컴팩트 작품 목록 (새로운 순 / 많이 읽힌 순)
  * - 랭킹: 좋아요 순 / 많이 읽힌 순, 순위 숫자
@@ -14,10 +14,10 @@ import { createStorage } from '../engine/storage.js';
 import { CATEGORIES, FORMATS, GENRES, TRIGGER_PRESETS, APPEARANCES, AFTERGLOW_KEYWORDS } from './catalog.js';
 import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js';
 import { siteHeader, gnbIcon, inAppNotice } from './header.js';
-import { workRow, rowSkeletons, tagLine, coverArt } from './work-row.js';
+import { workRow, rowSkeletons, tagLine, coverArt, workTeaser, readingInfo } from './work-row.js';
 import { markCover, rememberCard } from './transition.js';
 import { forgetRecent } from './recent.js';
-import { homeEntry, readingHistory } from './home-entry.js';
+import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
 import * as api from './api.js';
 import { workHref } from './transition.js';
 
@@ -206,6 +206,7 @@ const main = el('main', { class: 'site-main home' });
 let list = null;
 let status = null;
 let more = null;
+let frontUI = null;
 
 function activeBar() {
   const items = [
@@ -246,22 +247,30 @@ async function loadMine(rows) {
 
 async function loadPage() {
   const currentList = list;
+  const currentFront = frontUI;
+  const firstPage = page === 0;
   more.hidden = true;
   status.textContent = '';
-  const loading = rowSkeletons(page === 0 ? 4 : 2);
+  const loading = rowSkeletons(firstPage ? 4 : 2);
   currentList.append(...loading);
   try {
     const rows = await api.listWorks(query(), { page, pageSize: PAGE_SIZE });
     if (currentList !== list || tab === 'explore') return;
+    if (currentFront && firstPage) {
+      updateFeature(currentFront, rows);
+      if (!filterCount() && rows.length >= 3) currentFront.shelf.append(shelf(currentFront.featuredId));
+    }
     await loadMine(rows);
     if (currentList !== list || tab === 'explore') return; // 늦은 검색 응답이 이미 바뀐 탭을 덮지 않게
     loading.forEach((n) => n.remove());
+    const listed = currentFront?.featuredId ? rows.filter((row) => row.id !== currentFront.featuredId) : rows;
     const start = list.childElementCount;
-    list.append(...rows.map((w, i) => workRow(w, rowOptions(tab === 'ranking' ? start + i + 1 : null))));
+    list.append(...listed.map((w, i) => workRow(w, rowOptions(tab === 'ranking' ? start + i + 1 : null))));
     page += 1;
     more.hidden = rows.length < PAGE_SIZE;
     more.textContent = '더 보기';
-    if (!list.childElementCount) {
+    if (currentFront) currentFront.catalog.hidden = !list.childElementCount && more.hidden && Boolean(currentFront.featuredId);
+    if (!list.childElementCount && !currentFront?.featuredId) {
       status.textContent = filters.q ? `“${filters.q}”에 맞는 작품이 없어요. 다른 말로 검색해 보세요.`
         : filterCount() || filters.fandom ? '조건에 맞는 작품이 없어요. 거르기 설정을 풀어 보세요.'
           : tab === 'ranking' ? '랭킹에 표시할 작품이 아직 없어요.'
@@ -269,6 +278,7 @@ async function loadPage() {
     }
   } catch (e) {
     if (currentList !== list || tab === 'explore') return;
+    if (currentFront && firstPage) updateFeature(currentFront, []);
     loading.forEach((n) => n.remove());
     status.textContent = e.message || '작품 목록을 불러오지 못했어요.';
     more.hidden = false;
@@ -288,33 +298,58 @@ function listView() {
     : sortLine([['new', '새로운 순'], ['popular', '많이 읽힌 순']], filters.sort, (v) => update({ sort: v }));
   // 검색할 때는 검색 결과를 가장 먼저 보여 줘요.
   const front = tab === 'home' && !filters.q && !filters.fandom;
+  const listTitle = el('h2', { class: 'list-title', text: LIST_TITLES[tab] ?? '작품' });
+  const catalog = el('section', { class: 'home-catalog' }, el('div', { class: 'list-head' }, listTitle, sorter), list, status, more);
+  const featureSlot = front ? el('div', { class: 'home-feature-slot', 'aria-busy': 'true' }) : null;
+  const shelfSlot = front ? el('div', { class: 'home-shelf-slot' }) : null;
+  const sampleLink = front ? el('a', { class: 'home-howto sample-link', href: SAMPLE_ENTRY.href, text: '샘플 체험 · ' + SAMPLE_ENTRY.title }) : null;
+  frontUI = front ? { slot: featureSlot, shelf: shelfSlot, catalog, listTitle, sampleLink, entry: null, featuredId: null } : null;
+  if (frontUI) {
+    const initial = homeEntry(storage);
+    if (initial.kind === 'resume') updateFeature(frontUI, []);
+    else featureSlot.append(el('section', { class: 'home-feature feature-pending', 'aria-label': '공개 작품을 불러오는 중' },
+      el('p', { class: 'feature-eyebrow', text: 'DREAM 서가' }),
+      el('p', { class: 'feature-title', text: '작품을 불러오는 중' })));
+  }
   main.replaceChildren(...[
-    activeBar(),
-    front ? featureStory() : null,
-    el('div', { class: 'list-head' },
-      el('h2', { class: 'list-title', text: LIST_TITLES[tab] ?? '작품' }), sorter),
-    list, status, more,
+    activeBar(), featureSlot, catalog,
     front ? resumeShelf() : null,
-    front && !filterCount() ? shelf() : null,
+    shelfSlot,
+    sampleLink,
     front ? el('button', { class: 'home-howto', type: 'button', text: '읽는 방법', onclick: openHowTo }) : null,
     tab === 'ranking' ? el('a', { class: 'home-howto', href: '?tab=explore', text: '탐색으로 돌아가기', onclick: (event) => changeTab(event, 'explore') }) : null,
   ].filter(Boolean));
   loadPage();
 }
 
-/** 현재 읽던 자리 또는 누구나 열 수 있는 동봉 샘플. 첫 화면의 주 동작은 하나. */
-function featureStory() {
-  const entry = homeEntry(storage);
+function updateFeature(view, rows) {
+  const entry = homeEntry(storage, rows);
+  if (view.entry?.kind !== entry.kind || view.entry?.id !== entry.id) view.slot.replaceChildren(featureStory(entry));
+  view.entry = entry;
+  view.featuredId = entry.kind === 'public' ? entry.id : null;
+  view.slot.setAttribute('aria-busy', 'false');
+  view.sampleLink.hidden = entry.kind === 'sample' || Boolean(entry.sample);
+  view.listTitle.textContent = view.featuredId ? '다른 작품' : LIST_TITLES.home;
+}
+
+/** 홈 주 동작을 하나로: 이어 읽기, 공개 작품 상세, 또는 동봉 샘플. */
+function featureStory(entry) {
   const returning = entry.kind === 'resume';
-  return el('section', { class: `home-feature${returning ? ' home-feature-resume' : ''}`, 'aria-labelledby': 'feature-title' },
-    el('p', { class: 'feature-eyebrow', text: returning ? '읽던 이야기' : `인터랙티브 소설 · ${entry.genre}` }),
+  const publicWork = entry.kind === 'public';
+  const eyebrow = returning ? '읽던 이야기' : publicWork ? '공개 작품' : '인터랙티브 소설 · ' + entry.genre;
+  const tagline = returning ? '읽던 자리에서 다시 시작해요.' : publicWork ? workTeaser(entry.work) : entry.hook;
+  const action = returning ? '이어 읽기' : publicWork ? '작품 보기' : '짧게 체험하기';
+  const readLink = el('a', { class: 'feature-read', href: entry.href }, action, el('span', { 'aria-hidden': 'true', text: '→' }));
+  if (publicWork) readLink.addEventListener('click', () => {
+    const work = entry.work;
+    rememberCard(filters.hideAi && work.cover_source === 'ai' ? { ...work, cover_path: null } : work);
+  });
+  return el('section', { class: 'home-feature', 'aria-labelledby': 'feature-title' },
+    el('p', { class: 'feature-eyebrow', text: eyebrow }),
     el('h1', { class: 'feature-title', id: 'feature-title', text: entry.title }),
-    el('p', { class: 'feature-summary', text: returning ? '읽던 자리에서 다시 시작해요.' : entry.hook }),
-    el('div', { class: 'feature-actions' },
-      el('a', { class: 'feature-read', href: entry.href },
-        returning ? '이어 읽기' : '짧게 체험하기',
-        el('span', { 'aria-hidden': 'true', text: '→' })),
-    ),
+    publicWork ? readingInfo(entry.work, 'feature-reading-info') : null,
+    tagline ? el('p', { class: 'feature-summary', text: tagline }) : null,
+    el('div', { class: 'feature-actions' }, readLink),
   );
 }
 
@@ -375,7 +410,7 @@ function resumeShelf() {
   return box;
 }
 
-function shelf() {
+function shelf(featuredId) {
   const track = el('ul', { class: 'shelf-track', 'aria-label': '지금 많이 읽는 작품' },
     Array.from({ length: 4 }, () => el('li', { class: 'shelf-item skeleton', 'aria-hidden': 'true' }, el('div', { class: 'shelf-cover empty' }))));
   const box = el('section', { class: 'shelf', 'aria-labelledby': 'shelf-title' },
@@ -383,8 +418,9 @@ function shelf() {
     track,
   );
   api.listWorks({ ...query(), sort: 'popular' }, { page: 0, pageSize: 10 }).then((rows) => {
-    if (rows.length < 3) return box.remove(); // 작품이 적을 땐 서가 없이 목록만
-    track.replaceChildren(...rows.map(shelfCard));
+    const other = rows.filter((row) => row.id !== featuredId);
+    if (other.length < 3) return box.remove(); // 같은 작품을 연달아 반복하지 않음
+    track.replaceChildren(...other.map((work) => shelfCard(work)));
   }).catch(() => box.remove());
   return box;
 }
