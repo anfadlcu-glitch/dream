@@ -42,7 +42,8 @@ export function storyHook(story, max = 200) {
   const fill = (s) => fillText(String(s ?? ''), { names }).trim();
   const lines = [];
   const scene = story?.scenes?.[story?.start];
-  for (const block of scene?.blocks ?? []) {
+  // 블록 종류가 여러 가지라 여기서는 느슨하게 다룸
+  for (const block of /** @type {any[]} */ (scene?.blocks ?? [])) {
     if (lines.length >= 2) break;
     if (block.if) continue; // 조건부 글은 독자마다 달라서 건너뜀
     if (block.type === 'narration' || block.type === 'dialogue') {
@@ -62,4 +63,30 @@ export function storyHook(story, max = 200) {
   if (!lines.length) return null;
   const text = lines.join('\n');
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** 1분에 읽는 글자 수 (한국어 평균 정도) */
+export const READ_CHARS_PER_MINUTE = 600;
+
+/**
+ * 글자 수 → { chars, minutes }
+ * @param {number} chars
+ * @returns {import('../types.ts').TextStats}
+ */
+export function textStats(chars) {
+  const n = Math.max(0, Math.round(Number(chars) || 0));
+  return { chars: n, minutes: n ? Math.max(1, Math.round(n / READ_CHARS_PER_MINUTE)) : 0 };
+}
+
+/** "2,400자 · 약 4분" */
+export function formatStats({ chars, minutes }) {
+  return `${chars.toLocaleString('ko-KR')}자 · 약 ${minutes}분`;
+}
+
+/** 목록 숫자: 999 → "999", 1234 → "1,234", 12345 → "1.2만", 1230000 → "123만" */
+export function compactCount(value) {
+  const n = Math.max(0, Math.floor(Number(value) || 0));
+  if (n < 10000) return n.toLocaleString('ko-KR');
+  const man = n / 10000;
+  return `${man < 100 ? Math.floor(man * 10) / 10 : Math.floor(man)}만`;
 }

@@ -214,3 +214,8 @@ test('8버전: [멈춤] 시간은 0.1~3초로 맞춤, 대화 구분선은 인물
   assert.equal(story.scenes.s.blocks[0].ms, 3000);
   assert.deepEqual(warnings, []);
 });
+
+test('목록 숫자는 짧게 (만 단위)', async () => {
+  const { compactCount } = await import('../js/engine/summary.js');
+  assert.deepEqual([0, 999, 1234, 12345, 99999, 1230000, -5, 'x'].map(compactCount), ['0', '999', '1,234', '1.2만', '9.9만', '123만', '0', '0']);
+});

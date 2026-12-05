@@ -34,6 +34,9 @@
  */
 import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
 import { normalizeDreamTokens } from './dream.js';
+import { textStats } from '../engine/summary.js';
+
+export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary.js';
 
 /** @typedef {import('../types.ts').Story} Story */
 /** @typedef {import('../types.ts').Block} Block */
@@ -46,7 +49,6 @@ import { normalizeDreamTokens } from './dream.js';
 
 export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
-export const READ_CHARS_PER_MINUTE = 600;
 
 /** @type {Record<string, PhoneAppKind>} */
 export const PHONE_APP_WORDS = { 메시지: 'messages', 문자: 'messages', 통화: 'call', 메모: 'notes', 사진: 'gallery', 갤러리: 'gallery', SNS: 'sns', 녹음: 'voice' };
@@ -431,16 +433,3 @@ function findChoice(choices, text) {
   return [...choices].reverse().find((c) => norm(c.text) === want) ?? null;
 }
 
-/**
- * 글자 수(공백 포함, 문법 기호 제외)와 예상 읽기 시간
- * @param {number} chars
- * @returns {TextStats}
- */
-export function textStats(chars) {
-  return { chars, minutes: chars ? Math.max(1, Math.round(chars / READ_CHARS_PER_MINUTE)) : 0 };
-}
-
-/** "2,400자 · 약 4분" */
-export function formatStats({ chars, minutes }) {
-  return `${chars.toLocaleString('ko-KR')}자 · 약 ${minutes}분`;
-}
