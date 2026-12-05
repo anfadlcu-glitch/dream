@@ -588,7 +588,7 @@ drop view if exists public.work_list;
 create view public.work_list with (security_invoker = true) as
   select w.id, w.title, w.summary, w.category, w.format, w.genres, w.warnings, w.fandom,
          w.cover_path, w.cover_source, w.visibility, w.blinded, w.created_at,
-         w.appearance, w.hook, w.chars,
+         w.appearance, w.hook, w.chars, w.comments_off,
          p.nickname as author_nickname,
          coalesce(s.plays, 0) as plays,
          coalesce(s.likes, 0) as likes,

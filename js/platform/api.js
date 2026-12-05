@@ -129,7 +129,7 @@ export async function getMe() {
 
 // ── 작품 목록·읽기 ──
 // work_list = 목록 전용 표 (작가 닉네임·읽은 사람 수 포함, 본문 없음). schema.sql 참고
-const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays, likes, reposts, bookmarks, comments, appearance, hook, chars';
+const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays, likes, reposts, bookmarks, comments, comments_off, appearance, hook, chars';
 
 /**
  * 공개 작품 목록

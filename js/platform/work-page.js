@@ -22,6 +22,7 @@ import { metaBar } from './work-row.js';
 import { siteHeader } from './header.js';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
+import { commentSection } from './comments.js';
 import * as online from './reader-online.js';
 import * as api from './api.js';
 
@@ -197,9 +198,16 @@ async function boot() {
       el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }),
     ]),
     coverNote ? el('p', { class: 'detail-note', text: coverNote }) : null,
+    commentSection(work, me, (d) => {
+      work.comments = Math.max(0, Number(work.comments ?? 0) + d);
+      const num = page.querySelector('.meta-comments .meta-num');
+      if (num) num.textContent = String(work.comments);
+    }),
     online.titleBottom(work, me),
   ].filter(Boolean)); // replaceChildren는 null을 "null" 글자로 넣어 버려서 걸러 냄
   app.replaceChildren(page);
+  // 엔딩 화면의 '댓글 보러 가기'로 왔으면 댓글로 이동
+  if (location.hash === '#comments') document.getElementById('comments')?.scrollIntoView();
 }
 
 boot();

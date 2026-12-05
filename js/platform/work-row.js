@@ -45,7 +45,7 @@ export function tagLine(w) {
 const REACTION_LABEL = { likes: '좋아요', reposts: '리포스트', bookmarks: '북마크' };
 
 /**
- * 메타 바: 조회수 · 좋아요 · 리포스트 · 북마크 (누르면 바로 바뀌고, 실패하면 되돌림)
+ * 메타 바: 조회수 · 좋아요 · 댓글 · 리포스트 · 북마크 (누르면 바로 바뀌고, 실패하면 되돌림)
  * @param w 작품
  * @param mine 내가 누른 것 { likes: Set, reposts: Set, bookmarks: Set }
  * @param onNeedLogin 로그인 안 한 사람이 눌렀을 때
@@ -90,6 +90,8 @@ export function metaBar(w, mine, onNeedLogin) {
     el('span', { class: 'meta-views', 'aria-label': `조회 ${w.plays ?? 0}` },
       el('span', { class: 'meta-icon icon-views', 'aria-hidden': 'true' }), compactCount(w.plays)),
     toggle('likes'),
+    w.comments_off ? null : el('a', { class: 'meta-btn meta-comments', href: `${workHref(w.id)}#comments`, 'aria-label': `댓글 ${w.comments ?? 0}` },
+      el('span', { class: 'meta-icon icon-comments', 'aria-hidden': 'true' }), el('span', { class: 'meta-num', text: compactCount(w.comments) })),
     toggle('reposts'),
     toggle('bookmarks'),
   );
