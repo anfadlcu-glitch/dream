@@ -1,0 +1,446 @@
+// @ts-check
+/**
+ * 실시간 텍스트 파서: 작가가 쓴 글 → 엔진이 읽는 작품 데이터(Story)
+ *
+ * ── 문법 (한 줄에 하나) ──────────────────────────────────────
+ *   # 장면이름              새 장면 시작
+ *   그냥 쓴 줄              지문 (빈 줄로 문단 나눔)
+ *   @은우: 대사             카톡 말풍선 (붙어 있는 @줄은 한 대화창)
+ *   @나: 대사               내 말풍선 (오른쪽)
+ *   [느림] [빠름]           다음 말풍선이 늦게/빨리 도착 (줄 앞에 붙여도 됨: [느림] @은우: …)
+ *   [망설임]                다음 말풍선 전에 썼다 지웠다 '...' (1.2초)
+ *   [다음 날] [날짜: 3월 2일]  대화창 가운데 날짜 구분선 (대화 밖이면 시간 흐름 구분선)
+ *   [멈춤]                  0.8초 쉬고 다음 문단
+ *   [시스템] 내용           화면 정중앙 시스템창 (바로 아래 ? 줄은 창 안의 버튼)
+ *   [시스템: 제목] 내용
+ *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
+ *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
+ *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
+ *     힌트: 생일             ← 잠금화면 힌트
+ *     알림: 내용             ← 잠금화면 알림 배너
+ *   [스포] 내용             눌러야 보이는 가림막 글
+ *   ? 선택지                선택지 (붙어 있는 ? 줄은 한 묶음)
+ *     반응 글               ← 2칸 들여쓰기: 그걸 고른 독자에게만 보이는 짧은 반응 (본문으로 합류)
+ *   ? 선택지 -> #장면       고르면 그 장면으로 이동
+ *   [선택했다면: 선택지 문장] 글   예전에 그 선택지를 골랐던 독자에게만 보이는 줄
+ *   -> #장면                그 장면으로 이동
+ *   [엔딩: 제목]            엔딩
+ *   // 메모                 작가 메모 (독자에게 안 보임)
+ *
+ * 변수 이름은 작가가 몰라도 돼요: 선택지마다 자동 ID(c1, c2…)가 붙고,
+ * [선택했다면: …]은 선택지 '문장'으로 찾아 연결해요.
+ *
+ * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
+ */
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
+import { normalizeDreamTokens } from './dream.js';
+
+/** @typedef {import('../types.ts').Story} Story */
+/** @typedef {import('../types.ts').Block} Block */
+/** @typedef {import('../types.ts').Condition} Condition */
+/** @typedef {import('../types.ts').ChoiceOption} ChoiceOption */
+/** @typedef {import('../types.ts').PhoneAppKind} PhoneAppKind */
+/** @typedef {import('../types.ts').ParseIssue} ParseIssue */
+/** @typedef {import('../types.ts').ParseResult} ParseResult */
+/** @typedef {import('../types.ts').TextStats} TextStats */
+
+export const SPEEDS = { 느림: 2400, 빠름: 300 };
+export const PAUSE_MS = 800;
+export const READ_CHARS_PER_MINUTE = 600;
+
+/** @type {Record<string, PhoneAppKind>} */
+export const PHONE_APP_WORDS = { 메시지: 'messages', 문자: 'messages', 통화: 'call', 메모: 'notes', 사진: 'gallery', 갤러리: 'gallery', SNS: 'sns', 녹음: 'voice' };
+
+/** 인물 색 (본문 데이터에 들어가는 색이라 #RRGGBB) */
+const CHARACTER_COLORS = ['#4C7BE5', '#D9576B', '#3FA584', '#B57BDB', '#E08A3C', '#5B8FA8', '#C9A227', '#7A86B6'];
+
+/** 새 글을 열면 미리 들어 있는 10줄 샘플 */
+export const SAMPLE_TEXT = `# 비 오는 밤
+창밖으로 빗소리가 번졌다. {이름:은} 휴대폰을 내려다봤다.
+@은우: 자?
+[망설임] @은우: 아까 한 말, 진심이었어
+@나: …무슨 말?
+[시스템: 선택] 은우에게 답장할까요?
+? 답장을 보낸다
+  화면 너머로 '1'이 금방 사라졌다.
+? 모른 척 잠든다 -> #다음 날 아침
+# 다음 날 아침
+[다음 날] [느림] @은우: 잘 잤어?`;
+
+/**
+ * @param {string} source 작가가 쓴 글 전체
+ * @param {{ id?: string, title?: string, author?: string, nameDefault?: string }} [options]
+ * @returns {ParseResult}
+ */
+export function parseStory(source, options = {}) {
+  const lines = normalizeDreamTokens(String(source ?? '')).replace(/\r\n?/g, '\n').split('\n');
+  /** @type {ParseIssue[]} */
+  const issues = [];
+  const warn = (line, message) => issues.push({ line, severity: 'warning', message });
+  const fail = (line, message) => issues.push({ line, severity: 'error', message });
+
+  /** @type {Array<{ id: string, title: string, line: number, blocks: any[] }>} */
+  const scenes = [];
+  /** @type {Map<string, string>} 인물 이름 → id */
+  const people = new Map();
+  /** @type {Record<string, any>} */
+  const variables = {};
+  /** @type {Array<{ text: string, flag: string, line: number }>} */
+  const choices = [];
+  /** @type {Record<string, { title: string }>} */
+  const endings = {};
+  /** @type {Array<{ target: any, key: string, title: string, line: number }>} 장면 이름 → id는 끝에서 연결 */
+  const gotoRefs = [];
+  let chars = 0;
+
+  // 지금 이어 쓰는 중인 것들
+  let scene = null;
+  let narr = null; // 지문 문단
+  let chat = null; // 대화창
+  let optionsHost = null; // ? 줄이 붙을 곳 (선택지 블록 또는 시스템창)
+  let lastOption = null; // 들여쓴 반응이 붙을 선택지 {flag}
+  let phone = null; // 들여쓴 앱이 붙을 휴대폰
+  let lastApp = null;
+  /** @type {{ delay?: number, hesitate?: true, divider?: string }} 다음 말풍선에 적용 */
+  let pending = {};
+
+  const newScene = (title, line) => {
+    scene = { id: `s${scenes.length + 1}`, title, line, blocks: [] };
+    scenes.push(scene);
+    narr = chat = optionsHost = lastOption = phone = lastApp = null;
+  };
+  const ensureScene = (line) => { if (!scene) newScene('', line); };
+  const condKey = (cond) => (cond ? JSON.stringify(cond) : '');
+  /** @param {any} block @param {Condition | null} cond */
+  const push = (block, cond) => {
+    if (cond) block.if = cond;
+    scene.blocks.push(block);
+    return block;
+  };
+  const characterId = (name) => {
+    if (name === '나') return 'me';
+    if (!people.has(name)) people.set(name, `c${people.size + 1}`);
+    return /** @type {string} */ (people.get(name));
+  };
+  const flushDivider = (line, cond) => {
+    if (!pending.divider) return;
+    push({ type: 'break', style: 'time', text: pending.divider }, cond);
+    delete pending.divider;
+  };
+
+  /**
+   * 한 줄 처리
+   * @param {string} t 들여쓰기를 뺀 글
+   * @param {number} line 줄 번호(1부터)
+   * @param {Condition | null} cond 이 줄에 붙는 조건
+   */
+  const handle = (t, line, cond) => {
+    // [선택했다면: 선택지 문장] → 그 선택지를 골랐던 독자에게만
+    const ifMatch = t.match(/^\[선택했다면\s*:\s*([^\]]+)\]\s*(.*)$/);
+    if (ifMatch) {
+      const picked = findChoice(choices, ifMatch[1]);
+      if (!picked) fail(line, `"${ifMatch[1].trim()}" 선택지를 위쪽에서 찾을 수 없어요. 선택지 문장을 똑같이 써 주세요.`);
+      const own = picked ? { flag: picked.flag } : null;
+      const both = own && cond ? { all: [cond, own] } : own ?? cond;
+      if (ifMatch[2].trim()) handle(ifMatch[2].trim(), line, both);
+      return;
+    }
+
+    // [느림] [빠름] [망설임] — 혼자 있거나 줄 앞에 붙음
+    const mod = t.match(/^\[(느림|빠름|망설임)\]\s*(.*)$/);
+    if (mod) {
+      if (mod[1] === '망설임') pending.hesitate = true;
+      else pending.delay = SPEEDS[mod[1]];
+      if (mod[2]) handle(mod[2], line, cond);
+      return;
+    }
+
+    // @이름: 대사
+    if (t.startsWith('@')) {
+      const m = t.match(/^@\s*([^:：]{1,20})[:：]\s?(.*)$/);
+      if (!m) {
+        warn(line, '카톡 줄은 "@이름: 대사" 모양이에요. 쌍점(:)이 빠졌어요.');
+        return addNarration(t.slice(1), line, cond);
+      }
+      const name = m[1].trim();
+      const from = characterId(name);
+      if (!chat || chat.key !== condKey(cond)) {
+        narr = null;
+        chat = { key: condKey(cond), block: push({ type: 'messenger', room: '', messages: [], typing: true, sfx: true }, cond) };
+      }
+      if (from !== 'me' && !chat.block.room) chat.block.room = name;
+      if (pending.divider) chat.block.messages.push({ divider: pending.divider });
+      delete pending.divider;
+      const msg = { from, text: m[2] };
+      if (pending.delay !== undefined) msg.delay = pending.delay;
+      if (pending.hesitate) msg.hesitate = true;
+      pending = {};
+      chat.block.messages.push(msg);
+      chars += m[2].length;
+      if (!m[2].trim()) warn(line, '말풍선 내용이 비어 있어요.');
+      return;
+    }
+
+    // [다음 날] / [날짜: …]
+    const day = t.match(/^\[(다음 날|날짜\s*:\s*([^\]]+))\]\s*(.*)$/);
+    if (day) {
+      const label = day[2]?.trim() || '다음 날';
+      if (chat && chat.key === condKey(cond)) chat.block.messages.push({ divider: label });
+      else pending.divider = label;
+      if (day[3]) handle(day[3], line, cond);
+      return;
+    }
+
+    // 대화가 아닌 줄이 나오면 대화창은 끝
+    chat = null;
+    if (pending.delay !== undefined || pending.hesitate) {
+      warn(line, '[느림]·[빠름]·[망설임]은 바로 다음 @줄(말풍선)에 적용돼요.');
+      delete pending.delay;
+      delete pending.hesitate;
+    }
+    flushDivider(line, cond);
+
+    if (t === '[멈춤]') {
+      narr = null;
+      push({ type: 'pause', ms: PAUSE_MS }, cond);
+      return;
+    }
+
+    const sys = t.match(/^\[시스템(?:\s*:\s*([^\]]*))?\]\s*(.*)$/);
+    if (sys) {
+      narr = null;
+      const block = push({ type: 'system', style: 'alert', display: 'popup', text: sys[2] }, cond);
+      if (sys[1]?.trim()) block.title = sys[1].trim();
+      chars += sys[2].length;
+      if (!sys[2].trim()) warn(line, '시스템창 내용이 비어 있어요.');
+      optionsHost = { block, list: 'buttons' }; // 바로 아래 ? 줄은 창 안의 버튼
+      return;
+    }
+
+    const ph = t.match(/^\[폰(?:\s*:\s*([^\]]*))?\]$/);
+    if (ph) {
+      narr = null;
+      const block = push({ type: 'phone', time: '01:02', apps: [] }, cond);
+      const code = (ph[1] ?? '').trim();
+      if (code) {
+        if (!/^\d{1,8}$/.test(code)) warn(line, '휴대폰 비밀번호는 숫자만 쓸 수 있어요. (예: [폰: 1205])');
+        block.lock = { code: code.replace(/\D/g, '').slice(0, 8) };
+      }
+      phone = block;
+      lastApp = null;
+      return;
+    }
+
+    const spoil = t.match(/^\[스포\]\s*(.*)$/);
+    if (spoil) {
+      narr = null;
+      push({ type: 'narration', text: spoil[1], spoiler: true }, cond);
+      chars += spoil[1].length;
+      return;
+    }
+
+    const end = t.match(/^\[엔딩(?:\s*:\s*([^\]]*))?\]$/);
+    if (end) {
+      narr = null;
+      const id = `e${Object.keys(endings).length + 1}`;
+      endings[id] = { title: (end[1] ?? '').trim() || '엔딩' };
+      push({ type: 'ending', endingId: id }, cond);
+      return;
+    }
+
+    const go = t.match(/^->\s*#\s*(.+)$/);
+    if (go) {
+      narr = null;
+      const block = push({ type: 'goto', scene: '' }, cond);
+      gotoRefs.push({ target: block, key: 'scene', title: go[1].trim(), line });
+      return;
+    }
+
+    const unknownTag = t.match(/^\[([^\]]{1,20})\]/);
+    if (unknownTag) warn(line, `[${unknownTag[1]}]는 모르는 태그라서 글로 보여요.`);
+    addNarration(t, line, cond);
+  };
+
+  const addNarration = (text, line, cond) => {
+    chars += text.length;
+    if (narr && narr.key === condKey(cond)) {
+      narr.block.text += `\n${text}`;
+      return;
+    }
+    narr = { key: condKey(cond), block: push({ type: 'narration', text }, cond) };
+  };
+
+  /** ? 선택지 줄 */
+  const addOption = (t, line) => {
+    const m = t.match(/^\?\s*(.*?)\s*(?:->\s*#\s*(.+))?$/);
+    const text = (m?.[1] ?? '').trim();
+    if (!text) {
+      fail(line, '선택지 문장이 비어 있어요.');
+      return;
+    }
+    if (!optionsHost) optionsHost = { block: push({ type: 'choice', options: [] }, null), list: 'options' };
+    const host = optionsHost.block;
+    host[optionsHost.list] ??= [];
+    const flag = `c${choices.length + 1}`;
+    variables[flag] = { type: 'flag', initial: false, label: text.slice(0, 40) };
+    /** @type {ChoiceOption} */
+    const option = { text, effects: [{ set: flag, value: true }] };
+    if (m?.[2]) gotoRefs.push({ target: option, key: 'goto', title: m[2].trim(), line });
+    host[optionsHost.list].push(option);
+    if (optionsHost.list === 'buttons' && host.buttons.length > 4) fail(line, '시스템창 버튼은 4개까지예요.');
+    choices.push({ text, flag, line });
+    chars += text.length;
+    lastOption = { flag, goes: Boolean(m?.[2]), line };
+  };
+
+  /** 들여쓴 휴대폰 줄: "메모: 내용" / "기억: …" / "힌트: …" / "알림: …" */
+  const addPhoneLine = (t, line) => {
+    const m = t.match(/^([^:：]{1,6})[:：]\s?(.*)$/);
+    if (!m) {
+      warn(line, '휴대폰 아래 줄은 "메모: 내용"처럼 써 주세요.');
+      return;
+    }
+    const [word, value] = [m[1].trim(), m[2]];
+    chars += value.length;
+    if (word === '힌트') {
+      if (phone.lock) phone.lock.hint = value;
+      else warn(line, '잠금 비밀번호가 없는 휴대폰이라 힌트가 필요 없어요.');
+    } else if (word === '알림') {
+      phone.notification = { app: 'messages', text: value };
+    } else if (word === '기억') {
+      if (!lastApp) {
+        warn(line, '"기억:"은 앱 줄 바로 아래에 써 주세요.');
+        return;
+      }
+      const flag = `m${Object.keys(variables).filter((k) => k.startsWith('m')).length + 1}`;
+      variables[flag] = { type: 'flag', initial: false, label: `기억: ${value.slice(0, 30)}` };
+      lastApp.memory = value;
+      lastApp.effects = [{ set: flag, value: true }];
+    } else if (PHONE_APP_WORDS[word]) {
+      if (phone.apps.length >= 8) {
+        warn(line, '휴대폰 앱은 8개까지예요.');
+        return;
+      }
+      lastApp = { app: PHONE_APP_WORDS[word], text: value };
+      phone.apps.push(lastApp);
+    } else {
+      warn(line, `"${word}"는 휴대폰 앱이 아니에요. (메시지·통화·메모·사진·SNS·녹음)`);
+    }
+  };
+
+  lines.forEach((raw, i) => {
+    const line = i + 1;
+    const indented = /^( {2,}|\t)/.test(raw);
+    const t = raw.trim();
+    if (!t) { // 빈 줄: 문단 끝
+      narr = null;
+      return;
+    }
+    if (t.startsWith('//')) return;
+
+    if (t.startsWith('#') && !indented) {
+      const title = t.replace(/^#+\s*/, '').trim();
+      if (!title) fail(line, '장면 이름이 비어 있어요. (예: # 비 오는 밤)');
+      else if (scenes.some((s) => s.title === title)) fail(line, `"${title}" 장면이 이미 있어요. 이름을 다르게 해 주세요.`);
+      newScene(title, line);
+      return;
+    }
+    ensureScene(line);
+
+    if (indented && phone) return addPhoneLine(t, line);
+    if (indented && lastOption) {
+      if (t.startsWith('?')) {
+        warn(line, '선택지 안에 선택지를 또 넣을 수는 없어요. 들여쓰기를 빼 주세요.');
+        return;
+      }
+      if (lastOption.goes && !lastOption.warned) {
+        lastOption.warned = true;
+        warn(line, '장면을 옮기는 선택지(-> #)의 반응은 보이지 않아요. 옮겨 간 장면 첫 줄에 써 주세요.');
+      }
+      return handle(t, line, { flag: lastOption.flag });
+    }
+    if (indented) warn(line, '들여쓰기는 선택지 반응이나 휴대폰 앱에만 써요. 그냥 지문으로 넣었어요.');
+
+    phone = null;
+    if (t.startsWith('?')) {
+      narr = null;
+      chat = null;
+      flushDivider(line, null);
+      return addOption(t, line);
+    }
+    optionsHost = null;
+    lastOption = null;
+    handle(t, line, null);
+  });
+
+  if (!scenes.length) newScene('', 1);
+
+  // 장면 이름 → id 연결
+  const byTitle = new Map(scenes.filter((s) => s.title).map((s) => [s.title, s.id]));
+  for (const ref of gotoRefs) {
+    const id = byTitle.get(ref.title);
+    if (id) ref.target[ref.key] = id;
+    else {
+      fail(ref.line, `"# ${ref.title}" 장면이 없어요. 장면 이름을 확인해 주세요.`);
+      delete ref.target[ref.key];
+    }
+  }
+  // 이동할 곳을 못 찾은 goto 블록은 지움
+  for (const s of scenes) s.blocks = s.blocks.filter((b) => b.type !== 'goto' || b.scene);
+
+  // 장면이 끝나면 다음 장면으로, 마지막 장면은 엔딩으로
+  scenes.forEach((s, i) => {
+    const last = s.blocks[s.blocks.length - 1];
+    if (last && !last.if && (last.type === 'goto' || last.type === 'ending')) return;
+    if (i < scenes.length - 1) s.blocks.push({ type: 'goto', scene: scenes[i + 1].id });
+    else {
+      endings.end = { title: '끝' };
+      s.blocks.push({ type: 'ending', endingId: 'end' });
+    }
+  });
+
+  /** @type {Story} */
+  const story = {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    meta: {
+      id: options.id ?? 'draft',
+      title: options.title ?? scenes[0].title ?? '제목 없음',
+      author: options.author ?? '',
+    },
+    reader: { fields: { 이름: { label: '이름', default: options.nameDefault ?? '서윤' } } },
+    characters: Object.fromEntries([...people].map(([name, id], i) => [id, { name, messengerName: name, color: CHARACTER_COLORS[i % CHARACTER_COLORS.length] }])),
+    variables,
+    start: scenes[0].id,
+    scenes: Object.fromEntries(scenes.map((s) => [s.id, s.title ? { title: s.title, blocks: s.blocks } : { blocks: s.blocks }])),
+    endings,
+  };
+
+  return {
+    story,
+    issues,
+    stats: textStats(chars),
+    choices,
+    characters: ['나', ...people.keys()],
+  };
+}
+
+/** 선택지 문장으로 찾기 (앞뒤 공백·끝 문장부호 차이는 봐줌) */
+function findChoice(choices, text) {
+  const norm = (s) => s.trim().replace(/[\s.!?…~]+$/, '');
+  const want = norm(text);
+  return [...choices].reverse().find((c) => norm(c.text) === want) ?? null;
+}
+
+/**
+ * 글자 수(공백 포함, 문법 기호 제외)와 예상 읽기 시간
+ * @param {number} chars
+ * @returns {TextStats}
+ */
+export function textStats(chars) {
+  return { chars, minutes: chars ? Math.max(1, Math.round(chars / READ_CHARS_PER_MINUTE)) : 0 };
+}
+
+/** "2,400자 · 약 4분" */
+export function formatStats({ chars, minutes }) {
+  return `${chars.toLocaleString('ko-KR')}자 · 약 ${minutes}분`;
+}

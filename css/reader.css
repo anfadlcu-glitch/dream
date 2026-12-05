@@ -1675,3 +1675,7 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
   .m-row.pop, .call-line.pop { animation: none; }
 }
 .reduce-motion .m-row.pop, .reduce-motion .call-line.pop { animation: none; }
+
+/* ── 8버전: 대화창 날짜 구분선 [다음 날] — 양옆 실선 ── */
+.m-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 0.75rem; color: var(--color-text-muted); }
+.m-divider::before, .m-divider::after { content: ''; flex: 1; border-top: 1px solid var(--color-border); }

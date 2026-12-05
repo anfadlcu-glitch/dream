@@ -13,7 +13,7 @@ import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
 
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
-const SILENT_BLOCKS = ['mood'];
+const SILENT_BLOCKS = ['mood', 'pause'];
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };

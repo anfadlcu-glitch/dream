@@ -18,6 +18,11 @@ export async function drawMessenger(block, ctx) {
 
   let lastFrom = null;
   for (const msg of Array.isArray(block.messages) ? block.messages : []) {
+    if (msg?.divider !== undefined) { // [다음 날] / [날짜: …] 가운데 구분선
+      list.append(el('div', { class: 'm-divider', role: 'separator', text: ctx.text(String(msg.divider)) }));
+      lastFrom = null;
+      continue;
+    }
     const mine = msg.from === 'me';
     const text = ctx.text(msg.text);
     const delay = typeof msg.delay === 'number' ? msg.delay : mine ? 500 : Math.min(600 + text.length * 45, 2200);

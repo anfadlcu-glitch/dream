@@ -10,6 +10,7 @@ import { drawCall } from './call.js';
 import { drawLetter } from './letter.js';
 import { drawEffect } from './effect.js';
 import { drawMood } from './mood.js';
+import { drawPause } from './pause.js';
 import { drawNotify } from './notify.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
@@ -48,6 +49,7 @@ export const DRAWERS = {
   letter: drawLetter,
   effect: drawEffect,
   mood: drawMood,
+  pause: drawPause,
   notify: drawNotify,
   break: drawBreak,
   input: drawInput,

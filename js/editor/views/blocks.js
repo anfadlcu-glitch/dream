@@ -163,7 +163,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
@@ -803,6 +803,17 @@ function quote(ctx, block, body) {
   body.append(
     textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '글귀 예: 진실은 언제나 가장 가까운 곳에 숨어 있다.', 'aria-label': '글귀' }),
     textInput(block.source, (v) => { block.source = v || undefined; ctx.changed(); }, { placeholder: '출처 (선택) 예: 낡은 일기장', 'aria-label': '출처' }),
+  );
+}
+
+function pause(ctx, block, body) {
+  body.append(
+    el('div', { class: 'inline' },
+      numberInput(block.ms / 1000, (v) => { block.ms = Math.min(3000, Math.max(100, Math.round((Number(v) || 0.8) * 1000))); ctx.changed(); },
+        { step: '0.1', min: '0.1', max: '3', 'aria-label': '쉬는 시간(초)' }),
+      el('span', { class: 'cond-word', text: '초 쉬고 다음 글' }),
+    ),
+    el('p', { class: 'hint', text: '화면에는 아무것도 안 보이고, 잠깐 숨을 고른 뒤 다음 문단이 나와요. 텍스트 에디터의 [멈춤]과 같아요.' }),
   );
 }
 

@@ -12,7 +12,7 @@ const make = (blocks, meta = {}) => prepareStory({
 });
 
 test('7버전으로 올라감, 6버전 작품도 그대로 열림', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 7);
+  assert.ok(CURRENT_SCHEMA_VERSION >= 7);
   const { story, errors } = prepareStory({ schemaVersion: 6, meta: { id: 'o', title: 'o' }, start: 's', scenes: { s: { blocks: [{ type: 'messenger', messages: [] }] } } });
   assert.deepEqual(errors, []);
   assert.equal(story.scenes.s.blocks[0].typing, undefined, '예전 작품은 효과 없음');

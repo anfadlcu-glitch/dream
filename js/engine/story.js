@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -19,7 +19,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 5버전
   'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote',
   // 6버전: 가상 휴대폰
-  'phone'];
+  'phone',
+  // 8버전: 텍스트 에디터의 [멈춤]
+  'pause'];
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
 export const CHOICE_STYLES = ['list', 'grid', 'card'];
 /** 정답 입력 모양: 글자 / 숫자 키패드 */
@@ -116,6 +118,8 @@ const MIGRATIONS = {
   5: (story) => story,
   // 6 → 7: 메신저·전화의 타이핑 효과(typing)와 효과음(sfx). 예전 작품은 그대로(효과 없음).
   6: (story) => story,
+  // 7 → 8: 텍스트 에디터 문법 — [멈춤](pause 블록), 대화창 날짜 구분선({divider}), [망설임](hesitate), [스포](spoiler). 예전 작품은 그대로.
+  7: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -213,6 +217,7 @@ export function prepareStory(raw) {
         if (b.display !== undefined && !SYSTEM_DISPLAYS.includes(b.display)) delete b.display;
         if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
       }
+      if (b.type === 'pause') b.ms = clampInt(b.ms, 100, 3000, 800);
       if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
         if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
@@ -313,6 +318,7 @@ export function prepareStory(raw) {
       }
       if (block.type === 'messenger') {
         for (const m of Array.isArray(block.messages) ? block.messages : []) {
+          if (m?.divider !== undefined) continue; // 날짜 구분선
           if (m.from !== 'me' && !story.characters[m.from]) warnings.push(`${where}: 메신저 보낸 사람 "${m.from}"이(가) characters에 없어요.`);
         }
       }
