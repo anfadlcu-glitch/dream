@@ -1,0 +1,17 @@
+{
+  "//": "타입 검사 전용 설정 (빌드 없음). // @ts-check 를 쓴 새 파일만 검사해요: npm run typecheck",
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "lib": ["es2022", "dom", "dom.iterable"]
+  },
+  "include": ["js/types.ts", "js/editor/parser.js", "js/editor/dream.js", "js/platform/color.js"]
+}

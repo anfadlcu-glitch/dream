@@ -5,9 +5,13 @@
   "description": "모바일 우선 인터랙티브 소설 플랫폼",
   "scripts": {
     "start": "node dev-server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc -p ."
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }
