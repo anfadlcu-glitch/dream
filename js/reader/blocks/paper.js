@@ -2,7 +2,7 @@
  * 아날로그 종이 기믹 (9버전) — 외부 라이브러리 없이 CSS 3D·mask·포인터 이벤트만
  *
  *   접힌 쪽지 (note)      정한 방향으로 끌어야 3D로 펼쳐짐. 틀린 방향이면 살짝 흔들리고 안 열림
- *   구겨진 종이 (crumple) 탭하거나 문지를 때마다 뭉치 → 반쯤 → 다 펴진 편지지 (3단계)
+ *   구겨진 종이 (crumple) 손끝을 따라 주름이 풀림. 탭이나 키보드로 바로 펴기도 가능
  *   비밀 잉크 (ink)       [UV 라이트]/[특수 시약]을 켜고 손가락을 움직이면 닿은 곳만 비밀 글이 보임.
  *                         비밀 글을 1.5초 이상 비추면 '기억의 조각' (수첩 + 변수)
  *
@@ -14,10 +14,9 @@ import { el } from '../dom.js';
 
 /** 쪽지를 이만큼(px) 이상 끌면 펼쳐짐 */
 export const NOTE_OPEN_PX = 70;
-/** 구겨진 종이: 펴지는 단계 수 (0 = 뭉치, 3 = 다 펴짐) */
-export const CRUMPLE_STEPS = 3;
-/** 문지르기: 손가락이 이만큼(px) 움직일 때마다 한 단계 */
-export const RUB_PX = 90;
+/** 구겨진 종이: 한 번 잡아당기거나, 여러 번 문질러 풀 수 있는 거리(px) */
+export const CRUMPLE_PULL_PX = 106;
+export const CRUMPLE_RUB_PX = 170;
 /** 비밀 잉크: 비밀 글 위를 이만큼(ms) 비추면 '기억의 조각' */
 export const REVEAL_MS = 1500;
 /** 빛·시약이 닿는 원의 반지름(px) */
@@ -156,82 +155,164 @@ export function drawNote(block, ctx) {
 }
 
 // ───────────────────────── 구겨진 종이 ─────────────────────────
-export function drawCrumple(block, ctx) {
-  const text = el('p', { class: 'crumple-text', text: ctx.text(block.text ?? '') });
-  const sheet = el('div', { class: 'crumple-sheet paper' }, text, el('div', { class: 'crumple-creases', 'aria-hidden': 'true' }));
-  const stage = el('div', {
-    class: 'paper-zone crumple-stage', 'data-step': '0', tabindex: '0', role: 'button',
-    'aria-label': '구겨진 종이. 여러 번 탭하거나 문질러서 펴기',
-  }, sheet);
-  const hint = el('p', { class: 'paper-hint', 'aria-live': 'polite', text: `탭하거나 문질러서 펴 보세요 (0 / ${CRUMPLE_STEPS})` });
-  const box = el('section', { class: 'b-paper b-crumple' }, stage, hint);
+// 동일한 개수의 꼭짓점: 뭉치의 날카로운 모서리가 하나씩 종이 테두리로 펴져요.
+const CRUSHED = [[18, 28], [29, 14], [44, 19], [56, 8], [69, 19], [80, 28], [84, 43], [93, 62],
+  [83, 72], [76, 84], [58, 91], [47, 85], [34, 94], [16, 77], [7, 60], [12, 46]];
+const OPEN_PAPER = [[0, 1], [26, 0], [50, 1], [75, 0], [99, 1], [100, 25], [99, 47], [100, 73],
+  [100, 90], [99, 99], [73, 100], [48, 99], [23, 100], [0, 99], [1, 67], [0, 30]];
+const unit = (n) => Math.max(0, Math.min(1, n));
 
-  if (ctx.chosen !== undefined) {
-    stage.dataset.step = String(CRUMPLE_STEPS);
-    stage.removeAttribute('tabindex');
-    stage.removeAttribute('role');
-    hint.remove();
+export function crumpleProgress(base, dx, dy, travel) {
+  const drift = Math.hypot(dx, dy);
+  // 왕복해서 문질러도 풀리되, 손이 반대로 돌아간다고 다시 원상 복구하지는 않아요.
+  return unit(base + Math.max(drift / CRUMPLE_PULL_PX, travel / CRUMPLE_RUB_PX));
+}
+
+export function crumpleFrame(progress, dx = 0, dy = 0) {
+  const p = unit(progress);
+  const points = CRUSHED.map(([x, y], i) => {
+    const [openX, openY] = OPEN_PAPER[i];
+    return `${(x + (openX - x) * p).toFixed(2)}% ${(y + (openY - y) * p).toFixed(2)}%`;
+  });
+  // 건너편 접힌 부분이 중심을 잡고, 손에 가까운 부분이 먼저 끌려 나오는 감각.
+  const tug = (delta) => Math.max(-22, Math.min(22, delta * 0.31));
+  return {
+    '--crumple-outline': `polygon(${points.join(', ')})`,
+    '--crumple-scale-x': String((0.48 + 0.52 * p).toFixed(3)),
+    '--crumple-scale-y': String((0.83 + 0.17 * p).toFixed(3)),
+    '--crumple-x': `${tug(dx)}px`,
+    '--crumple-y': `${tug(dy)}px`,
+    '--crumple-turn': `${-13 * (1 - p) + tug(dx) * 0.2}deg`,
+    '--crumple-facets': String(0.95 - 0.71 * p),
+    '--crumple-creases': String(1 - 0.43 * p),
+  };
+}
+
+export function drawCrumple(block, ctx) {
+  const restored = ctx.chosen !== undefined;
+  const motionOff = ctx.reduceMotion || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const text = el('p', { class: 'crumple-text', tabindex: '-1', text: ctx.text(block.text ?? ''), hidden: !restored });
+  const corner = el('span', { class: 'crumple-corner', 'aria-hidden': 'true', hidden: restored });
+  const sheet = el('div', { class: 'crumple-sheet paper' },
+    el('div', { class: 'crumple-creases', 'aria-hidden': 'true' }),
+    el('div', { class: 'crumple-facets', 'aria-hidden': 'true' }),
+    corner,
+    text,
+  );
+  const stage = el('div', { class: 'crumple-stage paper-zone', 'data-state': restored ? 'open' : 'closed' }, sheet);
+  const box = el('section', { class: 'b-paper b-crumple', ...(motionOff ? { 'data-no-motion': true } : {}) }, stage);
+  const frame = (p, dx, dy) => {
+    for (const [key, value] of Object.entries(crumpleFrame(p, dx, dy))) stage.style.setProperty(key, value);
+  };
+
+  if (restored) {
+    frame(1);
+    text.removeAttribute('tabindex');
+    box.classList.add('crumple-restored');
     ctx.append(box);
     return 1;
   }
 
-  let step = 0;
-  const next = continueButton(ctx, () => ({ opened: step >= CRUMPLE_STEPS }));
-  box.append(next);
-  text.setAttribute('aria-hidden', 'true');
+  const grip = el('button', { class: 'crumple-grip', type: 'button', 'aria-label': '구겨진 종이를 펼치기' });
+  stage.append(grip);
+  const hint = el('p', { class: 'paper-hint', 'aria-live': 'polite',
+    text: motionOff ? '종이를 펼치면 안쪽 글씨를 읽을 수 있어요.' : '종이 모서리를 끌어당기거나 손끝으로 문질러 펴 보세요.',
+  });
+  const direct = el('button', { class: 'btn ghost small crumple-direct', type: 'button',
+    text: '눌러서 펼치기', onclick: () => reveal(),
+  });
+  const next = continueButton(ctx, () => ({ opened: true }));
+  box.append(hint, direct, next);
+  frame(0);
 
-  function smooth() {
-    if (step >= CRUMPLE_STEPS) return;
-    step += 1;
-    stage.dataset.step = String(step);
-    feedback(ctx, 90 + step * 30);
-    ctx.vibrate?.([12]);
-    if (step >= CRUMPLE_STEPS) {
-      hint.textContent = '다 펼쳤어요';
-      text.removeAttribute('aria-hidden');
-      stage.setAttribute('aria-label', '펼친 편지');
-      setTimeout(() => {
-        next.hidden = false;
-        ctx.scroll();
-      }, ctx.reduceMotion ? 0 : 450);
-    } else {
-      hint.textContent = `조금 더! (${step} / ${CRUMPLE_STEPS})`;
+  let progress = 0;
+  let opened = false;
+  let gesture = null;
+  let swallowDragClick = false;
+  let soundAt = -Infinity;
+
+  function reveal() {
+    if (opened) return;
+    opened = true;
+    stage.dataset.state = 'open';
+    stage.classList.remove('pulling');
+    grip.hidden = direct.hidden = corner.hidden = true;
+    frame(1);
+    text.hidden = false;
+    next.hidden = false;
+    hint.textContent = '종이를 펼쳤어요.';
+    if (!motionOff && !ctx.instant) {
+      const sounds = ctx.sound?.();
+      if (typeof sounds?.paperUnfurl === 'function') sounds.paperUnfurl();
+      else sounds?.rustle?.(210);
     }
+    // 긴 원고에서 다음 단추로 스크롤해 첫 줄을 건너뛰지 않도록, 펼친 글의 시작에 초점을 잡아요.
+    text.focus({ preventScroll: true });
+    const rect = text.getBoundingClientRect();
+    if (rect.top < 48 || rect.top > (globalThis.innerHeight ?? 0) - 100) text.scrollIntoView({ block: 'start' });
   }
 
-  // 탭 = 한 단계, 문지르기 = 손가락이 RUB_PX 움직일 때마다 한 단계
-  let last = null;
-  let travel = 0;
-  let moved = 0;
-  stage.addEventListener('pointerdown', (e) => {
-    last = { x: e.clientX, y: e.clientY };
-    travel = 0;
-    moved = 0;
-    stage.setPointerCapture?.(e.pointerId);
+  grip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (swallowDragClick && e.detail > 0) {
+      swallowDragClick = false;
+      return;
+    }
+    reveal();
   });
-  stage.addEventListener('pointermove', (e) => {
-    if (!last) return;
-    const d = Math.hypot(e.clientX - last.x, e.clientY - last.y);
-    last = { x: e.clientX, y: e.clientY };
-    travel += d;
-    moved += d;
-    if (travel >= RUB_PX) {
-      travel = 0;
-      smooth();
+
+  grip.addEventListener('pointerdown', (e) => {
+    if (opened || motionOff || gesture || e.button !== 0 || e.isPrimary === false) return;
+    swallowDragClick = false;
+    gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY,
+      travel: 0, rustle: 0, peak: progress };
+    try { grip.setPointerCapture(e.pointerId); } catch { /* 테스트 등 실제 포인터가 없는 경우 */ }
+    stage.classList.add('pulling');
+  });
+  function pull(e) {
+    if (!gesture || gesture.id !== e.pointerId || opened) return;
+    const { x, y, lastX, lastY } = gesture;
+    const dx = e.clientX - x;
+    const dy = e.clientY - y;
+    gesture.travel += Math.hypot(e.clientX - lastX, e.clientY - lastY);
+    gesture.lastX = e.clientX;
+    gesture.lastY = e.clientY;
+    gesture.peak = Math.max(gesture.peak, crumpleProgress(progress, dx, dy, gesture.travel));
+    frame(gesture.peak, dx, dy);
+    const now = performance.now();
+    if (gesture.peak < 1 && gesture.travel - gesture.rustle > 34 && now - soundAt > 145 && !ctx.instant) {
+      soundAt = now;
+      gesture.rustle = gesture.travel;
+      ctx.sound?.()?.rustle?.(70);
+    }
+  }
+  grip.addEventListener('pointermove', pull);
+  grip.addEventListener('pointerup', (e) => {
+    if (!gesture || gesture.id !== e.pointerId) return;
+    pull(e);
+    const drag = gesture;
+    gesture = null;
+    stage.classList.remove('pulling');
+    if (drag.travel < 9) {
+      frame(progress);
+      return; // 일반 탭과 키보드는 네이티브 버튼의 click에서 열어요.
+    }
+    swallowDragClick = true;
+    progress = drag.peak;
+    if (progress >= 1) reveal();
+    else {
+      frame(progress);
+      hint.textContent = '접힌 부분이 조금 풀렸어요. 한 번 더 끌어당겨 보세요.';
     }
   });
-  stage.addEventListener('pointerup', () => {
-    if (last && moved < 10) smooth(); // 거의 안 움직였으면 탭
-    last = null;
-  });
-  stage.addEventListener('pointercancel', () => { last = null; });
-  stage.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      e.stopPropagation();
-      smooth();
-    }
-  });
+  function cancel(e) {
+    if (!gesture || gesture.id !== e.pointerId) return;
+    gesture = null;
+    stage.classList.remove('pulling');
+    frame(progress);
+  }
+  grip.addEventListener('pointercancel', cancel);
+  grip.addEventListener('lostpointercapture', cancel);
   ctx.append(box);
   return 1;
 }

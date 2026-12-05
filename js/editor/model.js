@@ -65,6 +65,16 @@ export const BLOCK_LABELS = {
   flashlight: { icon: '◐', label: '손전등' },
   jigsaw: { icon: '▦', label: '조각 퍼즐' },
   breath: { icon: '◌', label: '과호흡' },
+  sound: { icon: '≋', label: '합성 효과음' },
+  clock: { icon: '◷', label: '폰 시계 확인' },
+  notice: { icon: '▱', label: '공지 연출' },
+  ambient: { icon: '≈', label: '장면 배경음' },
+  echo: { icon: '❝', label: '남는 한 문장' },
+  compare: { icon: '◫', label: '두 기록 비교' },
+  cut: { icon: '▯', label: '화면 전환' },
+  tactile: { icon: '◇', label: '손으로 단서 열기' },
+  receiptWait: { icon: '1', label: '읽음 기다리기' },
+  imageScene: { icon: '▧', label: '사진 연출' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -83,12 +93,12 @@ export const GENRE_INFO = {
   },
   thriller: {
     icon: '🔍', label: '스릴러·추리', desc: '조사하기, 단서 수첩, 사건 문서, CCTV, 카운트다운, 비밀번호, 연타', theme: 'midnight',
-    blocks: ['phone', 'investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
+    blocks: ['phone', 'clock', 'sound', 'investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
     effects: ['siren', 'spotlight', 'static', 'glitch', 'heartbeat', 'crack', 'zoom', 'flicker', 'rewind'],
   },
   horror: {
     icon: '👻', label: '호러', desc: '장소, CCTV, 도망치기 연타, 정신력 게이지, 지직거림·핏방울', theme: 'horror',
-    blocks: ['location', 'phone', 'cctv', 'qte', 'voice', 'countdown', 'gauge', 'investigate', 'item', 'photo', 'document', 'random', 'quote', 'notify', 'call', 'messenger'],
+    blocks: ['location', 'phone', 'clock', 'sound', 'cctv', 'qte', 'voice', 'countdown', 'gauge', 'investigate', 'item', 'photo', 'document', 'random', 'quote', 'notify', 'call', 'messenger'],
     effects: ['static', 'drip', 'crack', 'flicker', 'glitch', 'spotlight', 'ash', 'heartbeat', 'blackout', 'dizzy', 'ink'],
   },
   fantasy: {
@@ -161,6 +171,16 @@ export function newBlock(type, story) {
   const firstChar = Object.keys(story.characters ?? {})[0] ?? '';
   switch (type) {
     case 'narration': return { type, text: '' };
+    case 'sound': return { type, sfx: 'knock' };
+    case 'clock': return { type, time: '01:14' };
+    case 'notice': return { type, style: 'toast', text: '' };
+    case 'ambient': return { type, mode: 'rain' };
+    case 'echo': return { type, text: '' };
+    case 'compare': return { type, title: '', before: '', after: '', clue: '' };
+    case 'cut': return { type, style: 'door' };
+    case 'tactile': return { type, style: 'flip', front: '', back: '' };
+    case 'receiptWait': return { type, text: '', ms: 3000 };
+    case 'imageScene': return { type, style: 'plain', asset: Object.keys(story.assets ?? {})[0] ?? '', text: '' };
     case 'dialogue': return { type, character: firstChar, text: '' };
     case 'choice': return { type, prompt: '', options: [{ text: '', goto: '' }, { text: '', goto: '' }] };
     case 'messenger': return { type, room: story.characters?.[firstChar]?.messengerName ?? '', messages: [{ from: firstChar || 'me', text: '' }], typing: true, sfx: true };

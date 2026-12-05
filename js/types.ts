@@ -21,6 +21,7 @@ export type CharacterId = string; // 'me' = 드림주(독자)
 export interface Story {
   schemaVersion: number;
   meta: StoryMeta;
+  assets?: Record<string, { data: string; alt: string }>;
   /** 드림주 이름 입력칸. 기본은 { 이름: { label: '이름', default: '서윤' } } */
   reader: { fields: Record<string, { label: string; default?: string }>; preview?: string };
   characters: Record<CharacterId, Character>;
@@ -80,6 +81,8 @@ interface BlockBase {
 export interface NarrationBlock extends BlockBase {
   type: 'narration';
   text: string;
+  /** 합성 효과음 이름 */
+  sfx?: string;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
   spoiler?: true;
   /** 글자 연출: [타자]·[피]·[창문]·[암전]·[흔들림]·[크게]·[작게]·[글자바뀜] */
@@ -92,6 +95,8 @@ export interface MessengerMessage {
   from: CharacterId;
   text: string;
   time?: string;
+  /** 이 말풍선이 나타나는 순간 합성 배경음을 끔 */
+  cutAmbience?: true;
   /** 도착까지 기다리는 시간(ms). [느림]=2400, [빠름]=300 */
   delay?: number;
   /** [망설임]: 썼다 지웠다 '...'를 1.2초 보여 준 뒤 도착 */
@@ -146,6 +151,7 @@ export interface ChoiceBlock extends BlockBase {
 export interface SystemBlock extends BlockBase {
   type: 'system';
   style?: 'status' | 'alert' | 'quest' | 'warning';
+  notice?: 'basic' | 'warning';
   title?: string;
   text: string;
   display?: 'inline' | 'popup';
@@ -220,9 +226,73 @@ export interface EndingBlock extends BlockBase {
  * 텍스트 문법으로 만드는 블록들. 이 밖의 연출 블록(전화·CCTV·주사위 등 30여 종)은
  * '고급 모드' 블록 에디터에서만 만들 수 있고, 엔진은 그대로 읽어요.
  */
+export interface ClockBlock extends BlockBase {
+  type: 'clock';
+  time: string;
+  date?: string;
+  status?: string;
+}
+
+export interface SoundBlock extends BlockBase {
+  type: 'sound';
+  sfx: string;
+}
+
+export interface NoticeBlock extends BlockBase {
+  type: 'notice';
+  style: 'push' | 'toast' | 'widget' | 'disaster' | 'quest';
+  label?: string;
+  text: string;
+}
+
+export interface AmbientBlock extends BlockBase {
+  type: 'ambient';
+  mode: 'rain' | 'cut';
+}
+
+export interface EchoBlock extends BlockBase {
+  type: 'echo';
+  text: string;
+}
+
+export interface CompareBlock extends BlockBase {
+  type: 'compare';
+  before: string;
+  after: string;
+  clue: string;
+  title?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  beforeImage?: string;
+  afterImage?: string;
+}
+
+export interface CutBlock extends BlockBase {
+  type: 'cut';
+  style: 'door' | 'adapt' | 'focus' | 'date' | 'quiet';
+  text?: string;
+}
+export interface TactileBlock extends BlockBase {
+  type: 'tactile';
+  style: 'flip' | 'impress' | 'glass';
+  front: string;
+  back: string;
+}
+export interface ReceiptWaitBlock extends BlockBase {
+  type: 'receiptWait';
+  text: string;
+  ms: number;
+}
+export interface ImageSceneBlock extends BlockBase {
+  type: 'imageScene';
+  style: 'plain' | 'pieces' | 'blur' | 'frost' | 'wipe';
+  asset: string;
+  text: string;
+}
+
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
-  | PhoneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 export type Block = TextBlock | (BlockBase & { type: string; [key: string]: unknown });
 
@@ -246,6 +316,8 @@ export interface ParseResult {
   choices: Array<{ text: string; flag: string; line: number }>;
   /** 인물 퀵 칩: 본문에 나온 순서대로 */
   characters: string[];
+  /** 원고 선택 → 읽기 위치 (작가 미리보기 전용) */
+  sourceAnchors: Array<{ line: number; sceneId: string; index: number; textAt?: number; column?: number; length?: number; messageAt?: number }>;
 }
 
 export interface TextStats {

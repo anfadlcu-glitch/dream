@@ -15,10 +15,10 @@ test('대분류는 정해진 5개', () => {
 
 test('요청한 항목이 모두 겉에 보임', () => {
   const shown = (gid) => TOOL_GROUPS.find((g) => g.id === gid).items.filter((i) => !i.more).map((i) => i.label);
-  assert.deepEqual(shown('talk'), ['카톡 대화', '전화 수신', 'DM 쪽지', '느리게 도착', '빠르게 도착', '망설임', '다음 날']);
-  assert.deepEqual(shown('paper'), ['안내문', '포스트잇', '접힌 쪽지', '구겨진 종이', '비밀 잉크', '검열 긁기', '증거 수집']);
+  assert.deepEqual(shown('talk'), ['카톡 대화', '전화 수신', 'DM 쪽지', '느리게 도착', '빠르게 도착', '망설임', '다음 날', '읽음 기다리기']);
+  assert.deepEqual(shown('paper'), ['안내문', '포스트잇', '접힌 쪽지', '구겨진 종이', '종이 뒷면', '눌린 글씨', '김 닦기', '비밀 잉크', '검열 긁기', '증거 수집', '두 기록 비교']);
   assert.deepEqual(shown('device'), ['가상 휴대폰', '키패드 자물쇠', '다이얼 자물쇠', '라디오 주파수', '조각 퍼즐', '추리 보드']);
-  assert.deepEqual(shown('fx'), ['시스템창', '경고창', '타자', '피 흐르는 글씨', '창문 글씨', '암전', '흔들림', '과호흡', '글자바뀜', '글리치', '스포 가림막']);
+  assert.deepEqual(shown('fx'), ['시스템창', '효과음', '빗소리 시작', '배경음 끊기', '남는 한 문장', '장면 전환', '경고창', '타자', '피 흐르는 글씨', '창문 글씨', '암전', '흔들림', '과호흡', '글자바뀜', '글리치', '스포 가림막']);
   assert.deepEqual(shown('flow'), ['선택지', '타이머', '침묵', '기억 조건', '엔딩']);
 });
 
@@ -51,4 +51,22 @@ test('이모지는 쓰지 않음', () => {
     assert.ok(!emoji.test(g.label + g.hint), g.label);
     for (const i of g.items) assert.ok(!emoji.test(i.label + i.desc + i.forms.map((f) => f.label).join('')), i.label);
   }
+});
+
+test('새 연출과 비교 양식은 승인된 원고 문법을 삽입함', () => {
+  const forms = (id) => all.find((item) => item.id === id).forms.map((form) => form.lines);
+  assert.deepEqual(forms('rainStart'), [['[배경음: 빗소리]']]);
+  assert.deepEqual(forms('ambienceCut'), [
+    ['[배경음: 끊기]'],
+    ['[배경음: 끊기] @여진: 먼저 가.'],
+  ]);
+  assert.deepEqual(forms('linger'), [['[여운] 먼저 가.']]);
+  assert.deepEqual(forms('recordCompare'), [[
+    '[기록비교: 당일과 오늘]',
+    '  이전: 당일 | 안내판 모서리가 멀쩡하다.',
+    '  이후: 오늘 | 안내판 오른쪽이 찌그러졌다.',
+    '  이전사진: assets/dream-compare-before.png',
+    '  이후사진: assets/dream-compare-after.png',
+    '  단서: 안내판 오른쪽 모서리가 달라졌다.',
+  ]]);
 });

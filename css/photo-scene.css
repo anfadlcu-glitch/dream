@@ -1,0 +1,130 @@
+/* 사진 원고 블록: 원본은 모서리를 자르지 않고 보여 주며, 효과가 끝나도 카드 크기가 변하지 않아요. */
+.b-image-scene {
+  max-inline-size: 38rem;
+  inline-size: 100%;
+  margin: 1.15rem auto;
+  color: var(--color-text);
+}
+.b-image-scene:not([data-photo-style="plain"]) {
+  box-sizing: border-box;
+  padding: clamp(0.55rem, 2.3vw, 1rem);
+  border: 1px solid var(--color-border);
+  border-radius: 0.95rem;
+  background: var(--color-surface);
+}
+.ps-view {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: var(--color-ps-ground);
+  user-select: none;
+}
+.b-image-scene:not([data-photo-style="plain"]) .ps-view { aspect-ratio: var(--ps-ratio, 4 / 3); }
+.b-image-scene[data-photo-style="pieces"] .ps-view { aspect-ratio: 1; }
+.ps-original {
+  display: block;
+  inline-size: 100%;
+  max-block-size: min(65vh, 33rem);
+  object-fit: contain;
+}
+.b-image-scene:not([data-photo-style="plain"]) .ps-original {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  max-block-size: none;
+}
+.b-image-scene[data-photo-style="pieces"]:not([data-photo-open]) .ps-original { visibility: hidden; }
+.b-image-scene[data-photo-style="blur"] .ps-original { transition: filter 150ms ease-out; }
+.b-image-scene[data-photo-style="blur"]:not([data-photo-open]) .ps-original {
+  filter: blur(var(--ps-blur, 25px)) contrast(0.86);
+}
+.b-image-scene:not([data-photo-open]) .ps-scrub { touch-action: pan-y pinch-zoom; cursor: crosshair; }
+.ps-mask, .ps-puzzle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+.ps-puzzle {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+.ps-piece {
+  appearance: none;
+  position: relative;
+  display: grid;
+  align-items: stretch;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: var(--color-ps-ground);
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+.ps-piece::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px var(--color-ps-seam);
+  pointer-events: none;
+}
+.ps-piece[data-aligned="true"]::after { box-shadow: inset 0 0 0 2px var(--color-ps-aligned); }
+.ps-piece:focus-visible { outline: 3px solid var(--color-text-on-dark); outline-offset: -5px; z-index: 1; }
+.ps-crop {
+  position: relative;
+  overflow: hidden;
+  transform: rotate(var(--ps-turn, 0deg));
+  transition: transform 180ms ease-out;
+}
+.ps-crop img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 200%;
+  block-size: 200%;
+  max-inline-size: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+.ps-piece:nth-child(2n) img { inset-inline-start: -100%; }
+.ps-piece:nth-child(n+3) img { inset-block-start: -100%; }
+
+.ps-mask {
+  grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr));
+  pointer-events: none;
+}
+.ps-cell {
+  background: var(--color-ps-mask);
+  box-shadow: 0 0 0 0.55px var(--color-ps-mask-edge);
+  transition: opacity 110ms linear;
+}
+[data-photo-style="frost"] .ps-cell {
+  background: linear-gradient(122deg, var(--color-ps-frost-a), var(--color-ps-frost-b) 62%, var(--color-ps-frost-c));
+  box-shadow: 0 0 0 0.55px var(--color-ps-frost-edge);
+}
+[data-photo-style="frost"] .ps-cell:nth-child(3n) { background: linear-gradient(24deg, var(--color-ps-frost-d), var(--color-ps-frost-e)); }
+.ps-cell.ps-erased { opacity: 0; }
+.ps-heading {
+  margin: 0 0 0.45rem;
+  font-weight: 700;
+}
+.ps-caption, .ps-instruction, .ps-status {
+  margin: 0.65rem 0 0;
+  color: var(--color-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ps-instruction, .ps-status { color: var(--color-text-muted); font-size: 0.9em; }
+.ps-status:empty { margin: 0; }
+.ps-controls {
+  margin-block-start: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ps-controls button { min-block-size: 44px; }
+.b-image-scene [hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .b-image-scene :is(.ps-crop, .ps-cell, .ps-original) { transition: none !important; }
+}
+.reduce-motion .b-image-scene :is(.ps-crop, .ps-cell, .ps-original),
+.b-image-scene[data-photo-motion="reduced"] :is(.ps-crop, .ps-cell, .ps-original) { transition: none !important; }

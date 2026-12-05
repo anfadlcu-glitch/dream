@@ -14,10 +14,13 @@
  *   [시스템] 내용           화면 정중앙 시스템창 (바로 아래 ? 줄은 창 안의 버튼)
  *   [시스템: 제목] 내용
  *   [경고] 내용 / [경고: 제목] 내용   붉은 경고 시스템창 (휴대폰이 짧게 진동, 독자가 끌 수 있음)
+ *   [공지: 기본|경고|푸시|토스트|위젯|시계|재난|퀘스트] 내용 또는 라벨 | 내용
  *   [접힌쪽지: 오른쪽] 겉면 | 안쪽     정한 방향(위/아래/오른쪽/왼쪽)으로 끌어야 펼쳐지는 쪽지
  *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
  *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
  *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
+ *   [소리: 노크] 똑. 똑. 똑.     합성 효과음 (한 줄 단독 또는 글자 연출과 함께)
+ *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -63,7 +66,9 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
+import { resolveSoundEffect } from '../engine/sound-names.js';
+import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
@@ -79,6 +84,11 @@ export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary
 /** @typedef {import('../types.ts').ParseIssue} ParseIssue */
 /** @typedef {import('../types.ts').ParseResult} ParseResult */
 /** @typedef {import('../types.ts').TextStats} TextStats */
+
+const CUT_WORDS = { 문틈:'door', 시야:'adapt', 초점:'focus', 날짜:'date', 정적:'quiet' };
+const PICTURE_WORDS = { 기본:'plain', 조각:'pieces', 흐림:'blur', 서리:'frost', 가림:'wipe' };
+const TACTILE_WORDS = { 종이뒷면:'flip', 눌린글씨:'impress', 김닦기:'glass' };
+const NOTICE_WORDS = { 푸시: 'push', 토스트: 'toast', 위젯: 'widget', 재난: 'disaster', 퀘스트: 'quest' };
 
 export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
@@ -221,6 +231,11 @@ export function parseStory(source, options = {}) {
   const variables = {};
   /** @type {Array<{ text: string, flag: string, line: number }>} */
   const choices = [];
+  // 원고 탐색용 위치. Story에 들어가지 않으므로 발행/백업 데이터에는 남지 않아요.
+  /** @type {Map<number, {sceneId: string, block: any, textAt?: number, column?: number, length?: number, messageAt?: number}>} */
+  const anchors = new Map();
+  let sourceLine = 0;
+  let cutOnBubble = false;
   /** @type {Record<string, { title: string }>} */
   const endings = {};
   /** @type {Array<{ target: any, key: string, title: string, line: number }>} 장면 이름 → id는 끝에서 연결 */
@@ -326,6 +341,9 @@ export function parseStory(source, options = {}) {
   const push = (block, cond) => {
     if (cond) block.if = cond;
     scene.blocks.push(block);
+    if (!['goto', 'memory', 'pause', 'sound', 'rename', 'mood', 'callend', 'ambient'].includes(block.type) && !anchors.has(sourceLine)) {
+      anchors.set(sourceLine, { sceneId: scene.id, block });
+    }
     return block;
   };
   const characterId = (name) => {
@@ -514,6 +532,134 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const ambience = t.match(/^\[배경음\s*[:：]\s*([^\]]+)\]\s*(.*)$/);
+    if (ambience) {
+      const key = ambience[1].trim();
+      const inline = ambience[2].trim();
+      const mode = /^(?:비|빗소리)$/.test(key) ? 'rain' : /^(?:끊기|끄기|무음)$/.test(key) ? 'cut' : null;
+      if (!mode) {
+        warn(line, '배경음은 [배경음: 빗소리] 또는 [배경음: 끊기]로 써 주세요.');
+        if (inline) handle(inline, line, cond);
+        return;
+      }
+      // 말풍선 앞에서 끊으면 대기 시간은 유지하고, 실제 말풍선이 뜰 때만 끊어요.
+      if (mode === 'cut' && !call && /^(?:\[(?:느림|빠름|망설임)\]\s*)*@\s*[^:：]{1,20}[:：]/.test(inline)) {
+        const previous = cutOnBubble;
+        cutOnBubble = true;
+        try { handle(inline, line, cond); } finally { cutOnBubble = previous; }
+        return;
+      }
+      narr = chat = null;
+      push({ type: 'ambient', mode }, cond);
+      if (inline) handle(inline, line, cond);
+      return;
+    }
+
+    const transition = t.match(/^\[전환\s*[:：]\s*(문틈|시야|초점|날짜|정적)\s*\]\s*(.*)$/);
+    if (transition) {
+      narr = chat = null;
+      const style = CUT_WORDS[transition[1]];
+      const text = transition[2].trim();
+      if (style === 'date' && !text) return fail(line, '[전환: 날짜] 뒤에 시각이나 날짜 한 줄을 써 주세요.');
+      push(style === 'date' ? { type:'cut', style, text } : { type:'cut', style }, cond);
+      if (style === 'date') chars += text.length;
+      else if (text) handle(text, line, cond);
+      return;
+    }
+
+    const touch = t.match(/^\[(종이뒷면|눌린글씨|김닦기)\]\s*(.*)$/);
+    if (touch) {
+      narr = chat = null;
+      const separator = touch[2].indexOf('|');
+      const front = touch[2].slice(0, Math.max(0,separator)).trim();
+      const back = separator < 0 ? '' : touch[2].slice(separator + 1).trim();
+      if (!front || !back) return fail(line, `[${touch[1]}] 겉에 보이는 글 | 드러날 글 순서로 써 주세요.`);
+      push({ type:'tactile', style:TACTILE_WORDS[touch[1]], front, back }, cond);
+      chars += front.length + back.length;
+      return;
+    }
+
+    const receipt = t.match(/^\[읽음기다림(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (receipt) {
+      narr = chat = null;
+      const ms = receipt[1] ? readDuration(receipt[1].trim()) : 3000;
+      if (!Number.isFinite(ms) || ms < 1000 || ms > 8000) return fail(line, '읽음 대기는 1~8초 사이로 써 주세요. 예: [읽음기다림: 3초]');
+      const text = receipt[2].trim();
+      if (!text) return fail(line, '읽음을 기다릴 메시지를 써 주세요.');
+      push({ type:'receiptWait', text, ms },cond);
+      chars += text.length;
+      return;
+    }
+
+    const photo = t.match(/^\[사진\s*[:：]\s*(기본|조각|흐림|서리|가림)\s*\]\s*(.*)$/);
+    if (photo) {
+      narr = chat = null;
+      const sep = photo[2].indexOf('|');
+      const id = (sep < 0 ? photo[2] : photo[2].slice(0,sep)).trim();
+      const text = sep < 0 ? '' : photo[2].slice(sep + 1).trim();
+      if (!IMAGE_ID.test(id)) return fail(line, '사진을 먼저 넣고 사진 ID를 써 주세요. 예: [사진: 조각] img-abc123 | 그날의 복도');
+      push({ type:'imageScene', style:PICTURE_WORDS[photo[1]], asset:id, text },cond);
+      chars += text.length;
+      return;
+    }
+
+    const echo = t.match(/^\[여운\]\s*(.*)$/);
+    if (echo) {
+      narr = chat = null;
+      const text = echo[1].trim();
+      if (!text) return fail(line, '[여운] 뒤에 남길 문장 한 줄을 써 주세요.');
+      if (text.length > 180) warn(line, '여운은 180자까지만 표시돼요. 짧은 한 문장을 권장해요.');
+      flushDivider(line, cond);
+      push({ type: 'echo', text: text.slice(0,180) }, cond);
+      chars += Math.min(text.length, 180);
+      return;
+    }
+
+    // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
+    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|암전|흔들림|크게|작게|독자호명|스포)|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
+    if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
+    const sound = t.match(/^\[소리\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (sound) {
+      const name = resolveSoundEffect(sound[1].trim());
+      const body = sound[2].trim();
+      narr = chat = null;
+      if (!name) {
+        warn(line, `알 수 없는 소리예요: "${sound[1].trim()}". [효과음] 목록에서 골라 주세요.`);
+        if (body) handle(body, line, cond);
+        return;
+      }
+      flushDivider(line, cond);
+      if (!body) {
+        push({ type: 'sound', sfx: name }, cond);
+        return;
+      }
+      const start = scene.blocks.length;
+      handle(body, line, cond);
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system'].includes(b.type));
+      if (target && !target.sfx) target.sfx = name;
+      else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
+      // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
+      narr = chat = null;
+      return;
+    }
+
+    const clockNotice = t.match(/^\[공지\s*[:：]\s*시계\s*\]\s*(.*)$/);
+    const clock = t.match(/^\[시계(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/)
+      ?? (clockNotice ? [clockNotice[0], clockNotice[1], ''] : null);
+    if (clock) {
+      narr = chat = null;
+      const [time = '', date = '', status = '', ...rest] = (clock[1] ?? '').split('|').map((s) => s.trim());
+      if (!CLOCK_TIME.test(time)) {
+        fail(line, '시계 시간은 24시간제 HH:MM으로 써 주세요. 예: [시계: 01:14]');
+      } else {
+        if (rest.length || date.length > 40 || status.length > 40) warn(line, '시계에는 시간, 날짜, 상태 세 칸만 써 주세요. 날짜와 상태는 각각 40자까지 표시돼요.');
+        flushDivider(line, cond);
+        push({ type: 'clock', time, ...(date ? { date: date.slice(0, 40) } : {}), ...(status ? { status: status.slice(0, 40) } : {}) }, cond);
+      }
+      if (clock[2].trim()) handle(clock[2].trim(), line, cond);
+      return;
+    }
+
     // [느림] [빠름] [망설임] — 혼자 있거나 줄 앞에 붙음
     const mod = t.match(/^\[(느림|빠름|망설임)\]\s*(.*)$/);
     if (mod) {
@@ -558,6 +704,7 @@ export function parseStory(source, options = {}) {
       let said = m[2];
       /** @type {any} */
       const msg = { from, text: said };
+      if (cutOnBubble) msg.cutAmbience = true;
       const readAfter = said.match(READ_AFTER);
       if (readAfter) {
         said = said.slice(0, readAfter.index);
@@ -568,6 +715,7 @@ export function parseStory(source, options = {}) {
       if (pending.delay !== undefined) msg.delay = pending.delay;
       if (pending.hesitate) msg.hesitate = true;
       pending = {};
+      anchors.set(line, { sceneId: scene.id, block: chat.block, messageAt: chat.block.messages.length });
       chat.block.messages.push(msg);
       chars += said.length;
       if (!said.trim()) warn(line, '말풍선 내용이 비어 있어요.');
@@ -603,11 +751,41 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sys = t.match(/^\[(시스템|경고)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
+    // 기존 [공지]·[공지: 낡은]은 아래의 종이 공지로 유지하고, 정해진 8종만 새 양식을 써요.
+    const editorial = t.match(/^\[공지\s*[:：]\s*(기본|경고|푸시|토스트|위젯|재난|퀘스트)\s*\]\s*(.*)$/);
+    if (editorial && !['기본', '경고'].includes(editorial[1])) {
+      narr = null;
+      const [, kind, value] = editorial;
+      const style = NOTICE_WORDS[kind];
+      let label = '';
+      let text = value.trim();
+      if (style !== 'toast') {
+        const sep = value.indexOf('|');
+        if (sep < 0) {
+          fail(line, `[공지: ${kind}]는 | 로 라벨과 내용을 나눠 주세요.`);
+          if (text) addNarration(text, line, cond);
+          return;
+        }
+        label = value.slice(0, sep).trim();
+        text = value.slice(sep + 1).trim();
+        if (!label) fail(line, `[공지: ${kind}]의 | 앞에 라벨을 써 주세요.`);
+        if (style === 'widget' && !CLOCK_TIME.test(label)) fail(line, '시간 위젯은 [공지: 위젯] 01:02 | 내용처럼 시간을 써 주세요.');
+      }
+      if (!text) fail(line, `[공지: ${kind}]의 내용이 비어 있어요.`);
+      else {
+        push({ type: 'notice', style, ...(label ? { label } : {}), text }, cond);
+        chars += label.length + text.length;
+      }
+      return;
+    }
+
+    const sys = editorial
+      ? [editorial[1], undefined, editorial[2]]
+      : t.match(/^\[(시스템|경고)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
     if (sys) {
       const style = sys.shift() === '경고' ? 'warning' : 'alert';
       narr = null;
-      const block = push({ type: 'system', style, display: 'popup', text: sys[1] }, cond);
+      const block = push({ type: 'system', style, display: 'popup', notice: style === 'warning' ? 'warning' : 'basic', text: sys[1] }, cond);
       if (sys[0]?.trim()) block.title = sys[0].trim();
       chars += sys[1].length;
       optionsHost = { block, list: 'buttons' }; // 바로 아래 ? 줄은 창 안의 버튼
@@ -631,6 +809,13 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
+    const compare = t.match(/^\[기록비교(?:\s*[:：]\s*([^\]]*))?\]$/);
+    if (compare) {
+      narr = null;
+      const block = push({ type: 'compare', title: (compare[1] ?? '').trim(), before: '', after: '', clue: '' }, cond);
+      screen = { kind: 'compare', block, line };
+      return;
+    }
     const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
@@ -797,11 +982,13 @@ export function parseStory(source, options = {}) {
 
   const addNarration = (text, line, cond) => {
     chars += text.length;
+    let textAt = 0;
     if (narr && narr.key === condKey(cond)) {
+      textAt = narr.block.text.length + 1;
       narr.block.text += `\n${text}`;
-      return;
-    }
-    narr = { key: condKey(cond), block: push({ type: 'narration', text }, cond) };
+    } else narr = { key: condKey(cond), block: push({ type: 'narration', text }, cond) };
+    const column = Math.max(0, lines[line - 1].lastIndexOf(text));
+    anchors.set(line, { sceneId: scene.id, block: narr.block, textAt, column, length: text.length });
   };
 
   /** ? 선택지 줄 */
@@ -821,6 +1008,7 @@ export function parseStory(source, options = {}) {
       call.settings = false;
     }
     const host = optionsHost.block;
+    anchors.set(line, { sceneId: scene.id, block: host });
     host[optionsHost.list] ??= [];
     const flag = `c${choices.length + 1}`;
     variables[flag] = { type: 'flag', initial: false, label: text.slice(0, 40) };
@@ -1244,6 +1432,24 @@ export function parseStory(source, options = {}) {
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
     chars += t.length;
+    if (kind === 'compare') {
+      const part = t.match(/^(이전사진|이후사진|이전|이후|단서)\s*[:：]\s*(.*)$/);
+      if (!part) return warn(line, '기록비교에는 이전:, 이후:, 단서: (선택: 이전사진:, 이후사진:)을 써 주세요.');
+      const [, key, raw] = part;
+      const value = raw.trim();
+      if (key === '단서') { block.clue = value; return; }
+      if (key === '이전사진' || key === '이후사진') {
+        const path = IMAGE_ID.test(value) ? value : compareImagePath(value);
+        if (!path) return warn(line, '업로드한 사진 ID 또는 assets/ 또는 stories/ 안의 PNG, JPG, WebP, AVIF 경로를 써 주세요.');
+        block[key === '이전사진' ? 'beforeImage' : 'afterImage'] = path;
+        return;
+      }
+      const sep = value.indexOf('|');
+      const field = key === '이전' ? 'before' : 'after';
+      if (sep >= 0) block[`${field}Label`] = value.slice(0, sep).trim();
+      block[field] = (sep < 0 ? value : value.slice(sep + 1)).trim();
+      return;
+    }
     if (block.type === 'poster') {
       if (block.lines.length >= 20) return warn(line, '안내문은 20줄까지예요.');
       block.lines.push(t);
@@ -1361,6 +1567,10 @@ export function parseStory(source, options = {}) {
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
+    if (screen.kind === 'compare') {
+      if (!block.before || !block.after || !block.clue) fail(line, '[기록비교] 아래에 이전:, 이후:, 단서:를 한 줄씩 써 주세요.');
+      return;
+    }
     if (screen.kind === 'lock') return finishLock();
     if (screen.kind === 'silence') return;
     if (screen.kind === 'evidence') return finishEvidence();
@@ -1416,6 +1626,7 @@ export function parseStory(source, options = {}) {
   let lastLine = 0; // 바로 앞 (빈 줄·메모가 아닌) 줄 번호
   lines.forEach((raw, i) => {
     const line = i + 1;
+    sourceLine = line;
     const indented = /^( {2,}|\t)/.test(raw);
     const t = raw.trim();
     if (!t) { // 빈 줄: 문단 끝 (포스트잇·안내문은 여기서 끝)
@@ -1440,9 +1651,14 @@ export function parseStory(source, options = {}) {
     }
     ensureScene(line);
 
-    if (indented && phone) return addPhoneLine(t, line);
-    if (indented && screen) return addScreenLine(t, line);
-    if (screen?.loose && !indented && !/^(\[|\?|@|->|\/\/)/.test(t)) return addScreenLine(t, line);
+    if (indented && phone) {
+      anchors.set(line, { sceneId: scene.id, block: phone });
+      return addPhoneLine(t, line);
+    }
+    if (screen && (indented || (screen.loose && !/^(\[|\?|@|->|\/\/)/.test(t)))) {
+      anchors.set(line, { sceneId: scene.id, block: screen.block });
+      return addScreenLine(t, line);
+    }
     if (indented && lastOption) {
       if (t.startsWith('?')) {
         warn(line, '선택지 안에 선택지를 또 넣을 수는 없어요. 들여쓰기를 빼 주세요.');
@@ -1534,6 +1750,7 @@ export function parseStory(source, options = {}) {
       id: options.id ?? 'draft',
       title: options.title ?? scenes[0].title ?? '제목 없음',
       author: options.author ?? '',
+      ...(scenes.some((s) => s.blocks.some((b) => typeof b.sfx === 'string' || (b.type === 'ambient' && b.mode === 'rain'))) ? { hasSound: true } : {}),
     },
     reader: { fields: { 이름: { label: '이름', default: options.nameDefault ?? '서윤' } } },
     characters: Object.fromEntries([...people].map(([name, id], i) => [id, { name, messengerName: name, color: CHARACTER_COLORS[i % CHARACTER_COLORS.length] }])),
@@ -1543,11 +1760,17 @@ export function parseStory(source, options = {}) {
     endings,
   };
 
+  const positions = new Map();
+  for (const scene of Object.values(story.scenes)) scene.blocks.forEach((block, i) => positions.set(block, i));
   return {
     story,
     issues,
     stats: textStats(chars),
     choices,
+    sourceAnchors: Array.from(anchors).sort(([a], [b]) => a - b).flatMap(([line, { sceneId, block, ...inner }]) => {
+      const index = positions.get(block) ?? -1;
+      return index < 0 ? [] : [{ line, sceneId, index, ...inner }];
+    }),
     characters: ['나', ...people.keys()],
   };
 }

@@ -72,6 +72,7 @@ export async function drawEffect(block, ctx) {
     return;
   }
   if (quiet) return;
+  ctx.playOnce?.(); // 문장이 없는 화면 연출과 [소리]를 겹쳐 써도 함께 시작
 
   if (block.effect === 'vibrate') {
     try { navigator.vibrate?.([120, 60, 120]); } catch { /* 진동이 없는 기기 */ }

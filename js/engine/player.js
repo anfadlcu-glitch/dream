@@ -86,7 +86,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait'];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -94,7 +94,7 @@ const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.pol
 /** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
 export function isPausing(block) {
   if (block?.type === 'call' && block.cont) return false; // 통화 이어지는 줄: 받기/거절 없이 바로 이어서
-  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'system' && block.display === 'popup') || Boolean(storyPoll(block));
+  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'imageScene' && block.style !== 'plain') || (block?.type === 'system' && block.display === 'popup') || Boolean(storyPoll(block));
 }
 
 /** 가상 휴대폰에서 '기억'이 붙은 앱(열면 기억이 저장됨)의 번호 목록 */
@@ -160,7 +160,7 @@ function baseOptions(block) {
     const apps = Array.isArray(block.apps) ? block.apps : [];
     return [{ text: '스토리로 돌아가기', effects: apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : [])) }];
   }
-  if (block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
+  if (['tactile', 'receiptWait', 'imageScene'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
   // 호러·방탈출 기믹: 0번 = 해냄(계속). 손전등 금기는 1번 (독자에게 단추로 보이지 않음)
   if (block?.type === 'redact') return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
   if (block?.type === 'tune' || block?.type === 'jigsaw') return [{ text: block.type === 'tune' ? '주파수 맞춤' : '퍼즐 완성', effects: block.correct?.effects ?? [], goto: block.correct?.goto }];

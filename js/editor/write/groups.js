@@ -5,7 +5,7 @@
  * 항목 하나 = { id, label, desc(1줄 설명), forms: [{ label, lines }], tool?, action?, more? }
  *  - forms: [예시 넣기] 단추. 누르면 커서 자리에 그 줄들이 통째로 들어가요 (글자만 바꾸면 끝)
  *  - tool : 글을 고른 채로 열면 [고른 글에 적용] 단추도 생겨요 (doc.js의 LINE_TOOLS·WRAP_TOOLS 이름)
- *  - action: 예시 대신 따로 여는 창 ('room' = 대화방 꾸미기)
+ *  - action: 예시 대신 따로 여는 창 ('room' = 대화방 꾸미기, 'sound' = 효과음 목록)
  *  - more : 겉에는 안 보이고 「그 밖에」를 펼쳐야 보이는 항목
  * 모든 예시는 그대로 넣어도 경고 없이 읽혀요 (tests/write-groups.test.js가 확인)
  * 이모지는 쓰지 않아요.
@@ -21,7 +21,7 @@ const tpl = (id, label = '예시') => {
 
 /**
  * @typedef {{ label: string, lines: string[] }} Form
- * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room', more?: boolean }} Item
+ * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room' | 'sound', more?: boolean }} Item
  * @typedef {{ id: string, label: string, hint: string, items: Item[] }} Group
  */
 
@@ -46,6 +46,9 @@ export const TOOL_GROUPS = [
         { label: '양식1: 다음 날', lines: ['[다음 날]', '@은우: 잘 잤어?'] },
         { label: '양식2: 날짜 쓰기', lines: ['[날짜: 3월 2일]', '@은우: 오늘 개학이다'] },
       ] },
+      { id: 'readWait', label: '읽음 기다리기', desc: '보낸 말은 남아 있는데 답장이 오지 않는 여백을 만들어요', forms: [
+        { label: '예시', lines: ['[읽음기다림: 3초] 먼저 가.'] },
+      ] },
       { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴', more: true, forms: [tpl('anon')] },
       { id: 'school', label: '학교게시판', desc: '학교 홈페이지 자유게시판', more: true, forms: [tpl('school')] },
       { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },
@@ -66,6 +69,15 @@ export const TOOL_GROUPS = [
         { label: '양식2: 위로 펴기', lines: ['[접힌쪽지: 위] 열지 마 | 이걸 읽었다면 이미 늦었어.'] },
       ] },
       { id: 'crumple', label: '구겨진 종이', desc: '탭하고 문질러서 펴는 종이', tool: 'crumple', forms: [{ label: '예시', lines: ['[구겨진종이] 미안해. 그날 거기 있었던 건 나야.'] }] },
+      { id: 'paperBack', label: '종이 뒷면', desc: '종이를 뒤집으면 뒷면의 다른 글이 보여요', forms: [
+        { label: '예시', lines: ['[종이뒷면] 3층 출입증 | 이 카드가 세 번째라면 경비실에 가지 마.'] },
+      ] },
+      { id: 'impression', label: '눌린 글씨', desc: '종이를 문질러 아래 장에 눌려 있던 자국을 읽어요', forms: [
+        { label: '예시', lines: ['[눌린글씨] 아무것도 없는 메모지 | 11시 40분, 후문.'] },
+      ] },
+      { id: 'wipeFog', label: '김 닦기', desc: '김이 서린 유리를 닦아 안쪽 글이나 단서를 드러내요', forms: [
+        { label: '예시', lines: ['[김닦기] 김 서린 유리 | 유리에 비친 문은 바깥쪽에서 잠겨 있었다.'] },
+      ] },
       { id: 'ink', label: '비밀 잉크', desc: 'UV 빛이나 시약으로 비춰야 보이는 글', tool: 'ink', forms: [
         { label: '양식1: UV 라이트', lines: ['[비밀잉크: uv] 평범한 출석부 | 3번 이름 위에 붉은 X 표시'] },
         { label: '양식2: 시약', lines: ['[비밀잉크: 시약] 빈 종이 | 지하 2층 열쇠는 화분 아래'] },
@@ -75,6 +87,9 @@ export const TOOL_GROUPS = [
         { label: '양식2: 낱말만 가리기', lines: ['보고서에는 [[검열: 지하 2층]]에서 학생 [[검열: 세 명]]이 사라졌다고 적혀 있다.'] },
       ] },
       { id: 'evidence', label: '증거 수집', desc: '수첩과 추리 보드에 모이는 증거 카드', forms: [tpl('evidence')] },
+      { id: 'recordCompare', label: '두 기록 비교', desc: '이전과 이후 기록을 나란히 보고 다른 점을 찾는 카드', forms: [
+        { label: '예시', lines: ['[기록비교: 당일과 오늘]', '  이전: 당일 | 안내판 모서리가 멀쩡하다.', '  이후: 오늘 | 안내판 오른쪽이 찌그러졌다.', '  이전사진: assets/dream-compare-before.png', '  이후사진: assets/dream-compare-after.png', '  단서: 안내판 오른쪽 모서리가 달라졌다.'] },
+      ] },
     ],
   },
   {
@@ -95,11 +110,31 @@ export const TOOL_GROUPS = [
     ],
   },
   {
-    id: 'fx', label: '공포·연출', hint: '시스템창과 글자·화면 연출',
+    id: 'fx', label: '공포·연출', hint: '효과음·배경음과 글자·화면 연출',
     items: [
       { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
         { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
         { label: '양식2: 단추 있는 창', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },
+      ] },
+      { id: 'sound', label: '효과음', desc: '노크·셔터·유리 긁기 등을 미리 듣고 문장이나 빈 줄에 넣어요', action: 'sound', forms: [
+        { label: '노크 예시', lines: ['[소리: 노크] 똑. 똑. 똑.'] },
+      ] },
+      { id: 'rainStart', label: '빗소리 시작', desc: '장면 뒤에 비가 이어지는 배경음을 시작해요', forms: [
+        { label: '예시', lines: ['[배경음: 빗소리]'] },
+      ] },
+      { id: 'ambienceCut', label: '배경음 끊기', desc: '빗소리처럼 계속 들리던 배경음만 끊어요', forms: [
+        { label: '양식1: 배경음만 끊기', lines: ['[배경음: 끊기]'] },
+        { label: '양식2: 말풍선이 도착할 때 끊기', lines: ['[배경음: 끊기] @여진: 먼저 가.'] },
+      ] },
+      { id: 'linger', label: '남는 한 문장', desc: '장면을 넘기기 전에 남겨 둘 한 줄을 보여 줘요', forms: [
+        { label: '예시', lines: ['[여운] 먼저 가.'] },
+      ] },
+      { id: 'sceneCut', label: '장면 전환', desc: '시야·시간·정적이 바뀌는 순간을 다음 문장 앞에 넣어요', forms: [
+        { label: '문틈', lines: ['[전환: 문틈]', '문이 조금 열리자 복도의 불빛이 흘러들었다.'] },
+        { label: '시야', lines: ['[전환: 시야]', '눈을 떴는데 천장이 낯설었다.'] },
+        { label: '초점', lines: ['[전환: 초점]', '가까이 대고 보니 날짜 한 자리만 달랐다.'] },
+        { label: '날짜', lines: ['[전환: 날짜] 사고 당일 23:40', '그날 늦게까지 안내실에 남은 건 나뿐이었다.'] },
+        { label: '정적', lines: ['[전환: 정적]', '그 순간, 옆방의 소리가 들리지 않았다.'] },
       ] },
       { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
         { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },

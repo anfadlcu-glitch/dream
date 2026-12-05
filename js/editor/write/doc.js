@@ -9,6 +9,7 @@
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
 import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js';
+import { normalizeStoryImages } from '../../engine/image-assets.js';
 
 /** 타임머신에 남기는 개수 */
 export const SNAPSHOT_MAX = 5;
@@ -16,7 +17,7 @@ export const SNAPSHOT_MAX = 5;
 export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string }} WriteDoc
+ * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
  * 작품 정보(제목·분류·테마·이름 칸)는 글과 따로 저장해요. 글을 고쳐도 사라지지 않게.
  * 제목은 작가가 정보 탭에서 직접 바꾸기 전까지는 첫 장면 이름을 따라가요 (autoTitle = 마지막으로 따라간 제목).
  */
@@ -28,6 +29,9 @@ export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 export function buildStory(doc, id) {
   const parsed = parseStory(doc.text, { id });
   const story = parsed.story;
+  // 블록에서 실제로 쓰는 사진만 작품에 전달. 메모나 지문에 ID만 쓴 사진은 로컬에 남아요.
+  const assets = normalizeStoryImages(story, doc.assets);
+  if (Object.keys(assets).length) Object.assign(story, { assets });
   // 작품 정보 탭에서 고친 값을 덮어써요 (같은 객체를 그대로 써서, 정보 탭이 고치면 바로 반영)
   if (!doc.meta.title || doc.meta.title === doc.autoTitle) {
     doc.meta.title = story.meta.title;

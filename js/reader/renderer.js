@@ -13,6 +13,8 @@ import { closeCallCard } from './blocks/call.js';
 import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
+import { knockBeats } from './blocks/narration.js';
+import { applyCutFocus, clearCuts } from './blocks/cut.js';
 
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
 const SILENT_BLOCKS = ['mood', 'pause', 'callend'];
@@ -34,6 +36,15 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const pending = [];
   let quietScroll = false; // 한 번에 다 보기: 첫 블록 뒤로는 화면을 끌어내리지 않음 (독자가 직접 스크롤)
   const wakers = new Set();
+  const disposals = new Set();
+  let hasReaderGesture = false;
+  let destroyed = false;
+  let activeThriller = null;
+  let rainRequested = false;
+  let rain = null;
+  let echoText = '';
+  let echoTimer = 0;
+  let echoOverlay = null;
 
   const log = el('div', { class: 'log', 'aria-live': 'polite' });
   const hint = el('p', { class: 'tap-hint', 'aria-hidden': 'true', text: '화면을 탭하면 계속 ▾' });
@@ -75,7 +86,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
-  const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
+  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
 
   // ── 위쪽 바 자동 숨김: 아래로 읽어 내려가면 0.3초 동안 스르륵 숨고, 화면을 탭하거나 위로 올리면 다시 나옴 ──
   let lastY = scrollY();
@@ -115,8 +126,15 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) log.addEventListener(type, () => clearTimeout(pressTimer));
 
-  // 브라우저는 독자가 화면을 누른 뒤에만 소리를 허락해요 → 누를 때마다 소리 장치 깨우기
-  root.addEventListener('pointerdown', () => sfx.unlockAudio());
+  // 모바일의 터치 활성화는 pointerup부터 유효해요. 키보드·보조기기의 실제 버튼 활성화도 지원합니다.
+  const awaken = (event) => {
+    if (!event.isTrusted) return;
+    hasReaderGesture = true;
+    if (!settings.sfxMuted && !settings.reduceMotion) sfx.unlockAudio(event);
+    syncRain();
+  };
+  root.addEventListener('pointerup', awaken, true);
+  root.addEventListener('click', awaken, true);
   root.addEventListener('click', (event) => {
     if (swallowClick) { // 길게 눌러 인용 카드를 연 직후의 탭은 '다음'으로 치지 않음
       swallowClick = false;
@@ -131,15 +149,21 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (document.querySelector('.sheet-backdrop')) return; // 메뉴가 열려 있으면 무시
     if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button, input, textarea, select')) {
       event.preventDefault();
+      awaken(event);
       tap();
     }
   }
   document.addEventListener('keydown', onKey);
 
   function tap() {
+    clearEcho();
+    clearCuts(root);
     if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
-    if (busy) fastForward();
+    if (busy) {
+      activeThriller?.stop();
+      fastForward();
+    }
     else if (pending.length) showPending();
     else advance();
   }
@@ -208,7 +232,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (!last) return;
     // 마지막 블록의 아래쪽이 '탭하면 계속' 안내에 가리지 않게 스크롤
     const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
-    const overflow = last.getBoundingClientRect().bottom - (bottom - 80);
+    const phone = root.querySelector('.clock-dock');
+    const clearBottom = phone ? phone.offsetHeight : 80;
+    const overflow = last.getBoundingClientRect().bottom - (bottom - clearBottom);
     if (overflow > 0) scrollBox.scrollBy({ top: overflow, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
   }
 
@@ -230,7 +256,48 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     };
   }
 
-  function makeContext(extra = {}) {
+  function rainAllowed() {
+    return !destroyed && !finished && hasReaderGesture && !document.hidden &&
+      !settings.sfxMuted && !settings.reduceMotion && !settings.readAll;
+  }
+
+  function syncRain() {
+    if (!rainAllowed() || !rainRequested) {
+      rain?.stop();
+      rain = null;
+    } else if (!rain) rain = sfx.startRain({ allowed: () => rainAllowed() && rainRequested });
+  }
+
+  function setRain(mode) {
+    rainRequested = mode === 'rain';
+    syncRain();
+  }
+
+  const onVisibility = () => { if (document.hidden) syncRain(); };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  function clearEcho() {
+    clearTimeout(echoTimer);
+    echoOverlay?.remove();
+    echoOverlay = null;
+  }
+
+  function thrillerSound(id, options) {
+    const allowed = () => !destroyed && hasReaderGesture && !settings.sfxMuted && !settings.reduceMotion && !fast;
+    if (!allowed()) return;
+    activeThriller?.stop();
+    activeThriller = sfx.playEffect(id, { ...options, allowed });
+  }
+
+  function makeContext(extra = {}, block = null) {
+    const name = typeof block?.sfx === 'string' ? block.sfx : null;
+    const staggeredKnock = name === 'knock' && block.type === 'narration' && !block.spoiler && !settings.reduceMotion && !fast && knockBeats(block.text);
+    let sounded = false;
+    const playOnce = () => {
+      if (sounded || extra.instant || staggeredKnock || !name) return;
+      sounded = true;
+      thrillerSound(name);
+    };
     return {
       story,
       names,
@@ -238,10 +305,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       instant: false,
       reduceMotion: settings.reduceMotion,
       noTimer: settings.reduceMotion || settings.noTimer,
+      readAll: Boolean(settings.readAll),
+      onDispose: (fn) => { disposals.add(fn); return () => disposals.delete(fn); },
       text: (s) => fillText(s, { names, vars: state.vars, facts: readerFacts() }),
       markedText: (s) => fillText(s, { names, vars: state.vars, mark: true, facts: readerFacts() }), // 지문·대사: 이름 자리에 밑줄
       append: (node) => {
         log.append(node);
+        if (!extra.instant) applyCutFocus(root, node);
+        playOnce();
         scroll();
       },
       scroll,
@@ -255,9 +326,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       endingRate,
       seenCount,
       stage: root,
+      insideScroller: Boolean(scroller),
+      thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options); },
+      playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
-      sound: () => (settings.sfxMuted ? null : sfx), // 효과음 (독자가 끄면 null)
+      sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
+      cutAmbient: () => { if (!extra.instant) setRain('cut'); },
+      armEcho: (text) => { if (!extra.instant) echoText = text; },
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
       items: () => (Array.isArray(state.items) ? state.items : []), // 모은 증거·단서 (추리 보드)
@@ -271,6 +347,20 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle() {
+    setRain('cut');
+    const echo = echoText;
+    echoText = '';
+    clearEcho();
+    // 노출 전후 본문은 그대로고, 남는 문장은 포인터를 가로채지 않는 잠깐의 겹침이에요.
+    if (echo && !settings.reduceMotion && !settings.readAll && !fast) {
+      echoOverlay = el('div', { class: `scene-echo${scroller ? ' as-preview' : ''}`, 'aria-hidden': 'true' }, el('p', { text: echo }));
+      if (scroller) {
+        echoOverlay.style.setProperty('--scene-echo-top', `${scroller.scrollTop}px`);
+        echoOverlay.style.setProperty('--scene-echo-height', `${scroller.clientHeight}px`);
+      }
+      root.append(echoOverlay);
+      echoTimer = setTimeout(clearEcho, 1150);
+    }
     delete root.dataset.mood; // 장면이 바뀌면 분위기는 원래대로
     for (const card of root.querySelectorAll('.b-call.open')) closeCallCard(card); // 장면이 바뀌면 통화도 끝
     const title = story.scenes[state.sceneId]?.title;
@@ -285,6 +375,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function finish(message) {
     finished = true;
+    setRain('cut');
     updateHint();
     if (message) {
       showNotice(message);
@@ -332,6 +423,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           continue;
         }
 
+        if (result.block.type === 'ambient') {
+          setRain(result.block.mode);
+          continue;
+        }
         const draw = DRAWERS[result.block.type];
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
@@ -356,17 +451,17 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
             },
             timerOff: Boolean(settings.noTimer), // 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않음
             wasPicked: (optionIndex) => Boolean(picked?.has(`${sceneId}|${blockIndex}|${optionIndex}`)),
-          }));
+          }, result.block));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
           else waitingChoice = blockIndex;
           break;
         }
 
-        await draw(result.block, makeContext());
+        await draw(result.block, makeContext({}, result.block));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
-        if (SILENT_BLOCKS.includes(result.block.type)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
+        if (SILENT_BLOCKS.includes(result.block.type) || (result.block.type === 'cut' && result.block.style !== 'date')) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
         drawn += 1;
         if (all && !finished && drawn < 500) continue; // 한 번에 다 보기: 선택지·엔딩까지 이어서
         break;
@@ -434,9 +529,22 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     root,
     begin,
     getGame: () => state,
+    refreshSound: () => {
+      if (settings.sfxMuted || settings.reduceMotion) activeThriller?.stop();
+      if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); }
+      syncRain();
+    },
     refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
     currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
     destroy: () => {
+      destroyed = true;
+      for (const dispose of disposals) dispose();
+      disposals.clear();
+      clearCuts(root);
+      activeThriller?.stop();
+      setRain('cut');
+      clearEcho();
+      document.removeEventListener('visibilitychange', onVisibility);
       clearTimeout(autoTimer);
       fastForward();
       document.removeEventListener('keydown', onKey);

@@ -19,14 +19,16 @@ function systemBox(block, ctx, { animate, closable, id }) {
   const style = SYSTEM_STYLES.includes(block.style) ? block.style : 'status';
   const skin = SYSTEM_SKINS.includes(block.skin) ? block.skin : 'glass';
   const tint = SYSTEM_TINTS.includes(block.tint) ? ` tinted sys-tint-${block.tint}` : '';
-  return el('section', { class: `b-system sys-${style} skin-${skin}${tint}${animate ? ' enter' : ''}`, role: style === 'warning' && closable ? 'alert' : null },
+  const notice = ['basic', 'warning'].includes(block.notice) ? block.notice : null;
+  const ribbon = notice === 'warning' ? 'EMERGENCY // ALERT' : notice === 'basic' ? 'SYSTEM // NOTICE' : 'SYSTEM';
+  return el('section', { class: `b-system sys-${style} skin-${skin}${tint}${notice ? ` notice-system notice-${notice}` : ''}${animate ? ' enter' : ''}`, role: style === 'warning' && closable ? 'alert' : null },
     el('div', { class: 's-bar' },
-      el('span', { class: 's-label', 'aria-hidden': 'true', text: 'SYSTEM' }),
+      el('span', { class: 's-label', 'aria-hidden': 'true', text: ribbon }),
       // ✕: 이 창만 작게 접어요 (이야기 진행에는 영향 없음). 다시 누르면 펼침
       closable ? el('button', { class: 's-close', type: 'button', 'aria-label': '시스템창 접기', 'aria-expanded': 'true', text: '✕', onclick: toggle }) : null,
     ),
     el('header', { class: 's-title', id },
-      el('span', { class: 's-icon', 'aria-hidden': 'true', text: ICONS[style] }),
+      notice ? null : el('span', { class: 's-icon', 'aria-hidden': 'true', text: ICONS[style] }),
       ctx.text(block.title ?? DEFAULT_TITLES[style]),
     ),
     el('p', { class: 's-text', text: ctx.text(block.text) }),
@@ -42,7 +44,7 @@ export function drawSystem(block, ctx) {
   if (block.display === 'popup') return drawPopup(block, ctx);
   const box = systemBox(block, ctx, { animate: !ctx.instant, closable: true });
   ctx.append(box);
-  if (block.style === 'warning' && !ctx.instant) ctx.vibrate?.(WARNING_BUZZ);
+  if ((block.style === 'warning' || block.notice === 'warning') && !ctx.instant && !ctx.reduceMotion) ctx.vibrate?.(WARNING_BUZZ);
   // 시스템창은 화면 한가운데에 뜨도록 스크롤 (불러오기로 다시 그릴 때는 그대로)
   if (!ctx.instant && !ctx.quiet?.()) box.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   return undefined;
@@ -72,9 +74,9 @@ function drawPopup(block, ctx) {
   const titleId = `sys-popup-${++popupCount}`;
   const box = systemBox(block, ctx, { animate: !ctx.reduceMotion, closable: false, id: titleId });
   box.classList.add('in-popup');
-  if (block.style === 'warning') ctx.vibrate?.(WARNING_BUZZ);
+  if ((block.style === 'warning' || block.notice === 'warning') && !ctx.reduceMotion) ctx.vibrate?.(WARNING_BUZZ);
   const actions = el('div', { class: 's-actions' });
-  const overlay = el('div', { class: 'sys-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, box);
+  const overlay = el('div', { class: block.notice ? 'sys-overlay notice-overlay' : 'sys-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, box);
   box.append(actions);
 
   options.forEach(({ option, index }, n) => {
@@ -96,6 +98,7 @@ function drawPopup(block, ctx) {
 
   document.body.classList.add('no-scroll'); // 본문 스크롤 멈춤
   ctx.stage.append(overlay);
+  ctx.playOnce?.();
   actions.querySelector('button')?.focus({ preventScroll: true });
   return options.length;
 }

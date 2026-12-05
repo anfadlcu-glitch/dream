@@ -5,7 +5,7 @@
  *   데스크톱(넓은 화면): 왼쪽 쓰기 / 오른쪽 미리보기·정보·발행
  *
  * 저장 (이 브라우저에만, 저장소는 try/catch + 메모리 대체):
- *   write:doc:<id>    { text, meta, reader }   글과 작품 정보
+ *   write:doc:<id>    { text, meta, reader, assets }   글·작품 정보·이 원고의 사진
  *   write:snaps:<id>  타임머신 최근 5개
  *   write:last        마지막으로 연 글
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
@@ -31,6 +31,12 @@ import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
 import { TOOL_GROUPS } from './groups.js';
+import { insertSound } from './sound-edit.js';
+import { soundOptions, previewSound } from './sound-picker.js';
+import { NOTICE_TEMPLATES } from './notice-templates.js';
+import { applyPreviewLocation, previewLocation } from './preview-start.js';
+import { loadImageAssets } from './image-assets.js';
+import { openImageLibrary } from './image-library.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -47,8 +53,8 @@ const WIDE = window.matchMedia('(min-width: 960px)');
 
 const state = {
   id: '',
-  /** @type {{ text: string, meta: any, reader: any }} */
-  doc: { text: '', meta: {}, reader: null },
+  /** @type {{ text: string, meta: any, reader: any, assets: Record<string, {data: string, alt: string}> }} */
+  doc: { text: '', meta: {}, reader: null, assets: {} },
   parsed: null,
   tab: 'write',
   side: 'preview', // 넓은 화면의 오른쪽 칸
@@ -56,6 +62,8 @@ const state = {
   lastSnapAt: 0,
   dirty: false,
   previewStale: true,
+  previewAt: null,
+  returnToEdit: null,
 };
 let saveTimer = 0;
 let parseTimer = 0;
@@ -65,7 +73,12 @@ let previewReader = null;
 function loadDoc(id) {
   const raw = storage.get(docKey(id));
   if (!raw || typeof raw.text !== 'string') return null;
-  return { text: raw.text, meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {}, reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null };
+  return {
+    text: raw.text,
+    meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
+    reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null,
+    assets: loadImageAssets(raw.assets),
+  };
 }
 function myDocs() {
   return listWorks(storage).filter((w) => storage.get(docKey(w.id)));
@@ -76,6 +89,7 @@ function openDoc(id) {
   saveNow();
   state.id = id;
   state.doc = doc;
+  state.previewAt = state.returnToEdit = null;
   state.lastSnapAt = Date.now();
   state.previewStale = true;
   storage.set('write:last', id);
@@ -89,7 +103,7 @@ function openDoc(id) {
 }
 function newDoc(text = SAMPLE_TEXT) {
   const id = randomWorkId();
-  storage.set(docKey(id), { text, meta: {}, reader: null });
+  storage.set(docKey(id), { text, meta: {}, reader: null, assets: {} });
   openDoc(id);
   saveNow(true);
 }
@@ -109,9 +123,11 @@ function saveNow(force = false) {
   if (!state.id || (!state.dirty && !force)) return;
   state.dirty = false;
   const ok = storage.set(docKey(state.id), state.doc);
-  saveWork(storage, state.parsed.story); // 발행·고급 연출 모드가 읽는 작품 데이터
+  const copyOk = saveWork(storage, state.parsed.story); // 발행·고급 연출 모드가 읽는 작품 데이터
   if (Date.now() - state.lastSnapAt > SNAPSHOT_EVERY_MS) snapshot();
-  setStatus(ok && storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)');
+  const persistent = ok && storage.isPersistent();
+  setStatus(!persistent ? '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' : copyOk ? '저장됨 ✓' : '원고 저장됨 · 작품 JSON 사본은 임시 저장');
+  return persistent;
 }
 document.addEventListener('visibilitychange', () => document.hidden && saveNow());
 window.addEventListener('pagehide', () => saveNow());
@@ -190,6 +206,15 @@ function go(id) {
   if (id !== 'write') state.side = id;
   state.tab = id;
   render();
+  if (id === 'write' && state.returnToEdit && refs.text) {
+    const { source, start, end, scroll, pageScroll } = state.returnToEdit;
+    state.returnToEdit = null;
+    if (refs.text.value === source) {
+      refs.text.setSelectionRange(start, end);
+      refs.text.scrollTop = scroll;
+      window.scrollTo(0, pageScroll);
+    }
+  }
 }
 WIDE.addEventListener('change', () => state.id && render());
 
@@ -200,15 +225,50 @@ function writePane() {
   });
   text.value = state.doc.text;
   refs.text = text;
+  const selectedSound = el('button', {
+    class: 'w-selected-sound-btn', type: 'button', text: '[효과음]', 'aria-haspopup': 'dialog',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => openSoundPicker({ extended: false }),
+  });
+  const selectedPreview = el('button', {
+    class: 'w-selected-preview-btn', type: 'button', text: '여기서부터 미리보기',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => {
+      const { start, end, original: source } = selectionRange();
+      reparse(); // 250ms 입력 디바운스를 기다리지 않고, 방금 수정한 원고에서 찾아요.
+      if (!previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
+      state.previewAt = { source, start };
+      state.returnToEdit = { source, start, end, scroll: text.scrollTop, pageScroll: window.scrollY };
+      go('preview');
+    },
+  });
+  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedSound, selectedPreview);
+  const showSelectionTools = () => {
+    const selection = text.value.slice(text.selectionStart, text.selectionEnd);
+    selectionTools.hidden = !selection.trim();
+  };
+  text.addEventListener('select', showSelectionTools);
+  text.addEventListener('selectionchange', showSelectionTools);
+  text.addEventListener('pointerup', showSelectionTools);
+  text.addEventListener('keyup', (e) => {
+    if (e.key === 'Escape') selectionTools.hidden = true;
+    else showSelectionTools();
+  });
   text.addEventListener('input', () => {
+    showSelectionTools();
     state.doc.text = text.value;
     changed();
     clearTimeout(parseTimer);
     parseTimer = window.setTimeout(() => { reparse(); refreshWriteInfo(); }, 250);
   });
 
-  // 툴바: 5개 대분류. 누르면 세부 항목 고르기 창 (휴대폰은 아래 시트, 넓은 화면은 단추 아래)
+  // 툴바: 공지 팔레트와 5개 대분류 (휴대폰은 시트, 넓은 화면은 대분류 단추 아래)
   const groupBar = el('div', { class: 'w-groups', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용할 수도 있어요)' },
+    el('button', {
+      class: 'w-group w-notice-trigger', type: 'button', 'aria-haspopup': 'dialog', title: '공지·알림 양식',
+      onpointerdown: (e) => e.preventDefault(),
+      onclick: openNoticePicker,
+    }, '[공지]'),
     TOOL_GROUPS.map((g) => el('button', {
       class: 'w-group', type: 'button', title: g.hint, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-group': g.id,
       // 버튼을 눌러도 원고 칸의 '고른 글'이 풀리지 않게
@@ -216,6 +276,11 @@ function writePane() {
       onclick: (e) => openGroup(g, /** @type {HTMLElement} */ (e.currentTarget)),
     }, g.label)));
 
+  const photo = el('button', {
+    class: 'w-photo-trigger line-btn', type: 'button', 'aria-haspopup': 'dialog', text: '사진 넣기',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: openPhotoPicker,
+  });
   refs.chips = el('div', { class: 'w-chips', role: 'group', 'aria-label': '인물 (누르면 그 인물의 말풍선 줄)' });
   refs.cond = el('select', { class: 'w-cond', 'aria-label': '이전 선택 조건 넣기' });
   refs.cond.addEventListener('change', () => {
@@ -250,9 +315,9 @@ function writePane() {
   refs.info = el('p', { class: 'w-count', 'aria-live': 'polite' });
   refs.issues = el('ul', { class: 'w-issues' });
   const pane = el('section', { class: 'w-pane w-write' },
-    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, refs.chips, refs.cond)),
     refs.suggestBar,
-    text,
+    el('div', { class: 'w-text-wrap' }, text, selectionTools),
     refs.suggest,
     refs.info,
     refs.issues,
@@ -263,9 +328,10 @@ function writePane() {
 }
 
 /** 원고 칸의 고른 범위로 바꾸고, 바뀐 뒤 고를 범위를 다시 잡아 줌 */
-function edit(fn) {
+function edit(fn, range = null) {
   const t = refs.text;
-  const result = fn(t.value, t.selectionStart, t.selectionEnd);
+  if (range && (range.textarea !== t || range.original !== t.value)) return;
+  const result = fn(t.value, range?.start ?? t.selectionStart, range?.end ?? t.selectionEnd);
   if (result.text === t.value) return;
   t.value = result.text;
   t.focus({ preventScroll: true });
@@ -315,10 +381,92 @@ function openGroup(group, button) {
   closePop = close;
 }
 
+/** 원고 파일을 직접 여는 대신 현 기기의 사진을 압축하고, 이미지 ID만 원고에 적어요. */
+function openPhotoPicker() {
+  const doc = state.doc;
+  const range = selectionRange();
+  closePop?.();
+  openImageLibrary({
+    assets: doc.assets,
+    text: range.original,
+    pickedText: range.original.slice(range.start, range.end).trim(),
+    onUpdate(assets, tag) {
+      if (doc !== state.doc || refs.text?.value !== range.original) return false;
+      doc.assets = assets;
+      if (tag) edit((text, start) => insertScreenTemplate(text, start, [tag]), { ...range, textarea: refs.text });
+      else {
+        reparse();
+        changed();
+        refreshWriteInfo();
+      }
+      if (saveNow() === false) toast('이 브라우저의 저장 공간이 부족해요. 지금은 임시 저장 상태이므로 창을 닫기 전에 작품 JSON을 백업해 주세요.');
+      return true;
+    },
+  });
+}
+
+/** [공지] 전용 팔레트. 기존 [안내문]·[경고] 문법과 별도로 작동합니다. */
+function openNoticePicker() {
+  const range = selectionRange();
+  closePop?.();
+  const list = el('ul', { class: 'w-notice-list', 'aria-label': '공지·알림 8종' },
+    NOTICE_TEMPLATES.map(({ mode, label, desc, line }) =>
+      el('li', { class: 'w-notice-item', 'data-notice': mode },
+        el('div', { class: 'w-notice-copy' },
+          el('strong', { text: label }),
+          el('span', { text: desc })),
+        el('button', {
+          class: 'w-notice-add', type: 'button', text: '넣기', 'aria-label': `${label} 넣기`,
+          onclick: () => {
+            close();
+            edit((text, start) => insertScreenTemplate(text, start, [line]), range);
+          },
+        }))));
+  const close = openSheet('공지·알림', () => [list]);
+  list.closest('.sheet')?.classList.add('w-notice-sheet');
+}
+
+/** 미리 듣기는 선택한 글을 바꾸지 않아요. 목록을 열기 전의 고른 범위를 사용합니다. */
+function openSoundPicker({ extended, range = selectionRange() }) {
+  closePop?.();
+  let preview;
+  const list = el('ul', { class: 'w-sound-list', 'aria-label': '합성 효과음' }, soundOptions(extended).map(({ label, desc, id }) =>
+    el('li', { class: 'w-sound-row' },
+      el('button', {
+        class: 'w-sound-insert', type: 'button',
+        onpointerdown: (e) => e.preventDefault(),
+        onclick: () => {
+          close();
+          edit((text, start, end) => insertSound(text, start, end, label), range);
+        },
+      }, el('strong', { text: label }), el('small', { text: desc })),
+      el('button', {
+        class: 'w-sound-preview', type: 'button', text: '▶︎', 'aria-label': `${label} 미리 듣기`,
+        onpointerdown: (e) => e.preventDefault(),
+        onclick: (event) => { preview = previewSound(id, event); },
+      }))));
+  const close = openSheet('효과음', () => [
+    el('p', { class: 'w-sound-hint', text: '이름을 누르면 원고에 넣고, ▶를 누르면 소리만 들어요.' }),
+    list,
+  ]);
+  // 닫기·Esc·배경 탭으로 시트를 닫아도 미리 듣기를 멈춰요.
+  const watcher = new MutationObserver(() => {
+    if (list.isConnected) return;
+    watcher.disconnect();
+    preview?.stop();
+  });
+  watcher.observe(document.body, { childList: true });
+}
+
+function selectionRange() {
+  const t = refs.text;
+  return { textarea: t, original: t.value, start: t.selectionStart, end: t.selectionEnd };
+}
+
 /** 세부 항목 목록: 이름 + 1줄 설명 + [예시 넣기] (양식이 여러 개면 양식마다) */
 function groupItems(group, close) {
-  const t = refs.text;
-  const hasSel = t.selectionStart !== t.selectionEnd;
+  const range = selectionRange();
+  const hasSel = range.start !== range.end;
   const act = (label, onclick, primary = false) => el('button', {
     class: `line-btn w-item-btn${primary ? ' primary' : ''}`, type: 'button', text: label,
     onpointerdown: (e) => e.preventDefault(),
@@ -331,6 +479,7 @@ function groupItems(group, close) {
     el('div', { class: 'w-item-acts' },
       hasSel && item.tool ? act('고른 글에 적용', () => runTool(item.tool), true) : null,
       item.action === 'room' ? act('대화방 꾸미기', openRoomSheet) : null,
+      item.action === 'sound' ? act('효과음 고르기', () => openSoundPicker({ extended: true, range }), true) : null,
       ...item.forms.map((form) => act(item.forms.length === 1 ? '예시 넣기' : form.label, () => {
         edit((text, start) => insertScreenTemplate(text, start, form.lines));
         toast(`${item.label} 예시를 넣었어요. 글자만 바꾸면 돼요.`);
@@ -467,10 +616,14 @@ function renderSide() {
 function previewPane() {
   const story = prepareStory(structuredClone(state.parsed.story));
   const scenes = story.story ? Object.entries(story.story.scenes) : [];
+  const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
   const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
     el('option', { value: '', text: '처음부터' }),
+    pickedAt ? el('option', { value: 'selected', text: '고른 문장부터' }) : null,
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
+  if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
+  const contextHint = el('p', { class: 'hint', hidden: true, text: '선택한 위치부터 시작해요. 앞에서 한 선택과 기억은 재현하지 않아요.' });
   const start = () => {
     previewReader?.destroy();
     previewReader = null;
@@ -481,16 +634,31 @@ function previewPane() {
       return;
     }
     const game = newGame(ready);
-    if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
+    if (from.value === 'selected') {
+      const at = pickedAt?.source === state.doc.text && previewLocation(state.parsed, pickedAt.source, pickedAt.start);
+      if (!at || !applyPreviewLocation(ready, game, at)) {
+        from.querySelector('option[value="selected"]')?.remove();
+        from.value = '';
+        contextHint.hidden = true;
+        screen.replaceChildren(el('p', { class: 'hint', text: '원고가 바뀌었어요. 문장을 다시 선택하거나 시작할 장면을 골라 주세요.' }));
+        return;
+      }
+    } else if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
+    contextHint.hidden = from.value !== 'selected';
     screen.dataset.theme = ready.meta.theme ?? 'default';
+    const savedSettings = storage.get('settings', {});
     previewReader = createReader({
       story: ready,
       names: resolveNames(ready, {}),
       game,
-      settings: { reduceMotion: Boolean(storage.get('settings', {}).reduceMotion), readAll: storage.get('settings', {}).readAll === true },
+      settings: {
+        reduceMotion: Boolean(savedSettings.reduceMotion) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        sfxMuted: savedSettings.sfxMuted === true,
+        readAll: savedSettings.readAll === true,
+      },
       scroller: screen,
       onMenu: () => openSheet('미리보기', (close) => [
-        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); start(); } }),
+        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); from.value = ''; start(); } }),
       ]),
       onEnding: () => false,
       actions: { collection: () => toast('미리보기는 엔딩 도감에 기록되지 않아요'), restart: start, title: start },
@@ -504,8 +672,9 @@ function previewPane() {
     from,
     el('button', { class: 'btn small primary', type: 'button', text: '↻ 지금 글로 다시 보기', onclick: start }),
   );
+  from.addEventListener('change', start);
   queueMicrotask(start);
-  return el('div', { class: 'w-preview-wrap' }, bar, screen,
+  return el('div', { class: 'w-preview-wrap' }, bar, contextHint, screen,
     el('p', { class: 'hint', text: '독자 화면과 똑같아요. 세이브·엔딩 도감에는 기록되지 않아요.' }));
 }
 
@@ -626,6 +795,18 @@ const SYNTAX = [
   ['[타자] 내용', '한 글자씩 탁, 탁 찍히고 끝에 커서가 깜빡여요'],
   ['[피] 내용', '붉게 꾹 찍히며 글자 아래로 핏방울이 흘러내려요'],
   ['[창문] 내용', '김 서린 유리창에 손가락으로 쓴 손글씨가 문질러지듯 떠올라요'],
+  ['[사진: 기본] img-… | 본문 설명', '사진 넣기에서 고른 파일은 이 기기에서 압축돼요. 기본·조각·흐림·서리·가림 효과를 고를 수 있어요. 발행과 작품 JSON에 사용한 사진이 포함되지만, 원고 글만 복사하면 사진 파일은 따라가지 않아요.'],
+  ['[기록비교: 제목]\n  이전사진: img-…\n  이후사진: img-…', '사진 보관함에서 ID를 복사해 이전사진·이후사진에 쓸 수 있어요. 이전·이후 기록과 단서도 함께 써 주세요.'],
+  ['[전환: 문틈] / [전환: 시야] / [전환: 초점] / [전환: 정적]', '전환 다음 줄에 전환 뒤에 띄울 문장을 쓰세요. [전환: 날짜] 사고 당일 23:40처럼 날짜 전환에는 표시할 말도 적어요.'],
+  ['[종이뒷면] 앞 | 뒤 / [눌린글씨] 겉 | 글씨 / [김닦기] 겉 | 내용', '종이 뒤집기·눌린 글씨 읽기·김 닦기. | 앞은 처음부터 보이고, 뒤는 독자의 동작으로 드러나요.'],
+  ['[읽음기다림: 3초] 먼저 가.', '읽음 표시를 기다리는 순간에 쓸 수 있어요.'],
+  ['[소리: 노크] 똑. 똑. 똑.', '효과음 이름을 골라 빈 줄이나 문장 앞에 써요. 소리를 켠 독자가 탭으로 진행할 때 재생돼요.'],
+  ['[소리: 유리 긁기]', '공포·연출 → 효과음에서 미리 듣고 넣을 수 있어요.'],
+  ['[배경음: 빗소리] / [배경음: 끊기]', '빗소리를 시작하거나 현재 배경음을 끊어요. [배경음: 끊기] @여진: 먼저 가.처럼 쓰면 그 말풍선이 도착할 때 끊어요.'],
+  ['[여운] 먼저 가.', '다음 장면으로 넘어가기 전 남겨 둘 한 줄. # 장면 제목 바로 앞에 넣어 보세요.'],
+  ['[기록비교: 당일과 오늘]', '다음 줄에 2칸 들여 쓰고 이전: 이름 | 설명, 이후: 이름 | 설명, 단서: 발견한 점을 적어요. 이전사진: / 이후사진:은 선택이에요. 종이·단서 → 두 기록 비교에서 예시를 넣을 수 있어요.'],
+  ['[공지: 기본] 내용', '별도 [공지] 버튼에서 기본·푸시·경고·토스트·위젯·시계·재난·퀘스트 연출을 골라 넣을 수 있어요. 기존 [공지]와 [공지: 낡은, 제목] 안내문은 그대로예요.'],
+  ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
   ['[암전] 문장 / [흔들림] 문장', '화면이 1초쯤 깜깜해졌다가 밝아지며 등장 / 나오는 순간 화면이 흔들림'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],
   ['[글자바뀜: 처음 문장 | 바뀔 문장]', '처음 문장이 2초 뒤(탭하면 바로) 지지직 하며 바뀐 문장으로 고정'],

@@ -1,5 +1,11 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
 import { drawNarration } from './narration.js';
+import { drawEcho } from './echo.js';
+import { drawCompare } from './compare.js';
+import { drawCut } from './cut.js';
+import { drawTactile } from './tactile.js';
+import { drawReceiptWait } from './receipt-wait.js';
+import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js';
 import { drawDialogue } from './dialogue.js';
 import { drawChoice } from './choice.js';
@@ -14,6 +20,7 @@ import { drawMood } from './mood.js';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js';
 import { drawNotify } from './notify.js';
+import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
 import { drawItem } from './item.js';
@@ -42,9 +49,18 @@ import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js';
 import { drawStory } from './story.js';
+import { drawClock } from './clock.js';
 
 export const DRAWERS = {
   narration: drawNarration,
+  echo: drawEcho,
+  compare: drawCompare,
+  cut: drawCut,
+  tactile: drawTactile,
+  receiptWait: drawReceiptWait,
+  imageScene: drawImageScene,
+  sound: (_, ctx) => ctx.playOnce(),
+  clock: drawClock,
   dialogue: drawDialogue,
   choice: drawChoice,
   messenger: drawMessenger,
@@ -66,6 +82,7 @@ export const DRAWERS = {
   jigsaw: drawJigsaw,
   breath: drawBreath,
   notify: drawNotify,
+  notice: drawNotice,
   break: drawBreak,
   input: drawInput,
   item: drawItem,
