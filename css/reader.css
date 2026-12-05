@@ -2178,6 +2178,11 @@ body.reduce-motion .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; 
 .ps-num { flex: none; min-width: 1.2em; }
 .ps-p { margin: 0; }
 .ps-red { color: var(--color-poster-red); }
+.ps-share { display: flex; align-items: center; flex-wrap: wrap; column-gap: 12px; }
+.b-poster .ps-share { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--color-poster-line); }
+.b-poster .ps-share-btn { min-height: 44px; padding: 6px 0; color: inherit; font-size: 0.84rem; }
+.ps-share-status { font-size: 0.82rem; }
+.b-ending .ps-share { margin-block: 12px; }
 
 /* [안내문: 낡은] 바랜 종이: 가운데 테이프 한 장, 거친 가장자리 */
 .ps-old {

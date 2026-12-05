@@ -1,6 +1,6 @@
 /**
  * 엔딩 화면 아래에 붙는 것들
- *   - 엔딩 카드 이미지 (모든 작품): 엔딩 이름 · 내 이름 · 달성률 · 마지막 선택 → SNS 공유
+ *   - 엔딩 카드 이미지 (장면 공유를 쓰지 않는 작품): 엔딩 이름 · 내 이름 · 달성률 · 마지막 선택 → SNS 공유
  *   - 서버 작품만:
  *       여운 키워드 고르기 (정해진 목록, 3개까지, 로그인)
  *       작가 링크 (작가가 발행 때 넣은 https 주소 최대 2개)
@@ -14,6 +14,7 @@ import { AFTERGLOW_KEYWORDS } from './catalog.js';
 import { LINK_URL } from './validate.js';
 import { SITE_NAME } from './config.js';
 import { workHref } from './transition.js';
+import { rulesShareControl } from './rules-share.js';
 import * as api from './api.js';
 
 export const CHEER_MAX = 300;
@@ -27,7 +28,7 @@ export const AFTERGLOW_MAX = 3;
  * @param o.endingId / ending / order / title / rate(Promise) / lastChoice
  */
 export function endingExtras(o) {
-  return [cardButton(o), ...(o.work ? serverExtras(o) : [])].filter(Boolean);
+  return [o.shareableRules ? rulesShareControl(o.shareableRules) : cardButton(o), ...(o.work ? serverExtras(o) : [])].filter(Boolean);
 }
 
 function cardButton({ story, names, order, title, rate, lastChoice }) {

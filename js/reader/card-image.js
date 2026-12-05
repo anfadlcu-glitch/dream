@@ -197,27 +197,120 @@ export async function drawEndingCard({ endingTitle, endingNo = '', name = '', ra
   return c;
 }
 
+/** 한국어 수칙은 어절을 우선 보존하고, 유난히 긴 낱말만 나눠요. */
+export function wrapRulesLine(text, width, measure) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? line + ' ' + word : word;
+    if (measure(next) <= width) { line = next; continue; }
+    if (line) lines.push(line);
+    const pieces = wrapText(word, width, measure);
+    line = pieces.pop() ?? '';
+    lines.push(...pieces);
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** 작품 안의 종이 안내문. 엔딩·독자 정보 없이 네 줄만 그려요.
+ * @param {string[]} rules
+ */
+export async function drawRulesCard(rules) {
+  const sans = token('--font-sans', 'sans-serif');
+  const mono = token('--font-mono', 'monospace');
+  await fontsReady([`800 72px ${sans}`, `500 46px ${sans}`]);
+  const { c, g } = canvas();
+  const ink = '#211E19', red = '#822E2B', line = '#A69D8E';
+  const x = 104, right = CARD_W - x;
+  g.fillStyle = '#F7F2E8';
+  g.fillRect(0, 0, CARD_W, CARD_H);
+  g.strokeStyle = line;
+  g.lineWidth = 2;
+  g.strokeRect(40, 40, CARD_W - 80, CARD_H - 80);
+  const divider = (y, color = line, weight = 2) => {
+    g.strokeStyle = color; g.lineWidth = weight;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(right, y); g.stroke();
+  };
+  g.fillStyle = red;
+  g.font = `700 33px ${mono}`;
+  g.fillText('B3   /   유실물 보관소', x, 150);
+  g.fillStyle = ink;
+  g.font = `800 82px ${sans}`;
+  g.fillText('야간 근무 수칙', x, 260, right - x);
+  divider(302, red, 5);
+
+  const width = right - (x + 100);
+  let size = 48, rows = [];
+  for (; size >= 34; size -= 2) {
+    g.font = `500 ${size}px ${sans}`;
+    rows = rules.map((text) => wrapRulesLine(text, width, (value) => g.measureText(value).width));
+    if (rows.reduce((n, row) => n + row.length, 0) * Math.round(size * 1.38) + 35 * rows.length < 790) break;
+  }
+  const leading = Math.round(size * 1.38);
+  let y = 387;
+  for (const [i, lines] of rows.entries()) {
+    g.fillStyle = red;
+    g.font = `700 39px ${mono}`;
+    g.fillText(String(i + 1).padStart(2, '0'), x, y);
+    g.fillStyle = ink;
+    g.font = `500 ${size}px ${sans}`;
+    for (const text of lines) {
+      g.fillText(text, x + 100, y);
+      y += leading;
+    }
+    y += 35;
+  }
+  divider(1186);
+  g.fillStyle = ink;
+  g.font = `700 28px ${mono}`;
+  g.fillText('DREAM   /   인터랙티브 소설', x, 1246);
+  return c;
+}
+
 /** 캔버스 → PNG 파일 */
 export function toBlob(c) {
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지를 만들지 못했어요.'))), 'image/png'));
 }
 
 /** 만든 카드를 보여 주고 저장·공유 (인앱 브라우저는 다운로드가 막혀서 '길게 눌러 저장'도 안내) */
-export async function showCardSheet(c, { title, fileName }) {
+export async function showCardSheet(c, { title, fileName, shareUrl = '', alt = '' }) {
   const blob = await toBlob(c);
   const url = URL.createObjectURL(blob);
   const file = typeof File === 'function' ? new File([blob], fileName, { type: 'image/png' }) : null;
-  const canShare = Boolean(file && navigator.canShare?.({ files: [file] }));
+  const imagePayload = file ? { files: [file] } : null;
+  const withLink = imagePayload && shareUrl ? { ...imagePayload, url: shareUrl } : null;
+  const supports = (data) => {
+    try { return Boolean(data && navigator.share && navigator.canShare?.(data)); } catch { return false; }
+  };
+  const payload = supports(withLink) ? withLink : supports(imagePayload) ? imagePayload : null;
+  const shareStatus = el('p', { class: 'hint center', role: 'status' });
+  const linkField = shareUrl ? el('input', { type: 'url', value: shareUrl, readonly: true, hidden: true, 'aria-label': '작품 링크' }) : null;
   const closeSheet = openSheet(title, () => [
-    el('img', { class: 'card-preview', src: url, alt: `${title} 이미지` }),
+    el('img', { class: 'card-preview', src: url, alt: alt || `${title} 이미지` }),
     el('div', { class: 'menu-buttons' },
-      canShare ? el('button', { class: 'btn primary', type: 'button', text: '공유하기', onclick: async () => {
+      payload ? el('button', { class: 'btn primary', type: 'button', text: '공유하기', onclick: async () => {
         try {
-          await navigator.share({ files: [/** @type {File} */ (file)] });
-        } catch { /* 독자가 취소 */ }
+          await navigator.share(payload);
+        } catch (e) {
+          if (e?.name !== 'AbortError') shareStatus.textContent = '바로 공유할 수 없어요. 이미지를 저장해 올려 주세요.';
+        }
       } }) : null,
-      el('a', { class: canShare ? 'btn' : 'btn primary', href: url, download: fileName, text: '이미지 저장' }),
+      el('a', { class: payload ? 'btn' : 'btn primary', href: url, download: fileName, text: '이미지 저장' }),
+      linkField ? el('button', { class: 'btn ghost', type: 'button', text: '작품 링크 복사', onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          shareStatus.textContent = '작품 링크를 복사했어요.';
+        } catch {
+          linkField.hidden = false;
+          linkField.focus();
+          linkField.select();
+          shareStatus.textContent = '선택된 주소를 복사해 주세요.';
+        }
+      } }) : null,
     ),
+    linkField,
+    shareStatus,
     el('p', { class: 'hint center', text: '저장이 안 되면 위 이미지를 길게 눌러 저장해 주세요.' }),
   ]);
   // 창을 닫으면 메모리 정리

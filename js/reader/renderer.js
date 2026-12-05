@@ -25,7 +25,7 @@ const SILENT_BLOCKS = ['mood', 'pause', 'callend'];
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
   // onProgress(game): 진행이 바뀔 때마다 (자동 저장 → 새로고침해도 이어 읽기)
   // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
   const scrollBox = scroller ?? window;
@@ -356,6 +356,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
       items: () => (Array.isArray(state.items) ? state.items : []), // 모은 증거·단서 (추리 보드)
+      posterShare,
       endingExtras, // 엔딩 아래에 붙일 것 (엔딩 카드·여운 키워드·응원 쪽지 등, main.js가 줌)
       vibrate: (pattern) => { // 짧은 진동 (독자가 끄면 조용, 지원 안 하는 휴대폰은 무시)
         if (settings.vibrateOff) return;
