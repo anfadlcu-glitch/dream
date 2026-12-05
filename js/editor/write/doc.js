@@ -47,6 +47,9 @@ export const LINE_TOOLS = {
   slow: '[느림] ',
   fast: '[빠름] ',
   hesitate: '[망설임] ',
+  type: '[타자] ',
+  blood: '[피] ',
+  window: '[창문] ',
 };
 
 /** 툴바 버튼 → 고른 글을 감싸는 종이 기믹 문법 (고른 글이 없으면 자리 글) */

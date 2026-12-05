@@ -82,6 +82,8 @@ export interface NarrationBlock extends BlockBase {
   text: string;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
   spoiler?: true;
+  /** [타자]·[피]·[창문] 글자 연출 */
+  fx?: 'type' | 'blood' | 'window';
 }
 
 export interface MessengerMessage {

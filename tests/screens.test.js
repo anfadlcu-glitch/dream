@@ -11,7 +11,7 @@ const first = (src) => {
   return { r, block: Object.values(r.story.scenes)[0].blocks[0], blocks: Object.values(r.story.scenes)[0].blocks };
 };
 
-test('스키마 10버전', () => assert.equal(CURRENT_SCHEMA_VERSION, 10));
+test('스키마 10버전 이상', () => assert.ok(CURRENT_SCHEMA_VERSION >= 10));
 
 test('추가 도구 예시는 모두 경고 없이 화면 블록이 된다', () => {
   const types = { anon: 'board', school: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery' };

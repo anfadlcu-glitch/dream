@@ -161,6 +161,7 @@ function segmented(label, options, value, onPick) {
   );
 }
 
+const READ_WAYS = [['line', '한 줄씩 (탭)'], ['all', '한 번에 다 보기']];
 const AUTO_SPEEDS = [['off', '끄기'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']];
 
 function timerToggle(settings, onChange) {
@@ -223,6 +224,8 @@ export function textSettingsSheet({ settings, onChange }) {
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
     darkToggle(settings, onChange),
+    segmented('읽는 방식', READ_WAYS, settings.readAll ? 'all' : 'line', (v) => onChange({ readAll: v === 'all' })),
+    el('p', { class: 'hint', text: '한 줄씩: 화면을 탭할 때마다 다음 줄이 나와요. 한 번에 다 보기: 다음 선택지까지 한꺼번에 펼쳐져요.' }),
     segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
     timerToggle(settings, onChange),
     sfxToggle(settings, onChange),

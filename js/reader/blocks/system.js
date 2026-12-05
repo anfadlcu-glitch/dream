@@ -44,7 +44,7 @@ export function drawSystem(block, ctx) {
   ctx.append(box);
   if (block.style === 'warning' && !ctx.instant) ctx.vibrate?.(WARNING_BUZZ);
   // 시스템창은 화면 한가운데에 뜨도록 스크롤 (불러오기로 다시 그릴 때는 그대로)
-  if (!ctx.instant) box.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+  if (!ctx.instant && !ctx.quiet?.()) box.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   return undefined;
 }
 

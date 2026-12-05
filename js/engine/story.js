@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 10;
+export const CURRENT_SCHEMA_VERSION = 11;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -115,6 +115,9 @@ export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antiq
  * 글 꾸미기 (지문·대사): 정해진 값만 허용. 그 밖의 값은 조용히 버림
  *   { bold: true, italic: true, size: 'large', align: 'center', tone: 'red' }
  */
+/** 지문 글자 연출: [타자] 한 글자씩 + 커서 / [피] 붉게 찍히며 흘러내림 / [창문] 김 서린 유리창 손글씨 */
+export const TEXT_FX = ['type', 'blood', 'window'];
+
 export const TEXT_FORMAT = {
   size: ['small', 'large', 'xlarge'],
   align: ['center', 'right'],
@@ -157,6 +160,8 @@ const MIGRATIONS = {
   8: (story) => story,
   // 9 → 10: 게시판·포스트잇·중고거래·DM·스토리·배달 화면 블록. 예전 작품은 그대로.
   9: (story) => story,
+  // 10 → 11: 지문 글자 연출 [타자]·[피]·[창문] (narration.fx). 예전 작품은 그대로.
+  10: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -272,6 +277,7 @@ export function prepareStory(raw) {
       if (b.type === 'random' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.weight = clampInt(o.weight ?? 1, 1, 100, 1);
       if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
       if (b.type === 'gauge' && b.max !== undefined) b.max = clampInt(b.max, 1, 100000, 100);
+      if (b.type === 'narration' && b.fx !== undefined && !TEXT_FX.includes(b.fx)) delete b.fx;
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       const format = cleanFormat(b.format);
       if (format) b.format = format;

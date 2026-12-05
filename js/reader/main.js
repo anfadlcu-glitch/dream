@@ -54,6 +54,7 @@ const settings = {
   vibrateOff: savedSettings.vibrateOff === true, // 경고 시스템창 진동 끄기
   dark: savedSettings.dark === true, // 어두운 화면
   auto: ['slow', 'normal', 'fast'].includes(savedSettings.auto) ? savedSettings.auto : 'off', // 자동 진행
+  readAll: savedSettings.readAll === true, // 한 번에 다 보기 (기본은 탭할 때마다 한 줄씩)
 };
 applySettings();
 

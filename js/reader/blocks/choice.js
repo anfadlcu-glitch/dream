@@ -69,7 +69,7 @@ export function drawChoice(block, ctx) {
 
   ctx.append(wrap);
   // 선택지는 화면 가운데에 오도록 스크롤
-  wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+  if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   wrap.querySelector('button')?.focus({ preventScroll: true });
   return options.length;
 }

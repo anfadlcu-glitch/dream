@@ -800,3 +800,24 @@
   --color-delivery-soft: #FFF4ED;
   --color-delivery-text-on-accent: #FFFFFF;
 }
+
+/* =========================================================
+   글자 연출 [타자]·[피]·[창문] (밝은/어두운 화면 같은 색)
+   ========================================================= */
+:root {
+  --color-fx-blood: #DC2626;
+  --color-fx-blood-dark: #7F1D1D;
+  --color-fx-blood-glow: rgb(220 38 38 / 0.35);
+  --color-fx-window-text: rgb(236 244 248 / 0.92);
+  --color-fx-window-glow: rgb(210 230 240 / 0.55);
+  --color-fx-window-edge: rgb(255 255 255 / 0.18);
+  --color-fx-window-shadow: rgb(0 0 0 / 0.35);
+  --gradient-fx-window:
+    radial-gradient(circle at 18% 22%, rgb(255 255 255 / 0.16) 0 2px, transparent 3px),
+    radial-gradient(circle at 72% 30%, rgb(255 255 255 / 0.14) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 40% 78%, rgb(255 255 255 / 0.12) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 88% 70%, rgb(255 255 255 / 0.13) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 60% 55%, rgb(255 255 255 / 0.10) 0 1px, transparent 2px),
+    linear-gradient(170deg, rgb(58 78 92 / 0.86) 0%, rgb(28 40 50 / 0.9) 55%, rgb(16 24 32 / 0.94) 100%);
+  --gradient-fx-fog: linear-gradient(180deg, rgb(220 232 240 / 0.22), rgb(220 232 240 / 0.08) 60%, rgb(220 232 240 / 0.16));
+}

@@ -24,6 +24,7 @@
  *     힌트: 생일             ← 잠금화면 힌트
  *     알림: 내용             ← 잠금화면 알림 배너
  *   [스포] 내용             눌러야 보이는 가림막 글
+ *   [타자] 내용 / [피] 내용 / [창문] 내용   글자 연출: 한 글자씩 타이핑+커서 / 붉게 찍히며 흘러내림 / 김 서린 창문 손글씨
  *   ── 화면 블록: 머리 줄 아래 2칸 들여쓴 줄이 그 화면의 내용 ──
  *   [익명게시판: 3학년 대나무숲] / [학교게시판: 한빛고 자유게시판]
  *     제목: … / 본문: … / 작성자: … / 공감: 41 / 조회: 304
@@ -66,6 +67,8 @@ export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary
 export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
 export const NOTE_DIRECTION_WORDS = { 오른쪽: 'right', 왼쪽: 'left', 위: 'up', 아래: 'down' };
+/** [타자]·[피]·[창문] → 지문 글자 연출 */
+export const TEXT_FX_WORDS = { 타자: 'type', 타자기: 'type', 피: 'blood', 창문: 'window' };
 export const INK_TOOL_WORDS = { uv: 'uv', 유브이: 'uv', 자외선: 'uv', 시약: 'reagent', 약품: 'reagent', reagent: 'reagent' };
 
 /**
@@ -400,6 +403,15 @@ export function parseStory(source, options = {}) {
         push({ type: 'ink', tool, text: front, secret: back, memory: `기억의 조각: ${back.slice(0, 24)}`, effects: [{ set: flag, value: true }] }, cond);
         choices.push({ text: back, flag, line }); // [봤다면: 비밀 글]로 찾을 수 있게
       }
+      return;
+    }
+
+    const fx = t.match(/^\[(타자|타자기|피|창문)\]\s*(.*)$/);
+    if (fx) {
+      narr = null;
+      if (!fx[2].trim()) return warn(line, `[${fx[1]}] 다음에 글을 써 주세요.`);
+      push({ type: 'narration', text: fx[2], fx: TEXT_FX_WORDS[fx[1]] }, cond);
+      chars += fx[2].length;
       return;
     }
 

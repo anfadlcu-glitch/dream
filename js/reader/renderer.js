@@ -1,7 +1,8 @@
 /**
  * 렌더러: 엔진(player.js)이 알려 주는 블록을 화면에 하나씩 그립니다.
  *
- * - 화면을 탭하면 다음 블록이 나와요.
+ * - 화면을 탭하면 다음 블록이 나와요. 여러 줄 문단은 탭할 때마다 한 줄씩 (later 줄 서기)
+ * - 읽기 설정 '한 번에 다 보기'(settings.readAll)면 다음 선택지까지 한 번에 그려요.
  * - 메신저처럼 시간이 걸리는 연출 중에 탭하면 빨리감기(남은 것 한 번에).
  * - 선택지가 나오면 고를 때까지 멈춥니다.
  * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
@@ -27,6 +28,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   let waitingChoice = null; // 기다리는 선택지 블록 번호
   let finished = false;
   let fast = false; // 빨리감기 중인지
+  /** 블록이 '다음 탭에 보여 줄 것'으로 남겨 둔 일 (여러 줄 문단의 다음 줄) */
+  const pending = [];
+  let quietScroll = false; // 한 번에 다 보기: 첫 블록 뒤로는 화면을 끌어내리지 않음 (독자가 직접 스크롤)
   const wakers = new Set();
 
   const log = el('div', { class: 'log', 'aria-live': 'polite' });
@@ -134,7 +138,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
     if (busy) fastForward();
+    else if (pending.length) showPending();
     else advance();
+  }
+
+  /** 남겨 둔 다음 줄 하나 보여 주기 */
+  function showPending() {
+    const next = pending.shift();
+    try {
+      next?.();
+    } finally {
+      updateHint();
+      scheduleAuto();
+    }
   }
 
   // ── 자동 진행: 탭하지 않아도 정한 시간마다 다음 블록 (선택지에서는 멈춤) ──
@@ -146,7 +162,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     autoTimer = setTimeout(() => {
       if (!root.isConnected) return;
       if (document.querySelector('.sheet-backdrop')) return scheduleAuto(); // 메뉴를 보는 중에는 기다림
-      if (!busy) advance();
+      if (busy) return;
+      if (pending.length) showPending();
+      else advance();
     }, delay);
   }
 
@@ -183,6 +201,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function scroll() {
+    if (quietScroll) return;
     const last = log.lastElementChild;
     if (!last) return;
     // 마지막 블록의 아래쪽이 '탭하면 계속' 안내에 가리지 않게 스크롤
@@ -211,7 +230,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         scroll();
       },
       scroll,
+      quiet: () => quietScroll, // 한 번에 다 보기 중: 블록이 스스로 화면을 옮기지 않게
       wait,
+      // 한 줄씩 읽기: 이 일을 다음 탭으로 미룸 (한 번에 다 보기·불러오기에서는 없음)
+      later: settings.readAll ? null : (fn) => pending.push(fn),
       character,
       onEnding,
       actions,
@@ -262,11 +284,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   // ── 진행 ──
   async function advance() {
     if (busy || finished || waitingChoice !== null) return;
+    if (pending.length) return showPending();
     busy = true;
     fast = false;
+    const all = Boolean(settings.readAll);
     let sceneJumps = 0;
+    let drawn = 0;
     try {
       while (true) {
+        if (all) fast = true; // 한 번에 다 보기: 타이핑·말풍선 연출은 기다리지 않고 바로
+        if (all && drawn > 0) quietScroll = true;
         const result = step(story, state);
         if (result.kind === 'error') {
           finish(result.message);
@@ -306,11 +333,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
         if (SILENT_BLOCKS.includes(result.block.type)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
+        drawn += 1;
+        if (all && !finished && drawn < 500) continue; // 한 번에 다 보기: 선택지·엔딩까지 이어서
         break;
       }
     } finally {
       busy = false;
       fast = false;
+      quietScroll = false;
       updateHint();
       scheduleAuto();
       updateProgress();
