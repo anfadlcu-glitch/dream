@@ -31,6 +31,9 @@ import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
 import { TOOL_GROUPS } from './groups.js';
+import { insertSound } from './sound-edit.js';
+import { soundOptions, previewSound } from './sound-picker.js';
+import { NOTICE_TEMPLATES } from './notice-templates.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -200,15 +203,37 @@ function writePane() {
   });
   text.value = state.doc.text;
   refs.text = text;
+  const selectedSound = el('button', {
+    class: 'w-selected-sound-btn', type: 'button', text: '[효과음]', 'aria-haspopup': 'dialog',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => openSoundPicker({ withShutter: false }),
+  });
+  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedSound);
+  const showSelectionTools = () => {
+    const selection = text.value.slice(text.selectionStart, text.selectionEnd);
+    selectionTools.hidden = !selection.trim();
+  };
+  text.addEventListener('select', showSelectionTools);
+  text.addEventListener('pointerup', showSelectionTools);
+  text.addEventListener('keyup', (e) => {
+    if (e.key === 'Escape') selectionTools.hidden = true;
+    else showSelectionTools();
+  });
   text.addEventListener('input', () => {
+    showSelectionTools();
     state.doc.text = text.value;
     changed();
     clearTimeout(parseTimer);
     parseTimer = window.setTimeout(() => { reparse(); refreshWriteInfo(); }, 250);
   });
 
-  // 툴바: 5개 대분류. 누르면 세부 항목 고르기 창 (휴대폰은 아래 시트, 넓은 화면은 단추 아래)
+  // 툴바: 공지 팔레트와 5개 대분류 (휴대폰은 시트, 넓은 화면은 대분류 단추 아래)
   const groupBar = el('div', { class: 'w-groups', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용할 수도 있어요)' },
+    el('button', {
+      class: 'w-group w-notice-trigger', type: 'button', 'aria-haspopup': 'dialog', title: '공지·알림 양식',
+      onpointerdown: (e) => e.preventDefault(),
+      onclick: openNoticePicker,
+    }, '[공지]'),
     TOOL_GROUPS.map((g) => el('button', {
       class: 'w-group', type: 'button', title: g.hint, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-group': g.id,
       // 버튼을 눌러도 원고 칸의 '고른 글'이 풀리지 않게
@@ -252,7 +277,7 @@ function writePane() {
   const pane = el('section', { class: 'w-pane w-write' },
     refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
     refs.suggestBar,
-    text,
+    el('div', { class: 'w-text-wrap' }, text, selectionTools),
     refs.suggest,
     refs.info,
     refs.issues,
@@ -263,9 +288,10 @@ function writePane() {
 }
 
 /** 원고 칸의 고른 범위로 바꾸고, 바뀐 뒤 고를 범위를 다시 잡아 줌 */
-function edit(fn) {
+function edit(fn, range = null) {
   const t = refs.text;
-  const result = fn(t.value, t.selectionStart, t.selectionEnd);
+  if (range && (range.textarea !== t || range.original !== t.value)) return;
+  const result = fn(t.value, range?.start ?? t.selectionStart, range?.end ?? t.selectionEnd);
   if (result.text === t.value) return;
   t.value = result.text;
   t.focus({ preventScroll: true });
@@ -315,10 +341,68 @@ function openGroup(group, button) {
   closePop = close;
 }
 
+/** [공지] 전용 팔레트. 기존 [안내문]·[경고] 문법과 별도로 작동합니다. */
+function openNoticePicker() {
+  const range = selectionRange();
+  closePop?.();
+  const list = el('ul', { class: 'w-notice-list', 'aria-label': '공지·알림 8종' },
+    NOTICE_TEMPLATES.map(({ mode, label, desc, line }) =>
+      el('li', { class: 'w-notice-item', 'data-notice': mode },
+        el('div', { class: 'w-notice-copy' },
+          el('strong', { text: label }),
+          el('span', { text: desc })),
+        el('button', {
+          class: 'w-notice-add', type: 'button', text: '넣기', 'aria-label': `${label} 넣기`,
+          onclick: () => {
+            close();
+            edit((text, start) => insertScreenTemplate(text, start, [line]), range);
+          },
+        }))));
+  const close = openSheet('공지·알림', () => [list]);
+  list.closest('.sheet')?.classList.add('w-notice-sheet');
+}
+
+/** 미리 듣기는 선택한 글을 바꾸지 않아요. 목록을 열기 전의 고른 범위를 사용합니다. */
+function openSoundPicker({ withShutter, range = selectionRange() }) {
+  closePop?.();
+  let preview;
+  const list = el('ul', { class: 'w-sound-list', 'aria-label': '합성 효과음' }, soundOptions(withShutter).map(({ label, desc, id }) =>
+    el('li', { class: 'w-sound-row' },
+      el('button', {
+        class: 'w-sound-insert', type: 'button',
+        onpointerdown: (e) => e.preventDefault(),
+        onclick: () => {
+          close();
+          edit((text, start, end) => insertSound(text, start, end, label), range);
+        },
+      }, el('strong', { text: label }), el('small', { text: desc })),
+      el('button', {
+        class: 'w-sound-preview', type: 'button', text: '▶︎', 'aria-label': `${label} 미리 듣기`,
+        onpointerdown: (e) => e.preventDefault(),
+        onclick: (event) => { preview = previewSound(id, event); },
+      }))));
+  const close = openSheet('효과음', () => [
+    el('p', { class: 'w-sound-hint', text: '이름을 누르면 원고에 넣고, ▶를 누르면 소리만 들어요.' }),
+    list,
+  ]);
+  // 닫기·Esc·배경 탭으로 시트를 닫아도 미리 듣기를 멈춰요.
+  const watcher = new MutationObserver(() => {
+    if (list.isConnected) return;
+    watcher.disconnect();
+    preview?.stop();
+  });
+  watcher.observe(document.body, { childList: true });
+}
+
+function selectionRange() {
+  const t = refs.text;
+  return { textarea: t, original: t.value, start: t.selectionStart, end: t.selectionEnd };
+}
+
 /** 세부 항목 목록: 이름 + 1줄 설명 + [예시 넣기] (양식이 여러 개면 양식마다) */
 function groupItems(group, close) {
-  const t = refs.text;
-  const hasSel = t.selectionStart !== t.selectionEnd;
+  const range = selectionRange();
+  const hasSel = range.start !== range.end;
   const act = (label, onclick, primary = false) => el('button', {
     class: `line-btn w-item-btn${primary ? ' primary' : ''}`, type: 'button', text: label,
     onpointerdown: (e) => e.preventDefault(),
@@ -331,6 +415,7 @@ function groupItems(group, close) {
     el('div', { class: 'w-item-acts' },
       hasSel && item.tool ? act('고른 글에 적용', () => runTool(item.tool), true) : null,
       item.action === 'room' ? act('대화방 꾸미기', openRoomSheet) : null,
+      item.action === 'sound' ? act('효과음 고르기', () => openSoundPicker({ withShutter: true, range }), true) : null,
       ...item.forms.map((form) => act(item.forms.length === 1 ? '예시 넣기' : form.label, () => {
         edit((text, start) => insertScreenTemplate(text, start, form.lines));
         toast(`${item.label} 예시를 넣었어요. 글자만 바꾸면 돼요.`);
@@ -483,11 +568,16 @@ function previewPane() {
     const game = newGame(ready);
     if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
     screen.dataset.theme = ready.meta.theme ?? 'default';
+    const savedSettings = storage.get('settings', {});
     previewReader = createReader({
       story: ready,
       names: resolveNames(ready, {}),
       game,
-      settings: { reduceMotion: Boolean(storage.get('settings', {}).reduceMotion), readAll: storage.get('settings', {}).readAll === true },
+      settings: {
+        reduceMotion: Boolean(savedSettings.reduceMotion) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        sfxMuted: savedSettings.sfxMuted === true,
+        readAll: savedSettings.readAll === true,
+      },
       scroller: screen,
       onMenu: () => openSheet('미리보기', (close) => [
         el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); start(); } }),
@@ -626,6 +716,9 @@ const SYNTAX = [
   ['[타자] 내용', '한 글자씩 탁, 탁 찍히고 끝에 커서가 깜빡여요'],
   ['[피] 내용', '붉게 꾹 찍히며 글자 아래로 핏방울이 흘러내려요'],
   ['[창문] 내용', '김 서린 유리창에 손가락으로 쓴 손글씨가 문질러지듯 떠올라요'],
+  ['[소리: 노크] 똑. 똑. 똑.', '효과음 이름을 골라 빈 줄이나 문장 앞에 써요. 소리를 켠 독자가 탭으로 진행할 때 재생돼요.'],
+  ['[공지: 기본] 내용', '별도 [공지] 버튼에서 기본·푸시·경고·토스트·위젯·시계·재난·퀘스트 연출을 골라 넣을 수 있어요. 기존 [공지]와 [공지: 낡은, 제목] 안내문은 그대로예요.'],
+  ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
   ['[암전] 문장 / [흔들림] 문장', '화면이 1초쯤 깜깜해졌다가 밝아지며 등장 / 나오는 순간 화면이 흔들림'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],
   ['[글자바뀜: 처음 문장 | 바뀔 문장]', '처음 문장이 2초 뒤(탭하면 바로) 지지직 하며 바뀐 문장으로 고정'],

@@ -14,10 +14,13 @@
  *   [시스템] 내용           화면 정중앙 시스템창 (바로 아래 ? 줄은 창 안의 버튼)
  *   [시스템: 제목] 내용
  *   [경고] 내용 / [경고: 제목] 내용   붉은 경고 시스템창 (휴대폰이 짧게 진동, 독자가 끌 수 있음)
+ *   [공지: 기본|경고|푸시|토스트|위젯|시계|재난|퀘스트] 내용 또는 라벨 | 내용
  *   [접힌쪽지: 오른쪽] 겉면 | 안쪽     정한 방향(위/아래/오른쪽/왼쪽)으로 끌어야 펼쳐지는 쪽지
  *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
  *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
  *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
+ *   [소리: 노크] 똑. 똑. 똑.     합성 효과음 (한 줄 단독 또는 글자 연출과 함께)
+ *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -63,7 +66,8 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME } from '../engine/story.js';
+import { resolveSoundEffect } from '../engine/sound-names.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
@@ -79,6 +83,8 @@ export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary
 /** @typedef {import('../types.ts').ParseIssue} ParseIssue */
 /** @typedef {import('../types.ts').ParseResult} ParseResult */
 /** @typedef {import('../types.ts').TextStats} TextStats */
+
+const NOTICE_WORDS = { 푸시: 'push', 토스트: 'toast', 위젯: 'widget', 재난: 'disaster', 퀘스트: 'quest' };
 
 export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
@@ -514,6 +520,51 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
+    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|암전|흔들림|크게|작게|독자호명|스포)|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
+    if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
+    const sound = t.match(/^\[소리\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (sound) {
+      const name = resolveSoundEffect(sound[1].trim());
+      const body = sound[2].trim();
+      narr = chat = null;
+      if (!name) {
+        warn(line, `알 수 없는 소리예요: "${sound[1].trim()}". [효과음] 목록에서 골라 주세요.`);
+        if (body) handle(body, line, cond);
+        return;
+      }
+      flushDivider(line, cond);
+      if (!body) {
+        push({ type: 'sound', sfx: name }, cond);
+        return;
+      }
+      const start = scene.blocks.length;
+      handle(body, line, cond);
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system'].includes(b.type));
+      if (target && !target.sfx) target.sfx = name;
+      else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
+      // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
+      narr = chat = null;
+      return;
+    }
+
+    const clockNotice = t.match(/^\[공지\s*[:：]\s*시계\s*\]\s*(.*)$/);
+    const clock = t.match(/^\[시계(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/)
+      ?? (clockNotice ? [clockNotice[0], clockNotice[1], ''] : null);
+    if (clock) {
+      narr = chat = null;
+      const [time = '', date = '', status = '', ...rest] = (clock[1] ?? '').split('|').map((s) => s.trim());
+      if (!CLOCK_TIME.test(time)) {
+        fail(line, '시계 시간은 24시간제 HH:MM으로 써 주세요. 예: [시계: 01:14]');
+      } else {
+        if (rest.length || date.length > 40 || status.length > 40) warn(line, '시계에는 시간, 날짜, 상태 세 칸만 써 주세요. 날짜와 상태는 각각 40자까지 표시돼요.');
+        flushDivider(line, cond);
+        push({ type: 'clock', time, ...(date ? { date: date.slice(0, 40) } : {}), ...(status ? { status: status.slice(0, 40) } : {}) }, cond);
+      }
+      if (clock[2].trim()) handle(clock[2].trim(), line, cond);
+      return;
+    }
+
     // [느림] [빠름] [망설임] — 혼자 있거나 줄 앞에 붙음
     const mod = t.match(/^\[(느림|빠름|망설임)\]\s*(.*)$/);
     if (mod) {
@@ -603,11 +654,41 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sys = t.match(/^\[(시스템|경고)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
+    // 기존 [공지]·[공지: 낡은]은 아래의 종이 공지로 유지하고, 정해진 8종만 새 양식을 써요.
+    const editorial = t.match(/^\[공지\s*[:：]\s*(기본|경고|푸시|토스트|위젯|재난|퀘스트)\s*\]\s*(.*)$/);
+    if (editorial && !['기본', '경고'].includes(editorial[1])) {
+      narr = null;
+      const [, kind, value] = editorial;
+      const style = NOTICE_WORDS[kind];
+      let label = '';
+      let text = value.trim();
+      if (style !== 'toast') {
+        const sep = value.indexOf('|');
+        if (sep < 0) {
+          fail(line, `[공지: ${kind}]는 | 로 라벨과 내용을 나눠 주세요.`);
+          if (text) addNarration(text, line, cond);
+          return;
+        }
+        label = value.slice(0, sep).trim();
+        text = value.slice(sep + 1).trim();
+        if (!label) fail(line, `[공지: ${kind}]의 | 앞에 라벨을 써 주세요.`);
+        if (style === 'widget' && !CLOCK_TIME.test(label)) fail(line, '시간 위젯은 [공지: 위젯] 01:02 | 내용처럼 시간을 써 주세요.');
+      }
+      if (!text) fail(line, `[공지: ${kind}]의 내용이 비어 있어요.`);
+      else {
+        push({ type: 'notice', style, ...(label ? { label } : {}), text }, cond);
+        chars += label.length + text.length;
+      }
+      return;
+    }
+
+    const sys = editorial
+      ? [editorial[1], undefined, editorial[2]]
+      : t.match(/^\[(시스템|경고)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
     if (sys) {
       const style = sys.shift() === '경고' ? 'warning' : 'alert';
       narr = null;
-      const block = push({ type: 'system', style, display: 'popup', text: sys[1] }, cond);
+      const block = push({ type: 'system', style, display: 'popup', notice: style === 'warning' ? 'warning' : 'basic', text: sys[1] }, cond);
       if (sys[0]?.trim()) block.title = sys[0].trim();
       chars += sys[1].length;
       optionsHost = { block, list: 'buttons' }; // 바로 아래 ? 줄은 창 안의 버튼
@@ -1534,6 +1615,7 @@ export function parseStory(source, options = {}) {
       id: options.id ?? 'draft',
       title: options.title ?? scenes[0].title ?? '제목 없음',
       author: options.author ?? '',
+      ...(scenes.some((s) => s.blocks.some((b) => typeof b.sfx === 'string')) ? { hasSound: true } : {}),
     },
     reader: { fields: { 이름: { label: '이름', default: options.nameDefault ?? '서윤' } } },
     characters: Object.fromEntries([...people].map(([name, id], i) => [id, { name, messengerName: name, color: CHARACTER_COLORS[i % CHARACTER_COLORS.length] }])),

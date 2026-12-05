@@ -80,6 +80,8 @@ interface BlockBase {
 export interface NarrationBlock extends BlockBase {
   type: 'narration';
   text: string;
+  /** 합성 효과음 이름 */
+  sfx?: string;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
   spoiler?: true;
   /** 글자 연출: [타자]·[피]·[창문]·[암전]·[흔들림]·[크게]·[작게]·[글자바뀜] */
@@ -146,6 +148,7 @@ export interface ChoiceBlock extends BlockBase {
 export interface SystemBlock extends BlockBase {
   type: 'system';
   style?: 'status' | 'alert' | 'quest' | 'warning';
+  notice?: 'basic' | 'warning';
   title?: string;
   text: string;
   display?: 'inline' | 'popup';
@@ -220,9 +223,28 @@ export interface EndingBlock extends BlockBase {
  * 텍스트 문법으로 만드는 블록들. 이 밖의 연출 블록(전화·CCTV·주사위 등 30여 종)은
  * '고급 모드' 블록 에디터에서만 만들 수 있고, 엔진은 그대로 읽어요.
  */
+export interface ClockBlock extends BlockBase {
+  type: 'clock';
+  time: string;
+  date?: string;
+  status?: string;
+}
+
+export interface SoundBlock extends BlockBase {
+  type: 'sound';
+  sfx: string;
+}
+
+export interface NoticeBlock extends BlockBase {
+  type: 'notice';
+  style: 'push' | 'toast' | 'widget' | 'disaster' | 'quest';
+  label?: string;
+  text: string;
+}
+
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
-  | PhoneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 export type Block = TextBlock | (BlockBase & { type: string; [key: string]: unknown });
 

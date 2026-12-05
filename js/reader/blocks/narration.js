@@ -8,7 +8,44 @@ import { drawEffect } from './effect.js';
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
 
+// 짧은 동일 의성어 3박만 박자 연출을 붙입니다. 일반 문장과 마침표는 그대로 둡니다.
+export function knockBeats(text) {
+  const match = String(text ?? '').trim().match(/^([\p{L}]{1,6})\.[ 	]*(\1)\.[ 	]*(\1)\.$/u);
+  return match ? match.slice(1).map((word) => word + '.') : null;
+}
+
+async function drawKnocks(block, ctx, beats) {
+  let dark;
+  if (block.fx === 'blackout') {
+    dark = drawEffect({ effect: 'blackout' }, ctx);
+    await ctx.wait(700);
+  }
+  const p = el('p', {
+    class: `b-narration knock-line ${formatClass(block.format)}${block.fx ? ` tx-${block.fx}` : ''}`.trim(),
+    'aria-label': beats.join(' '),
+  });
+  const line = el('span', { 'aria-hidden': 'true' });
+  p.append(line);
+  ctx.append(p);
+  const log = p.parentElement;
+  for (let i = 0; i < beats.length; i++) {
+    const skip = ctx.skipping?.();
+    if (i) line.append(' ');
+    line.append(beats[i]);
+    if (!skip) {
+      if (i === 0) ctx.thrillerSound?.('knock', { spacing: 0.5 });
+      log?.classList.remove('knock-jolt');
+      log?.getBoundingClientRect();
+      log?.classList.add('knock-jolt');
+    }
+    if (i < beats.length - 1) await ctx.wait(500);
+  }
+  await dark;
+}
+
 export async function drawNarration(block, ctx) {
+  const beats = block.sfx === 'knock' && !block.spoiler ? knockBeats(block.text) : null;
+  if (beats && !ctx.instant && !ctx.reduceMotion && !ctx.skipping?.()) return drawKnocks(block, ctx, beats);
   if (block.fx && FX_SPEED[block.fx]) return drawFx(block, ctx);
   if (block.fx && SCENE_FX.includes(block.fx)) return drawSceneFx(block, ctx);
   const p = el('p', { class: `b-narration ${formatClass(block.format)}`.trim() });

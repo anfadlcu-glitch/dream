@@ -14,6 +14,7 @@ import { drawMood } from './mood.js';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js';
 import { drawNotify } from './notify.js';
+import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
 import { drawItem } from './item.js';
@@ -42,9 +43,12 @@ import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js';
 import { drawStory } from './story.js';
+import { drawClock } from './clock.js';
 
 export const DRAWERS = {
   narration: drawNarration,
+  sound: (_, ctx) => ctx.playOnce(),
+  clock: drawClock,
   dialogue: drawDialogue,
   choice: drawChoice,
   messenger: drawMessenger,
@@ -66,6 +70,7 @@ export const DRAWERS = {
   jigsaw: drawJigsaw,
   breath: drawBreath,
   notify: drawNotify,
+  notice: drawNotice,
   break: drawBreak,
   input: drawInput,
   item: drawItem,

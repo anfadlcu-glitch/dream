@@ -5,7 +5,7 @@
  * 항목 하나 = { id, label, desc(1줄 설명), forms: [{ label, lines }], tool?, action?, more? }
  *  - forms: [예시 넣기] 단추. 누르면 커서 자리에 그 줄들이 통째로 들어가요 (글자만 바꾸면 끝)
  *  - tool : 글을 고른 채로 열면 [고른 글에 적용] 단추도 생겨요 (doc.js의 LINE_TOOLS·WRAP_TOOLS 이름)
- *  - action: 예시 대신 따로 여는 창 ('room' = 대화방 꾸미기)
+ *  - action: 예시 대신 따로 여는 창 ('room' = 대화방 꾸미기, 'sound' = 효과음 목록)
  *  - more : 겉에는 안 보이고 「그 밖에」를 펼쳐야 보이는 항목
  * 모든 예시는 그대로 넣어도 경고 없이 읽혀요 (tests/write-groups.test.js가 확인)
  * 이모지는 쓰지 않아요.
@@ -21,7 +21,7 @@ const tpl = (id, label = '예시') => {
 
 /**
  * @typedef {{ label: string, lines: string[] }} Form
- * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room', more?: boolean }} Item
+ * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room' | 'sound', more?: boolean }} Item
  * @typedef {{ id: string, label: string, hint: string, items: Item[] }} Group
  */
 
@@ -100,6 +100,9 @@ export const TOOL_GROUPS = [
       { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
         { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
         { label: '양식2: 단추 있는 창', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },
+      ] },
+      { id: 'sound', label: '효과음', desc: '미리 들어 본 뒤 문장이나 빈 줄에 넣어요', action: 'sound', forms: [
+        { label: '노크 예시', lines: ['[소리: 노크] 똑. 똑. 똑.'] },
       ] },
       { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
         { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },

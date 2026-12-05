@@ -1,3 +1,6 @@
+import { resolveSoundEffect } from '../engine/sound-names.js';
+export { SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js';
+
 /**
  * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
  *
@@ -10,9 +13,12 @@
  */
 
 let audio = null;
-let lastTick = 0;
+let lastTick = -Infinity;
+let unlocked = false;
+let resuming = null;
 
 function context() {
+  if (!unlocked) return null;
   if (audio) return audio;
   try {
     const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -23,10 +29,20 @@ function context() {
   return audio;
 }
 
-/** 독자가 화면을 누를 때 불러 주면, 잠들어 있던 소리 장치를 깨워요 */
-export function unlockAudio() {
+/** 실제 클릭/탭의 이벤트 핸들러 안에서만 오디오 장치를 깨워요. */
+export function unlockAudio(event) {
+  if (event?.isTrusted !== true || !['click', 'pointerup', 'pointerdown', 'touchend'].includes(event.type)) return null;
+  // 터치는 pointerdown 시 아직 브라우저의 사용자 활성화가 없을 수 있어요.
+  if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return null;
+  unlocked = true;
   const a = context();
-  if (a?.state === 'suspended') a.resume().catch(() => {});
+  if (!a) return null;
+  if (a.state !== 'running' && a.state !== 'closed' && !resuming) {
+    try {
+      resuming = Promise.resolve(a.resume()).catch(() => {}).finally(() => { resuming = null; });
+    } catch { /* 오디오가 제한된 환경 */ }
+  }
+  return a;
 }
 
 /** 짧은 소리 하나: 높이(hz)에서 시작해 끝 높이로 미끄러지며 사라짐 */
@@ -62,6 +78,7 @@ function blip({ type = 'sine', hz, endHz = hz, ms, gain, filterHz = null }) {
 
 /** 메신저 "토도독": 너무 촘촘하면 시끄러우니 45ms에 한 번까지만 */
 export function tick() {
+  if (audio?.state !== 'running') return;
   const now = Date.now();
   if (now - lastTick < 45) return;
   lastTick = now;
@@ -177,4 +194,181 @@ export function radio() {
   } catch {
     return null;
   }
+}
+
+const FLOOR = 0.0001;
+
+// 작은 트랜지언트도 클릭 없이 시작/종료할 수 있도록 각 층의 진폭에 짧은 곡선을 적용.
+function envelope(a, bus, t, length, peak, attack = 0.008) {
+  const vol = a.createGain();
+  vol.gain.setValueAtTime(FLOOR, t);
+  vol.gain.exponentialRampToValueAtTime(peak, t + Math.min(attack, length / 2));
+  vol.gain.exponentialRampToValueAtTime(FLOOR, t + length);
+  vol.connect(bus);
+  return vol;
+}
+
+function tone(a, bus, t, length, peak, pitch, type = 'sine', attack) {
+  const src = a.createOscillator();
+  src.type = type;
+  src.frequency.setValueAtTime(pitch[0], t);
+  for (let i = 1; i < pitch.length; i++) {
+    src.frequency.exponentialRampToValueAtTime(pitch[i], t + length * i / (pitch.length - 1));
+  }
+  src.connect(envelope(a, bus, t, length, peak, attack));
+  src.start(t);
+  src.stop(t + length + 0.012);
+}
+
+const noiseBuffers = new WeakMap();
+
+function noise(a, bus, t, length, peak, hz, { q = 0.9, type = 'bandpass', tailHz = hz, attack } = {}) {
+  let buffer = noiseBuffers.get(a);
+  if (!buffer) {
+    buffer = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    noiseBuffers.set(a, buffer);
+  }
+  const src = a.createBufferSource();
+  src.buffer = buffer;
+  const filter = a.createBiquadFilter();
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(hz, t);
+  filter.frequency.exponentialRampToValueAtTime(tailHz, t + length);
+  src.connect(filter);
+  filter.connect(envelope(a, bus, t, length, peak, attack));
+  src.start(t, Math.random() * 0.8, length);
+}
+
+function synthesize(a, bus, id, t, spacing) {
+  const hit = (time, strength = 1) => {
+    tone(a, bus, time, 0.21, 0.23 * strength, [162, 73]);
+    tone(a, bus, time, 0.11, 0.065 * strength, [259, 153], 'triangle');
+    noise(a, bus, time, 0.065, 0.22 * strength, 520, { tailHz: 330, attack: 0.003 });
+  };
+  switch (id) {
+    case 'knock':
+      [1, 0.81, 0.92].forEach((strength, i) => hit(t + i * spacing, strength));
+      break;
+    case 'heels':
+      [0, 0.25, 0.51, 0.77].forEach((offset, i) => {
+        const step = t + offset;
+        tone(a, bus, step, 0.045, 0.085, [i % 2 ? 1470 : 1830, 980], 'triangle', 0.002);
+        noise(a, bus, step + 0.011, 0.048, 0.32, 3200, { q: 1.6, tailHz: 1800, attack: 0.002 });
+      });
+      break;
+    case 'heavy-step':
+      [0, 0.43].forEach((offset) => {
+        const step = t + offset;
+        tone(a, bus, step, 0.24, 0.23, [121, 55]);
+        noise(a, bus, step + 0.012, 0.21, 0.34, 590, { type: 'lowpass', tailHz: 280, attack: 0.018 });
+      });
+      break;
+    case 'wet-step':
+      [0, 0.31, 0.65].forEach((offset) => {
+        const step = t + offset;
+        noise(a, bus, step, 0.18, 0.37, 970, { q: 1.8, tailHz: 360, attack: 0.027 });
+        noise(a, bus, step + 0.044, 0.105, 0.18, 2800, { q: 2.2, tailHz: 950, attack: 0.022 });
+        tone(a, bus, step + 0.02, 0.11, 0.051, [133, 72]);
+      });
+      break;
+    case 'creak':
+      tone(a, bus, t, 0.82, 0.09, [117, 174, 152, 262, 218, 361, 329], 'sawtooth', 0.14);
+      tone(a, bus, t + 0.07, 0.72, 0.045, [176, 160, 253, 217, 389, 351, 462], 'triangle', 0.16);
+      noise(a, bus, t, 0.83, 0.33, 640, { q: 4, tailHz: 1700, attack: 0.16 });
+      break;
+    case 'thud':
+      tone(a, bus, t, 0.39, 0.31, [103, 43], 'sine');
+      noise(a, bus, t, 0.13, 0.17, 410, { type: 'lowpass', tailHz: 170, attack: 0.004 });
+      break;
+    case 'slam':
+      tone(a, bus, t, 0.32, 0.27, [175, 54]);
+      noise(a, bus, t, 0.18, 0.43, 2130, { q: 0.65, tailHz: 615, attack: 0.002 });
+      tone(a, bus, t + 0.018, 0.23, 0.068, [502, 227], 'triangle', 0.003);
+      break;
+    case 'shutter':
+      noise(a, bus, t, 0.55, 0.38, 410, { q: 3, tailHz: 240, attack: 0.11 });
+      for (let i = 0; i < 6; i++) {
+        tone(a, bus, t + i * 0.077, 0.09, 0.039, [185 - i * 11, 72], 'triangle', 0.01);
+      }
+      synthesize(a, bus, 'thud', t + 0.52, spacing);
+      break;
+    case 'heartbeat':
+      [0, 0.55, 1.1].forEach((offset) => {
+        tone(a, bus, t + offset, 0.15, 0.28, [85, 48], 'sine', 0.018);
+        tone(a, bus, t + offset + 0.13, 0.14, 0.16, [71, 38], 'sine', 0.015);
+        tone(a, bus, t + offset + 0.008, 0.086, 0.051, [152, 83], 'triangle');
+      });
+      break;
+    case 'latch':
+      noise(a, bus, t, 0.051, 0.24, 1930, { q: 2.0, tailHz: 1050, attack: 0.003 });
+      noise(a, bus, t + 0.058, 0.093, 0.28, 2850, { q: 2.3, tailHz: 1370, attack: 0.002 });
+      tone(a, bus, t + 0.061, 0.096, 0.08, [917, 357], 'triangle', 0.003);
+      break;
+    case 'click':
+      tone(a, bus, t, 0.032, 0.075, [1780, 940], 'triangle', 0.002);
+      noise(a, bus, t, 0.041, 0.27, 3430, { tailHz: 1800, attack: 0.002 });
+      break;
+    case 'static':
+      [0, 0.11, 0.173, 0.25].forEach((offset, i) => {
+        noise(a, bus, t + offset, i === 3 ? 0.21 : 0.085, 0.29, 1700 + i * 400, { tailHz: 910, attack: 0.004 });
+      });
+      break;
+    case 'vibration':
+      [0, 0.29].forEach((offset) => {
+        tone(a, bus, t + offset, 0.22, 0.15, [101, 141, 126, 77], 'triangle', 0.043);
+        tone(a, bus, t + offset, 0.21, 0.058, [203, 278, 254, 157], 'square', 0.034);
+        noise(a, bus, t + offset, 0.23, 0.15, 254, { q: 4, attack: 0.04 });
+      });
+      break;
+  }
+}
+
+/**
+ * 사용자 활성화 이후만 재생. allowed는 재생 직전에도 확인해요.
+ * 노크 기본 간격은 0.45초, 글자 연출과 맞출 때는 0.5초로 지정.
+ * @param {string} name
+ * @param {{ spacing?: number, allowed?: () => boolean }} [options]
+ * @returns {{ stop: () => void } | null}
+ */
+export function playEffect(name, { spacing = 0.45, allowed = () => true } = {}) {
+  const id = resolveSoundEffect(name);
+  if (!id || !allowed() || !unlocked || !audio) return null;
+  const a = audio;
+  let bus;
+  let stopped = false;
+  let cleanup;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(cleanup);
+    try { bus?.disconnect(); } catch { /* 이미 분리됨 */ }
+  };
+  const play = () => {
+    if (stopped || !allowed() || a.state !== 'running') return;
+    try {
+      bus = a.createGain();
+      // 갑작스런 소리도 모바일 이어폰에서 지나치게 크지 않게 제한.
+      bus.gain.value = 0.48;
+      bus.connect(a.destination);
+      synthesize(a, bus, id, a.currentTime, Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45);
+      // 각 음원은 최대 2.25초에 끝나므로 빈 버스가 남아 있지 않도록 분리.
+      cleanup = setTimeout(stop, 2500);
+    } catch { stop(); }
+  };
+  if (a.state === 'running') play();
+  else if (resuming) void resuming.then(play);
+  else return null;
+  return { stop };
+}
+
+/** 미리듣기 버튼의 실제 클릭을 이용. 재생 중이던 미리듣기는 끊어요. */
+let preview = null;
+export function previewEffect(name, event) {
+  if (!unlockAudio(event)) return null;
+  preview?.stop();
+  preview = playEffect(name);
+  return preview;
 }

@@ -64,6 +64,7 @@ function setReduceMotion(value) {
   settings.reduceMotion = value;
   storage.set('settings', { ...storage.get('settings', {}), reduceMotion: value });
   applySettings();
+  reader?.refreshSound();
 }
 function applySettings() {
   document.body.classList.toggle('reduce-motion', settings.reduceMotion);
@@ -78,6 +79,7 @@ function changeText(changes) {
   storage.set('settings', { ...storage.get('settings', {}), ...changes });
   applySettings();
   if ('auto' in changes) reader?.refreshAuto();
+  if ('sfxMuted' in changes) reader?.refreshSound();
 }
 
 // ── 전에 고른 선택지 기록 (작품마다, 이 브라우저에만) ──

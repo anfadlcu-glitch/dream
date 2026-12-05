@@ -9,8 +9,9 @@
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
 import { variablesInCondition } from './conditions.js';
+import { resolveSoundEffect } from './sound-names.js';
 
-export const CURRENT_SCHEMA_VERSION = 17;
+export const CURRENT_SCHEMA_VERSION = 18;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -31,7 +32,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
   'rewrite', 'rename',
   // 16버전: 호러·방탈출 기믹 — 검열 긁기(redact), 주파수(tune), 손전등(flashlight), 조각 퍼즐(jigsaw), 과호흡(breath)
-  'redact', 'tune', 'flashlight', 'jigsaw', 'breath'];
+  'redact', 'tune', 'flashlight', 'jigsaw', 'breath',
+  // 18버전: 합성 효과음·폰 시계·에디토리얼 공지
+  'sound', 'clock', 'notice'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -64,6 +67,7 @@ export const MESSENGER_LOOK = {
   size: ['s', 'm', 'l'],
 };
 /** 내 메시지의 '1'이 사라지기까지 최대 기다림 (10분) */
+export const CLOCK_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export const READ_AFTER_MAX = 600000;
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
 export const CHOICE_STYLES = ['list', 'grid', 'card', 'call'];
@@ -94,6 +98,7 @@ export const DOCUMENT_STYLES = ['news', 'report', 'testimony', 'notice'];
 export const GAUGE_STYLES = ['heart', 'bar', 'danger'];
 /** 연타(QTE) 범위 */
 export const QTE_LIMIT = { taps: [3, 30], time: [2, 15] };
+export const NOTICE_STYLES = ['push', 'toast', 'widget', 'disaster', 'quest'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 /** 시스템창 모양: 영롱한 유리(기본) / 게임 HUD / 레트로 RPG / 쪽지 / 메모지 / 홀로그램 / 깔끔한 카드 / 두루마리 */
 export const SYSTEM_SKINS = ['glass', 'game', 'pixel', 'note', 'memo', 'hologram', 'card', 'scroll'];
@@ -205,6 +210,8 @@ const MIGRATIONS = {
   15: (story) => story,
   // 16 → 17: 잠금장치 다이얼 모양(input dial). 예전 작품은 그대로.
   16: (story) => story,
+  // 17 → 18: 합성 효과음·폰 시계·에디토리얼 공지. 예전 작품은 그대로.
+  17: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -317,10 +324,22 @@ export function prepareStory(raw) {
       if (['redact', 'tune', 'flashlight', 'jigsaw', 'breath'].includes(b.type)) normalizeHorror(b);
       if (b.type === 'rewrite') { b.from = str(b.from, 1000); b.to = str(b.to, 1000); }
       if (b.type === 'rename') { b.from = str(b.from, 40); b.to = str(b.to, 40); b.ms = clampInt(b.ms, 800, 6000, 2500); }
+      if (b.type === 'notice') {
+        if (!NOTICE_STYLES.includes(b.style)) b.style = 'toast';
+        b.text = str(b.text, 4000);
+        const label = str(b.label, 100).trim();
+        if (label) b.label = label;
+        else delete b.label;
+      }
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
         if (b.display !== undefined && !SYSTEM_DISPLAYS.includes(b.display)) delete b.display;
+        if (!['basic', 'warning'].includes(b.notice)) delete b.notice;
+        // 기존 원고의 시스템/경고 팝업도 연결. 블록 에디터에서 모양/색을 골랐다면 보존.
+        if (b.display === 'popup' && !b.notice && !b.skin && !b.tint && [undefined, 'alert', 'warning'].includes(b.style)) {
+          b.notice = b.style === 'warning' ? 'warning' : 'basic';
+        }
         if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
       }
       if (b.type === 'pause') b.ms = clampInt(b.ms, 100, 3000, 800);
@@ -331,6 +350,20 @@ export function prepareStory(raw) {
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
         if (b.type === 'messenger') normalizeMessengerLook(b);
         if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
+      }
+      if (b.type !== 'messenger' && b.type !== 'call' && b.sfx !== undefined) {
+        const effect = typeof b.sfx === 'string' ? resolveSoundEffect(b.sfx) : null;
+        if (effect) { b.sfx = effect; story.meta.hasSound = true; }
+        else delete b.sfx;
+      }
+      if (b.type === 'clock') {
+        const time = str(b.time, 30).trim();
+        b.time = CLOCK_TIME.test(time) ? time : '–:–';
+        for (const key of ['date', 'status']) {
+          const value = str(b[key], 40).trim();
+          if (value) b[key] = value;
+          else delete b[key];
+        }
       }
       if (b.type === 'phone') {
         if (b.wallpaper !== undefined && !PHONE_WALLPAPERS.includes(b.wallpaper)) delete b.wallpaper;

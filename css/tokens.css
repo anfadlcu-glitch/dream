@@ -716,6 +716,19 @@
   --color-phone-missed: #E5484D;              /* 부재중 전화 */
   --color-phone-mark: rgb(139 127 255 / 0.28);/* 메모 형광펜 */
   --color-phone-shadow: 0 -12px 40px rgb(10 12 30 / 0.35);
+
+  /* 꺼진 폰 시계와 야간 화면 */
+  --color-clock-border: #3b3d46;
+  --color-clock-off: #0b0d12;
+  --color-clock-text: #f0f1f8;
+  --color-clock-bezel: #353641;
+  --color-clock-speaker: #07080b;
+  --color-clock-camera: #4b5267;
+  --color-clock-prompt: #989aa7;
+  --color-clock-glow: #333947;
+  --color-clock-screen: #151821;
+  --color-clock-edge: #101116;
+  --color-clock-status: #aeb2c0;
   --radius-phone-sheet: 28px;
   --phone-sheet-height: 88dvh;
 
@@ -975,4 +988,18 @@
   --color-breath-vignette: rgba(9, 9, 11, 0.5);
   --color-breath-vignette-strong: rgba(40, 6, 6, 0.68);
   --color-breath-fill: rgba(127, 29, 29, 0.16);
+}
+
+/* 공지 8종의 공통 라이트 에디토리얼 팔레트 (작품 테마와 독립) */
+:root {
+  --color-notice-paper: #faf9f6;
+  --color-notice-ink: #1c1c1e;
+  --color-notice-muted: #56534e;
+  --color-notice-rule: #dad6cd;
+  --color-notice-line: rgb(28 28 30 / 0.2);
+  --color-notice-glass: rgb(250 249 246 / 0.94);
+  --color-notice-alert: #b91c1c;
+  --color-notice-quest-border: rgb(109 93 246 / 0.45);
+  --color-notice-quest-type: #5645b8;
+  --color-notice-shadow: rgb(28 28 30 / 0.15);
 }

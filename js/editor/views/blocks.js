@@ -9,7 +9,8 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, cleanFormat } from '../../engine/story.js';
+import { SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -165,7 +166,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, sound: soundBlock, clock: clockBlock, notice: noticeBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -224,10 +225,49 @@ function describeFormat(format) {
   ].filter(Boolean).join(' · ');
 }
 
+function soundField(ctx, block, optional) {
+  const options = [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }].map(({ id, label }) => ({ value: id, label }));
+  if (optional) options.unshift({ value: '', label: '효과음 없음' });
+  return selectBox(options, resolveSoundEffect(block.sfx) ?? (optional ? '' : 'knock'), (v) => {
+    if (v) block.sfx = v;
+    else delete block.sfx;
+    ctx.changed();
+  }, { 'aria-label': '합성 효과음' });
+}
+
+function soundBlock(ctx, block, body) {
+  body.append(soundField(ctx, block, false));
+}
+
+function clockBlock(ctx, block, body) {
+  for (const [key, label, example, max] of [
+    ['time', '24시간제 시각', '01:14', 5],
+    ['date', '날짜 (선택)', '12월 5일 토요일', 40],
+    ['status', '휴대폰 상태 (선택)', '배터리 3%', 40],
+  ]) {
+    body.append(textInput(block[key] ?? '', (v) => { block[key] = v; ctx.changed(); },
+      { placeholder: example, 'aria-label': label, maxlength: max }));
+  }
+}
+
+function noticeBlock(ctx, block, body) {
+  const labels = { push: '상단 푸시 알림', toast: '플로팅 토스트', widget: '시간 위젯', disaster: '긴급 재난문자', quest: '퀘스트 카드' };
+  const hints = { push: '앱 이름', widget: '시각 (예: 01:02)', disaster: '발신처', quest: '목표 제목' };
+  body.append(selectBox(NOTICE_STYLES.map((kind) => ({ value: kind, label: labels[kind] })), block.style, (v) => {
+    block.style = v;
+    ctx.changed();
+    ctx.refresh();
+  }, { 'aria-label': '공지 종류' }));
+  if (hints[block.style]) body.append(textInput(block.label, (v) => { block.label = v; ctx.changed(); },
+    { 'aria-label': hints[block.style], placeholder: hints[block.style] }));
+  body.append(textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { 'aria-label': '공지 내용' }));
+}
+
 function narration(ctx, block, body) {
   body.append(
     textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }),
     formatEditor(ctx, block),
+    soundField(ctx, block, true),
   );
 }
 

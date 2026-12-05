@@ -15,7 +15,7 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { prepareStory } from './story.js';
+import { CLOCK_TIME, prepareStory } from './story.js';
 import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
@@ -61,6 +61,12 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'phone' && b.lock && !String(b.lock.code ?? '').trim()) add('warn', 'emptyText', `${where}: 휴대폰 잠금 비밀번호가 비어 있어요. (잠금 없이 열려요)`, id);
       if (b.type === 'gauge' && !b.var) add('warn', 'emptyText', `${where}: 게이지로 보여 줄 변수를 정하지 않았어요.`, id);
       if ((b.type === 'document' || b.type === 'cctv') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
+      if (b.type === 'notice' && (!String(b.text ?? '').trim() || (b.style !== 'toast' && !String(b.label ?? '').trim()))) {
+        add('warn', 'emptyText', `${where}: 공지의 내용 또는 라벨이 비어 있어요.`, id);
+      }
+      if ((b.type === 'notice' && b.style === 'widget' && !CLOCK_TIME.test(b.label ?? '')) || (b.type === 'clock' && !CLOCK_TIME.test(b.time))) {
+        add('warn', 'clockFormat', `${where}: 시간을 HH:MM으로 적어 주세요.`, id);
+      }
       if (b.type === 'notify' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 알림 내용이 비어 있어요.`, id);
       if (b.type === 'effect' && b.effect === 'bigtext' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 큰 글씨 연출에 글이 비어 있어요.`, id);
     });
