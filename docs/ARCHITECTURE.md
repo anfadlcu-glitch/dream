@@ -151,6 +151,7 @@ tests/                node --test
 ### 다이얼 자물쇠 · 글쓰기 툴바 (schema 17)
 - `input` 잠금장치에 `dial: true` (숫자만·같은 자리 수일 때만, `digits` 없으면 normalize가 지움). 화면은 input.js `drawLock`의 `.lk-dial` 바퀴들
 - 글쓰기 툴바는 `editor/write/groups.js`의 `TOOL_GROUPS` (대분류 → 항목 → 양식). main.js `openGroup`이 휴대폰은 openSheet, 720px 이상은 `.w-pop` 창. tests/write-groups.test.js가 모든 양식이 경고 없이 읽히는지, 예전 버튼이 빠지지 않았는지 확인
+- 알림·공지(schema 18): `[공지: 기본|경고]`·`[시스템]`·`[경고]` → `system` 블록 `skin: 'editorial'` (system.js가 `SYSTEM // NOTICE`·`EMERGENCY // ALERT` 라벨, 아이콘 없음). `[공지: 푸시|토스트|위젯]` → `notice` 블록 `{kind, text, app?, time?}` (reader/blocks/notice.js: 푸시 배너 3초·탭 닫기, 토스트 캡슐 2.6초, 위젯 카드; 본문에는 항상 기록이 남음). 색은 tokens.css `--color-notice-*`. 그룹 항목의 `preview`가 있으면 main.js `noticePreview`가 작은 미리보기를 그림. tests/notice.test.js
 
 ### 첫 화면 '서가' 디자인 (2026-12)
 - home-page.js `listView`: 홈 탭이고 검색·원작 거르기가 없을 때만 `introBand()`(닫으면 storage `introHidden`) + `shelf()`(많이 읽힌 순 10개, 3개 미만이면 숨김). 서가도 지뢰 거르기(`query()`)를 그대로 따라요

@@ -1,4 +1,4 @@
-// 글쓰기 에디터 5개 대분류 툴바: 예시가 모두 바로 읽히는지, 예전 버튼이 빠지지 않았는지
+// 글쓰기 에디터 6개 대분류 툴바: 예시가 모두 바로 읽히는지, 예전 버튼이 빠지지 않았는지
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseStory } from '../js/editor/parser.js';
@@ -9,8 +9,8 @@ import { LINE_TOOLS, WRAP_TOOLS, insertScreenTemplate } from '../js/editor/write
 
 const all = TOOL_GROUPS.flatMap((g) => g.items);
 
-test('대분류는 정해진 5개', () => {
-  assert.deepEqual(TOOL_GROUPS.map((g) => g.label), ['대화', '종이·단서', '장치·퍼즐', '공포·연출', '분기·흐름']);
+test('대분류는 정해진 6개 (알림·공지는 따로)', () => {
+  assert.deepEqual(TOOL_GROUPS.map((g) => g.label), ['대화', '종이·단서', '장치·퍼즐', '알림·공지', '공포·연출', '분기·흐름']);
 });
 
 test('요청한 항목이 모두 겉에 보임', () => {
@@ -18,7 +18,8 @@ test('요청한 항목이 모두 겉에 보임', () => {
   assert.deepEqual(shown('talk'), ['카톡 대화', '전화 수신', 'DM 쪽지', '느리게 도착', '빠르게 도착', '망설임', '다음 날']);
   assert.deepEqual(shown('paper'), ['안내문', '포스트잇', '접힌 쪽지', '구겨진 종이', '비밀 잉크', '검열 긁기', '증거 수집']);
   assert.deepEqual(shown('device'), ['가상 휴대폰', '키패드 자물쇠', '다이얼 자물쇠', '라디오 주파수', '조각 퍼즐', '추리 보드']);
-  assert.deepEqual(shown('fx'), ['시스템창', '경고창', '타자', '피 흐르는 글씨', '창문 글씨', '암전', '흔들림', '과호흡', '글자바뀜', '글리치', '스포 가림막']);
+  assert.deepEqual(shown('notice'), ['기본 공지', '상단 푸시', '긴급 경고', '플로팅 토스트', '시간 위젯']);
+  assert.deepEqual(shown('fx'), ['타자', '피 흐르는 글씨', '창문 글씨', '암전', '흔들림', '과호흡', '글자바뀜', '글리치', '스포 가림막']);
   assert.deepEqual(shown('flow'), ['선택지', '타이머', '침묵', '기억 조건', '엔딩']);
 });
 
@@ -51,4 +52,10 @@ test('이모지는 쓰지 않음', () => {
     assert.ok(!emoji.test(g.label + g.hint), g.label);
     for (const i of g.items) assert.ok(!emoji.test(i.label + i.desc + i.forms.map((f) => f.label).join('')), i.label);
   }
+});
+
+test('알림·공지 5양식: 미리보기 + 1줄 설명 + [넣기] 하나', () => {
+  const items = TOOL_GROUPS.find((g) => g.id === 'notice').items.filter((i) => !i.more);
+  assert.deepEqual(items.map((i) => i.preview), ['basic', 'push', 'alert', 'toast', 'widget']);
+  for (const i of items) assert.equal(i.forms.length, 1, i.label);
 });

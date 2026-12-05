@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * 글쓰기 에디터 툴바: 5개 대분류 → 누르면 세부 항목 고르기 창
+ * 글쓰기 에디터 툴바: 6개 대분류 → 누르면 세부 항목 고르기 창
  *
- * 항목 하나 = { id, label, desc(1줄 설명), forms: [{ label, lines }], tool?, action?, more? }
+ * 항목 하나 = { id, label, desc(1줄 설명), forms: [{ label, lines }], tool?, action?, more?, preview? }
+ *  - preview: 작은 스타일 미리보기 (알림·공지 5양식: basic/push/alert/toast/widget). 있으면 단추 이름이 [넣기]
  *  - forms: [예시 넣기] 단추. 누르면 커서 자리에 그 줄들이 통째로 들어가요 (글자만 바꾸면 끝)
  *  - tool : 글을 고른 채로 열면 [고른 글에 적용] 단추도 생겨요 (doc.js의 LINE_TOOLS·WRAP_TOOLS 이름)
  *  - action: 예시 대신 따로 여는 창 ('room' = 대화방 꾸미기)
@@ -21,7 +22,7 @@ const tpl = (id, label = '예시') => {
 
 /**
  * @typedef {{ label: string, lines: string[] }} Form
- * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room', more?: boolean }} Item
+ * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room', more?: boolean, preview?: 'basic' | 'push' | 'alert' | 'toast' | 'widget' }} Item
  * @typedef {{ id: string, label: string, hint: string, items: Item[] }} Group
  */
 
@@ -95,16 +96,32 @@ export const TOOL_GROUPS = [
     ],
   },
   {
-    id: 'fx', label: '공포·연출', hint: '시스템창과 글자·화면 연출',
+    id: 'notice', label: '알림·공지', hint: '시스템 공지·폰 푸시·경고·토스트·시간 위젯',
     items: [
-      { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
-        { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
-        { label: '양식2: 단추 있는 창', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },
+      // [시스템]=양식1, [경고]=양식3과 같은 창 (예전 문법 그대로 작동)
+      { id: 'system', label: '기본 공지', preview: 'basic', tool: 'system', desc: '회귀·빙의물 퀘스트나 기본 시스템 안내를 띄울 때', forms: [
+        { label: '넣기', lines: ['[공지: 기본] 퀘스트가 도착했습니다.'] },
       ] },
-      { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
-        { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },
-        { label: '양식2: 제목 있는 경고', lines: ['[경고: 위험] 뒤를 돌아보지 마십시오.'] },
+      { id: 'push', label: '상단 푸시', preview: 'push', desc: '일상·스릴러에서 폰 알림이 막 온 것처럼 연출할 때', forms: [
+        { label: '넣기', lines: ['[공지: 푸시] 메시지 | 지금 어디야? 전화 좀 받아.'] },
       ] },
+      { id: 'warning', label: '긴급 경고', preview: 'alert', tool: 'warning', desc: '규칙 위반이나 위기 상황을 강하게 경고할 때', forms: [
+        { label: '넣기', lines: ['[공지: 경고] 규칙 3번을 위반했습니다. 즉시 뒤를 돌아보지 마십시오.'] },
+      ] },
+      { id: 'toast', label: '플로팅 토스트', preview: 'toast', desc: '본문을 가리지 않고 기억 저장이나 상태 변화를 조용히 알릴 때', forms: [
+        { label: '넣기', lines: ['[공지: 토스트] 기억이 저장되었습니다.'] },
+      ] },
+      { id: 'widget', label: '시간 위젯', preview: 'widget', desc: '시간 경과나 부재중 알림·해금 상태를 감성적으로 보여줄 때', forms: [
+        { label: '넣기', lines: ['[공지: 위젯] 01:02 | 부재중 전화 3통'] },
+      ] },
+      { id: 'system-buttons', label: '단추 있는 공지', more: true, desc: '바로 아래 ? 줄이 창 안의 단추가 돼요 ([시스템]도 같은 창)', forms: [
+        { label: '예시 넣기', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },
+      ] },
+    ],
+  },
+  {
+    id: 'fx', label: '공포·연출', hint: '글자·화면 연출',
+    items: [
       { id: 'type', label: '타자', desc: '한 글자씩 탁탁 찍히는 글 + 깜빡이는 커서', tool: 'type', forms: [{ label: '예시', lines: ['[타자] 너를 보고 있어.'] }] },
       { id: 'blood', label: '피 흐르는 글씨', desc: '붉게 찍히며 핏방울이 흘러내리는 글', tool: 'blood', forms: [{ label: '예시', lines: ['[피] 나가'] }] },
       { id: 'window', label: '창문 글씨', desc: '김 서린 유리창에 손가락으로 쓴 글씨', tool: 'window', forms: [{ label: '예시', lines: ['[창문] 도와줘'] }] },

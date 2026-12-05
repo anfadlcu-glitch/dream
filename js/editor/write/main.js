@@ -315,6 +315,18 @@ function openGroup(group, button) {
   closePop = close;
 }
 
+/** 알림·공지 양식의 작은 스타일 미리보기 (글자와 선만, 이모지 없음) */
+function noticePreview(kind) {
+  const box = (cls, ...kids) => el('div', { class: `w-nt w-nt-${cls}`, 'aria-hidden': 'true' }, ...kids);
+  switch (kind) {
+    case 'basic': return box('basic', el('span', { class: 'w-nt-label', text: 'SYSTEM // NOTICE' }), el('span', { class: 'w-nt-line', text: '퀘스트가 도착했습니다' }));
+    case 'alert': return box('alert', el('span', { class: 'w-nt-label', text: 'EMERGENCY // ALERT' }), el('span', { class: 'w-nt-line', text: '규칙을 위반했습니다' }));
+    case 'push': return box('push', el('span', { class: 'w-nt-head' }, el('b', { text: '메시지' }), el('span', { text: '방금 전' })), el('span', { class: 'w-nt-line', text: '지금 어디야?' }));
+    case 'toast': return box('toast', el('span', { class: 'w-nt-pill', text: 'SYSTEM // 기억 저장' }));
+    default: return box('widget', el('span', { class: 'w-nt-time', text: '01:02' }), el('span', { class: 'w-nt-bar' }), el('span', { class: 'w-nt-line', text: '부재중 3통' }));
+  }
+}
+
 /** 세부 항목 목록: 이름 + 1줄 설명 + [예시 넣기] (양식이 여러 개면 양식마다) */
 function groupItems(group, close) {
   const t = refs.text;
@@ -324,14 +336,15 @@ function groupItems(group, close) {
     onpointerdown: (e) => e.preventDefault(),
     onclick: () => { close(); onclick(); },
   });
-  const row = (item) => el('li', { class: 'w-item' },
+  const row = (item) => el('li', { class: `w-item${item.preview ? ' has-preview' : ''}` },
+    item.preview ? noticePreview(item.preview) : null,
     el('div', { class: 'w-item-text' },
       el('strong', { text: item.label }),
       el('span', { class: 'w-item-desc', text: item.desc })),
     el('div', { class: 'w-item-acts' },
       hasSel && item.tool ? act('고른 글에 적용', () => runTool(item.tool), true) : null,
       item.action === 'room' ? act('대화방 꾸미기', openRoomSheet) : null,
-      ...item.forms.map((form) => act(item.forms.length === 1 ? '예시 넣기' : form.label, () => {
+      ...item.forms.map((form) => act(item.forms.length === 1 ? (item.preview ? '넣기' : '예시 넣기') : form.label, () => {
         edit((text, start) => insertScreenTemplate(text, start, form.lines));
         toast(`${item.label} 예시를 넣었어요. 글자만 바꾸면 돼요.`);
       })),
@@ -621,7 +634,11 @@ const SYNTAX = [
   ['[카톡: 은우, 초록, 손글씨, 하늘 배경]', '방 이름 + 꾸미기. 말풍선 색: 노랑·초록·파랑·보라·분홍·흑백·어두운 방 / 글꼴: 고딕·둥근 글꼴·손글씨 / 배경: 하늘·회색·흰·어두운 배경 / 작은·큰 글씨 / 1 숨김 · 시간 보임 · 프로필 숨김. [카톡] 버튼으로 골라도 돼요'],
   ['@나: 자?(3초 뒤 읽음)', '이 말풍선 옆 1이 3초 뒤 사라짐 (내 말풍선만)'],
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
-  ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],
+  ['[공지: 기본] 내용', '알림·공지 양식1: 1px 먹색 테두리 유리 창 SYSTEM // NOTICE. [시스템] 내용도 같은 창 (아래 ? 줄은 창 안의 단추)'],
+  ['[공지: 푸시] 앱이름 | 내용', '양식2: 화면 위에서 폰 알림처럼 내려옴 (방금 전). 3초 뒤나 탭하면 사라지고 본문엔 작은 기록'],
+  ['[공지: 경고] 내용', '양식3: 크림슨 바 + 붉은 테두리 EMERGENCY // ALERT (짧은 진동). [경고] 내용도 같은 창'],
+  ['[공지: 토스트] 내용', '양식4: 화면 아래 먹색 캡슐 SYSTEM // 내용. 본문은 가리지 않아요'],
+  ['[공지: 위젯] 01:02 | 내용', '양식5: 시각 | 상태 위젯 카드 (1px 세로선)'],
   ['[스포] 내용', '눌러야 보이는 글'],
   ['[타자] 내용', '한 글자씩 탁, 탁 찍히고 끝에 커서가 깜빡여요'],
   ['[피] 내용', '붉게 꾹 찍히며 글자 아래로 핏방울이 흘러내려요'],

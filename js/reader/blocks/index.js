@@ -14,6 +14,7 @@ import { drawMood } from './mood.js';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js';
 import { drawNotify } from './notify.js';
+import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
 import { drawItem } from './item.js';
@@ -66,6 +67,7 @@ export const DRAWERS = {
   jigsaw: drawJigsaw,
   breath: drawBreath,
   notify: drawNotify,
+  notice: drawNotice,
   break: drawBreak,
   input: drawInput,
   item: drawItem,

@@ -9,10 +9,11 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_KINDS, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
-const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
+const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리', editorial: '— 에디토리얼 공지 (SYSTEM // NOTICE)' };
+const NOTICE_NAMES = { push: '상단 푸시 (폰 알림처럼 내려옴)', toast: '플로팅 토스트 (조용한 한 줄)', widget: '시간 위젯 (시각 | 상태)' };
 const TINT_NAMES = { lavender: '🟣 라벤더', pink: '🩷 분홍', mint: '🟢 민트', sky: '🔵 하늘', peach: '🟠 복숭아', lemon: '🟡 레몬', red: '🔴 빨강', mono: '⚪ 무채색' };
 const DISPLAY_NAMES = { inline: '📄 글 사이에 띄우기', popup: '🪟 화면 가운데 팝업 (버튼을 눌러야 넘어감)' };
 const PHONE_APP_NAMES = { messages: '💬 메시지', call: '📞 전화', notes: '📝 메모', gallery: '🖼 사진', sns: '# SNS', voice: '🎙 음성 메모' };
@@ -165,7 +166,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, notice,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -425,6 +426,22 @@ function breakBlock(ctx, block, body) {
     labelBox,
     textBox,
   );
+}
+
+function notice(ctx, block, body) {
+  const kind = NOTICE_KINDS.includes(block.kind) ? block.kind : 'toast';
+  body.append(...[
+    selectBox(NOTICE_KINDS.map((v) => ({ value: v, label: NOTICE_NAMES[v] })), kind, (v) => {
+      block.kind = v;
+      if (v !== 'push') delete block.app;
+      if (v !== 'widget') delete block.time;
+      ctx.changed();
+      ctx.refresh();
+    }, { 'aria-label': '알림 모양' }),
+    kind === 'push' ? textInput(block.app, (v) => { block.app = v || undefined; ctx.changed(); }, { placeholder: '앱 이름 (예: 메시지)', 'aria-label': '앱 이름' }) : null,
+    kind === 'widget' ? textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '시각 (예: 01:02)', 'aria-label': '시각' }) : null,
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `내용. ${PLACEHOLDER_HINT}`, 'aria-label': '내용' }),
+  ].filter(Boolean));
 }
 
 function notify(ctx, block, body) {

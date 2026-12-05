@@ -65,6 +65,7 @@ export const BLOCK_LABELS = {
   flashlight: { icon: '◐', label: '손전등' },
   jigsaw: { icon: '▦', label: '조각 퍼즐' },
   breath: { icon: '◌', label: '과호흡' },
+  notice: { icon: '◇', label: '알림·공지 (푸시·토스트·위젯)' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -228,6 +229,7 @@ export function newBlock(type, story) {
     case 'flashlight': return { type, text: '', clue: '', correct: { effects: [] } };
     case 'jigsaw': return { type, title: '', text: '', correct: { effects: [] } };
     case 'breath': return { type, text: '', strength: 'normal' };
+    case 'notice': return { type, kind: 'toast', text: '' };
     case 'deduce': return { type, name: '', need: [], conclusion: '', correct: { effects: [] } };
     case 'poster': return { type, label: '안내문', style: 'clean', title: '', lines: ['1. '] };
     default: throw new Error(`모르는 블록 종류: ${type}`);

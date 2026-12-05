@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 17;
+export const CURRENT_SCHEMA_VERSION = 18;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -31,7 +31,11 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
   'rewrite', 'rename',
   // 16버전: 호러·방탈출 기믹 — 검열 긁기(redact), 주파수(tune), 손전등(flashlight), 조각 퍼즐(jigsaw), 과호흡(breath)
-  'redact', 'tune', 'flashlight', 'jigsaw', 'breath'];
+  'redact', 'tune', 'flashlight', 'jigsaw', 'breath',
+  // 18버전: 알림·공지 — 상단 푸시 / 플로팅 토스트 / 시간 위젯
+  'notice'];
+/** 알림·공지 블록 모양: 상단 푸시 / 플로팅 토스트 / 시간 위젯 (기본 공지·긴급 경고는 시스템창 editorial 모양) */
+export const NOTICE_KINDS = ['push', 'toast', 'widget'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -95,8 +99,8 @@ export const GAUGE_STYLES = ['heart', 'bar', 'danger'];
 /** 연타(QTE) 범위 */
 export const QTE_LIMIT = { taps: [3, 30], time: [2, 15] };
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
-/** 시스템창 모양: 영롱한 유리(기본) / 게임 HUD / 레트로 RPG / 쪽지 / 메모지 / 홀로그램 / 깔끔한 카드 / 두루마리 */
-export const SYSTEM_SKINS = ['glass', 'game', 'pixel', 'note', 'memo', 'hologram', 'card', 'scroll'];
+/** 시스템창 모양: 영롱한 유리(기본) / 게임 HUD / 레트로 RPG / 쪽지 / 메모지 / 홀로그램 / 깔끔한 카드 / 두루마리 / 에디토리얼 공지(SYSTEM // NOTICE) */
+export const SYSTEM_SKINS = ['glass', 'game', 'pixel', 'note', 'memo', 'hologram', 'card', 'scroll', 'editorial'];
 /** 시스템창 색 (모양과 따로 고름) */
 export const SYSTEM_TINTS = ['lavender', 'pink', 'mint', 'sky', 'peach', 'lemon', 'red', 'mono'];
 /** 시스템창 띄우는 방식: 글 사이 / 화면 가운데 팝업(버튼을 눌러야 넘어감) */
@@ -205,6 +209,8 @@ const MIGRATIONS = {
   15: (story) => story,
   // 16 → 17: 잠금장치 다이얼 모양(input dial). 예전 작품은 그대로.
   16: (story) => story,
+  // 17 → 18: 알림·공지(notice 블록, 시스템창 editorial 모양). 예전 작품은 그대로.
+  17: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -322,6 +328,12 @@ export function prepareStory(raw) {
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
         if (b.display !== undefined && !SYSTEM_DISPLAYS.includes(b.display)) delete b.display;
         if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
+      }
+      if (b.type === 'notice') { // 정해진 모양만, 글은 짧게
+        if (!NOTICE_KINDS.includes(b.kind)) b.kind = 'toast';
+        b.text = str(b.text, 300);
+        if (b.app !== undefined) b.app = str(b.app, 20);
+        if (b.time !== undefined) b.time = str(b.time, 12);
       }
       if (b.type === 'pause') b.ms = clampInt(b.ms, 100, 3000, 800);
       if (b.type === 'note' && !NOTE_DIRECTIONS.includes(b.direction)) b.direction = 'right';

@@ -6,6 +6,9 @@ import { visibleOptions } from '../../engine/player.js';
 
 const DEFAULT_TITLES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const ICONS = { status: '▣', alert: '🔔', quest: '❖', warning: '⚠' };
+// 에디토리얼 모양(알림·공지 양식1 기본 / 양식3 긴급 경고): 아이콘 없이 영문 라벨 한 줄
+const EDITORIAL_LABELS = { status: 'SYSTEM // STATUS', alert: 'SYSTEM // NOTICE', quest: 'SYSTEM // QUEST', warning: 'EMERGENCY // ALERT' };
+const EDITORIAL_TITLES = { alert: '공지' };
 
 function toggle(event) {
   const button = event.currentTarget;
@@ -19,15 +22,16 @@ function systemBox(block, ctx, { animate, closable, id }) {
   const style = SYSTEM_STYLES.includes(block.style) ? block.style : 'status';
   const skin = SYSTEM_SKINS.includes(block.skin) ? block.skin : 'glass';
   const tint = SYSTEM_TINTS.includes(block.tint) ? ` tinted sys-tint-${block.tint}` : '';
+  const editorial = skin === 'editorial';
   return el('section', { class: `b-system sys-${style} skin-${skin}${tint}${animate ? ' enter' : ''}`, role: style === 'warning' && closable ? 'alert' : null },
     el('div', { class: 's-bar' },
-      el('span', { class: 's-label', 'aria-hidden': 'true', text: 'SYSTEM' }),
+      el('span', { class: 's-label', 'aria-hidden': 'true', text: editorial ? EDITORIAL_LABELS[style] : 'SYSTEM' }),
       // ✕: 이 창만 작게 접어요 (이야기 진행에는 영향 없음). 다시 누르면 펼침
       closable ? el('button', { class: 's-close', type: 'button', 'aria-label': '시스템창 접기', 'aria-expanded': 'true', text: '✕', onclick: toggle }) : null,
     ),
     el('header', { class: 's-title', id },
-      el('span', { class: 's-icon', 'aria-hidden': 'true', text: ICONS[style] }),
-      ctx.text(block.title ?? DEFAULT_TITLES[style]),
+      editorial ? null : el('span', { class: 's-icon', 'aria-hidden': 'true', text: ICONS[style] }),
+      ctx.text(block.title ?? (editorial && EDITORIAL_TITLES[style]) ?? DEFAULT_TITLES[style]),
     ),
     el('p', { class: 's-text', text: ctx.text(block.text) }),
   );

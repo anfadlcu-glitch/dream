@@ -158,6 +158,9 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
+/** [공지: ○○] 모양 낱말 (기본·경고는 시스템창) */
+export const NOTICE_WORDS = { 푸시: 'push', 토스트: 'toast', 위젯: 'widget' };
+const NOTICE_EXAMPLES = { push: '[공지: 푸시] 메시지 | 지금 어디야?', toast: '[공지: 토스트] 기억이 저장되었습니다.', widget: '[공지: 위젯] 01:02 | 부재중 전화 3통' };
 export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
@@ -603,11 +606,31 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sys = t.match(/^\[(시스템|경고)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
+    // 알림·공지 5양식: [공지: 기본] 내용 / [공지: 푸시] 앱 | 내용 / [공지: 경고] 내용 / [공지: 토스트] 내용 / [공지: 위젯] 01:02 | 내용
+    // (기본·경고는 [시스템]·[경고]와 같은 창. [공지] 혼자 쓰거나 다른 제목이면 예전처럼 안내문 화면)
+    const ntc = t.match(/^\[공지\s*:\s*(기본|푸시|경고|토스트|위젯)\s*\]\s*(.*)$/);
+    const sys = ntc && (ntc[1] === '기본' || ntc[1] === '경고')
+      ? [ntc[1] === '경고' ? '경고' : '시스템', undefined, ntc[2]]
+      : t.match(/^\[(시스템|경고)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
+    if (ntc && !sys) {
+      narr = null;
+      const kind = NOTICE_WORDS[/** @type {keyof typeof NOTICE_WORDS} */ (ntc[1])];
+      const rest = ntc[2].trim();
+      const bar = kind === 'toast' ? -1 : rest.indexOf('|');
+      const head = bar < 0 ? '' : rest.slice(0, bar).trim();
+      const text = (bar < 0 ? rest : rest.slice(bar + 1)).trim();
+      const block = push({ type: 'notice', kind, text }, cond);
+      if (kind === 'push') block.app = head || '알림';
+      if (kind === 'widget' && head) block.time = head;
+      chars += text.length;
+      if (!text) warn(line, `[공지: ${ntc[1]}] 뒤에 내용을 써 주세요. (예: ${NOTICE_EXAMPLES[kind]})`);
+      return;
+    }
     if (sys) {
       const style = sys.shift() === '경고' ? 'warning' : 'alert';
       narr = null;
-      const block = push({ type: 'system', style, display: 'popup', text: sys[1] }, cond);
+      // [시스템]=알림·공지 양식1(기본), [경고]=양식3(긴급 경고) 모양
+      const block = push({ type: 'system', style, display: 'popup', skin: 'editorial', text: sys[1] }, cond);
       if (sys[0]?.trim()) block.title = sys[0].trim();
       chars += sys[1].length;
       optionsHost = { block, list: 'buttons' }; // 바로 아래 ? 줄은 창 안의 버튼

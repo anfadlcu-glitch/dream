@@ -35,8 +35,9 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-write { display: flex; flex-direction: column; gap: var(--space-2); }
 .w-tools { position: relative; display: flex; flex-direction: column; gap: var(--space-2); }
 
-/* 5개 대분류 단추 (휴대폰에서도 한 줄) */
-.w-groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+/* 6개 대분류 단추 (좁은 휴대폰은 3개씩 두 줄) */
+.w-groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+@media (max-width: 560px) { .w-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .w-group {
   min-height: 40px; padding: 0 4px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
   background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 13px; font-weight: 600;
@@ -162,3 +163,25 @@ body.write-page #app { max-width: none; padding: 0; }
   .w-top .btn.small { padding: 0 8px; font-size: 13px; }
   .w-dict { padding: 0 6px; }
 }
+
+/* 알림·공지 양식 미리보기 (실제 읽기 화면과 같은 색 토큰) */
+.w-item.has-preview { display: grid; grid-template-columns: 124px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-items: center; }
+.w-item.has-preview .w-nt { grid-row: span 2; }
+.w-nt {
+  flex: 0 0 124px; width: 124px; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  padding: 7px 9px; border-radius: 4px; overflow: hidden; color: var(--color-notice-ink);
+  font-size: 10.5px; line-height: 1.3; background: var(--color-notice-glass-strong);
+}
+.w-nt-label { font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--color-notice-sub); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.w-nt-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.w-nt-basic { border: 1px solid var(--color-notice-ink); }
+.w-nt-alert { border: 1px solid var(--color-notice-alert); box-shadow: inset 0 3px 0 var(--color-notice-alert); background: var(--color-notice-alert-bg); }
+.w-nt-alert .w-nt-label, .w-nt-alert .w-nt-line { color: var(--color-notice-alert); }
+.w-nt-push { border-radius: 12px; border: 1px solid var(--color-notice-line); box-shadow: 0 4px 12px var(--color-notice-shadow); }
+.w-nt-head { display: flex; justify-content: space-between; gap: 4px; font-size: 9px; color: var(--color-notice-sub); }
+.w-nt-head b { color: var(--color-notice-ink); }
+.w-nt-toast { align-items: center; background: transparent; }
+.w-nt-pill { padding: 4px 9px; border-radius: 999px; background: var(--color-notice-toast-bg); color: var(--color-notice-toast-text); font-size: 9.5px; white-space: nowrap; }
+.w-nt-widget { flex-direction: row; align-items: center; gap: 7px; border-radius: 10px; border: 1px solid var(--color-notice-line); }
+.w-nt-time { flex: none; white-space: nowrap; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 300; }
+.w-nt-bar { align-self: stretch; width: 1px; background: var(--color-notice-line); }
