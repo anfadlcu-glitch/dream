@@ -68,6 +68,9 @@ export const BLOCK_LABELS = {
   sound: { icon: '≋', label: '합성 효과음' },
   clock: { icon: '◷', label: '폰 시계 확인' },
   notice: { icon: '▱', label: '공지 연출' },
+  ambient: { icon: '≈', label: '장면 배경음' },
+  echo: { icon: '❝', label: '남는 한 문장' },
+  compare: { icon: '◫', label: '두 기록 비교' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -167,6 +170,9 @@ export function newBlock(type, story) {
     case 'sound': return { type, sfx: 'knock' };
     case 'clock': return { type, time: '01:14' };
     case 'notice': return { type, style: 'toast', text: '' };
+    case 'ambient': return { type, mode: 'rain' };
+    case 'echo': return { type, text: '' };
+    case 'compare': return { type, title: '', before: '', after: '', clue: '' };
     case 'dialogue': return { type, character: firstChar, text: '' };
     case 'choice': return { type, prompt: '', options: [{ text: '', goto: '' }, { text: '', goto: '' }] };
     case 'messenger': return { type, room: story.characters?.[firstChar]?.messengerName ?? '', messages: [{ from: firstChar || 'me', text: '' }], typing: true, sfx: true };

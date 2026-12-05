@@ -75,6 +75,9 @@ export const TOOL_GROUPS = [
         { label: '양식2: 낱말만 가리기', lines: ['보고서에는 [[검열: 지하 2층]]에서 학생 [[검열: 세 명]]이 사라졌다고 적혀 있다.'] },
       ] },
       { id: 'evidence', label: '증거 수집', desc: '수첩과 추리 보드에 모이는 증거 카드', forms: [tpl('evidence')] },
+      { id: 'recordCompare', label: '두 기록 비교', desc: '이전과 이후 기록을 나란히 보고 다른 점을 찾는 카드', forms: [
+        { label: '예시', lines: ['[기록비교: 당일과 오늘]', '  이전: 당일 | 안내판 모서리가 멀쩡하다.', '  이후: 오늘 | 안내판 오른쪽이 찌그러졌다.', '  이전사진: assets/dream-compare-before.png', '  이후사진: assets/dream-compare-after.png', '  단서: 안내판 오른쪽 모서리가 달라졌다.'] },
+      ] },
     ],
   },
   {
@@ -95,14 +98,24 @@ export const TOOL_GROUPS = [
     ],
   },
   {
-    id: 'fx', label: '공포·연출', hint: '시스템창과 글자·화면 연출',
+    id: 'fx', label: '공포·연출', hint: '효과음·배경음과 글자·화면 연출',
     items: [
       { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
         { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
         { label: '양식2: 단추 있는 창', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },
       ] },
-      { id: 'sound', label: '효과음', desc: '미리 들어 본 뒤 문장이나 빈 줄에 넣어요', action: 'sound', forms: [
+      { id: 'sound', label: '효과음', desc: '노크·셔터·유리 긁기 등을 미리 듣고 문장이나 빈 줄에 넣어요', action: 'sound', forms: [
         { label: '노크 예시', lines: ['[소리: 노크] 똑. 똑. 똑.'] },
+      ] },
+      { id: 'rainStart', label: '빗소리 시작', desc: '장면 뒤에 비가 이어지는 배경음을 시작해요', forms: [
+        { label: '예시', lines: ['[배경음: 빗소리]'] },
+      ] },
+      { id: 'ambienceCut', label: '배경음 끊기', desc: '빗소리처럼 계속 들리던 배경음만 끊어요', forms: [
+        { label: '양식1: 배경음만 끊기', lines: ['[배경음: 끊기]'] },
+        { label: '양식2: 말풍선이 도착할 때 끊기', lines: ['[배경음: 끊기] @여진: 먼저 가.'] },
+      ] },
+      { id: 'linger', label: '남는 한 문장', desc: '장면을 넘기기 전에 남겨 둘 한 줄을 보여 줘요', forms: [
+        { label: '예시', lines: ['[여운] 먼저 가.'] },
       ] },
       { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
         { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },

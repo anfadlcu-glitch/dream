@@ -11,7 +11,7 @@
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js';
 
-export const CURRENT_SCHEMA_VERSION = 18;
+export const CURRENT_SCHEMA_VERSION = 19;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -34,7 +34,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 16버전: 호러·방탈출 기믹 — 검열 긁기(redact), 주파수(tune), 손전등(flashlight), 조각 퍼즐(jigsaw), 과호흡(breath)
   'redact', 'tune', 'flashlight', 'jigsaw', 'breath',
   // 18버전: 합성 효과음·폰 시계·에디토리얼 공지
-  'sound', 'clock', 'notice'];
+  'sound', 'clock', 'notice',
+  // 19버전: 장면 배경음·여운·이미지/기록 비교
+  'ambient', 'echo', 'compare'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -98,6 +100,12 @@ export const DOCUMENT_STYLES = ['news', 'report', 'testimony', 'notice'];
 export const GAUGE_STYLES = ['heart', 'bar', 'danger'];
 /** 연타(QTE) 범위 */
 export const QTE_LIMIT = { taps: [3, 30], time: [2, 15] };
+/** 책 안의 비교 이미지는 사이트에 배포한 로컬 래스터 파일만 허용합니다. */
+export function compareImagePath(value) {
+  const url = typeof value === 'string' ? value.trim() : '';
+  return /^(?:assets|stories)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|avif)$/i.test(url) ? url : '';
+}
+
 export const NOTICE_STYLES = ['push', 'toast', 'widget', 'disaster', 'quest'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 /** 시스템창 모양: 영롱한 유리(기본) / 게임 HUD / 레트로 RPG / 쪽지 / 메모지 / 홀로그램 / 깔끔한 카드 / 두루마리 */
@@ -212,6 +220,7 @@ const MIGRATIONS = {
   16: (story) => story,
   // 17 → 18: 합성 효과음·폰 시계·에디토리얼 공지. 예전 작품은 그대로.
   17: (story) => story,
+  18: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -324,6 +333,21 @@ export function prepareStory(raw) {
       if (['redact', 'tune', 'flashlight', 'jigsaw', 'breath'].includes(b.type)) normalizeHorror(b);
       if (b.type === 'rewrite') { b.from = str(b.from, 1000); b.to = str(b.to, 1000); }
       if (b.type === 'rename') { b.from = str(b.from, 40); b.to = str(b.to, 40); b.ms = clampInt(b.ms, 800, 6000, 2500); }
+      if (b.type === 'crumple') story.meta.hasSound = true;
+      if (b.type === 'ambient') {
+        b.mode = b.mode === 'rain' ? 'rain' : 'cut';
+        if (b.mode === 'rain') story.meta.hasSound = true;
+      }
+      if (b.type === 'echo') b.text = str(b.text, 180);
+      if (b.type === 'compare') {
+        for (const key of ['before', 'after', 'clue']) b[key] = str(b[key], 400);
+        for (const key of ['title', 'beforeLabel', 'afterLabel']) if (b[key] !== undefined) b[key] = str(b[key], 45);
+        for (const key of ['beforeImage', 'afterImage']) {
+          const path = compareImagePath(b[key]);
+          if (path) b[key] = path;
+          else delete b[key];
+        }
+      }
       if (b.type === 'notice') {
         if (!NOTICE_STYLES.includes(b.style)) b.style = 'toast';
         b.text = str(b.text, 4000);
@@ -779,7 +803,9 @@ function normalizeMessengerLook(b) {
     else delete b.look;
   }
   for (const m of Array.isArray(b.messages) ? b.messages : []) {
-    if (!isObject(m) || m.readAfter === undefined) continue;
+    if (!isObject(m)) continue;
+    if (m.cutAmbience !== true || m.divider !== undefined) delete m.cutAmbience;
+    if (m.readAfter === undefined) continue;
     if (m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
     else delete m.readAfter;
   }

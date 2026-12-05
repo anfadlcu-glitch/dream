@@ -14,10 +14,16 @@ const descriptions = {
   '지직': '라디오 잡음',
   '진동': '책상 위 휴대폰 진동',
   '셔터': '낮게 긁히다가 쿵 하고 닫히는 셔터',
+  '유리 긁기': '유리 표면을 느리게 긁는 소리',
 };
 
-export function soundOptions(withShutter) {
-  const sounds = withShutter ? [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }] : SOUND_EFFECTS;
+const extendedSounds = [
+  { id: 'shutter', label: '셔터' },
+  { id: 'glass-scratch', label: '유리 긁기' },
+];
+
+export function soundOptions(extended = false) {
+  const sounds = extended ? [...SOUND_EFFECTS, ...extendedSounds] : SOUND_EFFECTS;
   return sounds.map(({ id, label }) => ({ id, label, desc: descriptions[label] ?? '' }));
 }
 

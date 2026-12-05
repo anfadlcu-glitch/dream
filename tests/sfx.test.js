@@ -6,20 +6,27 @@ const audioParam = () => ({
   value: 0,
   setValueAtTime() {},
   exponentialRampToValueAtTime() {},
+  cancelScheduledValues() {},
+  setTargetAtTime() {},
 });
 
 function mockAudio({ initialState = 'running' } = {}) {
   const calls = [];
   const contexts = [];
-  const createNode = (kind) => ({
-    frequency: audioParam(),
-    gain: audioParam(),
-    Q: audioParam(),
-    connect() {},
-    disconnect() { calls.push([kind, 'disconnect']); },
-    start(t) { calls.push([kind, 'start', t]); },
-    stop(t) { calls.push([kind, 'stop', t]); },
-  });
+  const nodes = [];
+  const createNode = (kind) => {
+    const node = {
+      frequency: audioParam(),
+      gain: audioParam(),
+      Q: audioParam(),
+      connect() {},
+      disconnect() { calls.push([kind, 'disconnect']); },
+      start(t) { calls.push([kind, 'start', t]); },
+      stop(t) { calls.push([kind, 'stop', t]); },
+    };
+    nodes.push({ kind, node });
+    return node;
+  };
   class MockAudioContext {
     constructor() {
       contexts.push(this);
@@ -32,7 +39,10 @@ function mockAudio({ initialState = 'running' } = {}) {
     createOscillator() { return createNode('tone'); }
     createBiquadFilter() { return createNode('filter'); }
     createBufferSource() { return createNode('noise'); }
-    createBuffer(_channels, length) { return { getChannelData: () => new Float32Array(length) }; }
+    createBuffer(_channels, length) {
+      const samples = new Float32Array(length);
+      return { getChannelData: () => samples };
+    }
     resume() {
       calls.push(['resume']);
       return new Promise((resolve) => {
@@ -43,7 +53,7 @@ function mockAudio({ initialState = 'running' } = {}) {
       });
     }
   }
-  return { calls, contexts, MockAudioContext };
+  return { calls, contexts, nodes, MockAudioContext };
 }
 
 const trustedClick = { isTrusted: true, type: 'click' };
@@ -143,4 +153,70 @@ test('작가 미리듣기는 직접 클릭에서만 허용하고 이전 미리�
   assert.ok(second);
   assert.ok(calls.some(([, kind]) => kind === 'disconnect'));
   second.stop();
+});
+
+test('유리 긁기와 종이 펴기는 짧지만 다른 합성음', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect, paperUnfurl } = await import('../js/reader/sfx.js?texture');
+  assert.equal(resolveSoundEffect('유리 긁기'), 'glass-scratch');
+  assert.equal(resolveSoundEffect('유리긁기'), 'glass-scratch');
+  assert.equal(playEffect('유리 긁기'), null);
+  assert.equal(paperUnfurl(), null);
+  unlockAudio(trustedClick);
+  playEffect('유리 긁기').stop();
+  assert.deepEqual(calls.filter(([, verb]) => verb === 'start').map(([kind]) => kind), ['noise', 'noise', 'tone', 'noise', 'tone']);
+  assert.ok(calls.filter(([, verb]) => verb === 'start').every(([,, at]) => at < 4.34));
+  assert.ok(nodes.filter(({ kind }) => kind === 'noise').every(({ node }) => !node.loop));
+  calls.length = 0;
+  paperUnfurl().stop();
+  assert.deepEqual(calls.filter(([, verb]) => verb === 'start').map(([kind]) => kind), ['noise', 'noise', 'noise', 'noise']);
+});
+
+test('빗소리는 첫 탭과 설정을 지키고, 끊길 때 다른 합성음은 건드리지 않음', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect, startRain } = await import('../js/reader/sfx.js?rain');
+  assert.equal(startRain(), null);
+  unlockAudio(trustedClick);
+  assert.equal(startRain({ allowed: () => false }), null);
+  assert.deepEqual(calls, []);
+  const rain = startRain();
+  const { node } = nodes.find(({ kind }) => kind === 'noise');
+  assert.ok(node.loop);
+  assert.equal(node.loopStart, 0.05);
+  assert.ok(node.loopEnd > 3);
+  assert.ok(node.buffer.getChannelData(0).some((sample) => sample !== 0));
+  assert.deepEqual(calls, [['noise', 'start', 4]]);
+  const other = playEffect('click');
+  calls.length = 0;
+  rain.stop();
+  rain.stop();
+  assert.deepEqual(calls, [['noise', 'stop', 4], ['noise', 'disconnect'], ['gain', 'disconnect']]);
+  other.stop();
+});
+
+test('대기 중 비가 끊기거나 무음 설정되면 나중에도 재생하지 않음', async (t) => {
+  const { calls, contexts, MockAudioContext } = mockAudio({ initialState: 'suspended' });
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, startRain } = await import('../js/reader/sfx.js?rain-queued');
+  unlockAudio(trustedClick);
+  let allowed = true;
+  const pendingMuted = startRain({ allowed: () => allowed });
+  const pendingCut = startRain();
+  assert.ok(pendingMuted && pendingCut);
+  pendingCut.stop();
+  allowed = false;
+  contexts[0].completeResume();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [['resume']]);
+  const next = startRain();
+  next.stop({ immediate: false });
+  assert.deepEqual(calls.slice(1), [['noise', 'start', 4], ['noise', 'stop', 4.075]]);
 });

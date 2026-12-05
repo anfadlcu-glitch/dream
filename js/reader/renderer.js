@@ -38,6 +38,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   let hasReaderGesture = false;
   let destroyed = false;
   let activeThriller = null;
+  let rainRequested = false;
+  let rain = null;
+  let echoText = '';
+  let echoTimer = 0;
+  let echoOverlay = null;
 
   const log = el('div', { class: 'log', 'aria-live': 'polite' });
   const hint = el('p', { class: 'tap-hint', 'aria-hidden': 'true', text: '화면을 탭하면 계속 ▾' });
@@ -124,6 +129,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (!event.isTrusted) return;
     hasReaderGesture = true;
     if (!settings.sfxMuted && !settings.reduceMotion) sfx.unlockAudio(event);
+    syncRain();
   };
   root.addEventListener('pointerup', awaken, true);
   root.addEventListener('click', awaken, true);
@@ -148,6 +154,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   document.addEventListener('keydown', onKey);
 
   function tap() {
+    clearEcho();
     if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
     if (busy) {
@@ -246,6 +253,32 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     };
   }
 
+  function rainAllowed() {
+    return !destroyed && !finished && hasReaderGesture && !document.hidden &&
+      !settings.sfxMuted && !settings.reduceMotion && !settings.readAll;
+  }
+
+  function syncRain() {
+    if (!rainAllowed() || !rainRequested) {
+      rain?.stop();
+      rain = null;
+    } else if (!rain) rain = sfx.startRain({ allowed: () => rainAllowed() && rainRequested });
+  }
+
+  function setRain(mode) {
+    rainRequested = mode === 'rain';
+    syncRain();
+  }
+
+  const onVisibility = () => { if (document.hidden) syncRain(); };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  function clearEcho() {
+    clearTimeout(echoTimer);
+    echoOverlay?.remove();
+    echoOverlay = null;
+  }
+
   function thrillerSound(id, options) {
     const allowed = () => !destroyed && hasReaderGesture && !settings.sfxMuted && !settings.reduceMotion && !fast;
     if (!allowed()) return;
@@ -292,7 +325,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
-      sound: () => (settings.sfxMuted ? null : sfx), // 효과음 (독자가 끄면 null)
+      sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
+      cutAmbient: () => { if (!extra.instant) setRain('cut'); },
+      armEcho: (text) => { if (!extra.instant) echoText = text; },
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
       items: () => (Array.isArray(state.items) ? state.items : []), // 모은 증거·단서 (추리 보드)
@@ -306,6 +341,20 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle() {
+    setRain('cut');
+    const echo = echoText;
+    echoText = '';
+    clearEcho();
+    // 노출 전후 본문은 그대로고, 남는 문장은 포인터를 가로채지 않는 잠깐의 겹침이에요.
+    if (echo && !settings.reduceMotion && !settings.readAll && !fast) {
+      echoOverlay = el('div', { class: `scene-echo${scroller ? ' as-preview' : ''}`, 'aria-hidden': 'true' }, el('p', { text: echo }));
+      if (scroller) {
+        echoOverlay.style.setProperty('--scene-echo-top', `${scroller.scrollTop}px`);
+        echoOverlay.style.setProperty('--scene-echo-height', `${scroller.clientHeight}px`);
+      }
+      root.append(echoOverlay);
+      echoTimer = setTimeout(clearEcho, 1150);
+    }
     delete root.dataset.mood; // 장면이 바뀌면 분위기는 원래대로
     for (const card of root.querySelectorAll('.b-call.open')) closeCallCard(card); // 장면이 바뀌면 통화도 끝
     const title = story.scenes[state.sceneId]?.title;
@@ -320,6 +369,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function finish(message) {
     finished = true;
+    setRain('cut');
     updateHint();
     if (message) {
       showNotice(message);
@@ -367,6 +417,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           continue;
         }
 
+        if (result.block.type === 'ambient') {
+          setRain(result.block.mode);
+          continue;
+        }
         const draw = DRAWERS[result.block.type];
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
@@ -469,12 +523,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     root,
     begin,
     getGame: () => state,
-    refreshSound: () => { if (settings.sfxMuted || settings.reduceMotion) activeThriller?.stop(); },
+    refreshSound: () => {
+      if (settings.sfxMuted || settings.reduceMotion) activeThriller?.stop();
+      if (settings.reduceMotion || settings.readAll) clearEcho();
+      syncRain();
+    },
     refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
     currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
     destroy: () => {
       destroyed = true;
       activeThriller?.stop();
+      setRain('cut');
+      clearEcho();
+      document.removeEventListener('visibilitychange', onVisibility);
       clearTimeout(autoTimer);
       fastForward();
       document.removeEventListener('keydown', onKey);

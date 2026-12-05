@@ -66,7 +66,7 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME } from '../engine/story.js';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
 import { resolveSoundEffect } from '../engine/sound-names.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
@@ -231,6 +231,7 @@ export function parseStory(source, options = {}) {
   /** @type {Map<number, {sceneId: string, block: any, textAt?: number, column?: number, length?: number, messageAt?: number}>} */
   const anchors = new Map();
   let sourceLine = 0;
+  let cutOnBubble = false;
   /** @type {Record<string, { title: string }>} */
   const endings = {};
   /** @type {Array<{ target: any, key: string, title: string, line: number }>} 장면 이름 → id는 끝에서 연결 */
@@ -336,7 +337,7 @@ export function parseStory(source, options = {}) {
   const push = (block, cond) => {
     if (cond) block.if = cond;
     scene.blocks.push(block);
-    if (!['goto', 'memory', 'pause', 'sound', 'rename', 'mood', 'callend'].includes(block.type) && !anchors.has(sourceLine)) {
+    if (!['goto', 'memory', 'pause', 'sound', 'rename', 'mood', 'callend', 'ambient'].includes(block.type) && !anchors.has(sourceLine)) {
       anchors.set(sourceLine, { sceneId: scene.id, block });
     }
     return block;
@@ -527,6 +528,41 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const ambience = t.match(/^\[배경음\s*[:：]\s*([^\]]+)\]\s*(.*)$/);
+    if (ambience) {
+      const key = ambience[1].trim();
+      const inline = ambience[2].trim();
+      const mode = /^(?:비|빗소리)$/.test(key) ? 'rain' : /^(?:끊기|끄기|무음)$/.test(key) ? 'cut' : null;
+      if (!mode) {
+        warn(line, '배경음은 [배경음: 빗소리] 또는 [배경음: 끊기]로 써 주세요.');
+        if (inline) handle(inline, line, cond);
+        return;
+      }
+      // 말풍선 앞에서 끊으면 대기 시간은 유지하고, 실제 말풍선이 뜰 때만 끊어요.
+      if (mode === 'cut' && !call && /^(?:\[(?:느림|빠름|망설임)\]\s*)*@\s*[^:：]{1,20}[:：]/.test(inline)) {
+        const previous = cutOnBubble;
+        cutOnBubble = true;
+        try { handle(inline, line, cond); } finally { cutOnBubble = previous; }
+        return;
+      }
+      narr = chat = null;
+      push({ type: 'ambient', mode }, cond);
+      if (inline) handle(inline, line, cond);
+      return;
+    }
+
+    const echo = t.match(/^\[여운\]\s*(.*)$/);
+    if (echo) {
+      narr = chat = null;
+      const text = echo[1].trim();
+      if (!text) return fail(line, '[여운] 뒤에 남길 문장 한 줄을 써 주세요.');
+      if (text.length > 180) warn(line, '여운은 180자까지만 표시돼요. 짧은 한 문장을 권장해요.');
+      flushDivider(line, cond);
+      push({ type: 'echo', text: text.slice(0,180) }, cond);
+      chars += Math.min(text.length, 180);
+      return;
+    }
+
     // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
     const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|암전|흔들림|크게|작게|독자호명|스포)|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
     if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
@@ -616,6 +652,7 @@ export function parseStory(source, options = {}) {
       let said = m[2];
       /** @type {any} */
       const msg = { from, text: said };
+      if (cutOnBubble) msg.cutAmbience = true;
       const readAfter = said.match(READ_AFTER);
       if (readAfter) {
         said = said.slice(0, readAfter.index);
@@ -720,6 +757,13 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
+    const compare = t.match(/^\[기록비교(?:\s*[:：]\s*([^\]]*))?\]$/);
+    if (compare) {
+      narr = null;
+      const block = push({ type: 'compare', title: (compare[1] ?? '').trim(), before: '', after: '', clue: '' }, cond);
+      screen = { kind: 'compare', block, line };
+      return;
+    }
     const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
@@ -1336,6 +1380,24 @@ export function parseStory(source, options = {}) {
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
     chars += t.length;
+    if (kind === 'compare') {
+      const part = t.match(/^(이전사진|이후사진|이전|이후|단서)\s*[:：]\s*(.*)$/);
+      if (!part) return warn(line, '기록비교에는 이전:, 이후:, 단서: (선택: 이전사진:, 이후사진:)을 써 주세요.');
+      const [, key, raw] = part;
+      const value = raw.trim();
+      if (key === '단서') { block.clue = value; return; }
+      if (key === '이전사진' || key === '이후사진') {
+        const path = compareImagePath(value);
+        if (!path) return warn(line, '사진은 assets/ 또는 stories/ 안의 PNG, JPG, WebP, AVIF 경로를 써 주세요.');
+        block[key === '이전사진' ? 'beforeImage' : 'afterImage'] = path;
+        return;
+      }
+      const sep = value.indexOf('|');
+      const field = key === '이전' ? 'before' : 'after';
+      if (sep >= 0) block[`${field}Label`] = value.slice(0, sep).trim();
+      block[field] = (sep < 0 ? value : value.slice(sep + 1)).trim();
+      return;
+    }
     if (block.type === 'poster') {
       if (block.lines.length >= 20) return warn(line, '안내문은 20줄까지예요.');
       block.lines.push(t);
@@ -1453,6 +1515,10 @@ export function parseStory(source, options = {}) {
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
+    if (screen.kind === 'compare') {
+      if (!block.before || !block.after || !block.clue) fail(line, '[기록비교] 아래에 이전:, 이후:, 단서:를 한 줄씩 써 주세요.');
+      return;
+    }
     if (screen.kind === 'lock') return finishLock();
     if (screen.kind === 'silence') return;
     if (screen.kind === 'evidence') return finishEvidence();
@@ -1632,7 +1698,7 @@ export function parseStory(source, options = {}) {
       id: options.id ?? 'draft',
       title: options.title ?? scenes[0].title ?? '제목 없음',
       author: options.author ?? '',
-      ...(scenes.some((s) => s.blocks.some((b) => typeof b.sfx === 'string')) ? { hasSound: true } : {}),
+      ...(scenes.some((s) => s.blocks.some((b) => typeof b.sfx === 'string' || (b.type === 'ambient' && b.mode === 'rain'))) ? { hasSound: true } : {}),
     },
     reader: { fields: { 이름: { label: '이름', default: options.nameDefault ?? '서윤' } } },
     characters: Object.fromEntries([...people].map(([name, id], i) => [id, { name, messengerName: name, color: CHARACTER_COLORS[i % CHARACTER_COLORS.length] }])),

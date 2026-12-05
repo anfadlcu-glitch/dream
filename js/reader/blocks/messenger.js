@@ -86,6 +86,7 @@ export async function drawMessenger(block, ctx) {
     const unread = mine && look.read !== false && !(readAfter !== null && ctx.instant)
       ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null;
     const popping = block.typing && !ctx.instant && !ctx.reduceMotion;
+    if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
     list.append(
       el('div', { class: `m-row${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
         !mine && !continued && look.avatar !== false ? avatar(who) : null,

@@ -316,6 +316,21 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, t + offset, i === 3 ? 0.21 : 0.085, 0.29, 1700 + i * 400, { tailHz: 910, attack: 0.004 });
       });
       break;
+    case 'glass-scratch':
+      // 유리 표면에서 손톱이 잠깐 붙었다 미끄러지는 마찰음과 얇은 공명.
+      noise(a, bus, t, 0.22, 0.18, 2450, { q: 4.5, tailHz: 3650, attack: 0.031 });
+      noise(a, bus, t + 0.07, 0.14, 0.095, 4700, { q: 2.4, tailHz: 2350, attack: 0.013 });
+      tone(a, bus, t + 0.035, 0.17, 0.025, [1790, 2060, 1920, 2380, 2070, 1520], 'sine', 0.046);
+      noise(a, bus, t + 0.205, 0.125, 0.17, 3210, { q: 4, tailHz: 1370, attack: 0.012 });
+      tone(a, bus, t + 0.225, 0.089, 0.016, [1940, 1670, 1930, 1330], 'sine', 0.019);
+      break;
+    case 'paper-unfurl':
+      // 눌려 있던 주름이 연달아 풀린 다음, 종이가 한 번 길게 스침.
+      noise(a, bus, t, 0.044, 0.25, 1950, { q: 1.3, tailHz: 960, attack: 0.002 });
+      noise(a, bus, t + 0.036, 0.077, 0.17, 2750, { q: 1.2, tailHz: 1520, attack: 0.003 });
+      noise(a, bus, t + 0.09, 0.063, 0.13, 1980, { q: 0.85, tailHz: 1100, attack: 0.003 });
+      noise(a, bus, t + 0.108, 0.27, 0.13, 3100, { q: 0.8, tailHz: 1050, attack: 0.036 });
+      break;
     case 'vibration':
       [0, 0.29].forEach((offset) => {
         tone(a, bus, t + offset, 0.22, 0.15, [101, 141, 126, 77], 'triangle', 0.043);
@@ -371,4 +386,106 @@ export function previewEffect(name, event) {
   preview?.stop();
   preview = playEffect(name);
   return preview;
+}
+
+/** 종이 펴기 동작을 완료한 순간의 주름 소리. */
+export function paperUnfurl() {
+  return playEffect('paper-unfurl');
+}
+
+const rainBuffers = new WeakMap();
+
+// 싸한 물보라에 불규칙하게 작은 빗방울이 포개져요. 끝과 처음을 섞어서 반복 이음새를 감춤.
+function rainTexture(a) {
+  let texture = rainBuffers.get(a);
+  if (texture) return texture;
+  const rate = a.sampleRate;
+  const fade = Math.max(1, Math.floor(rate * 0.05));
+  const length = Math.floor(rate * 3.71) + fade;
+  const buffer = a.createBuffer(1, length, rate);
+  const data = buffer.getChannelData(0);
+  let body = 0;
+  let low = 0;
+  let drop = 0;
+  let previous = 0;
+  const pass = 1 - Math.exp(-2 * Math.PI * 2900 / rate);
+  const bass = 1 - Math.exp(-2 * Math.PI * 220 / rate);
+  const decay = Math.exp(-1 / (rate * 0.018));
+  for (let i = 0; i < length; i++) {
+    const grain = Math.random() * 2 - 1;
+    body += pass * (grain - body);
+    low += bass * (body - low);
+    if (Math.random() < 29 / rate) drop = 0.055 + Math.random() * 0.18;
+    drop *= decay;
+    const flicker = (grain - previous) * drop;
+    previous = grain;
+    data[i] = (body - low * 0.77) * 0.34 + flicker * 0.43;
+  }
+  for (let i = 0; i < fade; i++) {
+    const end = length - fade + i;
+    const weight = i / fade;
+    data[end] = data[end] * (1 - weight) + data[i] * weight;
+  }
+  texture = { buffer, loopStart: fade / rate, loopEnd: length / rate };
+  rainBuffers.set(a, texture);
+  return texture;
+}
+
+/**
+ * 외부 파일 없이 만든 약한 빗소리 배경. 독자 한 명당 호출자가 핸들 하나만 유지해요.
+ * 기본 stop()은 예약된 재생까지 취소하며, 배경만 즉시 잘라요.
+ * @param {{ allowed?: () => boolean }} [options]
+ * @returns {{ stop: (options?: { immediate?: boolean }) => void } | null}
+ */
+export function startRain({ allowed = () => true } = {}) {
+  if (!allowed() || !unlocked || !audio) return null;
+  const a = audio;
+  let source;
+  let bus;
+  let stopped = false;
+  const disconnect = () => {
+    try { source?.disconnect(); } catch { /* 이미 분리됨 */ }
+    try { bus?.disconnect(); } catch { /* 이미 분리됨 */ }
+    source = null;
+    bus = null;
+  };
+  const stop = ({ immediate = true } = {}) => {
+    if (stopped) return;
+    stopped = true;
+    if (!source || !bus) return;
+    try {
+      const t = a.currentTime;
+      if (!immediate && a.state === 'running') {
+        bus.gain.cancelScheduledValues(t);
+        bus.gain.setTargetAtTime(FLOOR, t, 0.014);
+        source.stop(t + 0.075);
+        return;
+      }
+      source.stop(t);
+    } catch { /* 정지 상태에서 분리는 아래에서 처리 */ }
+    disconnect();
+  };
+  const play = () => {
+    if (stopped || !allowed() || a.state !== 'running') return;
+    try {
+      const t = a.currentTime;
+      const { buffer, loopStart, loopEnd } = rainTexture(a);
+      source = a.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd;
+      source.onended = disconnect;
+      bus = a.createGain();
+      bus.gain.setValueAtTime(FLOOR, t);
+      bus.gain.exponentialRampToValueAtTime(0.31, t + 0.17);
+      source.connect(bus);
+      bus.connect(a.destination);
+      source.start(t, loopStart);
+    } catch { disconnect(); }
+  };
+  if (a.state === 'running') play();
+  else if (resuming) void resuming.then(play);
+  else return null;
+  return { stop };
 }

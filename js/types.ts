@@ -94,6 +94,8 @@ export interface MessengerMessage {
   from: CharacterId;
   text: string;
   time?: string;
+  /** 이 말풍선이 나타나는 순간 합성 배경음을 끔 */
+  cutAmbience?: true;
   /** 도착까지 기다리는 시간(ms). [느림]=2400, [빠름]=300 */
   delay?: number;
   /** [망설임]: 썼다 지웠다 '...'를 1.2초 보여 준 뒤 도착 */
@@ -242,9 +244,31 @@ export interface NoticeBlock extends BlockBase {
   text: string;
 }
 
+export interface AmbientBlock extends BlockBase {
+  type: 'ambient';
+  mode: 'rain' | 'cut';
+}
+
+export interface EchoBlock extends BlockBase {
+  type: 'echo';
+  text: string;
+}
+
+export interface CompareBlock extends BlockBase {
+  type: 'compare';
+  before: string;
+  after: string;
+  clue: string;
+  title?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  beforeImage?: string;
+  afterImage?: string;
+}
+
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
-  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 export type Block = TextBlock | (BlockBase & { type: string; [key: string]: unknown });
 
