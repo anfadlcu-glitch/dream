@@ -87,6 +87,8 @@
         {
           "type": "call",
           "from": "haru",
+          "typing": true,
+          "sfx": true,
           "lines": [
             {
               "from": "haru",

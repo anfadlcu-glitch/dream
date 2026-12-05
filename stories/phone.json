@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "meta": {
     "id": "phone",
     "title": "새벽 1시 2분의 휴대폰",
@@ -7,7 +7,7 @@
     "category": "original",
     "genre": "thriller",
     "theme": "default",
-    "summary": "6버전 견본: 가상 휴대폰(잠금화면·홈·앱·기억 저장), 화면 가운데 팝업 시스템창, 회차 진행도, BGM 배지, 이름 밑줄.",
+    "summary": "견본: 가상 휴대폰(잠금화면·홈·앱·기억 저장), 화면 가운데 팝업 시스템창, 타이핑 효과·효과음(메신저 토도독, 전화 목소리), 회차 진행도, BGM 배지, 이름 밑줄.",
     "warnings": []
   },
   "reader": { "fields": { "이름": { "label": "이름", "default": "서윤" } } },
@@ -26,10 +26,15 @@
       "blocks": [
         { "type": "music", "title": "새벽의 정적", "artist": "견본 BGM", "lines": [] },
         { "type": "narration", "text": "그날 밤, {이름:은} 도서관 열람실에서 낯선 휴대폰 하나를 주웠다. 화면에는 금이 가 있었고, 아직 따뜻했다." },
-        { "type": "messenger", "room": "하루", "messages": [
+        { "type": "messenger", "room": "하루", "typing": true, "sfx": true, "messages": [
           { "from": "haru", "text": "{이름:아} 아직 학교야?", "time": "오전 12:58" },
           { "from": "me", "text": "응. 근데 이상한 휴대폰을 주웠어" },
           { "from": "haru", "text": "…그거 건드리지 마", "delay": 2200, "time": "오전 1:01" }
+        ] },
+        { "type": "call", "from": "haru", "typing": true, "sfx": true, "lines": [
+          { "from": "haru", "text": "{이름:아}, 내 말 들려? 그 휴대폰, 화면 켜지 마." },
+          { "from": "me", "text": "왜? 무슨 휴대폰인데?" },
+          { "from": "haru", "text": "…지금은 설명 못 해. 그냥 거기 있어. 내가 갈게." }
         ] },
         { "type": "system", "display": "popup", "style": "quest", "title": "의뢰가 도착했습니다", "text": "주인 없는 휴대폰의 비밀을 풀어 주세요.\n보상: 잃어버린 기억 한 조각",
           "buttons": [

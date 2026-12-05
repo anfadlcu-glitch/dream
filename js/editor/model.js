@@ -142,12 +142,12 @@ export function newBlock(type, story) {
     case 'narration': return { type, text: '' };
     case 'dialogue': return { type, character: firstChar, text: '' };
     case 'choice': return { type, prompt: '', options: [{ text: '', goto: '' }, { text: '', goto: '' }] };
-    case 'messenger': return { type, room: story.characters?.[firstChar]?.messengerName ?? '', messages: [{ from: firstChar || 'me', text: '' }] };
+    case 'messenger': return { type, room: story.characters?.[firstChar]?.messengerName ?? '', messages: [{ from: firstChar || 'me', text: '' }], typing: true, sfx: true };
     case 'system': return { type, style: 'status', title: '', text: '' };
     case 'goto': return { type, scene: '' };
     case 'ending': return { type, endingId: Object.keys(story.endings ?? {})[0] ?? '' };
     case 'sns': return { type, from: firstChar || 'me', handle: '', time: '', text: '', likes: 0, reposts: 0, replies: [] };
-    case 'call': return { type, from: firstChar, lines: [{ from: firstChar || 'me', text: '' }, { from: 'me', text: '' }] };
+    case 'call': return { type, from: firstChar, lines: [{ from: firstChar || 'me', text: '' }, { from: 'me', text: '' }], typing: true, sfx: true };
     case 'letter': return { type, style: 'letter', title: '', text: '', sign: '' };
     case 'effect': return { type, effect: 'shake' };
     case 'mood': return { type, mood: 'night' };

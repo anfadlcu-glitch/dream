@@ -299,6 +299,23 @@ function sns(ctx, block, body) {
   );
 }
 
+/** 메신저·전화: 타이핑 효과·효과음 켜기 */
+function talkEffects(ctx, block, soundLabel) {
+  const check = (key, label) => el('label', { class: 'check' },
+    el('input', { type: 'checkbox', checked: block[key] === true, onchange: (e) => {
+      if (e.target.checked) block[key] = true;
+      else delete block[key];
+      ctx.changed();
+    } }),
+    el('span', { text: label }),
+  );
+  return el('div', { class: 'talk-effects' },
+    check('typing', '타이핑 효과 (말풍선이 톡 떠오르며 한 글자씩)'),
+    check('sfx', soundLabel),
+    el('p', { class: 'hint', text: '효과음을 켜면 시작 전에 소리 안내가 떠요. 독자는 읽기 설정에서 효과음을 끌 수 있어요.' }),
+  );
+}
+
 function call(ctx, block, body) {
   if (!Array.isArray(block.lines)) block.lines = [];
   const declineBox = el('div', { class: 'decline-box' });
@@ -337,6 +354,7 @@ function call(ctx, block, body) {
       label: '말하는 사람', placeholder: '통화 대사', addLabel: '+ 대사',
       newLine: (last) => ({ from: last?.from === 'me' ? block.from || 'me' : 'me', text: '' }),
     }),
+    talkEffects(ctx, block, '효과음: 말할 때 "알랄랄라" 목소리 (인물마다 높이가 달라요)'),
     canDecline,
     declineBox,
     el('p', { class: 'hint', text: '독자가 「받기」를 눌러야 이어져요. 거절을 켜면 거절했을 때 다른 장면으로 보내거나 호감도를 바꿀 수 있어요.' }),
@@ -1048,5 +1066,5 @@ function messenger(ctx, block, body) {
     block.messages.push({ from: last ? (last.from === 'me' ? other : 'me') : other, text: '' });
     ctx.changed();
     ctx.refresh({ focus: `[data-block] .msgs .msg:last-child textarea` });
-  }));
+  }), talkEffects(ctx, block, '효과음: 글자가 써질 때 "토도독"'));
 }
