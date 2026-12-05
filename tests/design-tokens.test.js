@@ -79,10 +79,11 @@ test('기본은 밝은 화면, 어두운 화면은 [data-mode=dark]에서 예전
   assert.equal(value('--line-height-body'), '1.7');
   assert.equal(value('--tap-min'), '52px');
   for (const name of ['--radius-sm', '--radius-card', '--radius-pill']) assert.ok(parseFloat(value(name)) <= 4, name);
-  assert.equal(value('--text-list-title'), '15px');
+  // 2026-12 개편: 보기 쉽게 조금 키움 (그래도 과하게는 아님)
+  assert.equal(value('--text-list-title'), '16px');
   assert.ok(parseFloat(value('--text-detail-title')) >= 20 && parseFloat(value('--text-detail-title')) < 24);
-  assert.equal(value('--text-small'), '13px');
-  assert.ok(parseFloat(value('--text-meta')) >= 11 && parseFloat(value('--text-meta')) <= 12);
+  assert.equal(value('--text-small'), '13.5px');
+  assert.ok(parseFloat(value('--text-meta')) >= 12 && parseFloat(value('--text-meta')) <= 13);
 });
 
 // ── 글자 대비 (WCAG): 본문 7:1 이상 권장, 보조 글자도 작은 글씨 기준 4.5:1 이상 ──

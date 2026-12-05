@@ -14,7 +14,8 @@ import { createStorage } from '../engine/storage.js';
 import { CATEGORIES, FORMATS, GENRES, TRIGGER_PRESETS, APPEARANCES, AFTERGLOW_KEYWORDS } from './catalog.js';
 import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js';
 import { siteHeader, gnbIcon, inAppNotice } from './header.js';
-import { workRow, rowSkeletons, tagLine } from './work-row.js';
+import { workRow, rowSkeletons, tagLine, coverArt } from './work-row.js';
+import { markCover, rememberCard } from './transition.js';
 import * as api from './api.js';
 import { workHref } from './transition.js';
 
@@ -266,16 +267,94 @@ async function loadPage() {
   }
 }
 
+const LIST_TITLES = { home: '모든 작품', original: '1차 창작', fanfic: '2차 창작', dream: '드림', ranking: '랭킹' };
+
 function listView() {
   page = 0;
-  list = el('ul', { class: 'row-list' });
+  list = el('ul', { class: `row-list${tab === 'ranking' ? ' ranked' : ''}` });
   status = el('p', { class: 'empty-state', 'aria-live': 'polite' });
   more = el('button', { class: 'line-btn wide', type: 'button', text: '더 보기', hidden: true, onclick: () => loadPage() });
   const sorter = tab === 'ranking'
     ? sortLine([['likes', '좋아요 순'], ['popular', '많이 읽힌 순']], filters.rankBy, (v) => update({ rankBy: v }))
     : sortLine([['new', '새로운 순'], ['popular', '많이 읽힌 순']], filters.sort, (v) => update({ sort: v }));
-  main.replaceChildren(...[activeBar(), el('div', { class: 'list-head' }, sorter), list, status, more].filter(Boolean));
+  // 첫 화면(검색·원작 거르기 없을 때)만: 소개 띠 + '지금 많이 읽는' 서가
+  const front = tab === 'home' && !filters.q && !filters.fandom;
+  main.replaceChildren(...[
+    activeBar(),
+    front ? introBand() : null,
+    front ? shelf() : null,
+    el('div', { class: 'list-head' }, el('h2', { class: 'list-title', text: LIST_TITLES[tab] ?? '작품' }), sorter),
+    list, status, more,
+  ].filter(Boolean));
   loadPage();
+}
+
+// ── 첫 화면 소개 띠 (처음 온 사람용. 닫으면 이 브라우저에서는 다시 안 보여요) ──
+function introBand() {
+  if (storage.get('introHidden') === true) return null;
+  const band = el('section', { class: 'intro', 'aria-labelledby': 'intro-title' },
+    el('h1', { class: 'intro-title', id: 'intro-title', text: '고르는 대로 이야기가 바뀌는 소설' }),
+    el('p', { class: 'intro-text', text: '카톡이 오고, 전화가 걸려 오고, 잠긴 휴대폰을 직접 풀어요. 로그인 없이 바로 읽을 수 있어요.' }),
+    el('div', { class: 'intro-actions' },
+      el('button', { class: 'line-btn', type: 'button', text: '어떻게 읽나요?', onclick: openHowTo }),
+      el('a', { class: 'line-btn ghost', href: '?tab=explore', text: '첫 문장으로 골라 보기', onclick: (e) => {
+        e.preventDefault();
+        tab = 'explore';
+        syncUrl();
+        render();
+        window.scrollTo({ top: 0 });
+      } }),
+    ),
+    el('button', { class: 'intro-close', type: 'button', 'aria-label': '소개 닫기', text: '✕', onclick: () => {
+      storage.set('introHidden', true);
+      band.remove();
+    } }),
+  );
+  return band;
+}
+
+function openHowTo() {
+  openSheet('어떻게 읽나요?', () => [
+    el('ol', { class: 'howto' },
+      el('li', {}, el('strong', { text: '화면을 탭하면 다음 문장' }), el('span', { text: '한 줄씩 나와요. 대화는 카톡처럼 말풍선으로 도착해요.' })),
+      el('li', {}, el('strong', { text: '선택지와 퍼즐은 직접' }), el('span', { text: '고르는 답, 푸는 비밀번호에 따라 다음 장면이 달라져요.' })),
+      el('li', {}, el('strong', { text: '엔딩은 여러 개' }), el('span', { text: '읽던 자리는 이 브라우저에 저장돼요. 다른 선택으로 다시 읽어 다른 엔딩을 모아 보세요.' })),
+    ),
+    el('p', { class: 'hint', text: '지뢰 태그가 걱정되면 위쪽 거르기 단추에서 안 볼 태그를 골라 두세요.' }),
+  ]);
+}
+
+// ── '지금 많이 읽는' 서가 (가로로 밀어서 보기) ──
+function shelfCard(w) {
+  const src = api.coverUrl(w.cover_path);
+  const hideCover = !src || (filters.hideAi && w.cover_source === 'ai');
+  const img = hideCover ? coverArt(w, src ? 'AI 표지 숨김' : null, 'shelf-cover')
+    : el('img', { class: 'shelf-cover', src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  if (!hideCover) img.addEventListener('error', () => img.replaceWith(coverArt(w, null, 'shelf-cover')), { once: true });
+  const link = el('a', { class: 'shelf-link', href: workHref(w.id) },
+    img,
+    el('span', { class: 'shelf-title', text: w.title }),
+    el('span', { class: 'shelf-author', text: w.author?.nickname ?? '알 수 없음' }),
+  );
+  link.addEventListener('click', () => {
+    markCover(link.querySelector('.shelf-cover'));
+    rememberCard(hideCover ? { ...w, cover_path: null } : w);
+  });
+  return el('li', { class: 'shelf-item' }, link);
+}
+
+function shelf() {
+  const track = el('ul', { class: 'shelf-track', 'aria-label': '지금 많이 읽는 작품' },
+    Array.from({ length: 4 }, () => el('li', { class: 'shelf-item skeleton', 'aria-hidden': 'true' }, el('div', { class: 'shelf-cover empty' }))));
+  const box = el('section', { class: 'shelf', 'aria-labelledby': 'shelf-title' },
+    el('div', { class: 'list-head' }, el('h2', { class: 'list-title', id: 'shelf-title', text: '지금 많이 읽는' })),
+    track,
+  );
+  api.listWorks({ ...query(), sort: 'popular' }, { page: 0, pageSize: 10 }).then((rows) => {
+    if (rows.length < 3) return box.remove(); // 작품이 적을 땐 서가 없이 목록만
+    track.replaceChildren(...rows.map(shelfCard));
+  }).catch(() => box.remove());
+  return box;
 }
 
 // ── 탐색 탭 ──

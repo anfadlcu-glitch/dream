@@ -152,6 +152,11 @@ tests/                node --test
 - `input` 잠금장치에 `dial: true` (숫자만·같은 자리 수일 때만, `digits` 없으면 normalize가 지움). 화면은 input.js `drawLock`의 `.lk-dial` 바퀴들
 - 글쓰기 툴바는 `editor/write/groups.js`의 `TOOL_GROUPS` (대분류 → 항목 → 양식). main.js `openGroup`이 휴대폰은 openSheet, 720px 이상은 `.w-pop` 창. tests/write-groups.test.js가 모든 양식이 경고 없이 읽히는지, 예전 버튼이 빠지지 않았는지 확인
 
+### 첫 화면 '서가' 디자인 (2026-12)
+- home-page.js `listView`: 홈 탭이고 검색·원작 거르기가 없을 때만 `introBand()`(닫으면 storage `introHidden`) + `shelf()`(많이 읽힌 순 10개, 3개 미만이면 숨김). 서가도 지뢰 거르기(`query()`)를 그대로 따라요
+- 표지 없는 작품은 work-row.js `coverArt()`: 분류 색 2가지 중 하나(`coverTone`, id로 늘 같음). 작은 목록은 첫 글자, 서가·상세는 제목 (CSS가 고름). 상세(work-page.js)도 같은 표지라 넘어갈 때 그대로 커져요
+- 목록 정보 줄은 `shortInfo()`(분류·원작·장르 하나·약 N분), 전체 태그는 마우스를 올리면(title) 보여요
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).

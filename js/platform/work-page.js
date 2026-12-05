@@ -19,7 +19,7 @@ import { prepareStory } from '../engine/story.js';
 import { seenEndings, listSlots } from '../engine/saves.js';
 import { formatStats, textStats, episodeList, endingProgress, endingCounter } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
-import { metaBar } from './work-row.js';
+import { metaBar, coverArt } from './work-row.js';
 import { siteHeader } from './header.js';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
@@ -34,10 +34,8 @@ const hideAi = Boolean(storage.get('filters', {})?.hideAi);
 const readHref = (extra = '') => `read.html?id=${encodeURIComponent(id)}${extra}`;
 
 // ── 표지 ──
-function placeholder(work) {
-  return el('div', { class: `detail-cover empty cat-${work.category ?? 'original'}` },
-    el('span', { class: 'thumb-letter', text: Array.from(work.title ?? '?')[0] ?? '?' }));
-}
+// 표지가 없으면 첫 화면 목록과 같은 '책 표지' (넘어갈 때 그대로 커져 보이게)
+const placeholder = (work) => coverArt(work, null, 'detail-cover');
 
 /** 표지 그림. 다 불러오면 대표색을 뽑아 배경에 깔아 줌 */
 function coverImage(src, page) {

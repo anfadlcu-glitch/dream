@@ -957,6 +957,9 @@ PostgreSQL이 없으면 이 테스트만 건너뛰어요(skip).
 
 | 바꾸고 싶은 것 | 고칠 변수 (tokens.css) |
 |---|---|
+| 표지 없는 작품의 '책 표지' 색 (분류마다 두 가지) | `--color-cover-dream-1` ~ `--color-cover-original-2` |
+| 첫 화면 소개 띠 바탕 | `--color-intro-bg` |
+| 목록 제목·소개·정보 글자 크기 (16 / 13.5 / 12.5px) | `--text-list-title` · `--text-small` · `--text-meta` |
 | 배경색 (밝은 화면 #FFFFFF / 어두운 화면 #09090B) | `--color-bg` (`:root` / `:root[data-mode='dark']`) |
 | 본문 글자색 / 보조 글자색 | `--color-text` / `--color-text-soft`·`-muted`·`-faint` (밝은 화면은 검정, 어두운 화면은 흰색을 75·62·58% 정도로) |
 | 1px 선 | `--color-border` (흰색 10%), 버튼 선 `--color-border-strong` |

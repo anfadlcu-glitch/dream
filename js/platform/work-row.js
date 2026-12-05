@@ -14,13 +14,27 @@ import { compactCount, formatStats, textStats } from '../engine/summary.js';
 import * as api from './api.js';
 import { markCover, rememberCard, workHref } from './transition.js';
 
-/** 표지 없을 때: 제목 첫 글자 (분류마다 다른 어두운 면) */
-function placeholder(w, note) {
-  return el('div', { class: `row-thumb empty cat-${w.category}`, 'aria-hidden': 'true' },
+/** 작품마다 늘 같은 표지 색 (분류마다 두 가지 중 하나) */
+export function coverTone(w) {
+  let n = 0;
+  for (const ch of String(w.id ?? w.title ?? '')) n = (n + ch.charCodeAt(0)) % 997;
+  return n % 2 + 1;
+}
+
+/**
+ * 표지 없을 때: 분류 색의 '책 표지'. 작은 목록에서는 첫 글자, 큰 자리(서가·상세)에서는 제목이 보여요 (CSS가 고름)
+ * @param {string} [className] row-thumb / shelf-cover / detail-cover
+ */
+export function coverArt(w, note, className = 'row-thumb') {
+  const cat = ['dream', 'fanfic', 'original'].includes(w.category) ? w.category : 'original';
+  return el('div', { class: `${className} empty cover-art cat-${cat} tone-${coverTone(w)}`, 'aria-hidden': 'true' },
     el('span', { class: 'thumb-letter', text: Array.from(w.title ?? '?')[0] ?? '?' }),
+    el('span', { class: 'cover-title', text: w.title ?? '' }),
+    el('span', { class: 'cover-cat', text: CATEGORIES[cat] }),
     note ? el('span', { class: 'thumb-note', text: note }) : null,
   );
 }
+const placeholder = (w, note) => coverArt(w, note);
 
 export function workThumb(w, { hideAi = false } = {}) {
   const src = api.coverUrl(w.cover_path);
@@ -29,6 +43,18 @@ export function workThumb(w, { hideAi = false } = {}) {
   const img = el('img', { class: 'row-thumb', src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
   img.addEventListener('error', () => img.replaceWith(placeholder(w)), { once: true });
   return img;
+}
+
+/** 목록 한 줄용 짧은 정보: 분류 · #원작 · 장르 하나 · 약 N분 */
+export function shortInfo(w) {
+  const minutes = w.chars ? formatStats(textStats(w.chars)).split(' · ').pop() : null;
+  return [
+    CATEGORIES[w.category],
+    w.fandom ? `#${w.fandom}` : null,
+    (w.genres ?? [])[0],
+    w.format === 'general' ? FORMATS.general : null,
+    minutes,
+  ].filter(Boolean).join(' · ');
 }
 
 /** 장르·태그·분량 한 줄 */
@@ -116,9 +142,9 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
       el('div', { class: 'row-body' },
         el('h3', { class: 'row-title', text: w.title }),
         w.summary ? el('p', { class: 'row-summary', text: w.summary }) : null,
-        el('p', { class: 'row-tags' },
+        el('p', { class: 'row-tags', title: tagLine(w) },
           el('span', { class: 'row-author', text: w.author?.nickname ?? '알 수 없음' }),
-          ` · ${tagLine(w)}`,
+          ` · ${shortInfo(w)}`,
           aiNote ? ` · ${aiNote}` : '',
         ),
         w.warnings?.length ? el('p', { class: 'row-warn', text: `지뢰 ${w.warnings.join(', ')}` }) : null,

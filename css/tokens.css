@@ -38,6 +38,17 @@
   --color-thumb-dream: #F4DCE5;      /* 표지 없는 작품 썸네일 (분류별 옅은 색) */
   --color-thumb-fanfic: #D8ECE5;
   --color-thumb-original: #DEE0EC;
+  /* 표지 없는 작품의 '책 표지' (분류마다 두 가지 짙은 색, 흰 제목) */
+  --color-cover-dream-1: #8E3A5A;
+  --color-cover-dream-2: #A4526B;
+  --color-cover-fanfic-1: #2C6657;
+  --color-cover-fanfic-2: #3E7A5F;
+  --color-cover-original-1: #333E78;
+  --color-cover-original-2: #52467F;
+  --color-cover-text: #FFFFFF;
+  --color-cover-line: rgb(255 255 255 / 0.35);   /* 표지 안쪽 얇은 테 */
+  --color-cover-shade: rgb(0 0 0 / 0.18);        /* 책등 그늘 */
+  --color-intro-bg: #F3F1FE;                     /* 첫 화면 소개 띠 (아주 옅은 보라) */
   --color-like: #E0457B;
   --color-focus-ring: rgb(107 92 231 / 0.5);
   --color-character-fallback: #8A8A9A;
@@ -102,10 +113,10 @@
   --line-height-body: 1.7;
 
   /* ── 글자 크기 (밀도 규칙: 절대 과하게 키우지 않기) ── */
-  --text-list-title: 15px;    /* 목록 작품 제목 */
+  --text-list-title: 16px;    /* 목록 작품 제목 */
   --text-detail-title: 21px;  /* 상세 제목 (24px 이상 금지) */
-  --text-small: 13px;         /* 소개글·본문 미리보기 */
-  --text-meta: 11.5px;        /* 장르·태그·작가명·조회수 */
+  --text-small: 13.5px;       /* 소개글·본문 미리보기 */
+  --text-meta: 12.5px;        /* 장르·태그·작가명·조회수 */
   --text-ui: 14px;            /* 탭·버튼 */
 
   /* ── 여백 (4px 단위) ── */
@@ -148,8 +159,10 @@
   /* ── 크기 ── */
   --tap-min: 52px;        /* 엄지로 누르기 편한 높이 */
   --reader-width: 720px;
-  --thumb-w: 56px;        /* 목록 썸네일 */
-  --thumb-h: 76px;
+  --thumb-w: 64px;        /* 목록 썸네일 (책 표지 비율) */
+  --thumb-h: 90px;
+  --shelf-w: 116px;       /* 첫 화면 '많이 읽는' 줄의 표지 */
+  --shelf-h: 164px;
 }
 
 /* =========================================================
@@ -187,6 +200,16 @@
   --color-thumb-dream: #3A1F2B;       /* 표지 없는 작품 썸네일 (분류별 어두운 색) */
   --color-thumb-fanfic: #1C2E2A;
   --color-thumb-original: #22232F;
+  --color-cover-dream-1: #6E2C45;
+  --color-cover-dream-2: #7D3D52;
+  --color-cover-fanfic-1: #214E43;
+  --color-cover-fanfic-2: #2E5C48;
+  --color-cover-original-1: #282F5C;
+  --color-cover-original-2: #3D3561;
+  --color-cover-text: #FFFFFF;
+  --color-cover-line: rgb(255 255 255 / 0.25);
+  --color-cover-shade: rgb(0 0 0 / 0.3);
+  --color-intro-bg: #17151F;
   --color-like: #F2789A;             /* 좋아요 눌렀을 때 */
   --color-focus-ring: rgb(169 159 255 / 0.6);
   --color-character-fallback: #8A8A9A;   /* 색을 안 정한 등장인물 */
