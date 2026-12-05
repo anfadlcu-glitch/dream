@@ -26,6 +26,8 @@ import { saveWork, listWorks } from '../works.js';
 import { infoView } from '../views/info.js';
 import { publishView } from '../views/publish.js';
 import { suggestEffects, applySuggestions } from './suggest.js';
+import { darkToggle } from '../../reader/screens.js';
+import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, conditionOptions, pushSnapshot, SNAPSHOT_EVERY_MS } from './doc.js';
 
 const app = document.getElementById('app');
@@ -459,6 +461,7 @@ function openDocList() {
         el('strong', { text: w.title || '제목 없음' }), el('small', { class: 'hint', text: formatDate(w.updatedAt) })),
     ))),
     el('p', { class: 'hint', text: '글은 이 브라우저에만 저장돼요. 다른 기기에서 이어 쓰려면 발행하거나 고급 연출 모드의 백업을 써 주세요.' }),
+    darkToggle(storage.get('settings', {}), ({ dark }) => setDark(storage, dark)),
   ]);
 }
 

@@ -189,6 +189,20 @@ function sfxToggle(settings, onChange) {
   );
 }
 
+/** 어두운 화면 (사이트 전체, 이 브라우저에 기억) */
+export function darkToggle(settings, onChange) {
+  const input = el('input', { type: 'checkbox', role: 'switch' });
+  input.checked = settings.dark === true;
+  input.addEventListener('change', () => onChange({ dark: input.checked }));
+  return el('label', { class: 'toggle' },
+    el('span', {},
+      el('strong', { text: '어둡게' }),
+      el('small', { text: '밤에 읽기 편한 어두운 화면 (사이트 전체에 적용)' }),
+    ),
+    input,
+  );
+}
+
 function vibrateToggle(settings, onChange) {
   const input = el('input', { type: 'checkbox', role: 'switch' });
   input.checked = settings.vibrateOff === true;
@@ -208,6 +222,7 @@ export function textSettingsSheet({ settings, onChange }) {
     segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
+    darkToggle(settings, onChange),
     segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
     timerToggle(settings, onChange),
     sfxToggle(settings, onChange),

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseStory, SAMPLE_TEXT, formatStats, textStats, PAUSE_MS, SPEEDS } from '../js/editor/parser.js';
 import { replaceDreamName, normalizeDreamTokens } from '../js/editor/dream.js';
-import { dominantColor, noirTone, rgbToHsl, hslToRgb } from '../js/platform/color.js';
+import { dominantColor, noirTone, paleTone, rgbToHsl, hslToRgb } from '../js/platform/color.js';
 import { prepareStory } from '../js/engine/story.js';
 import { checkStory } from '../js/engine/check.js';
 import { newGame, step, choose } from '../js/engine/player.js';
@@ -285,4 +285,10 @@ test('비밀잉크: 비밀 글이 없으면 오류, 모르는 방향·도구는 
   const [ink, note] = story.scenes[story.start].blocks;
   assert.equal(ink.tool, 'uv');
   assert.equal(note.direction, 'right');
+});
+
+test('대표색: 밝은 화면용은 같은 색상의 아주 옅은 파스텔 (글자가 잘 읽히게)', () => {
+  const { base, deep } = paleTone([31, 111, 120]);
+  assert.ok(rgbToHsl(base)[2] >= 0.85 && rgbToHsl(deep)[2] >= 0.94);
+  assert.ok(Math.abs(rgbToHsl(base)[0] - rgbToHsl([31, 111, 120])[0]) < 3);
 });

@@ -59,6 +59,16 @@ export function noirTone(rgb) {
   };
 }
 
+/** 밝은 화면용: 같은 색을 아주 옅게 (파스텔) — 위쪽은 조금 진하고 아래로 갈수록 흰색에 가깝게 */
+export function paleTone(rgb) {
+  const [h, s] = rgbToHsl(rgb);
+  const sat = Math.min(s, 0.45);
+  return {
+    base: hslToRgb([h, sat, 0.88]),
+    deep: hslToRgb([h, sat * 0.6, 0.96]),
+  };
+}
+
 /** CSS에 넣을 'rgb(r g b)' 문자열 */
 export const cssRgb = ([r, g, b]) => `rgb(${r} ${g} ${b})`;
 
@@ -78,7 +88,7 @@ export function extractTone(img) {
     if (!g || !img.naturalWidth) return null;
     g.drawImage(img, 0, 0, size, size);
     const color = dominantColor(g.getImageData(0, 0, size, size).data);
-    return color ? noirTone(color) : null;
+    return color ? { ...noirTone(color), pale: paleTone(color) } : null;
   } catch {
     return null;
   }
@@ -88,12 +98,17 @@ export function extractTone(img) {
  * 상세 화면 요소에 배경 색 변수를 넣음 (CSS가 그라데이션으로 그림)
  * style 속성이 아니라 CSS 변수만 바꾸므로 보안 규칙(CSP)에 걸리지 않아요.
  * @param {HTMLElement} node
- * @param {{ base: RGB, deep: RGB } | null} tone
+ * 밝은 화면·어두운 화면 둘 다 넣어 두고, CSS가 지금 화면에 맞는 쪽을 골라요.
+ * @param {{ base: RGB, deep: RGB, pale?: { base: RGB, deep: RGB } } | null} tone
  */
 export function applyTone(node, tone) {
   if (!tone) return;
-  node.style.setProperty('--work-tone', cssRgb(tone.base));
-  node.style.setProperty('--work-tone-deep', cssRgb(tone.deep));
+  node.style.setProperty('--tone-dark', cssRgb(tone.base));
+  node.style.setProperty('--tone-dark-deep', cssRgb(tone.deep));
+  const pale = tone.pale ?? tone;
+  node.style.setProperty('--tone-light', cssRgb(pale.base));
+  node.style.setProperty('--tone-light-deep', cssRgb(pale.deep));
+  node.classList.add('toned');
 }
 
 // ── 색 계산 ──

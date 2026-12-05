@@ -8,56 +8,55 @@
    ========================================================= */
 
 :root {
-  /* ── 색: 바탕 (B안 '시네마틱 누아르 아카이브') ── */
-  --color-bg: #09090B;                      /* 매트 블랙 */
-  --color-surface: #111113;                 /* 카드·메신저 영역 */
-  --color-surface-muted: #18181B;           /* 보조 면 */
-  --color-surface-raised: #1F1F23;          /* 눌렀을 때·떠 있는 면 */
-  --color-border: rgb(255 255 255 / 0.10);  /* 1px 얇은 구분선 */
-  --color-border-strong: rgb(255 255 255 / 0.24);  /* 1px 테두리 버튼 */
-  --color-overlay: rgb(0 0 0 / 0.55);       /* 아래에서 올라오는 창·팝업 뒤 어둡게 */
+  /* ── 색: 바탕 (라이트 기본. 어두운 화면은 아래 [data-mode='dark']) ── */
+  --color-bg: #FFFFFF;
+  --color-surface: #F6F6F7;                 /* 카드·메신저 영역 */
+  --color-surface-muted: #EFEFF1;           /* 보조 면 */
+  --color-surface-raised: #E7E7EA;          /* 눌렀을 때·떠 있는 면 */
+  --color-border: rgb(0 0 0 / 0.10);        /* 1px 얇은 구분선 */
+  --color-border-strong: rgb(0 0 0 / 0.24); /* 1px 테두리 버튼 */
+  --color-overlay: rgb(0 0 0 / 0.40);       /* 아래에서 올라오는 창·팝업 뒤 어둡게 */
 
-  /* ── 색: 글자 (흰색의 진하기로 단계) ── */
-  --color-text: #F4F4F5;                       /* 본문·제목 */
-  --color-text-soft: rgb(255 255 255 / 0.75);  /* 소개글·본문 미리보기 */
-  --color-text-muted: rgb(255 255 255 / 0.62); /* 보조 글자 */
-  --color-text-faint: rgb(255 255 255 / 0.50); /* 장르·태그·작가·조회수 같은 메타 (대비 5:1 이상) */
-  --color-text-on-primary: #09090B;
+  /* ── 색: 글자 (검정의 진하기로 단계) ── */
+  --color-text: #18181B;
+  --color-text-soft: rgb(0 0 0 / 0.75);
+  --color-text-muted: rgb(0 0 0 / 0.62);
+  --color-text-faint: rgb(0 0 0 / 0.58);
+  --color-text-on-primary: #FFFFFF;
   --color-text-on-dark: #FFFFFF;
 
   /* ── 색: 주요 동작 ── */
-  --color-primary: #F4F4F5;          /* 꼭 눌러야 하는 버튼 하나만 꽉 채움 (흰 바탕 검은 글자) */
-  --color-secondary-bg: transparent; /* 나머지 버튼은 1px 테두리만 */
-  --color-secondary-border: rgb(255 255 255 / 0.24);
-  --color-accent: #A99FFF;           /* 연보라: 이름 밑줄·열쇠 아이콘·작은 강조에만 */
-  --color-on-accent: #09090B;
-  --color-accent-strong: #B9B1FF;    /* 연보라 글자 */
-  --color-danger: #F87171;
-  --color-success: #4ADE80;
-  --color-gold: #E2B54C;
-  --color-thumb-dream: #3A1F2B;       /* 표지 없는 작품 썸네일 (분류별 어두운 색) */
-  --color-thumb-fanfic: #1C2E2A;
-  --color-thumb-original: #22232F;
-  --color-like: #F2789A;             /* 좋아요 눌렀을 때 */
-  --color-focus-ring: rgb(169 159 255 / 0.6);
-  --color-character-fallback: #8A8A9A;   /* 색을 안 정한 등장인물 */
+  --color-primary: #18181B;          /* 꼭 눌러야 하는 버튼 하나만 꽉 채움 (검은 바탕 흰 글자) */
+  --color-secondary-bg: transparent;
+  --color-secondary-border: rgb(0 0 0 / 0.24);
+  --color-accent: #6B5CE7;           /* 보라: 이름 밑줄·열쇠 아이콘·작은 강조에만 */
+  --color-on-accent: #FFFFFF;
+  --color-accent-strong: #5141CF;    /* 보라 글자 */
+  --color-danger: #D92D20;
+  --color-success: #15803D;
+  --color-gold: #A16207;
+  --color-thumb-dream: #F4DCE5;      /* 표지 없는 작품 썸네일 (분류별 옅은 색) */
+  --color-thumb-fanfic: #D8ECE5;
+  --color-thumb-original: #DEE0EC;
+  --color-like: #E0457B;
+  --color-focus-ring: rgb(107 92 231 / 0.5);
+  --color-character-fallback: #8A8A9A;
 
   /* ── 시스템창 (라벤더 유리) ── */
-  --color-system-bg: rgb(139 127 255 / 0.14);
-  --color-system-bg-solid: #1A1730;  /* 흐림 효과가 안 되는 인앱 브라우저용 단색 */
-  --color-system-border: rgb(139 127 255 / 0.35);
-  --color-system-label: #B9B1FF;
+  --color-system-bg: rgb(107 92 231 / 0.08);
+  --color-system-bg-solid: #F1EFFE;
+  --color-system-border: rgb(107 92 231 / 0.35);
+  --color-system-label: #5141CF;
   --color-system-text: var(--color-text);
-  --color-system-tail: #1A1730;   /* 꼬리 (카드 아래쪽 색과 맞춤) */
-  /* 영롱한 효과 */
-  --gradient-system-rim-stops: rgb(139 127 255 / 0.9), rgb(120 200 255 / 0.75), rgb(150 235 210 / 0.65), rgb(255 160 220 / 0.8), rgb(255 214 150 / 0.6), rgb(139 127 255 / 0.9);
+  --color-system-tail: #F1EFFE;
+  --gradient-system-rim-stops: rgb(107 92 231 / 0.8), rgb(60 160 220 / 0.6), rgb(60 190 150 / 0.5), rgb(230 110 180 / 0.65), rgb(240 180 90 / 0.5), rgb(107 92 231 / 0.8);
   --gradient-system-sheen:
-    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.10), transparent 55%),
-    radial-gradient(80% 70% at 100% 0%, rgb(130 210 255 / 0.14), transparent 60%),
-    radial-gradient(90% 80% at 100% 100%, rgb(255 170 225 / 0.14), transparent 60%),
-    radial-gradient(70% 60% at 0% 100%, rgb(160 140 255 / 0.14), transparent 60%);
-  --gradient-system-shine: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.16) 48%, transparent 60%);
-  --gradient-system-label: linear-gradient(90deg, #B9B1FF, #7CC8F2, #F09AD0);
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.7), transparent 55%),
+    radial-gradient(80% 70% at 100% 0%, rgb(130 200 255 / 0.18), transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, rgb(255 170 225 / 0.18), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, rgb(160 140 255 / 0.16), transparent 60%);
+  --gradient-system-shine: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.5) 48%, transparent 60%);
+  --gradient-system-label: linear-gradient(90deg, #5141CF, #1F7AB8, #C2408C);
   --blur-system: 12px;
   --mask-solid: #000;   /* 마스크용 '꽉 찬 칸' (색이 아니라 모양을 자르는 데 씀) */
   --icon-bookmark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-4.5L6 21z'/%3E%3C/svg%3E");
@@ -73,22 +72,24 @@
   --icon-filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M7 12h10M10 18h4'/%3E%3C/svg%3E");
   --icon-pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E");
 
-  /* ── 메신저 ── */
-  --color-chat-area: var(--color-surface);
-  --color-chat-head: var(--color-surface-muted);
-  --color-bubble-other: #232328;     /* 상대 말풍선 */
-  --color-bubble-other-text: var(--color-text);
-  --color-bubble-mine: var(--color-primary);
-  --color-bubble-mine-text: var(--color-text-on-primary);
-  --color-unread: #A99FFF;
+  /* ── 메신저 (대화방 기본 = 노랑 테마. 방마다 [카톡: …]로 바꿀 수 있음, 아래 '메신저 테마') ── */
+  --color-chat-area: #B9CCDD;        /* 하늘빛 회색 방 */
+  --color-chat-head: #AEC2D4;
+  --color-chat-text: #1B1B1F;        /* 방 안의 이름·시간 글자 */
+  --color-chat-muted: rgb(0 0 0 / 0.55);
+  --color-bubble-other: #FFFFFF;     /* 상대 말풍선 */
+  --color-bubble-other-text: #1B1B1F;
+  --color-bubble-mine: #FEE24A;      /* 내 말풍선 */
+  --color-bubble-mine-text: #1B1B1F;
+  --color-unread: #C99700;           /* 안 읽음 '1' */
 
-  /* ── 에디터 블록 배지 (어두운 바탕 위 옅은 색) ── */
-  --color-badge-narration: rgb(255 214 102 / 0.12);  /* 지문: 노랑 */
-  --color-badge-messenger: rgb(74 222 128 / 0.12);   /* 메신저: 초록 */
-  --color-badge-system: rgb(169 159 255 / 0.16);     /* 시스템: 보라 */
-  --color-badge-choice: rgb(251 146 60 / 0.14);      /* 분기·선택지: 주황 */
+  /* ── 에디터 블록 배지 (밝은 바탕 위 옅은 색) ── */
+  --color-badge-narration: rgb(234 179 8 / 0.16);
+  --color-badge-messenger: rgb(22 163 74 / 0.14);
+  --color-badge-system: rgb(107 92 231 / 0.14);
+  --color-badge-choice: rgb(234 88 12 / 0.14);
   --color-badge-other: var(--color-surface-muted);
-  --color-handle: rgb(255 255 255 / 0.3);
+  --color-handle: rgb(0 0 0 / 0.3);
 
   /* ── 글꼴 ── */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
@@ -147,6 +148,83 @@
   --reader-width: 720px;
   --thumb-w: 56px;        /* 목록 썸네일 */
   --thumb-h: 76px;
+}
+
+/* =========================================================
+   어두운 화면 (독자가 읽기 설정에서 「어둡게」를 켜면 <html data-mode="dark">)
+   예전 누아르 디자인 그대로예요
+   ========================================================= */
+:root[data-mode='dark'] {
+  /* ── 색: 바탕 (누아르) ── */
+  --color-bg: #09090B;                      /* 매트 블랙 */
+  --color-surface: #111113;                 /* 카드·메신저 영역 */
+  --color-surface-muted: #18181B;           /* 보조 면 */
+  --color-surface-raised: #1F1F23;          /* 눌렀을 때·떠 있는 면 */
+  --color-border: rgb(255 255 255 / 0.10);  /* 1px 얇은 구분선 */
+  --color-border-strong: rgb(255 255 255 / 0.24);  /* 1px 테두리 버튼 */
+  --color-overlay: rgb(0 0 0 / 0.55);       /* 아래에서 올라오는 창·팝업 뒤 어둡게 */
+
+  /* ── 색: 글자 (흰색의 진하기로 단계) ── */
+  --color-text: #F4F4F5;                       /* 본문·제목 */
+  --color-text-soft: rgb(255 255 255 / 0.75);  /* 소개글·본문 미리보기 */
+  --color-text-muted: rgb(255 255 255 / 0.62); /* 보조 글자 */
+  --color-text-faint: rgb(255 255 255 / 0.50); /* 장르·태그·작가·조회수 같은 메타 (대비 5:1 이상) */
+  --color-text-on-primary: #09090B;
+  --color-text-on-dark: #FFFFFF;
+
+  /* ── 색: 주요 동작 ── */
+  --color-primary: #F4F4F5;          /* 꼭 눌러야 하는 버튼 하나만 꽉 채움 (흰 바탕 검은 글자) */
+  --color-secondary-bg: transparent; /* 나머지 버튼은 1px 테두리만 */
+  --color-secondary-border: rgb(255 255 255 / 0.24);
+  --color-accent: #A99FFF;           /* 연보라: 이름 밑줄·열쇠 아이콘·작은 강조에만 */
+  --color-on-accent: #09090B;
+  --color-accent-strong: #B9B1FF;    /* 연보라 글자 */
+  --color-danger: #F87171;
+  --color-success: #4ADE80;
+  --color-gold: #E2B54C;
+  --color-thumb-dream: #3A1F2B;       /* 표지 없는 작품 썸네일 (분류별 어두운 색) */
+  --color-thumb-fanfic: #1C2E2A;
+  --color-thumb-original: #22232F;
+  --color-like: #F2789A;             /* 좋아요 눌렀을 때 */
+  --color-focus-ring: rgb(169 159 255 / 0.6);
+  --color-character-fallback: #8A8A9A;   /* 색을 안 정한 등장인물 */
+
+  /* ── 시스템창 (라벤더 유리) ── */
+  --color-system-bg: rgb(139 127 255 / 0.14);
+  --color-system-bg-solid: #1A1730;  /* 흐림 효과가 안 되는 인앱 브라우저용 단색 */
+  --color-system-border: rgb(139 127 255 / 0.35);
+  --color-system-label: #B9B1FF;
+  --color-system-text: var(--color-text);
+  --color-system-tail: #1A1730;   /* 꼬리 (카드 아래쪽 색과 맞춤) */
+  /* 영롱한 효과 */
+  --gradient-system-rim-stops: rgb(139 127 255 / 0.9), rgb(120 200 255 / 0.75), rgb(150 235 210 / 0.65), rgb(255 160 220 / 0.8), rgb(255 214 150 / 0.6), rgb(139 127 255 / 0.9);
+  --gradient-system-sheen:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.10), transparent 55%),
+    radial-gradient(80% 70% at 100% 0%, rgb(130 210 255 / 0.14), transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, rgb(255 170 225 / 0.14), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, rgb(160 140 255 / 0.14), transparent 60%);
+  --gradient-system-shine: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.16) 48%, transparent 60%);
+  --gradient-system-label: linear-gradient(90deg, #B9B1FF, #7CC8F2, #F09AD0);
+  /* ── 메신저 ── */
+  --color-chat-area: var(--color-surface);
+  --color-chat-head: var(--color-surface-muted);
+  --color-bubble-other: #232328;     /* 상대 말풍선 */
+  --color-bubble-other-text: var(--color-text);
+  --color-bubble-mine: var(--color-primary);
+  --color-bubble-mine-text: var(--color-text-on-primary);
+  --color-unread: #A99FFF;
+  --color-chat-text: var(--color-text);
+  --color-chat-muted: var(--color-text-muted);
+
+  /* ── 에디터 블록 배지 (어두운 바탕 위 옅은 색) ── */
+  --color-badge-narration: rgb(255 214 102 / 0.12);  /* 지문: 노랑 */
+  --color-badge-messenger: rgb(74 222 128 / 0.12);   /* 메신저: 초록 */
+  --color-badge-system: rgb(169 159 255 / 0.16);     /* 시스템: 보라 */
+  --color-badge-choice: rgb(251 146 60 / 0.14);      /* 분기·선택지: 주황 */
+  --color-badge-other: var(--color-surface-muted);
+  --color-handle: rgb(255 255 255 / 0.3);
+
+  color-scheme: dark;
 }
 
 /* =========================================================
@@ -266,6 +344,9 @@
   --color-bubble-other-text: var(--color-text);
   --color-unread: var(--color-gold);
   --color-chat-head: color-mix(in srgb, var(--color-chat-area) 80%, var(--color-text) 20%);
+  --color-chat-text: var(--color-text);
+  --color-chat-muted: var(--color-text-muted);
+  --color-bubble-other-text: var(--color-text);
   /* 누아르 기본값을 테마 색에 맞춰 다시 계산 (밝은 테마에서도 읽히게) */
   --color-text-soft: color-mix(in srgb, var(--color-text) 85%, var(--color-bg));
   --color-text-faint: var(--color-text-muted);

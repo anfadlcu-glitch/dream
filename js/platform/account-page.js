@@ -12,13 +12,17 @@ import { CATEGORIES } from './catalog.js';
 import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js';
 import * as api from './api.js';
+import { darkToggle } from '../reader/screens.js';
+import { setDark } from '../reader/mode.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const next = safeNext(params.get('next'));
 
 function page(me, ...content) {
-  app.replaceChildren(siteHeader(me), el('main', { class: 'site-main narrow' }, ...content));
+  const store = createStorage();
+  const screen = el('section', { class: 'panel' }, darkToggle(store.get('settings', {}), ({ dark }) => setDark(store, dark)));
+  app.replaceChildren(siteHeader(me), el('main', { class: 'site-main narrow' }, ...content, screen));
 }
 
 function loginView(me) {

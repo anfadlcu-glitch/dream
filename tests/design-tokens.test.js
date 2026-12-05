@@ -58,19 +58,27 @@ test('CSS·화면 코드에서 쓰는 디자인 토큰은 모두 tokens.css에 �
   assert.deepEqual([...missing], []);
 });
 
-test('누아르 디자인 규칙: 매트 블랙·1px 선·각진 모서리·작은 글자', () => {
-  const root = tokens.slice(tokens.indexOf(':root'), tokens.indexOf('\n}', tokens.indexOf(':root')));
-  const value = (name) => root.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
-  assert.equal(value('--color-bg'), '#09090B');
-  assert.equal(value('--color-border'), 'rgb(255 255 255 / 0.10)');
-  assert.equal(value('--color-text-soft'), 'rgb(255 255 255 / 0.75)');
-  assert.equal(value('--color-text-faint'), 'rgb(255 255 255 / 0.50)');
-  assert.equal(value('--color-system-bg'), 'rgb(139 127 255 / 0.14)');
+const block = (selector) => {
+  const at = tokens.indexOf(selector);
+  return tokens.slice(at, tokens.indexOf('\n}', at));
+};
+const valueIn = (css, name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
+
+test('기본은 밝은 화면, 어두운 화면은 [data-mode=dark]에서 예전 누아르 그대로', () => {
+  const root = block(':root {');
+  const dark = block(":root[data-mode='dark']");
+  const value = (name) => valueIn(root, name);
+  assert.equal(value('--color-bg'), '#FFFFFF');
+  assert.equal(value('--color-border'), 'rgb(0 0 0 / 0.10)');
+  assert.equal(valueIn(dark, '--color-bg'), '#09090B');
+  assert.equal(valueIn(dark, '--color-border'), 'rgb(255 255 255 / 0.10)');
+  // 어두운 화면이 밝은 화면의 색 이름을 빠짐없이 덮어씀 (한쪽만 바뀌는 색이 없게)
+  const names = (css) => new Set([...css.matchAll(/(--color-[\w-]+)\s*:/g)].map((m) => m[1]));
+  const missing = [...names(root)].filter((n) => !names(dark).has(n) && !/^--color-(text-on-dark|character-fallback|system-text|badge-other|paper|ink|uv-|reagent)/.test(n));
+  assert.deepEqual(missing.filter((n) => !valueIn(root, n)?.startsWith('var(')), []);
   assert.equal(value('--line-height-body'), '1.7');
   assert.equal(value('--tap-min'), '52px');
-  // 둥글기: 미세 라운드만 (알약 모양 금지)
   for (const name of ['--radius-sm', '--radius-card', '--radius-pill']) assert.ok(parseFloat(value(name)) <= 4, name);
-  // 글자 크기 밀도: 목록 제목 15px, 상세 제목 24px 미만, 소개 13px, 메타 11~12px
   assert.equal(value('--text-list-title'), '15px');
   assert.ok(parseFloat(value('--text-detail-title')) >= 20 && parseFloat(value('--text-detail-title')) < 24);
   assert.equal(value('--text-small'), '13px');
@@ -85,19 +93,31 @@ const lum = (rgb) => {
 };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const over = (fg, alpha, bg) => fg.map((v, i) => Math.round(v * alpha + bg[i] * (1 - alpha)));
+const alphaIn = (css, name) => Number(valueIn(css, name).match(/\/ ([\d.]+)\)/)[1]);
 
-const alphaOf = (name) => Number(tokens.match(new RegExp(`${name}:\\s*rgb\\(255 255 255 / ([\\d.]+)\\)`))[1]);
+for (const [mode, selector, ink] of [['밝은', ':root {', [0, 0, 0]], ['어두운', ":root[data-mode='dark']", [255, 255, 255]]]) {
+  test(`${mode} 화면 글자 대비가 충분하다 (본문·소개·메타·버튼·강조)`, () => {
+    const css = block(selector);
+    const v = (n) => hex(valueIn(css, n));
+    const bg = v('--color-bg');
+    const card = v('--color-surface');
+    assert.ok(contrast(v('--color-text'), bg) >= 7, '본문');
+    for (const name of ['--color-text-soft', '--color-text-muted', '--color-text-faint']) {
+      for (const base of [bg, card]) {
+        const c = contrast(over(ink, alphaIn(css, name), base), base);
+        assert.ok(c >= 4.5, `${name} ${c.toFixed(2)}:1`);
+      }
+    }
+    assert.ok(contrast(v('--color-text-on-primary'), v('--color-primary')) >= 7, '꽉 찬 주요 버튼');
+    assert.ok(contrast(v('--color-accent-strong'), bg) >= 4.5, '강조 글자');
+    assert.ok(contrast(v('--color-system-label'), bg) >= 4.5, '시스템창 제목');
+  });
+}
 
-test('글자 대비가 충분하다 (본문·소개·메타 글자·버튼)', () => {
-  const bg = hex('#09090B');
-  const white = [255, 255, 255];
-  assert.ok(contrast(hex('#F4F4F5'), bg) >= 7, '본문');
-  for (const name of ['--color-text-soft', '--color-text-muted', '--color-text-faint']) {
-    const c = contrast(over(white, alphaOf(name), bg), bg);
-    assert.ok(c >= 4.5, `${name} ${c.toFixed(2)}:1`);
-  }
-  // 카드(조금 밝은 면) 위의 메타 글자도
-  assert.ok(contrast(over(white, alphaOf('--color-text-faint'), hex('#111113')), hex('#111113')) >= 4.5, '카드 위 메타');
-  assert.ok(contrast(hex('#09090B'), hex('#F4F4F5')) >= 7, '꽉 찬 주요 버튼');
-  assert.ok(contrast(hex('#B9B1FF'), bg) >= 7, '연보라 글자');
+test('기본 대화방(노랑) 말풍선 글자가 잘 읽힌다', () => {
+  const root = block(':root {');
+  const v = (n) => hex(valueIn(root, n));
+  assert.ok(contrast(v('--color-bubble-mine-text'), v('--color-bubble-mine')) >= 7);
+  assert.ok(contrast(v('--color-bubble-other-text'), v('--color-bubble-other')) >= 7);
+  assert.ok(contrast(v('--color-chat-text'), v('--color-chat-area')) >= 7);
 });

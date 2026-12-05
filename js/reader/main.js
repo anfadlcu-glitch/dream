@@ -23,6 +23,7 @@ import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
 import { endingExtras } from '../platform/ending-extras.js';
 import { SITE_NAME } from '../platform/config.js';
+import { applyMode } from './mode.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -50,6 +51,7 @@ const settings = {
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
   sfxMuted: savedSettings.sfxMuted === true, // 메신저·전화 효과음 끄기
   vibrateOff: savedSettings.vibrateOff === true, // 경고 시스템창 진동 끄기
+  dark: savedSettings.dark === true, // 어두운 화면
   auto: ['slow', 'normal', 'fast'].includes(savedSettings.auto) ? savedSettings.auto : 'off', // 자동 진행
 };
 applySettings();
@@ -64,6 +66,7 @@ function applySettings() {
   document.body.dataset.size = settings.textSize;
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
+  applyMode(settings.dark);
 }
 
 function changeText(changes) {

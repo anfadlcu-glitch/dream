@@ -279,6 +279,9 @@ body.reduce-motion .skeleton { animation: none; }
 .work-page.tone-dream { --work-tone: var(--color-thumb-dream); }
 .work-page.tone-fanfic { --work-tone: var(--color-thumb-fanfic); }
 .work-page.tone-original { --work-tone: var(--color-thumb-original); }
+/* 표지에서 뽑은 색: 밝은 화면은 옅은 파스텔, 어두운 화면은 아주 어둡게 */
+.work-page.toned { --work-tone: var(--tone-light); --work-tone-deep: var(--tone-light-deep); }
+:root[data-mode='dark'] .work-page.toned { --work-tone: var(--tone-dark); --work-tone-deep: var(--tone-dark-deep); }
 @media (min-width: 640px) { .work-page { max-width: 640px; margin: 0 auto; } }
 
 .detail-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }

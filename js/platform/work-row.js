@@ -110,7 +110,7 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
     markCover(link.querySelector('.row-thumb'));
     rememberCard(hideAi && w.cover_source === 'ai' ? { ...w, cover_path: null } : w);
   });
-  link.append(
+  link.append(...[
       rank ? el('span', { class: 'row-rank', text: String(rank) }) : null,
       thumb,
       el('div', { class: 'row-body' },
@@ -123,7 +123,7 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
         ),
         w.warnings?.length ? el('p', { class: 'row-warn', text: `지뢰 ${w.warnings.join(', ')}` }) : null,
       ),
-  );
+  ].filter(Boolean)); // append는 null을 "null" 글자로 넣어서 빼 줌
   return el('li', { class: 'work-row' }, link, metaBar(w, mine, onNeedLogin));
 }
 

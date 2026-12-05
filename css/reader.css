@@ -276,14 +276,14 @@ body.reduce-motion .topbar { transition: none; }
 
 /* 메신저: 흰 카드 안에 동그란 프사 + 이름 + 회색 말풍선, 내 말은 오른쪽 남색 */
 .b-messenger { border-radius: var(--radius-card); overflow: hidden; background: var(--color-chat-area); border: 1px solid var(--color-border); box-shadow: var(--shadow-card); }
-.m-head { padding: var(--space-2) var(--space-4); font-weight: 700; font-size: 0.85rem; background: var(--color-chat-head); color: var(--color-text); border-bottom: 1px solid var(--color-border); }
+.m-head { padding: var(--space-2) var(--space-4); font-weight: 700; font-size: 0.85rem; background: var(--color-chat-head); color: var(--color-chat-text); border-bottom: 1px solid var(--color-border); }
 .m-list { padding: var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: 6px; font-size: 0.95rem; line-height: 1.5; }
 .m-row { display: flex; gap: var(--space-2); align-items: flex-start; animation: fade-in 0.25s ease both; }
 .m-row.cont { padding-left: 44px; }
 .m-row.mine { justify-content: flex-end; }
 .m-col { display: flex; flex-direction: column; max-width: 78%; }
 .m-row.mine .m-col { align-items: flex-end; }
-.m-name { font-size: 0.78rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 3px; }
+.m-name { font-size: 0.78rem; font-weight: 600; color: var(--color-chat-text); opacity: 0.8; margin-bottom: 3px; }
 .m-line { display: flex; align-items: flex-end; gap: var(--space-1); }
 .m-row.mine .m-line { flex-direction: row-reverse; }
 .m-bubble { padding: 8px 12px; border-radius: 4px 16px 16px 16px; background: var(--color-bubble-other); color: var(--color-bubble-other-text); white-space: pre-line; }
@@ -291,10 +291,10 @@ body.reduce-motion .topbar { transition: none; }
 .m-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.68rem; line-height: 1.25; flex: none; }
 .m-row.mine .m-meta { align-items: flex-end; }
 .unread { color: var(--color-unread); font-weight: 800; }
-.m-time { color: var(--color-text-muted); }
+.m-time { color: var(--color-chat-muted); }
 .m-row .avatar { width: 36px; height: 36px; border-radius: 50%; }
-.typing .m-bubble { color: var(--color-text-muted); font-size: 0.85rem; }
-.m-row.hesitate .m-bubble { color: var(--color-text-muted); letter-spacing: 0.15em; animation: hesitate 1.2s ease both; }
+.typing .m-bubble { color: var(--color-chat-muted); font-size: 0.85rem; }
+.m-row.hesitate .m-bubble { color: var(--color-chat-muted); letter-spacing: 0.15em; animation: hesitate 1.2s ease both; }
 @keyframes hesitate { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
 body.reduce-motion .m-row.hesitate .m-bubble { animation: none; }
 
@@ -1704,7 +1704,7 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .reduce-motion .m-row.pop, .reduce-motion .call-line.pop { animation: none; }
 
 /* ── 8버전: 대화창 날짜 구분선 [다음 날] — 양옆 실선 ── */
-.m-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 0.75rem; color: var(--color-text-muted); }
+.m-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 0.75rem; color: var(--color-chat-muted); }
 .m-divider::before, .m-divider::after { content: ''; flex: 1; border-top: 1px solid var(--color-border); }
 
 /* =========================================================
