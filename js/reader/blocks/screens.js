@@ -118,16 +118,54 @@ export function drawBoard(block, ctx) {
 // ─────────────────────────── 포스트잇 ───────────────────────────
 
 export async function drawPostit(block, ctx) {
-  const grid = el('div', { class: 'pi-grid' });
+  const notes = Array.isArray(block.notes) ? block.notes : [];
+  // 한 장이면 크게 한 장, 두 장부터 2열
+  const grid = el('div', { class: `pi-grid${notes.length === 1 ? ' single' : ''}` });
   ctx.append(el('section', { class: `b-postit${ctx.instant ? '' : ' enter'}`, 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
     block.name ? el('p', { class: 'pi-name', text: ctx.text(block.name) }) : null,
     grid,
   ));
-  for (const note of Array.isArray(block.notes) ? block.notes : []) {
+  for (const note of notes) {
     if (!ctx.instant && !ctx.skipping?.()) await ctx.wait(ctx.reduceMotion ? 120 : 380);
     grid.append(el('p', { class: `pi-note pi-${note.color}${ctx.instant || ctx.reduceMotion ? '' : ' stick'}`, text: ctx.text(note.text) }));
     ctx.scroll();
   }
+}
+
+// ─────────────────────────── 안내문·벽보 ───────────────────────────
+
+/** 강조: *별표로 감싼 글*은 붉은 잉크. 별표가 없고 「주의:」「절대」「경고」가 든 줄은 줄 전체 */
+const WARN_WORDS = /주의\s*[:：]|절대|경고\s*[:：]/;
+
+function posterLine(text) {
+  const parts = text.split(/\*([^*]+)\*/);
+  if (parts.length > 1) return parts.map((s, i) => (i % 2 ? el('span', { class: 'ps-red', text: s }) : s)).filter((s) => s !== '');
+  return [WARN_WORDS.test(text) ? el('span', { class: 'ps-red', text }) : text];
+}
+
+export function drawPoster(block, ctx) {
+  const lines = Array.isArray(block.lines) ? block.lines.map((s) => ctx.text(s)) : [];
+  const label = block.label || '안내문';
+  // 줄이 "1." "2)"로 시작하면 번호 목록, 아니면 그냥 문단
+  const body = [];
+  let list = null;
+  for (const line of lines) {
+    const m = line.match(/^(\d{1,2})[.)]\s*(.*)$/);
+    if (m) {
+      if (!list) body.push(list = el('ol', { class: 'ps-list' }));
+      list.append(el('li', {}, el('span', { class: 'ps-num', text: `${m[1]}.` }), el('span', { class: 'ps-text' }, posterLine(m[2]))));
+    } else {
+      list = null;
+      body.push(el('p', { class: 'ps-p' }, posterLine(line)));
+    }
+  }
+  ctx.append(el('section', { class: `b-poster ps-${block.style === 'old' ? 'old' : 'clean'}${ctx.instant ? '' : ' enter'}`, 'aria-label': `${label}${block.title ? `: ${ctx.text(block.title)}` : ''}` },
+    el('header', { class: 'ps-head' },
+      el('p', { class: 'ps-label', text: `[${label}]` }),
+      block.title ? el('h3', { class: 'ps-title', text: ctx.text(block.title) }) : null,
+    ),
+    body.length ? el('div', { class: 'ps-body' }, body) : null,
+  ));
 }
 
 // ─────────────────────────── 말풍선 (중고거래·DM 공통) ───────────────────────────

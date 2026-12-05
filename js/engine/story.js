@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 11;
+export const CURRENT_SCHEMA_VERSION = 12;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -25,7 +25,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 9버전: 아날로그 종이 기믹 — 접힌 쪽지 / 구겨진 종이 / 비밀 잉크
   'note', 'crumple', 'ink',
   // 10버전: 게시판·포스트잇·앱 화면 — 게시판(익명/학교), 포스트잇, 중고거래, DM, 스토리, 배달
-  'board', 'postit', 'market', 'dm', 'story', 'delivery'];
+  'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -37,7 +37,11 @@ export const MARKET_STATUSES = ['selling', 'reserved', 'sold'];
 /** 배달 단계 (독자가 새로고침할 때마다 한 칸씩) */
 export const DELIVERY_STEPS = ['주문 접수', '조리 중', '배달 출발', '도착'];
 /** 화면 블록에 넣을 수 있는 개수 */
-export const SCREEN_LIMITS = { comments: 60, pages: 10, notes: 12, messages: 60, slides: 6, items: 12, autoMs: [1000, 30000] };
+/** 안내문·벽보 카드: 머리말 / 모양 (old = 바랜 종이) */
+export const POSTER_LABELS = ['안내문', '벽보', '공지'];
+export const POSTER_STYLES = ['clean', 'old'];
+
+export const SCREEN_LIMITS = { comments: 60, pages: 10, notes: 12, messages: 60, slides: 6, items: 12, lines: 20, autoMs: [1000, 30000] };
 /** 접힌 쪽지를 펼치는 방향 (독자가 그쪽으로 끌어야 열림) */
 export const NOTE_DIRECTIONS = ['up', 'down', 'left', 'right'];
 /** 비밀 잉크 도구: UV 라이트 / 특수 시약 */
@@ -116,7 +120,7 @@ export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antiq
  *   { bold: true, italic: true, size: 'large', align: 'center', tone: 'red' }
  */
 /** 지문 글자 연출: [타자] 한 글자씩 + 커서 / [피] 붉게 찍히며 흘러내림 / [창문] 김 서린 유리창 손글씨 */
-export const TEXT_FX = ['type', 'blood', 'window'];
+export const TEXT_FX = ['type', 'blood', 'window', 'blackout', 'shake', 'big', 'small', 'swap'];
 
 export const TEXT_FORMAT = {
   size: ['small', 'large', 'xlarge'],
@@ -162,6 +166,8 @@ const MIGRATIONS = {
   9: (story) => story,
   // 10 → 11: 지문 글자 연출 [타자]·[피]·[창문] (narration.fx). 예전 작품은 그대로.
   10: (story) => story,
+  // 11 → 12: 글자 연출 [암전]·[흔들림]·[크게]·[작게]·[글자바뀜], 안내문·벽보(poster) 블록. 예전 작품은 그대로.
+  11: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -278,6 +284,9 @@ export function prepareStory(raw) {
       if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
       if (b.type === 'gauge' && b.max !== undefined) b.max = clampInt(b.max, 1, 100000, 100);
       if (b.type === 'narration' && b.fx !== undefined && !TEXT_FX.includes(b.fx)) delete b.fx;
+      // [글자바뀜]: 바뀔 문장 (없으면 그냥 지문)
+      if (b.type === 'narration' && b.fx === 'swap') b.after = str(b.after, 1000);
+      else if (b.type === 'narration') delete b.after;
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       const format = cleanFormat(b.format);
       if (format) b.format = format;
@@ -381,7 +390,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -444,6 +453,12 @@ function normalizeScreen(b) {
       else delete b.poll;
     }
     if (b.poll && !b.slides.some((s) => s.poll)) b.slides[b.slides.length - 1].poll = true;
+  }
+  if (b.type === 'poster') {
+    if (!POSTER_LABELS.includes(b.label)) b.label = '안내문';
+    if (!POSTER_STYLES.includes(b.style)) b.style = 'clean';
+    b.title = str(b.title, 100);
+    b.lines = (Array.isArray(b.lines) ? b.lines : []).filter((s) => typeof s === 'string').slice(0, L.lines).map((s) => str(s, 300));
   }
   if (b.type === 'delivery') {
     for (const k of ['app', 'store', 'request', 'rider', 'eta']) b[k] = str(b[k], 200);

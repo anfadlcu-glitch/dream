@@ -50,6 +50,10 @@ export const LINE_TOOLS = {
   type: '[타자] ',
   blood: '[피] ',
   window: '[창문] ',
+  blackout: '[암전] ',
+  shake: '[흔들림] ',
+  big: '[크게] ',
+  small: '[작게] ',
 };
 
 /** 툴바 버튼 → 고른 글을 감싸는 종이 기믹 문법 (고른 글이 없으면 자리 글) */
@@ -57,6 +61,7 @@ export const WRAP_TOOLS = {
   note: { before: '[접힌쪽지: 오른쪽] 겉면 제목 | ', empty: '안쪽 내용' },
   crumple: { before: '[구겨진종이] ', empty: '펼쳐질 편지 내용' },
   ink: { before: '[비밀잉크: uv] 겉으로 보이는 글 | ', empty: '비밀 글' },
+  swap: { before: '[글자바뀜: ', after: ' | 바뀔 문장]', empty: '처음 문장' },
 };
 
 const SPEAKER = /^(\s*(?:\[[^\]]*\]\s*)*)@[^:：]+[:：]\s*/;
@@ -89,7 +94,7 @@ export function applyTool(text, start, end, tool, options = {}) {
     const body = picked || wrap.empty;
     const lead = start > 0 && text[start - 1] !== '\n' ? '\n' : '';
     const tail = end < text.length && text[end] !== '\n' ? '\n' : '';
-    const inserted = `${lead}${wrap.before}${body}${tail}`;
+    const inserted = `${lead}${wrap.before}${body}${wrap.after ?? ''}${tail}`;
     const next = text.slice(0, start) + inserted + text.slice(end);
     // 고른 글이 없으면 자리 글을 골라 둠 → 바로 덮어쓰기
     const bodyAt = start + lead.length + wrap.before.length;

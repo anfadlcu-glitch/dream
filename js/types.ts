@@ -82,8 +82,10 @@ export interface NarrationBlock extends BlockBase {
   text: string;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
   spoiler?: true;
-  /** [타자]·[피]·[창문] 글자 연출 */
-  fx?: 'type' | 'blood' | 'window';
+  /** 글자 연출: [타자]·[피]·[창문]·[암전]·[흔들림]·[크게]·[작게]·[글자바뀜] */
+  fx?: 'type' | 'blood' | 'window' | 'blackout' | 'shake' | 'big' | 'small' | 'swap';
+  /** [글자바뀜]: 바뀐 뒤 문장 */
+  after?: string;
 }
 
 export interface MessengerMessage {

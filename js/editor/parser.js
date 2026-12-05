@@ -68,7 +68,9 @@ export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
 export const NOTE_DIRECTION_WORDS = { 오른쪽: 'right', 왼쪽: 'left', 위: 'up', 아래: 'down' };
 /** [타자]·[피]·[창문] → 지문 글자 연출 */
-export const TEXT_FX_WORDS = { 타자: 'type', 타자기: 'type', 피: 'blood', 창문: 'window' };
+export const TEXT_FX_WORDS = { 타자: 'type', 타자기: 'type', 피: 'blood', 창문: 'window', 암전: 'blackout', 흔들림: 'shake', 크게: 'big', 작게: 'small' };
+/** [안내문: 낡은] 처럼 쓰면 바랜 종이 */
+export const POSTER_OLD_WORDS = ['낡은', '바랜', '오래된', '누런'];
 export const INK_TOOL_WORDS = { uv: 'uv', 유브이: 'uv', 자외선: 'uv', 시약: 'reagent', 약품: 'reagent', reagent: 'reagent' };
 
 /**
@@ -140,7 +142,7 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
-export const SCREEN_WORDS = { 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 포스트잇 색 낱말 */
 export const POSTIT_COLOR_WORDS = { 노랑: 'yellow', 분홍: 'pink', 하늘: 'sky', 연두: 'green', 보라: 'purple' };
 /** 스토리 배경 그림: 사진 설명에 이 낱말이 있으면 그 배경 (배경: 낱말 로 직접 골라도 됨) */
@@ -366,11 +368,11 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
-    const scr = t.match(/^\[(익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
-      screen = startScreen(SCREEN_WORDS[/** @type {keyof typeof SCREEN_WORDS} */ (scr[1].toUpperCase() === 'DM' ? 'DM' : scr[1])], (scr[2] ?? '').trim(), line, cond);
+      screen = startScreen(SCREEN_WORDS[/** @type {keyof typeof SCREEN_WORDS} */ (scr[1].toUpperCase() === 'DM' ? 'DM' : scr[1])], (scr[2] ?? '').trim(), line, cond, scr[1]);
       return;
     }
 
@@ -406,7 +408,18 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const fx = t.match(/^\[(타자|타자기|피|창문)\]\s*(.*)$/);
+    // [글자바뀜: 처음 문장 | 바뀔 문장] (또는 [글자바뀜] 처음 | 바뀔)
+    const swap = t.match(/^\[글자\s?바뀜\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
+    if (swap) {
+      narr = null;
+      const [from = '', to = ''] = (swap[1] ?? swap[2]).split('|').map((s) => s.trim());
+      if (!from || !to) return warn(line, '[글자바뀜: 처음 문장 | 바뀔 문장]처럼 | 앞뒤에 문장을 써 주세요.');
+      push({ type: 'narration', text: from, fx: 'swap', after: to }, cond);
+      chars += from.length + to.length;
+      return;
+    }
+
+    const fx = t.match(/^\[(타자|타자기|피|창문|암전|흔들림|크게|작게)\]\s*(.*)$/);
     if (fx) {
       narr = null;
       if (!fx[2].trim()) return warn(line, `[${fx[1]}] 다음에 글을 써 주세요.`);
@@ -513,13 +526,27 @@ export function parseStory(source, options = {}) {
   };
 
   /** 화면 블록 머리 줄 → 빈 블록 */
-  const startScreen = (kind, arg, line, cond) => {
+  const startScreen = (kind, arg, line, cond, word = '') => {
     /** @type {any} */
     let block;
+    // 포스트잇·안내문은 들여쓰지 않아도 다음 빈 줄까지가 내용 (loose)
+    if (kind === 'postit' || kind === 'poster') {
+      const parts = arg.split(/\s*,\s*/).filter(Boolean);
+      if (kind === 'postit') {
+        // [포스트잇: 노랑] → 색 이름은 제목이 아니라 기본 색
+        const color = parts.map((p) => POSTIT_COLOR_WORDS[/** @type {keyof typeof POSTIT_COLOR_WORDS} */ (p)]).find(Boolean) ?? 'yellow';
+        block = { type: 'postit', name: parts.filter((p) => !(p in POSTIT_COLOR_WORDS)).join(', '), notes: [] };
+        push(block, cond);
+        return { kind, block, line, loose: true, color, open: null };
+      }
+      const old = parts.some((p) => POSTER_OLD_WORDS.includes(p));
+      block = { type: 'poster', label: word, style: old ? 'old' : 'clean', title: parts.filter((p) => !POSTER_OLD_WORDS.includes(p)).join(', '), lines: [] };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
     if (kind === 'anon' || kind === 'school') {
       block = { type: 'board', style: kind, name: arg || (kind === 'anon' ? '익명게시판' : '자유게시판'), title: '', body: '', pages: [{ comments: [] }] };
-    } else if (kind === 'postit') block = { type: 'postit', name: arg, notes: [] };
-    else if (kind === 'market') block = { type: 'market', app: arg || '동네장터', item: { name: '', price: '', place: '', status: 'selling' }, messages: [] };
+    } else if (kind === 'market') block = { type: 'market', app: arg || '동네장터', item: { name: '', price: '', place: '', status: 'selling' }, messages: [] };
     else if (kind === 'dm') block = { type: 'dm', account: arg || 'unknown', messages: [] };
     else if (kind === 'story') {
       const [account, ago] = arg.split(/\s*[·•|]\s*/);
@@ -530,9 +557,42 @@ export function parseStory(source, options = {}) {
   };
 
   /** 들여쓴 화면 줄 */
+  /**
+   * 포스트잇 한 줄
+   *   노랑: 메모        → 노란 메모 한 장
+   *   분홍              → 분홍 메모 한 장을 열고, 아래 줄들이 그 메모의 내용
+   *   그냥 글           → 열린 메모에 이어 쓰기, 없으면 머리 줄 색으로 새 메모
+   */
+  const addPostitLine = (t, line) => {
+    const { block } = screen;
+    const word = (s) => POSTIT_COLOR_WORDS[/** @type {keyof typeof POSTIT_COLOR_WORDS} */ (s.trim())];
+    const bare = word(t.replace(/[:：]\s*$/, ''));
+    const kv = t.match(/^([^:：]{1,6})[:：]\s*(.*)$/);
+    const color = bare ?? (kv ? word(kv[1]) : undefined);
+    if (color) {
+      if (block.notes.length >= 12) return warn(line, '포스트잇은 12장까지예요.');
+      const note = { color, text: bare ? '' : kv[2].trim() };
+      block.notes.push(note);
+      screen.open = bare ? note : null;
+      return;
+    }
+    if (screen.open) {
+      screen.open.text = screen.open.text ? `${screen.open.text}\n${t}` : t;
+      return;
+    }
+    if (block.notes.length >= 12) return warn(line, '포스트잇은 12장까지예요.');
+    block.notes.push({ color: screen.color, text: t });
+  };
+
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
     chars += t.length;
+    if (block.type === 'poster') {
+      if (block.lines.length >= 20) return warn(line, '안내문은 20줄까지예요.');
+      block.lines.push(t);
+      return;
+    }
+    if (block.type === 'postit') return addPostitLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
@@ -585,10 +645,6 @@ export function parseStory(source, options = {}) {
         if (/^[（(]\s*삭제된 댓글입니다\.?\s*[)）]$/.test(value)) { c.deleted = true; c.text = ''; }
         block.pages[block.pages.length - 1].comments.push(c);
       }
-    } else if (block.type === 'postit') {
-      const color = POSTIT_COLOR_WORDS[/** @type {keyof typeof POSTIT_COLOR_WORDS} */ (key)];
-      if (!color) warn(line, `포스트잇 색은 노랑·분홍·하늘·연두·보라 중에 써요. ("${key}"는 노랑으로)`);
-      block.notes.push({ color: color ?? 'yellow', text: color ? value : t });
     } else if (block.type === 'market') {
       if (key === '물건') {
         const [name = '', price = '', place = ''] = value.split('|').map((s) => s.trim());
@@ -645,6 +701,7 @@ export function parseStory(source, options = {}) {
     const { block, line } = screen;
     const empty = block.type === 'board' ? !block.title && !block.body
       : block.type === 'postit' ? !block.notes.length
+        : block.type === 'poster' ? !block.lines.length && !block.title
         : block.type === 'market' || block.type === 'dm' ? !block.messages.length && !block.item?.name
           : block.type === 'story' ? !block.slides.some((s) => s.text || s.alt || s.poll)
             : !block.items.length && !block.store;
@@ -656,8 +713,9 @@ export function parseStory(source, options = {}) {
     const line = i + 1;
     const indented = /^( {2,}|\t)/.test(raw);
     const t = raw.trim();
-    if (!t) { // 빈 줄: 문단 끝
+    if (!t) { // 빈 줄: 문단 끝 (포스트잇·안내문은 여기서 끝)
       narr = null;
+      if (screen) screen.loose = false;
       return;
     }
     if (t.startsWith('//')) return;
@@ -673,6 +731,7 @@ export function parseStory(source, options = {}) {
 
     if (indented && phone) return addPhoneLine(t, line);
     if (indented && screen) return addScreenLine(t, line);
+    if (screen?.loose && !indented && !/^(\[|\?|@|->|\/\/)/.test(t)) return addScreenLine(t, line);
     if (indented && lastOption) {
       if (t.startsWith('?')) {
         warn(line, '선택지 안에 선택지를 또 넣을 수는 없어요. 들여쓰기를 빼 주세요.');

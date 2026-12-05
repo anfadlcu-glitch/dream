@@ -2101,3 +2101,67 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 body.reduce-motion .n-line.enter, body.reduce-motion .fx-ch.in, body.reduce-motion .fx-caret { animation: none; }
 body.reduce-motion .fx-blood .fx-ch.drip::after { animation: none; height: var(--drip, 1.05em); }
 body.reduce-motion .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; transform: translateY(calc(var(--drip, 1.05em) - 2px)); }
+
+/* =========================================================
+   포스트잇: 한 장이면 크게 한 장 / 탭 안내 배지가 글씨를 가리지 않게 아래 여백
+   ========================================================= */
+.b-postit { padding-bottom: 64px; }
+.pi-grid.single { grid-template-columns: 1fr; justify-items: center; }
+.pi-grid.single .pi-note { width: 88%; box-sizing: border-box; min-height: 150px; padding: 26px 22px 22px; font-size: 1.7rem; line-height: 1.25; }
+
+/* =========================================================
+   글자 연출 [크게]·[작게]·[글자바뀜]
+   ========================================================= */
+.tx-big { font-size: 1.35em; font-weight: 800; line-height: 1.5; }
+.tx-small { font-size: 0.85em; color: var(--color-text-muted); opacity: 0.8; letter-spacing: 0.02em; }
+.tx-swap.swapping { animation: fx-swap 0.52s steps(6, end) both; }
+@keyframes fx-swap {
+  0% { opacity: 1; transform: none; filter: none; }
+  20% { transform: translateX(-3px) skewX(-8deg); filter: blur(1px); opacity: 0.6; }
+  40% { transform: translateX(4px); clip-path: inset(30% 0 40% 0); opacity: 0.9; }
+  60% { transform: translateX(-2px) skewX(6deg); clip-path: inset(0 0 60% 0); opacity: 0.4; }
+  80% { transform: translateX(1px); clip-path: none; filter: blur(0.6px); opacity: 0.85; }
+  100% { opacity: 1; transform: none; filter: none; clip-path: none; }
+}
+
+/* =========================================================
+   안내문·벽보 카드 (2열로 쪼개지 않음)
+   ========================================================= */
+.b-poster {
+  position: relative; box-sizing: border-box; width: 100%; max-width: 440px; margin: 20px auto; padding: 24px 20px;
+  border: 1px solid var(--color-poster-line); border-radius: 2px; background: var(--color-poster-paper); color: var(--color-poster-text);
+  box-shadow: 0 6px 24px var(--color-poster-shadow); font-family: var(--font-sans); cursor: default;
+}
+.log > .b-poster { margin: 20px auto 26px; }
+.b-poster.enter { animation: ps-in 0.45s ease both; }
+@keyframes ps-in { from { opacity: 0; transform: translateY(10px) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
+/* 코팅지: 위쪽 양 모서리 반투명 테이프 */
+.b-poster::before, .b-poster::after {
+  content: ''; position: absolute; top: -10px; width: 62px; height: 22px;
+  background: var(--color-poster-tape); border: 1px solid var(--color-poster-tape-edge);
+}
+.b-poster::before { left: -14px; transform: rotate(-38deg); }
+.b-poster::after { right: -14px; transform: rotate(38deg); }
+.ps-head { text-align: center; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--color-poster-line); }
+.ps-label { margin: 0; font-weight: 800; font-size: 1.05rem; }
+.ps-title { margin: 2px 0 0; font-size: 1.05rem; font-weight: 800; line-height: 1.45; }
+.ps-body { display: flex; flex-direction: column; gap: 8px; font-size: 0.95rem; line-height: 1.6; }
+.ps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ps-list li { display: flex; gap: 6px; }
+.ps-num { flex: none; min-width: 1.2em; }
+.ps-p { margin: 0; }
+.ps-red { color: var(--color-poster-red); }
+
+/* [안내문: 낡은] 바랜 종이: 가운데 테이프 한 장, 거친 가장자리 */
+.ps-old {
+  background: var(--gradient-poster-old); color: var(--color-poster-old-text); border-color: var(--color-poster-old-line);
+  box-shadow: 0 10px 28px var(--color-poster-old-shadow);
+  border-radius: 3px 7px 2px 6px / 6px 2px 7px 3px; transform: rotate(-0.8deg);
+}
+.ps-old::before { left: 50%; top: 0; width: 70px; height: 20px; margin-left: -35px; transform: rotate(-2deg); background: var(--color-poster-old-tape); border: 0; }
+.ps-old::after { display: none; }
+.ps-old .ps-head { border-bottom-color: var(--color-poster-old-line); }
+.ps-old .ps-head, .ps-old .ps-body { filter: blur(0.15px); }
+
+@media (prefers-reduced-motion: reduce) { .b-poster.enter, .tx-swap.swapping { animation: none; } }
+body.reduce-motion .b-poster.enter, body.reduce-motion .tx-swap.swapping { animation: none; }

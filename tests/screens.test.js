@@ -35,7 +35,7 @@ test('게시판: [새로고침]으로 댓글 묶음이 나뉘고, 자동 시간�
 });
 
 test('들여쓰지 않은 줄이 나오면 화면이 끝나고 보통 글로 돌아온다', () => {
-  const { blocks } = first('[포스트잇: 판]\n  분홍: 메모\n그냥 지문');
+  const { blocks } = first('[포스트잇: 판]\n  분홍: 메모\n\n그냥 지문');
   assert.equal(blocks[0].type, 'postit');
   assert.equal(blocks[0].notes[0].color, 'pink');
   assert.equal(blocks[1].type, 'narration');
@@ -83,4 +83,27 @@ test('추가 도구: 빈 줄이면 그 자리에, 글이 있으면 다음 줄에
   assert.equal(b.text, '첫 줄\n\n[포스트잇: 판]\n  노랑: 메모\n\n끝 줄');
   const { blocks } = first(b.text);
   assert.deepEqual(blocks.map((x) => x.type).slice(0, 3), ['narration', 'postit', 'narration']);
+});
+
+test('포스트잇: 색 이름은 제목이 아니고, 들여쓰지 않아도 빈 줄까지 메모', () => {
+  const { block } = first('[포스트잇: 분홍]\n수행평가 금요일까지\n노랑: 우산 두고 간 사람?\n하늘\n여러 줄\n메모');
+  assert.equal(block.name, '');
+  assert.deepEqual(block.notes, [
+    { color: 'pink', text: '수행평가 금요일까지' },
+    { color: 'yellow', text: '우산 두고 간 사람?' },
+    { color: 'sky', text: '여러 줄\n메모' },
+  ]);
+});
+
+test('안내문·벽보·공지: 머리말·제목·낡은 모양·줄 목록, 정해진 값만', () => {
+  const { r, blocks } = first('[안내문: 자정 이후 수칙]\n1. 창문을 열지 마십시오.\n2. *절대* 대답하지 마십시오.\n\n그는 읽었다.\n[공지: 낡은, 심야 본관]\n  1. 소리가 들려도');
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(blocks[0], { type: 'poster', label: '안내문', style: 'clean', title: '자정 이후 수칙', lines: ['1. 창문을 열지 마십시오.', '2. *절대* 대답하지 마십시오.'] });
+  assert.equal(blocks[1].type, 'narration');
+  assert.equal(blocks[2].style, 'old');
+  assert.equal(blocks[2].label, '공지');
+  const raw = { meta: { id: 'x', title: 't' }, schemaVersion: 12, start: 's', characters: {}, variables: {}, endings: {},
+    scenes: { s: { title: 's', blocks: [{ type: 'poster', label: '<b>', style: 'evil', title: 't', lines: ['a', 3, { x: 1 }] }] } } };
+  const p = prepareStory(raw).story.scenes.s.blocks[0];
+  assert.deepEqual(p, { type: 'poster', label: '안내문', style: 'clean', title: 't', lines: ['a'] });
 });

@@ -37,7 +37,7 @@ import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js';
-import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery } from './screens.js';
+import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js';
 import { drawStory } from './story.js';
 
 export const DRAWERS = {
@@ -87,5 +87,6 @@ export const DRAWERS = {
   dm: drawDm,
   story: drawStory,
   delivery: drawDelivery,
+  poster: drawPoster,
   phone: drawPhone,
 };

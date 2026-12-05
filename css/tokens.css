@@ -821,3 +821,27 @@
     linear-gradient(170deg, rgb(58 78 92 / 0.86) 0%, rgb(28 40 50 / 0.9) 55%, rgb(16 24 32 / 0.94) 100%);
   --gradient-fx-fog: linear-gradient(180deg, rgb(220 232 240 / 0.22), rgb(220 232 240 / 0.08) 60%, rgb(220 232 240 / 0.16));
 }
+
+/* =========================================================
+   안내문·벽보 카드 (실제 종이처럼 밝은/어두운 화면 같은 색)
+   ========================================================= */
+:root {
+  --color-poster-paper: #FFFFFF;
+  --color-poster-text: #1F1F23;
+  --color-poster-muted: #5F5F68;
+  --color-poster-line: rgb(0 0 0 / 0.12);
+  --color-poster-shadow: rgb(0 0 0 / 0.06);
+  --color-poster-red: #B91C1C;
+  --color-poster-tape: rgb(222 216 200 / 0.62);
+  --color-poster-tape-edge: rgb(0 0 0 / 0.06);
+  --color-poster-old-paper: #E9E0CB;
+  --color-poster-old-text: #3B3326;
+  --color-poster-old-line: rgb(80 60 30 / 0.22);
+  --color-poster-old-shadow: rgb(40 28 10 / 0.28);
+  --color-poster-old-tape: rgb(120 112 96 / 0.55);
+  --gradient-poster-old:
+    radial-gradient(circle at 15% 20%, rgb(150 110 50 / 0.16), transparent 32%),
+    radial-gradient(circle at 85% 75%, rgb(120 85 40 / 0.18), transparent 35%),
+    radial-gradient(circle at 60% 10%, rgb(255 250 235 / 0.35), transparent 30%),
+    linear-gradient(180deg, #EFE7D3 0%, #E4D9BE 100%);
+}

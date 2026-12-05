@@ -127,7 +127,7 @@ function resolveNewCharacter(ctx, value) {
 }
 
 /** 블록 종류 → 카드 배지 색 묶음 (모양만 정함) */
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster'];
 
 const BADGE_KIND = {
   narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration', phone: 'messenger',

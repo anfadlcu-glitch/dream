@@ -3,12 +3,14 @@
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
 import { el, formatClass, writeText, setMarkedText } from '../dom.js';
+import { drawEffect } from './effect.js';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
 
 export async function drawNarration(block, ctx) {
   if (block.fx && FX_SPEED[block.fx]) return drawFx(block, ctx);
+  if (block.fx && SCENE_FX.includes(block.fx)) return drawSceneFx(block, ctx);
   const p = el('p', { class: `b-narration ${formatClass(block.format)}`.trim() });
   if (block.spoiler) return drawSpoiler(p, block, ctx);
 
@@ -54,6 +56,59 @@ function drawSpoiler(p, block, ctx) {
  * [창문] 김 서린 유리창 위에 손가락으로 쓴 글씨가 문질러지듯 떠오름
  * 탭(빨리감기)·연출 끄기·불러오기 중이면 남은 글자를 한 번에
  */
+const SCENE_FX = ['blackout', 'shake', 'big', 'small', 'swap'];
+/** [글자바뀜]: 처음 문장이 이만큼 보인 뒤 바뀜 (탭하면 바로) */
+const SWAP_MS = 2000;
+
+/**
+ * [암전] 화면이 1초쯤 깜깜해졌다가 밝아지며 문장 등장
+ * [흔들림] 문장이 나오는 순간 화면이 짧게 흔들림 (+진동)
+ * [크게] 1.35배 굵게 / [작게] 0.85배 작고 흐리게 (속삭임)
+ * [글자바뀜] 처음 문장 → 2초 뒤(또는 탭) 글리치와 함께 바뀐 문장으로 고정
+ */
+async function drawSceneFx(block, ctx) {
+  const fx = block.fx;
+  // tx-: 화면 연출(effect.js)의 fx-blackout·fx-shake 클래스와 겹치지 않게
+  const p = el('p', { class: `b-narration tx-${fx} ${formatClass(block.format)}`.trim() });
+  const text = (ctx.markedText ?? ctx.text)(block.text);
+  const quiet = ctx.instant || ctx.reduceMotion;
+
+  if (fx === 'swap') {
+    const after = (ctx.markedText ?? ctx.text)(block.after ?? '');
+    if (ctx.instant || !after) {
+      setMarkedText(p, after || text);
+      ctx.append(p);
+      return;
+    }
+    setMarkedText(p, text);
+    ctx.append(p);
+    await ctx.wait(SWAP_MS);
+    if (!quiet) {
+      p.classList.add('swapping');
+      await new Promise((r) => setTimeout(r, 260)); // 글리치 한가운데에서 글을 바꿈
+    }
+    setMarkedText(p, after);
+    if (!quiet) setTimeout(() => p.classList.remove('swapping'), 260);
+    ctx.scroll();
+    return;
+  }
+
+  if (fx === 'blackout' && !quiet) {
+    const dark = drawEffect({ effect: 'blackout' }, ctx); // 1.4초짜리 암전
+    await ctx.wait(700); // 가장 어두울 때 글을 넣고, 밝아지며 보이게
+    setMarkedText(p, text);
+    ctx.append(p);
+    await dark;
+    return;
+  }
+  setMarkedText(p, text);
+  ctx.append(p);
+  if (fx === 'shake' && !quiet) {
+    ctx.vibrate?.([60, 40, 60]);
+    await drawEffect({ effect: 'shake' }, ctx);
+  }
+}
+
 async function drawFx(block, ctx) {
   const fx = block.fx;
   const chars = Array.from(ctx.text(block.text));

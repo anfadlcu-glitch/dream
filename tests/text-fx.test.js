@@ -23,7 +23,7 @@ test('[타자] 다음에 글이 없으면 경고', () => {
 });
 
 test('엔진은 정해진 연출 이름만 남긴다', () => {
-  assert.deepEqual(TEXT_FX, ['type', 'blood', 'window']);
+  assert.deepEqual(TEXT_FX, ['type', 'blood', 'window', 'blackout', 'shake', 'big', 'small', 'swap']);
   const raw = {
     meta: { id: 'x', title: 't' }, schemaVersion: 10, start: 's', characters: {}, variables: {}, endings: {},
     scenes: { s: { title: 's', blocks: [
@@ -46,4 +46,15 @@ test('툴바 버튼은 고른 줄 앞에 문법을 붙인다', () => {
 test('여러 줄 문단은 줄바꿈을 그대로 가진 지문 하나 (읽기 화면에서 한 줄씩 나옴)', () => {
   const [b] = blocksOf('첫 줄\n둘째 줄\n셋째 줄');
   assert.equal(b.text.split('\n').length, 3);
+});
+
+test('[암전]·[흔들림]·[크게]·[작게]·[글자바뀜]', () => {
+  const blocks = blocksOf('[암전] 불이 꺼졌다\n[흔들림] 쾅!\n[크게] 거기 누구야\n[작게] 아무도 없어\n[글자바뀜: 괜찮아 | 도망쳐]\n[글자바뀜] 안녕 | 잘 가');
+  assert.deepEqual(blocks.slice(0, 6).map((b) => [b.fx, b.text, b.after ?? null]), [
+    ['blackout', '불이 꺼졌다', null], ['shake', '쾅!', null], ['big', '거기 누구야', null], ['small', '아무도 없어', null],
+    ['swap', '괜찮아', '도망쳐'], ['swap', '안녕', '잘 가'],
+  ]);
+  const r = parseStory('# 1\n[글자바뀜: 혼자만]');
+  assert.ok(r.issues.some((i) => i.message.includes('|')), '| 뒤 문장이 없으면 경고');
+  assert.equal(applyTool('괜찮아', 0, 3, 'swap').text, '[글자바뀜: 괜찮아 | 바뀔 문장]');
 });
