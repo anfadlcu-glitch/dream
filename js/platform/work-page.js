@@ -12,6 +12,7 @@
  *   └────────────────────────────────────┘
  * 작가 글은 전부 textContent로만 넣어요.
  */
+import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js';
@@ -130,7 +131,7 @@ function generalActions(story) {
 
 function needLogin(what, message) {
   document.querySelectorAll('.app-toast').forEach((n) => n.remove());
-  const next = encodeURIComponent(location.pathname + location.search);
+  const next = encodeURIComponent(pageHere(location, ''));
   const t = message
     ? el('div', { class: 'app-toast', role: 'status', text: message })
     : el('div', { class: 'app-toast', role: 'status' }, `${what}는 로그인하면 누를 수 있어요. `, el('a', { href: `account.html?next=${next}`, text: '로그인 →' }));

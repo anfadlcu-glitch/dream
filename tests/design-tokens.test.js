@@ -145,3 +145,23 @@ test('메신저 테마·배경: 모든 이름에 색이 있고, 말풍선·방 �
     assert.ok(contrast(hex(v(css, '--color-unread')), hex(v(css, '--color-chat-area'))) >= 4.5);
   }
 });
+
+test('GitHub Pages 배포: 모든 페이지에 같은 보안 정책(CSP), 파일 경로는 전부 상대 경로', async () => {
+  const { SUPABASE_URL } = await import('../js/platform/config.js');
+  const { readdirSync } = await import('node:fs');
+  const pages = readdirSync(new URL('../', import.meta.url)).filter((f) => f.endsWith('.html'));
+  assert.ok(pages.includes('index.html'), '저장소 맨 위에 index.html');
+  const policies = new Set();
+  for (const page of pages) {
+    const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
+    const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+    assert.ok(csp, `${page}: CSP 없음`);
+    assert.match(csp, /script-src 'self';/);
+    assert.ok(csp.includes(`connect-src 'self' ${SUPABASE_URL};`), `${page}: CSP의 서버 주소가 config.js와 달라요`);
+    policies.add(csp);
+    for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      assert.ok(!url.startsWith('/') && !/^https?:/.test(url), `${page}: ${url}는 상대 경로가 아니에요`);
+    }
+  }
+  assert.equal(policies.size, 1, '페이지마다 CSP가 같아야 해요');
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateNickname, validatePassword, validateCoverFile, suggestFormat, buildWorkRow, safeNext, parseTags, normalizeFandom, searchTerm } from '../js/platform/validate.js';
+import { validateNickname, validatePassword, validateCoverFile, suggestFormat, buildWorkRow, safeNext, pageHere, parseTags, normalizeFandom, searchTerm } from '../js/platform/validate.js';
 import { detectInApp, externalOpenUrl } from '../js/platform/inapp.js';
 import { createEmptyStory } from '../js/editor/model.js';
 
@@ -56,12 +56,20 @@ test('발행 데이터 만들기와 검사', () => {
 });
 
 test('로그인 후 돌아갈 주소는 우리 사이트 안만', () => {
-  assert.equal(safeNext('/editor.html'), '/editor.html');
-  assert.equal(safeNext('/read.html?id=1'), '/read.html?id=1');
+  assert.equal(safeNext('editor.html'), 'editor.html');
+  assert.equal(safeNext('./read.html?id=1#comments'), 'read.html?id=1#comments');
+  // GitHub Pages(계정명.github.io/저장소명/)에서 사이트 밖으로 나가는 절대 경로는 거부
+  assert.equal(safeNext('/editor.html'), null);
+  assert.equal(safeNext('../other/index.html'), null);
+  assert.equal(safeNext('javascript:alert(1)'), null);
+  assert.equal(safeNext('read.html?x=1\\evil'), null);
   assert.equal(safeNext('https://evil.com'), null);
   assert.equal(safeNext('//evil.com'), null);
   assert.equal(safeNext('/\\evil.com'), null);
   assert.equal(safeNext(null), null);
+  assert.equal(pageHere({ pathname: '/dream/read.html', search: '?id=1', hash: '' }), 'read.html?id=1');
+  assert.equal(pageHere({ pathname: '/dream/', search: '' }), 'index.html');
+  assert.equal(safeNext(pageHere({ pathname: '/dream/work.html', search: '?id=w1' }, '#comments')), 'work.html?id=w1#comments');
 });
 
 test('지뢰 태그 입력 정리', () => {
@@ -85,11 +93,11 @@ test('인앱 브라우저 알아보기', () => {
 });
 
 test('외부 브라우저로 여는 주소', () => {
-  const url = 'https://example.netlify.app/account.html?next=%2Feditor.html';
+  const url = 'https://example.github.io/account.html?next=%2Feditor.html';
   assert.equal(externalOpenUrl(url, UA.safari), null);
   assert.equal(externalOpenUrl(url, UA.xIos), null, '아이폰은 자동으로 못 엶 → 안내만');
   assert.match(externalOpenUrl(url, UA.kakao), /^kakaotalk:\/\/web\/openExternal\?url=https%3A/);
-  assert.equal(externalOpenUrl(url, UA.xAndroid), 'intent://example.netlify.app/account.html?next=%2Feditor.html#Intent;scheme=https;package=com.android.chrome;end');
+  assert.equal(externalOpenUrl(url, UA.xAndroid), 'intent://example.github.io/account.html?next=%2Feditor.html#Intent;scheme=https;package=com.android.chrome;end');
 });
 
 test('엔딩 달성률 글자', async () => {

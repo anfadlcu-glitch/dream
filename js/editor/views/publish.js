@@ -28,7 +28,7 @@ async function render(ctx, box) {
   if (!me.user || !me.profile) {
     box.replaceChildren(
       el('p', { class: 'view-intro', text: '작품을 사이트에 올리려면 로그인이 필요해요. 쓰던 글은 이 브라우저에 저장되어 있으니 걱정 마세요.' }),
-      el('a', { class: 'btn primary big', href: `account.html?next=${encodeURIComponent(ctx.returnTo ?? '/editor.html')}`, text: me.user ? '가입 마무리하러 가기' : '로그인하러 가기' }),
+      el('a', { class: 'btn primary big', href: `account.html?next=${encodeURIComponent(ctx.returnTo ?? 'editor.html')}`, text: me.user ? '가입 마무리하러 가기' : '로그인하러 가기' }),
     );
     return;
   }

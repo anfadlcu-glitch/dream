@@ -385,7 +385,7 @@ function openSuggestions() {
 const sideCtx = {
   get story() { return state.parsed.story; },
   storage,
-  returnTo: '/write.html',
+  returnTo: 'write.html',
   changed() {
     // 작품 정보 탭에서 고친 값은 state.doc.meta·reader에 그대로 들어 있어요
     changed();

@@ -57,7 +57,7 @@ function cardButton({ story, names, order, title, rate, lastChoice }) {
 
 function loginLink(work, what) {
   // 읽던 화면 대신 작품 상세로 돌아오게 (같은 폴더의 work.html)
-  const next = encodeURIComponent(location.pathname.replace(/[^/]*$/, '') + workHref(work.id));
+  const next = encodeURIComponent(workHref(work.id));
   return el('p', { class: 'hint' }, `${what}는 로그인하면 남길 수 있어요. `,
     el('a', { href: `account.html?next=${next}`, text: '로그인 →' }),
     ' (엔딩 도감 기록은 이 브라우저에 남아요)');

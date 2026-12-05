@@ -12,7 +12,7 @@ import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { createStorage } from '../engine/storage.js';
 import { CATEGORIES, FORMATS, GENRES, TRIGGER_PRESETS, APPEARANCES, AFTERGLOW_KEYWORDS } from './catalog.js';
-import { parseTags, searchTerm, normalizeFandom } from './validate.js';
+import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js';
 import { siteHeader, gnbIcon, inAppNotice } from './header.js';
 import { workRow, rowSkeletons, tagLine } from './work-row.js';
 import * as api from './api.js';
@@ -89,7 +89,7 @@ function toast(...content) {
 }
 function needLogin(what, message) {
   if (message) return toast(message);
-  const next = encodeURIComponent(location.pathname + location.search);
+  const next = encodeURIComponent(pageHere(location, ''));
   toast(`${what}는 로그인하면 누를 수 있어요. `, el('a', { href: `account.html?next=${next}`, text: '로그인 →' }));
 }
 

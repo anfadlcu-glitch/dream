@@ -113,7 +113,7 @@ supabase/test/        권한 테스트용 (내 컴퓨터 PostgreSQL에서만 씀
 stories/              작품 JSON 파일 (예제)
 tests/                테스트 코드
 dev-server.js         내 컴퓨터용 미니 서버 (npm start)
-netlify.toml          Netlify 배포 설정
+.nojekyll             GitHub Pages가 파일을 그대로 올리게 하는 빈 파일
 ```
 
 **다른 작품 열기:** `stories/내작품.json`을 만들고 주소 뒤에 `?story=내작품`을 붙이세요.
@@ -653,7 +653,7 @@ netlify.toml          Netlify 배포 설정
 5. **카카오 로그인 → 보안 → Client Secret** → 코드 생성 → 활성화 상태 **사용함**, 코드를 복사해 둠
 6. **카카오 로그인 → 동의항목**: **닉네임**, **프로필 사진**을 "선택 동의"로
    - 사이트에는 카카오 닉네임을 보여 주지 않아요. Supabase가 요구해서 켜는 거예요.
-7. **플랫폼 → Web**에 사이트 주소 등록 (예: `https://내사이트.netlify.app`, 내 컴퓨터는 `http://localhost:8080`)
+7. **플랫폼 → Web**에 사이트 주소 등록 (예: `https://anfadlcu-glitch.github.io`, 내 컴퓨터는 `http://localhost:8080`)
 
 ### 6-3. Supabase에 카카오 연결
 
@@ -661,8 +661,8 @@ netlify.toml          Netlify 배포 설정
 2. **REST API Key**(Client ID)에 6-2의 REST API 키, **Client Secret Code**에 6-2의 Client Secret 붙여 넣기
 3. **Allow users without an email**이 보이면 켜기 (이메일 없이 가입 허용)
 4. **Authentication → URL Configuration**
-   - **Site URL**: 사이트 주소 (예: `https://내사이트.netlify.app`)
-   - **Redirect URLs**에 추가: `https://내사이트.netlify.app/account.html`, `http://localhost:8080/account.html`
+   - **Site URL**: 사이트 주소 (예: `https://anfadlcu-glitch.github.io/dream/`)
+   - **Redirect URLs**에 추가: `https://anfadlcu-glitch.github.io/dream/account.html`, `http://localhost:8080/account.html`
 
 > ❓ 카카오 로그인에서 **KOE205** 같은 에러가 나면: 카카오가 이메일 동의를 요구받은 거예요.
 > 카카오 개발자 → **앱 설정 → 비즈니스**에서 "개인 개발자 비즈 앱"으로 전환한 뒤, 동의항목에서 **카카오계정(이메일)**을 "선택 동의"로 켜 주세요.
@@ -683,19 +683,23 @@ PostgreSQL이 없으면 이 테스트만 건너뛰어요(skip).
 
 ---
 
-## 7. 배포하기 (GitHub + Netlify, 무료)
+## 7. 배포하기 (GitHub Pages, 무료)
+
+빌드 과정이 없는 사이트라서 저장소를 그대로 올리면 돼요. 저장소 맨 위에 `index.html`이 있고, 모든 CSS·JS·이미지 주소는 상대 경로(`css/…`, `js/…`)라서
+`https://계정명.github.io/저장소명/` 처럼 폴더 안 주소에서도 그대로 돌아가요.
 
 1. 이 폴더를 GitHub 저장소에 올립니다. (이미 올라가 있다면 생략)
-2. [netlify.com](https://www.netlify.com)에 GitHub 계정으로 가입/로그인
-3. **Add new site → Import an existing project → GitHub** 선택
-4. 저장소(`dream`)를 고르고, 설정은 그대로 둔 채 **Deploy** 클릭
-   - Build command: 비워 둠 / Publish directory: `.` (`netlify.toml`에 이미 적혀 있어요)
-5. 1분쯤 뒤 `https://무작위이름.netlify.app` 주소가 생겨요. **Site configuration → Change site name**에서 주소 앞부분을 바꿀 수 있어요.
+2. GitHub 저장소 → **Settings → Pages**
+3. **Build and deployment → Source**: `Deploy from a branch`
+4. **Branch**: `main`, 폴더 `/ (root)` → **Save**
+5. 1~2분 뒤 위쪽에 `https://계정명.github.io/저장소명/` 주소가 떠요. 이 저장소라면 `https://anfadlcu-glitch.github.io/dream/`
 
-이후로는 GitHub에 올릴 때마다 Netlify가 **자동으로 다시 배포**해요.
+이후로는 `main`에 올릴 때마다 **자동으로 다시 배포**돼요 (Actions 탭에서 진행 상황을 볼 수 있어요).
 
-> ⚠ Netlify 주소가 정해지면 **6-3의 Site URL·Redirect URLs**와 **6-2의 7번(플랫폼 Web)**에 그 주소를 꼭 넣어 주세요. 안 넣으면 로그인 후 엉뚱한 곳으로 돌아가요.
-> Supabase 프로젝트를 바꾸면 `js/platform/config.js`와 `netlify.toml`의 주소도 같이 바꿔야 해요.
+> ⚠ 주소가 정해지면 **6-3의 Site URL·Redirect URLs**와 **6-2의 7번(플랫폼 Web)**에 그 주소를 꼭 넣어 주세요. 안 넣으면 로그인 후 엉뚱한 곳으로 돌아가요.
+> 보안 규칙(CSP: 우리 파일과 우리 서버만 허용)은 GitHub Pages가 서버 설정을 못 받아서, **각 HTML 맨 위 `<meta http-equiv="Content-Security-Policy">`**에 들어 있어요.
+> Supabase 프로젝트를 바꾸면 `js/platform/config.js`와 **HTML 6개의 CSP 줄**에 있는 주소도 같이 바꿔야 해요 (`npm test`가 다르면 알려 줘요).
+> 새 파일·이미지를 넣을 때도 주소는 `/`로 시작하지 않게 써 주세요 (`npm test`가 확인해요).
 
 ---
 

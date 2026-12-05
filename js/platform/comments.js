@@ -5,6 +5,7 @@
  *   - 작가가 댓글을 끄면: 안내만 (작가 본인에게는 지난 댓글이 보임)
  * 댓글 글은 textContent로만 넣어요.
  */
+import { pageHere } from './validate.js';
 import { el, confirmButton } from '../reader/dom.js';
 import * as api from './api.js';
 
@@ -103,7 +104,7 @@ export function commentSection(work, me, onCount = () => {}) {
 
 function writeBox(work, me, onAdded) {
   if (!me?.profile) {
-    const next = encodeURIComponent(`${location.pathname}${location.search}#comments`);
+    const next = encodeURIComponent(pageHere(location, '#comments'));
     return el('p', { class: 'hint' }, '댓글은 로그인하면 쓸 수 있어요. ', el('a', { href: `account.html?next=${next}`, text: '로그인 →' }));
   }
   const input = el('textarea', { rows: 2, maxlength: COMMENT_MAX, placeholder: '감상을 남겨 주세요 (스포일러는 조심!)', 'aria-label': '댓글 쓰기' });

@@ -124,12 +124,25 @@ export function normalizeLinks(list) {
   return { links: links.slice(0, MAX_LINKS), errors };
 }
 
+/** 로그인 후 돌아갈 수 있는 주소: 같은 폴더의 우리 페이지(상대 경로)만. 예) write.html, read.html?id=1#comments */
+const NEXT_PAGE = /^(?:\.\/)?[a-z][a-z0-9_-]*\.html(?:[?#][^\\\s]*)?$/i;
+
 /**
- * 로그인 후 돌아갈 주소. 우리 사이트 안의 주소만 허용 (다른 사이트로 튕기는 공격 방지)
+ * 로그인 후 돌아갈 주소. 우리 사이트 안의 페이지만 허용 (다른 사이트로 튕기는 공격 방지)
+ * GitHub Pages(계정명.github.io/저장소명/)에서도 되도록 '/'로 시작하는 절대 경로는 받지 않고 상대 경로만
  */
 export function safeNext(next) {
-  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
-  return next;
+  if (typeof next !== 'string' || next.length > 500 || !NEXT_PAGE.test(next)) return null;
+  return next.replace(/^\.\//, '');
+}
+
+/**
+ * 지금 페이지를 상대 경로로 (로그인하러 갔다가 돌아올 주소). /저장소명/read.html?id=1 → read.html?id=1
+ * @param {{ pathname: string, search?: string, hash?: string }} loc
+ */
+export function pageHere(loc, hash = loc.hash ?? '') {
+  const file = loc.pathname.slice(loc.pathname.lastIndexOf('/') + 1) || 'index.html';
+  return `${file}${loc.search ?? ''}${hash}`;
 }
 
 /** 원작 칸: 2차 창작·드림만, 50자까지 */

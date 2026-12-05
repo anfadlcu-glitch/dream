@@ -5,6 +5,7 @@
  *   - 읽은 사람 수 / 엔딩 달성률
  * 파일로 여는 작품(?story=)에서는 이 파일을 쓰지 않아요.
  */
+import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { REPORT_REASONS, CATEGORIES, COVER_SOURCES } from './catalog.js';
@@ -104,7 +105,7 @@ export function titleBottom(work, me) {
 function reportSheet(work, me) {
   openSheet('작품 신고', (close) => {
     if (!me?.user || !me.profile) {
-      const next = location.pathname + location.search;
+      const next = pageHere(location);
       return [
         el('p', { class: 'sheet-text', text: '신고는 로그인한 회원만 할 수 있어요. (장난 신고를 막기 위해서예요)' }),
         el('a', { class: 'btn primary big', href: `account.html?next=${encodeURIComponent(next)}`, text: '로그인하러 가기' }),
