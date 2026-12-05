@@ -14,6 +14,7 @@ import { createStorage } from '../engine/storage.js';
 import { prepareStory, evidenceList } from '../engine/story.js';
 import { newGame } from '../engine/player.js';
 import { restoreReplayCheckpoint } from '../engine/replay.js';
+import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js';
@@ -191,6 +192,7 @@ function startReading(game) {
     settings,
     onMenu: openMenu,
     onSave: () => openSaves('save'),
+    onNotebook: openNotebook,
     onEnding: (endingId) => epoch === readingEpoch && recordEnding(storage, story.meta.id, endingId),
     seenCount: () => new Set(seenEndings(storage, story.meta.id).filter((id) => Object.hasOwn(story.endings, id))).size,
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
@@ -276,15 +278,8 @@ function hasItemBlocks() {
   return Object.values(story.scenes).some((s) => s.blocks.some((b) => b.type === 'item' || (b.type === 'ink' && String(b.memory ?? '').trim()) || (b.type === 'phone' && (b.apps ?? []).some((a) => a.memory))));
 }
 function openNotebook() {
-  // 카드에 적힌 설명을 함께 보여 주기 (이름이 같은 첫 단서 블록의 설명)
-  const texts = new Map();
-  for (const s of Object.values(story.scenes)) {
-    for (const b of s.blocks) if (b.type === 'item' && b.name && !texts.has(b.name)) texts.set(b.name, b.text ?? '');
-  }
-  const items = (reader?.getGame().items ?? []).map((it) => {
-    const fill = (s) => fillText(s, { names, vars: reader.getGame().vars });
-    return { ...it, name: fill(it.name), text: fill(texts.get(it.name) ?? '') };
-  });
+  const game = reader?.getGame();
+  const items = notebookEntries(story, game, ITEM_LABELS, (s) => fillText(s, { names, vars: game?.vars ?? {} }));
   screens.notebookSheet({ items, labels: ITEM_LABELS });
 }
 
