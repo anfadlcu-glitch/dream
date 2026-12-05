@@ -272,6 +272,22 @@ export async function myWorks(userId) {
     .eq('author_id', userId).order('updated_at', { ascending: false }));
 }
 
+// 발행 탭: 내 작업 연결과 실제 공개 범위만 확인해요. 큰 본문은 내려받지 않아요.
+const PUBLICATION_STATUS = 'id, title, visibility, blinded, cover_path, cover_source, format, genres, appearance, links, comments_off, updated_at';
+
+export async function getOwnWorkStatus(workId, userId) {
+  if (!workId || !userId) return null;
+  return check(await need().from('works').select(PUBLICATION_STATUS)
+    .eq('id', workId).eq('author_id', userId).maybeSingle());
+}
+
+export async function findOwnDraftPublications(draftId, userId) {
+  if (!/^[a-zA-Z0-9_-]{1,60}$/.test(draftId ?? '') || !userId) return [];
+  return check(await need().from('works').select(PUBLICATION_STATUS)
+    .eq('author_id', userId).eq('story->meta->>id', draftId)
+    .order('updated_at', { ascending: false }).limit(2)) ?? [];
+}
+
 export function coverUrl(path) {
   if (!path) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/covers/${path.split('/').map(encodeURIComponent).join('/')}`;

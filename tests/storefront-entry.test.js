@@ -5,7 +5,7 @@ import { autoSave } from '../js/engine/saves.js';
 import { createStorage } from '../js/engine/storage.js';
 import { homeEntry, readingHistory, SAMPLE_ENTRY } from '../js/platform/home-entry.js';
 import { recordRecent } from '../js/platform/recent.js';
-import { readingTime, shortInfo, workTeaser } from '../js/platform/work-row.js';
+import { readingTime, shortInfo, workGenres, workTeaser } from '../js/platform/work-row.js';
 
 const WORK = { id: '11111111-a111-b111-c111-111111111111', title: '뒤늦게 온 초대장' };
 const makeStorage = () => createStorage({ backend: null });
@@ -56,4 +56,26 @@ test('a title card shows known genre and approximate duration, never a missing d
   assert.equal(workTeaser({ summary: ' 안내문 끝에 한 줄이 있었다.', hook: '다른 문장' }), '안내문 끝에 한 줄이 있었다.');
   assert.equal(workTeaser({ hook: '첫 문장\n두 번째 문장' }), '첫 문장');
   assert.equal(workTeaser({}), '');
+});
+
+test('featured public work uses the first available row, with local resume taking precedence', () => {
+  const storage = makeStorage();
+  const rows = [
+    { ...WORK, id: '22222222-a222-b222-c222-222222222222', visibility: 'private' },
+    { ...WORK, id: '33333333-a333-b333-c333-333333333333', blinded: true },
+    WORK,
+    { ...WORK, id: '44444444-a444-b444-c444-444444444444' },
+  ];
+  const feature = homeEntry(storage, rows);
+  assert.equal(feature.kind, 'public');
+  assert.equal(feature.title, WORK.title);
+  assert.equal(feature.href, `work.html?id=${WORK.id}`);
+  save(storage, SAMPLE_ENTRY.id, 27);
+  assert.equal(homeEntry(storage, rows).href, 'read.html?story=sample&continue=1');
+});
+
+test('both genre labels survive without inventing a duration', () => {
+  assert.deepEqual(workGenres({ genres: ['공포', '추리·미스터리', '공포'] }), ['공포', '추리·미스터리']);
+  assert.equal(shortInfo({ genres: ['공포', '추리·미스터리'], chars: 0 }), '공포 · 추리·미스터리');
+  assert.equal(shortInfo({ genres: ['공포', '추리·미스터리'], chars: 2400 }), '공포 · 추리·미스터리 · 약 4분');
 });

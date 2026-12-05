@@ -5,13 +5,27 @@
  * 이 브라우저에 editor:publish:<작품 id> 로 저장돼요.
  */
 import { el, confirmButton } from '../../reader/dom.js';
-import { field, selectBox, toast } from '../ui.js';
+import { field, selectBox, toast, formatDate } from '../ui.js';
 import { checkStory } from '../../engine/check.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
 import * as api from '../../platform/api.js';
+import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
+const publishing = new Map(); // 탭을 바꿔 발행 화면을 다시 띄워도 같은 요청을 또 보내지 않아요.
+
+async function inspectPublication(story, saved, userId) {
+  if (validWorkId(saved.remoteId)) {
+    const linked = await api.getOwnWorkStatus(saved.remoteId, userId);
+    if (linked) return { kind: 'verified', work: linked };
+  }
+  const matches = await api.findOwnDraftPublications(story.meta.id, userId);
+  if (matches.length > 1) return { kind: 'ambiguous' };
+  if (matches.length === 1 && validWorkId(matches[0]?.id)) return { kind: 'verified', work: matches[0] };
+  if (saved.pendingInsert) return { kind: 'pending' };
+  return { kind: saved.remoteId ? 'missing' : 'new' };
+}
 
 export function publishView(ctx) {
   const box = el('div', { class: 'view' }, el('p', { class: 'hint', text: '로그인 상태 확인 중…' }));
@@ -32,26 +46,40 @@ async function render(ctx, box) {
     );
     return;
   }
-  form(ctx, box, me);
+  const story = ctx.story;
+  const entry = key(story);
+  await publishing.get(entry);
+  const saved = ctx.storage.get(entry, {});
+  let status;
+  try {
+    status = await inspectPublication(story, saved, me.user.id);
+  } catch {
+    status = { kind: 'unknown' };
+  }
+  if (box.isConnected) form(ctx, box, me, story, saved, status);
 }
 
-function form(ctx, box, me) {
-  const story = ctx.story;
+function form(ctx, box, me, story, saved, initialStatus) {
   const storage = ctx.storage;
-  const saved = storage.get(key(story), {});
+  const entry = key(story);
+  let publishState = initialStatus;
+  const resolved = publishState.work;
   const s = {
-    remoteId: saved.remoteId ?? null,
-    format: saved.format ?? suggestFormat(story),
-    genres: Array.isArray(saved.genres) ? saved.genres : [],
-    visibility: saved.visibility === 'private' ? 'private' : 'public',
+    remoteId: resolved?.id ?? saved.remoteId ?? null,
+    pendingInsert: Boolean(saved.pendingInsert && !resolved),
+    passwordPending: saved.passwordPending === true,
+    format: saved.format ?? resolved?.format ?? suggestFormat(story),
+    genres: initialPublishGenres(saved, story.meta, resolved),
+    visibility: (saved.visibility ?? resolved?.visibility) === 'private' ? 'private' : 'public',
     hadPassword: Boolean(saved.hadPassword),
-    coverPath: saved.coverPath ?? null,
-    coverSource: saved.coverSource ?? '',
-    appearance: saved.appearance === 'described' ? 'described' : 'none',
-    links: Array.isArray(saved.links) ? saved.links.slice(0, MAX_LINKS) : [],
-    commentsOff: saved.commentsOff === true,
+    coverPath: Object.hasOwn(saved, 'coverPath') ? saved.coverPath : resolved?.cover_path ?? null,
+    coverSource: saved.coverSource ?? resolved?.cover_source ?? '',
+    appearance: (saved.appearance ?? resolved?.appearance) === 'described' ? 'described' : 'none',
+    links: (Array.isArray(saved.links) ? saved.links : Array.isArray(resolved?.links) ? resolved.links : []).slice(0, MAX_LINKS),
+    commentsOff: (saved.commentsOff ?? resolved?.comments_off) === true,
   };
-  const remember = () => storage.set(key(story), { ...s });
+  const remember = () => storage.set(entry, { ...s });
+  if (resolved && (saved.remoteId !== resolved.id || saved.pendingInsert)) remember();
   let newCover = null; // 새로 고른 표지 파일
   let password = '';
 
@@ -60,7 +88,10 @@ function form(ctx, box, me) {
 
   // ── 형식·장르 ──
   const genreNote = el('small', { class: 'hint' });
-  const updateGenreNote = () => { genreNote.textContent = `${s.genres.length} / ${MAX_GENRES}개 골랐어요`; };
+  let importedGenres = !Array.isArray(saved.genres) && !resolved && !saved.remoteId && s.genres.length > 0;
+  const updateGenreNote = () => {
+    genreNote.textContent = `${s.genres.length} / ${MAX_GENRES}개 골랐어요.${importedGenres ? ' 원고에 지정된 장르를 가져왔어요.' : ''}`;
+  };
   updateGenreNote();
   // 장르: 눌러서 켜고 끄는 단추
   const genreBoxes = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '장르' }, GENRES.map((g) => {
@@ -72,6 +103,7 @@ function form(ctx, box, me) {
         return;
       }
       s.genres = on ? s.genres.filter((x) => x !== g) : [...s.genres, g];
+      importedGenres = false;
       chip.setAttribute('aria-pressed', String(!on));
       updateGenreNote();
       remember();
@@ -129,90 +161,157 @@ function form(ctx, box, me) {
   );
 
   // ── 결과·버튼 ──
-  const result = el('div', { class: 'publish-result' });
-  const problems = el('ul', { class: 'issues' });
-  const publishBtn = el('button', { class: 'btn primary big', type: 'button', text: s.remoteId ? '고친 내용 다시 올리기' : '사이트에 올리기' });
-  if (errors.length) publishBtn.disabled = true;
-  if (s.remoteId) showLink(result, s);
+  const result = el('div', { class: 'publish-result', 'aria-live': 'polite' });
+  const problems = el('ul', { class: 'issues', 'aria-live': 'polite', tabindex: '-1' });
+  const publishBtn = el('button', { class: 'btn primary big', type: 'button' });
+  const unpublishArea = el('div', { class: 'publish-unpublish', hidden: true });
+  const publishReady = () => publishState.kind === 'new' || publishState.kind === 'verified';
+  function reflect() {
+    const busy = publishing.has(entry);
+    publishBtn.disabled = busy || Boolean(errors.length) || !publishReady();
+    publishBtn.textContent = busy ? '올리는 중…' : publishState.kind === 'verified'
+      ? '고친 내용 다시 올리기' : publishState.kind === 'new' ? '사이트에 올리기' : '서버 확인 후 올리기';
+    showPublication(result, publishState, s, () => ctx.refresh());
+    unpublishArea.hidden = publishState.kind !== 'verified';
+    unpublishArea.replaceChildren();
+    if (publishState.kind === 'verified') {
+      unpublishArea.append(confirmButton({
+        label: '사이트에서 내리기', confirmLabel: '독자가 더 이상 못 읽어요. 정말?', className: 'btn ghost',
+        onConfirm: async () => {
+          if (publishing.has(entry)) return;
+          try {
+            const gone = await api.deleteWork(s.remoteId);
+            if (gone?.cover_path) await api.removeCover(gone.cover_path);
+            storage.remove(entry);
+            toast('사이트에서 내렸어요 (에디터의 글은 그대로예요)');
+            ctx.refresh();
+          } catch (e) {
+            toast(e.message);
+          }
+        },
+      }));
+    }
+  }
+  const showProblem = (...messages) => {
+    problems.replaceChildren(...messages.map((m) => el('li', { class: 'issue error', text: m })));
+    problems.focus();
+  };
 
   publishBtn.addEventListener('click', async () => {
+    if (publishing.has(entry) || publishBtn.disabled || !publishReady()) return;
     problems.replaceChildren();
-    const isNew = !s.remoteId;
-    const pwProblem = s.visibility === 'private' && password ? validatePassword(password) : null;
+    const prior = publishState.work;
+    const isNew = !prior;
+    const chosenCover = newCover;
+    const chosenPassword = password;
+    const oldCover = prior?.cover_path ?? null;
+    const hadPassword = s.hadPassword;
+    const pwProblem = s.visibility === 'private' && chosenPassword ? validatePassword(chosenPassword) : null;
     const { errors: rowErrors, row } = buildWorkRow(story, {
-      ...s, password, hasNewCover: Boolean(newCover), isNew,
+      ...s, hadPassword: hadPassword && !s.passwordPending, password: chosenPassword, hasNewCover: Boolean(chosenCover), isNew,
     });
     const all = pwProblem ? [pwProblem, ...rowErrors] : rowErrors;
-    if (all.length) {
-      problems.replaceChildren(...all.map((m) => el('li', { class: 'issue error', text: `⛔ ${m}` })));
-      return;
-    }
-    publishBtn.disabled = true;
-    publishBtn.textContent = '올리는 중…';
-    const oldCover = saved.coverPath ?? null;
+    if (all.length) return showProblem(...all);
+
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    publishing.set(entry, pending);
+    reflect();
     let uploaded = null;
+    let writeStarted = false;
+    let rowSaved = false;
     try {
-      if (newCover) {
-        uploaded = await api.uploadCover(me.user.id, newCover);
+      if (chosenCover) {
+        uploaded = await api.uploadCover(me.user.id, chosenCover);
         row.cover_path = uploaded;
       }
-      let id = s.remoteId;
-      if (id) {
-        const updated = await api.updateWork(id, row);
-        if (!updated) id = null; // 서버에서 지워졌으면 새로 올림
+      if (isNew) {
+        // 응답이 끊겨도 결과를 확인하기 전까지 같은 원고를 새 작품으로 다시 올리지 않아요.
+        s.pendingInsert = true;
+        if (row.visibility === 'private') s.passwordPending = true;
+        remember();
       }
-      if (!id) id = (await api.insertWork(row)).id;
+      writeStarted = true;
+      const savedRow = isNew ? await api.insertWork(row) : await api.updateWork(prior.id, row);
+      if (!validWorkId(savedRow?.id) || (!isNew && savedRow.id !== prior.id)) {
+        throw new Error('서버에서 발행 결과를 확인하지 못했어요.');
+      }
+      rowSaved = true;
+      const id = savedRow.id;
+      const verified = {
+        id, title: row.title, visibility: row.visibility, cover_path: row.cover_path,
+        blinded: prior?.blinded, updated_at: Date.now(),
+      };
+      publishState = { kind: 'verified', work: verified };
+      Object.assign(s, { remoteId: id, pendingInsert: false, coverPath: row.cover_path, coverSource: row.cover_source ?? '' });
+      s.passwordPending = row.visibility === 'private' && Boolean(chosenPassword);
+      // 비밀번호 요청 실패나 새로고침이 있어도, 성공한 서버 작품 ID를 먼저 저장해요.
+      remember();
+      if (newCover === chosenCover) { newCover = null; fileInput.value = ''; }
+      showPreview();
 
-      if (s.visibility === 'private' && password) {
-        await api.setWorkPassword(id, password);
+      if (row.visibility === 'private' && chosenPassword) {
+        await api.setWorkPassword(id, chosenPassword);
         s.hadPassword = true;
-      } else if (s.visibility === 'public' && s.hadPassword) {
-        await api.setWorkPassword(id, ''); // 공개로 바꾸면 비밀번호는 지움
+        s.passwordPending = false;
+      } else if (row.visibility === 'public' && hadPassword) {
+        await api.setWorkPassword(id, '');
         s.hadPassword = false;
       }
-      // 바뀐 표지라면 예전 표지 파일은 정리
-      if (oldCover && oldCover !== row.cover_path) await api.removeCover(oldCover);
-
-      Object.assign(s, { remoteId: id, coverPath: row.cover_path, coverSource: row.cover_source ?? '' });
-      saved.coverPath = s.coverPath;
-      newCover = null;
-      fileInput.value = '';
-      password = '';
-      pwInput.value = '';
+      if (oldCover && oldCover !== row.cover_path) await api.removeCover(oldCover).catch(() => {});
+      if (password === chosenPassword) { password = ''; pwInput.value = ''; }
       remember();
-      toast(isNew ? '올렸어요!' : '다시 올렸어요!');
-      ctx.refresh();
+      pwInput.placeholder = s.hadPassword ? '비워 두면 지금 비밀번호 그대로' : '4~50자';
+      toast(isNew ? '작품을 올렸어요. 위에서 열거나 주소를 복사할 수 있어요.' : '고친 내용을 올렸어요.');
     } catch (e) {
-      if (uploaded) await api.removeCover(uploaded);
-      problems.replaceChildren(el('li', { class: 'issue error', text: `⛔ ${e.message}` }));
-      publishBtn.disabled = false;
-      publishBtn.textContent = s.remoteId ? '고친 내용 다시 올리기' : '사이트에 올리기';
+      if (rowSaved) {
+        if (s.passwordPending) pwInput.placeholder = '비밀번호를 입력하고 다시 올려 주세요';
+        showProblem(`작품은 이미 올라갔어요. ${s.passwordPending ? '비밀번호 설정을 마치려면 현재 작품에 다시 올려 주세요.' : '일부 설정을 마치지 못했어요.'} ${e.message}`);
+      } else if (writeStarted && !isDefiniteWriteRejection(e)) {
+        try { publishState = await inspectPublication(story, s, me.user.id); }
+        catch { publishState = { kind: 'unknown' }; }
+        if (publishState.kind === 'verified') {
+          const work = publishState.work;
+          s.remoteId = work.id;
+          s.pendingInsert = false;
+          s.coverPath = work.cover_path;
+          if (uploaded && uploaded === work.cover_path) {
+            if (newCover === chosenCover) { newCover = null; fileInput.value = ''; }
+            showPreview();
+          }
+          remember();
+          showProblem(isNew ? '서버에 올라간 작품 주소를 찾았어요. 새 작품으로 다시 올리지 않았어요.' : '현재 작품은 확인했지만 이번 수정이 반영됐는지는 확인하지 못했어요.');
+        } else {
+          showProblem('발행 요청의 결과가 확인되지 않았어요. 위에서 서버 상태부터 다시 확인해 주세요.');
+        }
+      } else {
+        if (isNew && writeStarted) {
+          s.pendingInsert = false;
+          s.passwordPending = false;
+          remember();
+        }
+        if (uploaded) await api.removeCover(uploaded).catch(() => {});
+        showProblem(e.message);
+      }
+    } finally {
+      publishing.delete(entry);
+      release();
+      reflect();
+      if (publishState.kind === 'verified' && rowSaved && !problems.children.length && result.isConnected) {
+        result.querySelector('a')?.focus({ preventScroll: true });
+        result.scrollIntoView({ block: 'start' });
+      }
     }
   });
 
-  const unpublish = s.remoteId ? confirmButton({
-    label: '사이트에서 내리기', confirmLabel: '독자가 더 이상 못 읽어요. 정말?', className: 'btn ghost',
-    onConfirm: async () => {
-      try {
-        const gone = await api.deleteWork(s.remoteId);
-        if (gone?.cover_path) await api.removeCover(gone.cover_path);
-        storage.remove(key(story));
-        toast('사이트에서 내렸어요 (에디터의 글은 그대로예요)');
-        ctx.refresh();
-      } catch (e) {
-        toast(e.message);
-      }
-    },
-  }) : null;
-
   box.replaceChildren(...[
+    result,
     el('p', { class: 'view-intro', text: `${me.profile.nickname} 님으로 올려요. 작가 이름은 사이트 닉네임으로 보여요.` }),
     errors.length
       ? el('section', { class: 'card check-summary bad' },
         el('strong', { text: `검사에서 꼭 고쳐야 할 문제가 ${errors.length}개 있어서 아직 올릴 수 없어요.` }),
         el('button', { class: 'btn small', type: 'button', text: '검사 탭 보기', onclick: () => ctx.go('check') }))
       : null,
-    result,
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '분류' }),
       el('dl', { class: 'meta-list' },
@@ -261,27 +360,62 @@ function form(ctx, box, me) {
     ),
     problems,
     publishBtn,
-    unpublish,
+    unpublishArea,
   ].filter(Boolean)); // replaceChildren은 null을 "null" 글자로 넣어서 빼 줌
+  reflect();
 }
 
-function showLink(result, s) {
-  const url = new URL(`read.html?id=${s.remoteId}`, location.href).href;
+function showPublication(result, status, draft, onRetry) {
+  const work = status.work;
+  const url = work && verifiedWorkUrl(work.id, location.href);
+  if (!url) {
+    const titles = {
+      new: '아직 사이트에 올리지 않았어요',
+      unknown: '지금은 발행 상태를 확인할 수 없어요',
+      missing: '연결된 작품을 찾지 못했어요',
+      pending: '보낸 발행 요청을 확인하고 있어요',
+      ambiguous: '이 원고에 연결된 작품이 여러 개예요',
+    };
+    const notes = {
+      new: '아래에서 발행하면 여기에 작품 열기와 주소 복사가 나타나요.',
+      unknown: '네트워크를 확인하고 서버에서 다시 확인해 주세요. 중복을 막기 위해 지금은 새 발행을 기다려요.',
+      missing: '내 작품에서 기존 작품이 있는지 확인해 주세요. 같은 원고를 새 작품으로 자동 등록하지 않아요.',
+      pending: '중복으로 올라가지 않게 새 요청은 보내지 않아요. 잠시 뒤 서버 상태를 확인해 주세요.',
+      ambiguous: '다른 작품에 덮어쓰지 않도록 멈췄어요. 내 작품 목록에서 확인해 주세요.',
+    };
+    result.replaceChildren(el('section', { class: 'card publish-status' },
+      el('h2', { class: 'section-title', text: titles[status.kind] ?? titles.unknown }),
+      el('p', { class: 'hint', text: notes[status.kind] ?? notes.unknown }),
+      status.kind !== 'new' ? el('div', { class: 'row-tools publish-status-actions' },
+        el('button', { class: 'btn small', type: 'button', text: '서버에서 다시 확인', onclick: onRetry }),
+        el('a', { class: 'btn small ghost', href: 'account.html', text: '내 작품 보기' })) : null));
+    return;
+  }
+  const isPrivate = work.visibility === 'private';
+  const lastPublished = work.updated_at ? formatDate(work.updated_at) : '';
+  const title = work.blinded ? '사이트에 올렸어요 · 목록에서 숨겨짐'
+    : isPrivate ? '비공개로 올렸어요' : '공개로 올렸어요';
+  const input = el('input', { type: 'url', readonly: true, value: url, 'aria-label': '작품 주소' });
   const copy = el('button', { class: 'btn small', type: 'button', text: '주소 복사', onclick: async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast('주소를 복사했어요');
+      toast('주소를 복사했어요.');
     } catch {
-      linkInput.select();
-      toast('주소를 길게 눌러 복사해 주세요');
+      input.focus({ preventScroll: true });
+      input.select();
+      toast('주소를 선택했어요. 복사해 주세요.');
     }
   } });
-  const linkInput = el('input', { type: 'text', readonly: true, value: url, 'aria-label': '작품 주소' });
-  result.replaceChildren(el('section', { class: 'card check-summary good' },
-    el('strong', { text: s.visibility === 'private' ? '🔒 비공개로 올라가 있어요' : '✅ 사이트에 올라가 있어요' }),
-    linkInput,
-    el('div', { class: 'row-tools' }, copy, el('a', { class: 'btn small', href: url, target: '_blank', rel: 'noopener', text: '열어 보기' })),
-    s.visibility === 'private' ? el('p', { class: 'hint', text: '비밀번호는 주소와 따로 알려 주세요. 주소만 알아서는 못 읽어요.' }) : null,
-    el('p', { class: 'hint', text: '글을 고친 뒤에는 아래 버튼으로 다시 올려야 독자에게 보여요.' }),
-  ));
+  result.replaceChildren(el('section', { class: 'card check-summary good publish-status' },
+    el('h2', { class: 'section-title', text: title }),
+    work.title ? el('p', { class: 'publish-status-title', text: work.title }) : null,
+    el('div', { class: 'row-tools publish-status-actions' },
+      el('a', { class: 'btn primary small', href: url, target: '_blank', rel: 'noopener noreferrer', text: '작품 열기' }),
+      copy),
+    input,
+    draft.passwordPending && isPrivate
+      ? el('p', { class: 'hint publish-status-caution', text: '주소는 생겼지만 비밀번호 설정을 확인하지 못했어요. 비밀번호를 입력하고 이 작품에 다시 올려 주세요.' })
+      : isPrivate ? el('p', { class: 'hint', text: '독자는 작품 주소와 비밀번호가 모두 필요해요.' }) : null,
+    lastPublished ? el('small', { class: 'hint', text: `마지막으로 올림: ${lastPublished}` }) : null,
+    el('p', { class: 'hint', text: '아래에서 고친 내용이나 공개 범위는 다시 올리기 전까지 이 작품에 반영되지 않아요.' })));
 }
