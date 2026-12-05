@@ -65,8 +65,8 @@ export function eyebrowText(work) {
 /** 타이틀 화면 위쪽: 목록으로 돌아가기 + 분류 */
 export function titleTop(work) {
   return el('div', { class: 'title-top' },
-    el('a', { class: 'link-back', href: './', text: '← 작품 목록' }),
-    work.visibility === 'private' ? el('span', { class: 'badge', text: '🔒 비공개' }) : null,
+    el('a', { class: 'link-back', href: `work.html?id=${encodeURIComponent(work.id)}`, text: '← 작품 정보' }),
+    work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null,
   );
 }
 
@@ -98,7 +98,7 @@ export function titleBottom(work, me) {
   if (me?.user && work.author_id === me.user.id) {
     return el('p', { class: 'hint center', text: '내 작품이에요. 고치려면 에디터에서 다시 발행해 주세요.' });
   }
-  return el('button', { class: 'btn ghost small report-btn', type: 'button', text: '🚩 이 작품 신고하기', onclick: () => reportSheet(work, me) });
+  return el('button', { class: 'btn ghost small report-btn', type: 'button', text: '이 작품 신고하기', onclick: () => reportSheet(work, me) });
 }
 
 function reportSheet(work, me) {

@@ -5,6 +5,9 @@
  * 작품 여는 방법 두 가지
  *   read.html?id=작품번호     서버에 올라간 작품 (비공개면 비밀번호를 물어봄)
  *   read.html?story=파일이름  stories/파일이름.json (예제·테스트용)
+ * 뒤에 붙이는 것 (작품 상세 화면에서 바로 읽기)
+ *   &start=1     타이틀 화면 없이 바로 시작
+ *   &ep=장면ID   그 회차(장면)부터 시작 (일반 연재)
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js';
@@ -96,10 +99,7 @@ function showTitle() {
     persistent: storage.isPersistent(),
     hasSaves: listSlots(storage, id).some(Boolean),
     settings,
-    onStart: () => {
-      if (work) online.countPlayOnce(storage, work.id);
-      return story.meta.hasSound ? screens.soundNotice(showNames) : showNames();
-    },
+    onStart: () => beginReading(),
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
     onMotion: setReduceMotion,
@@ -111,11 +111,23 @@ function showTitle() {
   }));
 }
 
-function showNames() {
+/** 읽기 시작: (소리 안내) → (이름 입력) → 본문. fromScene이 있으면 그 장면부터 */
+function beginReading(fromScene = null) {
+  if (work) online.countPlayOnce(storage, work.id);
+  const next = () => showNames(fromScene);
+  return story.meta.hasSound ? screens.soundNotice(next) : next();
+}
+
+function firstGame(fromScene) {
+  const game = newGame(story);
+  return fromScene && story.scenes[fromScene] ? { ...game, sceneId: fromScene } : game;
+}
+
+function showNames(fromScene = null) {
   // 이름 칸이 없는 작품(일반 글)은 바로 시작
   if (Object.keys(story.reader.fields).length === 0) {
     names = {};
-    startReading(newGame(story));
+    startReading(firstGame(fromScene));
     return;
   }
   show(screens.nameScreen({
@@ -125,7 +137,7 @@ function showNames() {
     onSubmit: (raw) => {
       storage.set('names', raw); // 다음에 다시 입력 안 해도 되게
       names = resolveNames(story, raw);
-      startReading(newGame(story));
+      startReading(firstGame(fromScene));
     },
   }));
 }
@@ -265,6 +277,13 @@ async function boot() {
   }
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
+  const ep = params.get('ep');
+  if (ep !== null || params.has('start')) {
+    // 작품 상세에서 [첫 화부터 읽기]·회차를 누르고 온 경우: 타이틀 화면을 건너뜀
+    showTitle();
+    beginReading(ep !== null && Object.hasOwn(story.scenes, ep) ? ep : null);
+    return;
+  }
   showTitle();
 }
 
