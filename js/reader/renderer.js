@@ -18,7 +18,10 @@ const SILENT_BLOCKS = ['mood', 'pause'];
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null, onQuote = null, endingExtras = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null, onQuote = null, endingExtras = null, scroller = null }) {
+  // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
+  const scrollBox = scroller ?? window;
+  const scrollY = () => (scroller ? scroller.scrollTop : window.scrollY);
   let state = game;
   let busy = false;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
@@ -69,19 +72,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
 
   // ── 위쪽 바 자동 숨김: 아래로 읽어 내려가면 0.3초 동안 스르륵 숨고, 화면을 탭하거나 위로 올리면 다시 나옴 ──
-  let lastY = window.scrollY;
+  let lastY = scrollY();
   let keepBarsUntil = 0;
   function showBars(ms = 0) {
     root.classList.remove('bars-hidden');
     keepBarsUntil = Date.now() + ms;
   }
   function onScroll() {
-    const y = window.scrollY;
+    const y = scrollY();
     if (y > lastY + 6 && y > 80 && Date.now() > keepBarsUntil) root.classList.add('bars-hidden');
     else if (y < lastY - 6 || y <= 80) root.classList.remove('bars-hidden');
     lastY = y;
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  scrollBox.addEventListener('scroll', onScroll, { passive: true });
 
   // ── 문장을 길게 누르면(0.55초) 인용 카드 ──
   const QUOTABLE = '.b-narration, .m-bubble, .b-dialogue p, .d-text';
@@ -183,8 +186,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const last = log.lastElementChild;
     if (!last) return;
     // 마지막 블록의 아래쪽이 '탭하면 계속' 안내에 가리지 않게 스크롤
-    const overflow = last.getBoundingClientRect().bottom - (window.innerHeight - 80);
-    if (overflow > 0) window.scrollBy({ top: overflow, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
+    const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+    const overflow = last.getBoundingClientRect().bottom - (bottom - 80);
+    if (overflow > 0) scrollBox.scrollBy({ top: overflow, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
   }
 
   function character(id) {
@@ -370,7 +374,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       clearTimeout(autoTimer);
       fastForward();
       document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll);
+      scrollBox.removeEventListener('scroll', onScroll);
       document.body.classList.remove('no-scroll'); // 팝업·휴대폰이 열린 채로 나가도 스크롤이 풀리게
       root.remove();
     },

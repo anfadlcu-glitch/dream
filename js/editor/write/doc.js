@@ -1,0 +1,149 @@
+// @ts-check
+/**
+ * 텍스트 에디터의 '두뇌' (화면 없이 테스트돼요)
+ *
+ *   buildStory     글 + 작품 정보 → 엔진이 읽는 작품 데이터
+ *   applyTool      툴바 버튼: 고른 줄 앞에 문법 붙이기 / 고른 글을 문법으로 감싸기
+ *   conditionTag   [이전 선택 조건 넣기] 드롭다운에 쓸 목록과 넣을 글
+ *   pushSnapshot   타임머신 (최근 5개만)
+ */
+import { parseStory } from '../parser.js';
+
+/** 타임머신에 남기는 개수 */
+export const SNAPSHOT_MAX = 5;
+/** 이만큼(ms) 지나고 글이 바뀌었으면 자동으로 타임머신에 한 칸 */
+export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
+
+/**
+ * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string }} WriteDoc
+ * 작품 정보(제목·분류·테마·이름 칸)는 글과 따로 저장해요. 글을 고쳐도 사라지지 않게.
+ * 제목은 작가가 정보 탭에서 직접 바꾸기 전까지는 첫 장면 이름을 따라가요 (autoTitle = 마지막으로 따라간 제목).
+ */
+
+/**
+ * @param {WriteDoc} doc
+ * @param {string} id
+ */
+export function buildStory(doc, id) {
+  const parsed = parseStory(doc.text, { id });
+  const story = parsed.story;
+  // 작품 정보 탭에서 고친 값을 덮어써요 (같은 객체를 그대로 써서, 정보 탭이 고치면 바로 반영)
+  if (!doc.meta.title || doc.meta.title === doc.autoTitle) {
+    doc.meta.title = story.meta.title;
+    doc.autoTitle = story.meta.title;
+  }
+  story.meta = Object.assign(doc.meta, { id });
+  if (doc.reader) story.reader = doc.reader;
+  else doc.reader = story.reader;
+  return parsed;
+}
+
+/** 툴바 버튼 → 줄 앞에 붙는 문법 */
+export const LINE_TOOLS = {
+  system: '[시스템] ',
+  warning: '[경고] ',
+  spoiler: '[스포] ',
+  slow: '[느림] ',
+  fast: '[빠름] ',
+  hesitate: '[망설임] ',
+};
+
+/** 툴바 버튼 → 고른 글을 감싸는 종이 기믹 문법 (고른 글이 없으면 자리 글) */
+export const WRAP_TOOLS = {
+  note: { before: '[접힌쪽지: 오른쪽] 겉면 제목 | ', empty: '안쪽 내용' },
+  crumple: { before: '[구겨진종이] ', empty: '펼쳐질 편지 내용' },
+  ink: { before: '[비밀잉크: uv] 겉으로 보이는 글 | ', empty: '비밀 글' },
+};
+
+const SPEAKER = /^(\s*(?:\[[^\]]*\]\s*)*)@[^:：]+[:：]\s*/;
+
+/**
+ * 고른 범위가 걸친 줄들의 [시작, 끝] 위치
+ * @param {string} text @param {number} start @param {number} end
+ */
+function lineRange(text, start, end) {
+  const from = text.lastIndexOf('\n', start - 1) + 1;
+  let to = text.indexOf('\n', end > start && text[end - 1] === '\n' ? end - 1 : end);
+  if (to < 0) to = text.length;
+  return [from, to];
+}
+
+/**
+ * 툴바 버튼 누르기
+ * @param {string} text 지금 글
+ * @param {number} start 고른 범위 시작 (커서만 있으면 start === end)
+ * @param {number} end
+ * @param {string} tool LINE_TOOLS·WRAP_TOOLS의 이름, 또는 'kakao'
+ * @param {{ speaker?: string }} [options] kakao: 말하는 사람
+ * @returns {{ text: string, start: number, end: number }} 바뀐 글과 다음에 고를 범위
+ */
+export function applyTool(text, start, end, tool, options = {}) {
+  const wrap = WRAP_TOOLS[/** @type {keyof typeof WRAP_TOOLS} */ (tool)];
+  if (wrap) {
+    // 고른 글(여러 줄이면 한 줄로)을 감싸서 한 줄로. 앞뒤 글과는 줄을 나눔
+    const picked = text.slice(start, end).replace(/\s*\n\s*/g, ' ').trim();
+    const body = picked || wrap.empty;
+    const lead = start > 0 && text[start - 1] !== '\n' ? '\n' : '';
+    const tail = end < text.length && text[end] !== '\n' ? '\n' : '';
+    const inserted = `${lead}${wrap.before}${body}${tail}`;
+    const next = text.slice(0, start) + inserted + text.slice(end);
+    // 고른 글이 없으면 자리 글을 골라 둠 → 바로 덮어쓰기
+    const bodyAt = start + lead.length + wrap.before.length;
+    return picked ? { text: next, start: bodyAt + body.length, end: bodyAt + body.length } : { text: next, start: bodyAt, end: bodyAt + body.length };
+  }
+
+  const prefix = tool === 'kakao' ? `@${(options.speaker ?? '나').trim() || '나'}: ` : LINE_TOOLS[/** @type {keyof typeof LINE_TOOLS} */ (tool)];
+  if (!prefix) return { text, start, end };
+  const [from, to] = lineRange(text, start, end);
+  const lines = text.slice(from, to).split('\n');
+  const changed = lines.map((line, i) => {
+    if (!line.trim() && lines.length > 1) return line; // 여러 줄을 골랐으면 빈 줄은 그대로
+    if (tool === 'kakao') {
+      const m = line.match(SPEAKER);
+      return m ? m[1] + prefix + line.slice(m[0].length) : prefix + line.trimStart();
+    }
+    if (line.trimStart().startsWith(prefix.trim())) return line; // 이미 붙어 있으면 또 붙이지 않음
+    // 속도·망설임은 말풍선 앞, 그 밖에는 줄 맨 앞
+    return prefix + line.trimStart();
+  }).join('\n');
+  const next = text.slice(0, from) + changed + text.slice(to);
+  const caret = from + changed.length;
+  return { text: next, start: caret, end: caret };
+}
+
+/**
+ * 커서가 있는 줄 맨 앞에 끼워 넣기 (인물 칩·조건). 줄에 글이 있으면 새 줄을 만들지 않고 앞에 붙임
+ * @param {string} text @param {number} at @param {string} insert
+ */
+export function insertAtLineStart(text, at, insert) {
+  const from = text.lastIndexOf('\n', at - 1) + 1;
+  const next = text.slice(0, from) + insert + text.slice(from);
+  const caret = text.indexOf('\n', from) < 0 ? next.length : text.indexOf('\n', from) + insert.length;
+  return { text: next, start: caret, end: caret };
+}
+
+/**
+ * [이전 선택 조건 넣기] 드롭다운: 지금까지 쓴 선택지·비밀 잉크
+ * @param {{ choices: Array<{ text: string, flag: string }>, story: { variables: Record<string, any> } }} parsed
+ */
+export function conditionOptions(parsed) {
+  const seen = new Set();
+  return parsed.choices.filter((c) => c.text.trim() && !seen.has(c.text) && seen.add(c.text)).map((c) => {
+    const ink = String(parsed.story.variables[c.flag]?.label ?? '').startsWith('기억');
+    const tag = `[${ink ? '봤다면' : '선택했다면'}: ${c.text.replace(/\]/g, '')}] `;
+    return { label: `${ink ? '비밀 글을 봤다면' : '골랐다면'}: ${c.text}`, tag };
+  });
+}
+
+/**
+ * 타임머신에 한 칸 넣기 (최근 것이 앞). 바로 앞 칸과 글이 같으면 넣지 않음
+ * @param {Array<{ at: number, text: string }>} list
+ * @param {string} text
+ * @param {number} now
+ * @returns {Array<{ at: number, text: string }>}
+ */
+export function pushSnapshot(list, text, now) {
+  const valid = Array.isArray(list) ? list.filter((s) => s && typeof s.text === 'string' && typeof s.at === 'number') : [];
+  if (valid[0]?.text === text) return valid;
+  return [{ at: now, text }, ...valid].slice(0, SNAPSHOT_MAX);
+}

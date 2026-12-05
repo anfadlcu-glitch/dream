@@ -114,7 +114,8 @@ async function profileView(me) {
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
     inbox,
-    el('a', { class: 'btn', href: 'editor.html', text: '에디터 열기' }),
+    el('a', { class: 'btn', href: 'write.html', text: '글쓰기 (텍스트 에디터)' }),
+    el('a', { class: 'btn ghost', href: 'editor.html', text: '고급 연출 모드 (블록 에디터)' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
 

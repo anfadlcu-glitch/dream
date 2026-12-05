@@ -1,0 +1,443 @@
+/**
+ * 텍스트 에디터 (write.html) — 기본 에디터
+ *
+ *   휴대폰: [쓰기] [미리보기] [작품 정보] [발행] 탭
+ *   데스크톱(넓은 화면): 왼쪽 쓰기 / 오른쪽 미리보기·정보·발행
+ *
+ * 저장 (이 브라우저에만, 저장소는 try/catch + 메모리 대체):
+ *   write:doc:<id>    { text, meta, reader }   글과 작품 정보
+ *   write:snaps:<id>  타임머신 최근 5개
+ *   write:last        마지막으로 연 글
+ *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
+ */
+import { createStorage } from '../../engine/storage.js';
+import { prepareStory } from '../../engine/story.js';
+import { newGame } from '../../engine/player.js';
+import { resolveNames } from '../../engine/names.js';
+import { formatStats } from '../../engine/summary.js';
+import { createReader } from '../../reader/renderer.js';
+import { el, confirmButton } from '../../reader/dom.js';
+import { openSheet } from '../../reader/screens.js';
+import { toast, formatDate } from '../ui.js';
+import { SAMPLE_TEXT } from '../parser.js';
+import { replaceDreamName } from '../dream.js';
+import { randomWorkId } from '../model.js';
+import { saveWork, listWorks } from '../works.js';
+import { infoView } from '../views/info.js';
+import { publishView } from '../views/publish.js';
+import { buildStory, applyTool, insertAtLineStart, conditionOptions, pushSnapshot, SNAPSHOT_EVERY_MS } from './doc.js';
+
+const app = document.getElementById('app');
+const storage = createStorage();
+const docKey = (id) => `write:doc:${id}`;
+const snapKey = (id) => `write:snaps:${id}`;
+
+const TABS = [
+  { id: 'write', label: '쓰기' },
+  { id: 'preview', label: '미리보기' },
+  { id: 'info', label: '작품 정보' },
+  { id: 'publish', label: '발행' },
+];
+const WIDE = window.matchMedia('(min-width: 960px)');
+
+const state = {
+  id: '',
+  /** @type {{ text: string, meta: any, reader: any }} */
+  doc: { text: '', meta: {}, reader: null },
+  parsed: null,
+  tab: 'write',
+  side: 'preview', // 넓은 화면의 오른쪽 칸
+  speaker: '나',
+  lastSnapAt: 0,
+  dirty: false,
+  previewStale: true,
+};
+let saveTimer = 0;
+let parseTimer = 0;
+let previewReader = null;
+
+// ───────── 글 열기·저장 ─────────
+function loadDoc(id) {
+  const raw = storage.get(docKey(id));
+  if (!raw || typeof raw.text !== 'string') return null;
+  return { text: raw.text, meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {}, reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null };
+}
+function myDocs() {
+  return listWorks(storage).filter((w) => storage.get(docKey(w.id)));
+}
+function openDoc(id) {
+  const doc = loadDoc(id);
+  if (!doc) return false;
+  saveNow();
+  state.id = id;
+  state.doc = doc;
+  state.lastSnapAt = Date.now();
+  state.previewStale = true;
+  storage.set('write:last', id);
+  const url = new URL(location.href);
+  url.searchParams.set('id', id);
+  history.replaceState(null, '', url);
+  reparse();
+  snapshot(); // 열 때 한 칸 (같은 글이면 안 넣음)
+  render();
+  return true;
+}
+function newDoc(text = SAMPLE_TEXT) {
+  const id = randomWorkId();
+  storage.set(docKey(id), { text, meta: {}, reader: null });
+  openDoc(id);
+  saveNow(true);
+}
+
+function reparse() {
+  state.parsed = buildStory(state.doc, state.id);
+}
+function changed() {
+  state.dirty = true;
+  state.previewStale = true;
+  setStatus('저장 중…');
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(saveNow, 400);
+}
+function saveNow(force = false) {
+  clearTimeout(saveTimer);
+  if (!state.id || (!state.dirty && !force)) return;
+  state.dirty = false;
+  const ok = storage.set(docKey(state.id), state.doc);
+  saveWork(storage, state.parsed.story); // 발행·고급 연출 모드가 읽는 작품 데이터
+  if (Date.now() - state.lastSnapAt > SNAPSHOT_EVERY_MS) snapshot();
+  setStatus(ok && storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)');
+}
+document.addEventListener('visibilitychange', () => document.hidden && saveNow());
+window.addEventListener('pagehide', () => saveNow());
+
+// ───────── 타임머신 ─────────
+function snapshot() {
+  state.lastSnapAt = Date.now();
+  storage.set(snapKey(state.id), pushSnapshot(storage.get(snapKey(state.id), []), state.doc.text, Date.now()));
+}
+function openTimeMachine() {
+  snapshot(); // 지금 글도 한 칸 남겨 둬서, 되돌린 걸 다시 되돌릴 수 있게
+  const snaps = storage.get(snapKey(state.id), []);
+  openSheet('타임머신', (close) => [
+    el('p', { class: 'hint', text: `최근 ${snaps.length}개까지 이 브라우저에 남아 있어요. 3분마다, 그리고 비우기·일괄 치환·되돌리기 직전에 자동으로 남겨요.` }),
+    el('ul', { class: 'w-snaps' }, snaps.map((s, i) => el('li', { class: 'w-snap' },
+      el('div', { class: 'w-snap-info' },
+        el('strong', { text: i === 0 ? `지금 (${formatDate(s.at)})` : formatDate(s.at) }),
+        el('small', { class: 'hint', text: `${s.text.replace(/\s/g, '').length.toLocaleString('ko-KR')}자 · ${s.text.split('\n').find((l) => l.trim())?.slice(0, 30) ?? '(빈 글)'}` })),
+      i === 0 ? null : el('button', { class: 'btn small', type: 'button', text: '이걸로 되돌리기', onclick: () => {
+        close();
+        setText(s.text, { snap: true });
+        toast('되돌렸어요. 마음에 안 들면 타임머신에서 다시 고를 수 있어요.');
+      } }),
+    ))),
+  ]);
+}
+
+/** 글 전체를 바꾸기 (비우기·치환·되돌리기). snap: 바꾸기 전 글을 타임머신에 */
+function setText(text, { snap = false } = {}) {
+  if (snap) snapshot();
+  state.doc.text = text;
+  if (refs.text) refs.text.value = text;
+  reparse();
+  changed();
+  refreshWriteInfo();
+}
+
+// ───────── 화면 ─────────
+const refs = { text: null, status: null, info: null, issues: null, chips: null, cond: null, side: null, title: null };
+
+function setStatus(text) {
+  if (refs.status) refs.status.textContent = text;
+}
+
+function render() {
+  document.body.dataset.theme = 'default';
+  refs.title = el('span', { class: 'w-title', text: state.doc.meta.title || '제목 없음' });
+  refs.status = el('span', { class: 'ed-status', 'aria-live': 'polite', text: storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' });
+  const top = el('header', { class: 'w-top' },
+    el('a', { class: 'icon-btn', href: './', 'aria-label': '사이트 첫 화면으로', text: '‹' }),
+    el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
+      refs.title, refs.status),
+    el('a', { class: 'btn small ghost', href: 'account.html', text: '응원 보관함' }),
+    el('button', { class: 'btn small ghost', type: 'button', text: '고급 연출', onclick: openAdvanced }),
+  );
+  const tabs = el('nav', { class: 'w-tabs', 'aria-label': '에디터 화면' }, TABS.map((t) => el('button', {
+    class: `w-tab w-tab-${t.id}`, type: 'button', 'aria-current': isShown(t.id) ? 'page' : null, text: t.label,
+    onclick: () => go(t.id),
+  })));
+  refs.side = el('section', { class: 'w-pane w-side' });
+  const body = el('div', { class: 'w-body', 'data-tab': state.tab }, writePane(), refs.side);
+  app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, tabs), body));
+  renderSide();
+}
+
+/** 지금 보이는 칸인지 (넓은 화면에서는 쓰기 + 오른쪽 칸) */
+function isShown(id) {
+  if (WIDE.matches) return id === 'write' || id === state.side;
+  return id === state.tab;
+}
+function go(id) {
+  saveNow();
+  if (id !== 'write') state.side = id;
+  state.tab = id;
+  render();
+}
+WIDE.addEventListener('change', () => state.id && render());
+
+function writePane() {
+  const text = el('textarea', {
+    class: 'w-text', spellcheck: 'false', autocapitalize: 'off', 'aria-label': '원고',
+    placeholder: '여기에 쓰세요. 위 버튼으로 문법을 넣을 수 있어요.',
+  });
+  text.value = state.doc.text;
+  refs.text = text;
+  text.addEventListener('input', () => {
+    state.doc.text = text.value;
+    changed();
+    clearTimeout(parseTimer);
+    parseTimer = window.setTimeout(() => { reparse(); refreshWriteInfo(); }, 250);
+  });
+
+  const tool = (label, name, title) => el('button', {
+    class: 'line-btn w-tool', type: 'button', text: label, title,
+    // 버튼을 눌러도 원고 칸의 '고른 글'이 풀리지 않게
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => runTool(name),
+  });
+  const toolbar = el('div', { class: 'w-toolbar', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용)' },
+    tool('카톡', 'kakao', '고른 줄을 말풍선으로 (아래에서 고른 인물)'),
+    tool('시스템', 'system', '[시스템] 시스템창'),
+    tool('경고', 'warning', '[경고] 붉은 경고창'),
+    tool('스포', 'spoiler', '[스포] 눌러야 보이는 글'),
+    tool('느림', 'slow', '[느림] 다음 말풍선 천천히'),
+    tool('빠름', 'fast', '[빠름] 다음 말풍선 빨리'),
+    tool('망설임', 'hesitate', '[망설임] 썼다 지웠다 …'),
+    el('span', { class: 'w-tool-sep', 'aria-hidden': 'true' }),
+    tool('접힌쪽지', 'note', '[접힌쪽지: 방향] 겉면 제목 | 안쪽 내용'),
+    tool('구겨진종이', 'crumple', '[구겨진종이] 펼쳐질 편지'),
+    tool('비밀잉크', 'ink', '[비밀잉크: uv 또는 시약] 겉글 | 비밀 글'),
+  );
+
+  refs.chips = el('div', { class: 'w-chips', role: 'group', 'aria-label': '인물 (누르면 그 인물의 말풍선 줄)' });
+  refs.cond = el('select', { class: 'w-cond', 'aria-label': '이전 선택 조건 넣기' });
+  refs.cond.addEventListener('change', () => {
+    const tag = refs.cond.value;
+    refs.cond.value = '';
+    if (tag) edit((t, s) => insertAtLineStart(t, s, tag));
+  });
+
+  const more = el('div', { class: 'w-more' },
+    el('button', { class: 'btn small ghost', type: 'button', text: '드림주 일괄 치환', onclick: () => {
+      const { text: next, count } = replaceDreamName(state.doc.text);
+      if (!count) return toast('바꿀 ㅇㅇ·OOO가 없어요');
+      setText(next, { snap: true });
+      toast(`${count}곳을 {이름}으로 바꿨어요 (조사 자동). 타임머신으로 되돌릴 수 있어요.`);
+    } }),
+    el('button', { class: 'btn small ghost', type: 'button', text: '타임머신', onclick: openTimeMachine }),
+    el('button', { class: 'btn small ghost', type: 'button', text: '문법 보기', onclick: openSyntaxHelp }),
+    confirmButton({ label: '비우기', confirmLabel: '한 번 더 누르면 비워요', className: 'btn small ghost', onConfirm: () => {
+      setText('', { snap: true });
+      refs.text.focus();
+      toast('비웠어요. 샘플은 타임머신에 남아 있어요.');
+    } }),
+  );
+
+  refs.info = el('p', { class: 'w-count', 'aria-live': 'polite' });
+  refs.issues = el('ul', { class: 'w-issues' });
+  const pane = el('section', { class: 'w-pane w-write' },
+    el('div', { class: 'w-tools' }, toolbar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+    text,
+    refs.info,
+    refs.issues,
+    more,
+  );
+  refreshWriteInfo();
+  return pane;
+}
+
+/** 원고 칸의 고른 범위로 바꾸고, 바뀐 뒤 고를 범위를 다시 잡아 줌 */
+function edit(fn) {
+  const t = refs.text;
+  const result = fn(t.value, t.selectionStart, t.selectionEnd);
+  if (result.text === t.value) return;
+  t.value = result.text;
+  t.focus({ preventScroll: true });
+  t.setSelectionRange(result.start, result.end);
+  state.doc.text = t.value;
+  reparse();
+  changed();
+  refreshWriteInfo();
+}
+function runTool(name) {
+  edit((text, start, end) => applyTool(text, start, end, name, { speaker: state.speaker }));
+}
+
+/** 글이 바뀔 때마다: 인물 칩, 조건 목록, 글자 수, 문제 목록 */
+function refreshWriteInfo() {
+  const parsed = state.parsed;
+  if (!parsed || !refs.chips) return;
+  if (!parsed.characters.includes(state.speaker)) state.speaker = '나';
+  refs.chips.replaceChildren(...parsed.characters.map((name) => el('button', {
+    class: 'line-chip', type: 'button', 'aria-pressed': String(name === state.speaker), text: name === '나' ? '나 (드림주)' : name,
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => {
+      state.speaker = name;
+      edit((t, s, e) => (s !== e || t.slice(t.lastIndexOf('\n', s - 1) + 1, s).trim()
+        ? applyTool(t, s, e, 'kakao', { speaker: name }) // 쓴 줄이 있으면 그 줄을 이 인물 말풍선으로
+        : insertAtLineStart(t, s, `@${name}: `))); // 빈 줄이면 '@이름: '만 넣고 이어 쓰기
+      refreshWriteInfo();
+    },
+  })), el('small', { class: 'hint w-chip-hint', text: '새 인물은 @이름: 으로 쓰면 생겨요' }));
+
+  const options = conditionOptions(parsed);
+  refs.cond.replaceChildren(
+    el('option', { value: '', text: options.length ? '이전 선택 조건 넣기 ▾' : '이전 선택 조건 (선택지를 먼저 쓰세요)' }),
+    ...options.map((o) => el('option', { value: o.tag, text: o.label })),
+  );
+  refs.cond.disabled = !options.length;
+
+  const scenes = Object.keys(parsed.story.scenes).length;
+  refs.info.textContent = `${formatStats(parsed.stats)} · 장면 ${scenes}개 · 인물 ${parsed.characters.length - 1}명`;
+  const issues = [...parsed.issues].sort((a, b) => (a.severity === b.severity ? a.line - b.line : a.severity === 'error' ? -1 : 1));
+  refs.issues.replaceChildren(...issues.slice(0, 30).map((i) => el('li', { class: `issue ${i.severity}` },
+    el('button', { class: 'w-issue-line', type: 'button', text: `${i.line}줄`, 'aria-label': `${i.line}번째 줄로 가기`, onclick: () => jumpToLine(i.line) }),
+    el('span', { text: ` ${i.severity === 'error' ? '⛔' : '⚠'} ${i.message}` }))));
+  if (refs.title) refs.title.textContent = state.doc.meta.title || '제목 없음';
+}
+
+function jumpToLine(line) {
+  const t = refs.text;
+  const lines = t.value.split('\n');
+  const start = lines.slice(0, Math.max(0, line - 1)).reduce((n, l) => n + l.length + 1, 0);
+  t.focus();
+  t.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+  // 그 줄이 보이게 (줄 높이로 대략 계산)
+  const lh = parseFloat(getComputedStyle(t).lineHeight) || 24;
+  t.scrollTop = Math.max(0, (line - 3) * lh);
+}
+
+// ───────── 오른쪽 칸 (미리보기·정보·발행) ─────────
+const sideCtx = {
+  get story() { return state.parsed.story; },
+  storage,
+  returnTo: '/write.html',
+  changed() {
+    // 작품 정보 탭에서 고친 값은 state.doc.meta·reader에 그대로 들어 있어요
+    changed();
+    if (refs.title) refs.title.textContent = state.doc.meta.title || '제목 없음';
+  },
+  refresh: () => renderSide(),
+  go: (tab) => go(tab === 'check' ? 'write' : tab),
+};
+
+function renderSide() {
+  previewReader?.destroy();
+  previewReader = null;
+  const side = WIDE.matches ? state.side : state.tab;
+  if (!refs.side || side === 'write') return;
+  if (side === 'info') refs.side.replaceChildren(infoView(sideCtx));
+  else if (side === 'publish') {
+    saveNow(true);
+    refs.side.replaceChildren(publishView(sideCtx));
+  } else refs.side.replaceChildren(previewPane());
+}
+
+function previewPane() {
+  const story = prepareStory(structuredClone(state.parsed.story));
+  const scenes = story.story ? Object.entries(story.story.scenes) : [];
+  const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
+    el('option', { value: '', text: '처음부터' }),
+    ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
+  const screen = el('div', { class: 'w-preview' });
+  const start = () => {
+    previewReader?.destroy();
+    previewReader = null;
+    reparse();
+    const { story: ready, errors } = prepareStory(structuredClone(state.parsed.story));
+    if (!ready) {
+      screen.replaceChildren(el('p', { class: 'form-error', text: `미리볼 수 없어요: ${errors[0]}` }));
+      return;
+    }
+    const game = newGame(ready);
+    if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
+    screen.dataset.theme = ready.meta.theme ?? 'default';
+    previewReader = createReader({
+      story: ready,
+      names: resolveNames(ready, {}),
+      game,
+      settings: { reduceMotion: Boolean(storage.get('settings', {}).reduceMotion) },
+      scroller: screen,
+      onMenu: () => openSheet('미리보기', (close) => [
+        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); start(); } }),
+      ]),
+      onEnding: () => false,
+      actions: { collection: () => toast('미리보기는 엔딩 도감에 기록되지 않아요'), restart: start, title: start },
+    });
+    screen.replaceChildren(previewReader.root);
+    screen.scrollTop = 0;
+    state.previewStale = false;
+    previewReader.begin();
+  };
+  const bar = el('div', { class: 'w-preview-bar' },
+    from,
+    el('button', { class: 'btn small primary', type: 'button', text: '↻ 지금 글로 다시 보기', onclick: start }),
+  );
+  queueMicrotask(start);
+  return el('div', { class: 'w-preview-wrap' }, bar, screen,
+    el('p', { class: 'hint', text: '독자 화면과 똑같아요. 세이브·엔딩 도감에는 기록되지 않아요.' }));
+}
+
+// ───────── 시트들 ─────────
+function openDocList() {
+  saveNow();
+  const docs = myDocs();
+  openSheet('내 글', (close) => [
+    el('button', { class: 'btn primary', type: 'button', text: '+ 새 글 쓰기 (샘플로 시작)', onclick: () => { close(); newDoc(); } }),
+    el('ul', { class: 'w-doclist' }, docs.map((w) => el('li', {},
+      el('button', { class: `btn w-doc${w.id === state.id ? ' current' : ''}`, type: 'button', onclick: () => { close(); openDoc(w.id); } },
+        el('strong', { text: w.title || '제목 없음' }), el('small', { class: 'hint', text: formatDate(w.updatedAt) })),
+    ))),
+    el('p', { class: 'hint', text: '글은 이 브라우저에만 저장돼요. 다른 기기에서 이어 쓰려면 발행하거나 고급 연출 모드의 백업을 써 주세요.' }),
+  ]);
+}
+
+function openAdvanced() {
+  saveNow(true);
+  openSheet('고급 연출 모드', () => [
+    el('p', { text: '블록을 하나씩 만지며 폰 화면·효과·변수까지 세밀하게 고치는 예전 에디터예요.' }),
+    el('p', { class: 'hint', text: '고급 연출 모드에서 고친 내용은 이 텍스트로 돌아오지 않아요. 텍스트에서 다시 고치면 고급 모드에서 고친 부분은 덮어써져요.' }),
+    el('a', { class: 'btn primary', href: 'editor.html', text: '고급 연출 모드 열기' }),
+  ]);
+}
+
+const SYNTAX = [
+  ['# 장면이름', '새 장면'],
+  ['그냥 쓴 줄', '지문 (빈 줄로 문단 나눔)'],
+  ['@은우: 대사 / @나: 대사', '카톡 말풍선 (나는 오른쪽)'],
+  ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
+  ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],
+  ['[스포] 내용', '눌러야 보이는 글'],
+  ['? 선택지  (다음 줄 2칸 들여쓰기 = 반응)', '선택지'],
+  ['? 선택지 -> #장면', '그 장면으로 이동'],
+  ['[선택했다면: 선택지 문장] 글', '그걸 고른 독자에게만'],
+  ['[접힌쪽지: 오른쪽] 겉면 제목 | 안쪽 내용', '그 방향으로 끌어야 펼쳐지는 쪽지 (위·아래·왼쪽·오른쪽)'],
+  ['[구겨진종이] 편지 내용', '탭·문지르기로 펴는 종이'],
+  ['[비밀잉크: uv] 겉글 | 비밀 글', 'UV 빛(uv)이나 시약으로 비춰야 보이는 글. 오래 본 독자는 기억의 조각'],
+  ['[봤다면: 비밀 글] 글', '비밀 잉크를 본 독자에게만'],
+  ['[엔딩: 제목]', '엔딩'],
+  ['// 메모', '작가만 보는 메모'],
+  ['ㅇㅇ는 / {이름:는}', '독자 이름 + 조사 자동'],
+];
+function openSyntaxHelp() {
+  openSheet('문법', () => [
+    el('dl', { class: 'w-syntax' }, SYNTAX.flatMap(([code, desc]) => [el('dt', {}, el('code', { text: code })), el('dd', { text: desc })])),
+  ]);
+}
+
+// ───────── 시작 ─────────
+const wanted = new URLSearchParams(location.search).get('id') || storage.get('write:last');
+if (!(wanted && openDoc(wanted))) {
+  const first = myDocs()[0];
+  if (!(first && openDoc(first.id))) newDoc();
+}

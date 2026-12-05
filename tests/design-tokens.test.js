@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const CSS_FILES = readdirSync(new URL('../css/', import.meta.url)).filter((f) => f.endsWith('.css') && f !== 'tokens.css');
-const HTML_FILES = ['index.html', 'read.html', 'editor.html', 'account.html'];
+const HTML_FILES = ['index.html', 'read.html', 'editor.html', 'account.html', 'work.html', 'write.html'];
 const tokens = stripComments(read('css/tokens.css'));
 
 /** 선언의 값 부분(: 뒤)에서 색 값을 찾음. rgb()/hsl() 안이 토큰(var)으로만 이뤄졌으면 괜찮음 */
