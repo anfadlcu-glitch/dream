@@ -165,6 +165,7 @@ export function drawPoster(block, ctx) {
       block.title ? el('h3', { class: 'ps-title', text: ctx.text(block.title) }) : null,
     ),
     body.length ? el('div', { class: 'ps-body' }, body) : null,
+    ctx.posterShare?.(block) ?? null,
   ));
 }
 

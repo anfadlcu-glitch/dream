@@ -25,6 +25,7 @@ import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
 import { endingExtras } from '../platform/ending-extras.js';
+import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode } from './mode.js';
 import { recordRecent } from '../platform/recent.js';
@@ -182,6 +183,7 @@ function showNames(fromScene = null) {
 function startReading(game) {
   const epoch = ++readingEpoch;
   reader?.destroy();
+  const shareableRules = pickShareableRules(work, story);
   reader = createReader({
     story,
     names,
@@ -194,7 +196,8 @@ function startReading(game) {
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
     picked: pickedStore(story.meta.id),
     onQuote: openQuote,
-    endingExtras: (info) => endingExtras({ ...info, story, work, names, me: () => meReady }),
+    posterShare: shareableRules ? (block) => block === shareableRules.poster ? rulesShareControl(shareableRules) : null : null,
+    endingExtras: (info) => endingExtras({ ...info, story, work, names, shareableRules, me: () => meReady }),
     onProgress: (g) => { if (epoch === readingEpoch) autoSave(storage, story.meta.id, { game: g, names }); },
     facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
