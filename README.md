@@ -4,6 +4,10 @@
 작품 목록·로그인·발행은 무료 서버 **Supabase**를 써요. (설정 방법은 6번)
 
 - 첫 화면(작품 목록): `index.html` (주소 그대로)
+  - 위쪽 탭: 홈 · 1차 · 2차 · 드림 · 랭킹 · 탐색 (`index.html?tab=explore`처럼 주소로도 열려요)
+  - 돋보기 = 검색, 깔때기 = 지뢰 태그·드림주 외모 묘사·형식·장르 거르기 (이 브라우저에만 저장)
+  - 작품 줄 아래 ♡·리포스트·북마크는 로그인하면 누를 수 있어요 (1인 1번, 다시 누르면 취소)
+  - 탐색: 제목을 가린 **첫 문장 블라인드 뽑기**, 독자 투표로 모이는 **여운 키워드** 모아 보기
 - 독자 화면: `read.html?id=작품번호` (서버 작품) / `read.html?story=sample` (파일 작품)
 - 내 정보·로그인: `account.html`
 - 작가 에디터: `editor.html` (쓰는 건 내 브라우저에 저장, 「발행」 탭에서 사이트에 올림)
@@ -643,8 +647,12 @@ PostgreSQL이 없으면 이 테스트만 건너뛰어요(skip).
 
 | 바꾸고 싶은 것 | 고칠 변수 (tokens.css) |
 |---|---|
-| 배경색 | `--color-bg` |
-| 본문 글자색 / 보조 글자색 | `--color-text` / `--color-text-muted` |
+| 배경색 (누아르 매트 블랙 #09090B) | `--color-bg` |
+| 본문 글자색 / 보조 글자색 | `--color-text` / `--color-text-soft`·`-muted`·`-faint` (75·62·50% 흰색) |
+| 1px 선 | `--color-border` (흰색 10%), 버튼 선 `--color-border-strong` |
+| 목록 글자 크기 | `--text-list-title` 15px, `--text-small` 13px, `--text-meta` 11.5px |
+| 썸네일 크기 / 표지 없을 때 색 | `--thumb-w`·`--thumb-h` (56×76) / `--color-thumb-dream`·`-fanfic`·`-original` |
+| 좋아요 눌렀을 때 색 | `--color-like` |
 | 카드(메신저·에디터 블록) | `--color-surface`, `--color-border` |
 | 선택지 버튼(남색) | `--color-primary`, `--color-text-on-primary` |
 | 특별(조건부) 선택지 | `--color-secondary-bg`, `--color-secondary-border`, 열쇠는 `--color-accent` |
