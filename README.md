@@ -9,7 +9,10 @@
 - 작가 에디터: `editor.html` (쓰는 건 내 브라우저에 저장, 「발행」 탭에서 사이트에 올림)
 
 - 샘플 작품: `stories/sample.json` (「비 오는 날의 메시지」, 엔딩 5개)
-- 라이브러리 설치 없음. HTML + CSS + JavaScript만 사용
+- 사이트를 돌리는 데 필요한 라이브러리 설치 없음. HTML + CSS + JavaScript만 사용
+- **리뉴얼 설계도(누아르 디자인·텍스트 에디터·탐색 등): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
+- 타입 검사(선택): `npm install` 한 번 → `npm run typecheck`
+  (데이터 모양은 `js/types.ts`에 적혀 있고, 맨 위에 `// @ts-check`가 있는 파일을 검사해요. 사이트 실행과는 상관없어요)
 
 ---
 
