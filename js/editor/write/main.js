@@ -25,6 +25,7 @@ import { randomWorkId } from '../model.js';
 import { saveWork, listWorks } from '../works.js';
 import { infoView } from '../views/info.js';
 import { publishView } from '../views/publish.js';
+import { suggestEffects, applySuggestions } from './suggest.js';
 import { buildStory, applyTool, insertAtLineStart, conditionOptions, pushSnapshot, SNAPSHOT_EVERY_MS } from './doc.js';
 
 const app = document.getElementById('app');
@@ -145,7 +146,9 @@ function setText(text, { snap = false } = {}) {
 }
 
 // ───────── 화면 ─────────
-const refs = { text: null, status: null, info: null, issues: null, chips: null, cond: null, side: null, title: null };
+const refs = { text: null, status: null, info: null, issues: null, chips: null, cond: null, side: null, title: null, suggest: null, suggestBar: null };
+/** 작가가 '무시'한 자동 연출 제안 (이 창을 닫을 때까지) */
+const ignored = new Set();
 
 function setStatus(text) {
   if (refs.status) refs.status.textContent = text;
@@ -227,6 +230,14 @@ function writePane() {
     if (tag) edit((t, s) => insertAtLineStart(t, s, tag));
   });
 
+  // 붙여 넣으면: 연출로 바꿀 만한 곳이 있는지 바로 알려 줌
+  text.addEventListener('paste', () => setTimeout(() => {
+    const n = suggestEffects(state.doc.text, { ignore: ignored }).length;
+    if (n) showSuggestBar(`붙여 넣은 글에서 어울리는 연출 ${n}곳을 찾았어요.`);
+  }, 0));
+  refs.suggest = el('button', { class: 'line-btn w-suggest', type: 'button', text: '자동 연출 제안', onclick: openSuggestions });
+  refs.suggestBar = el('div', { class: 'w-suggest-bar', role: 'status', hidden: true });
+
   const more = el('div', { class: 'w-more' },
     el('button', { class: 'btn small ghost', type: 'button', text: '드림주 일괄 치환', onclick: () => {
       const { text: next, count } = replaceDreamName(state.doc.text);
@@ -247,7 +258,9 @@ function writePane() {
   refs.issues = el('ul', { class: 'w-issues' });
   const pane = el('section', { class: 'w-pane w-write' },
     el('div', { class: 'w-tools' }, toolbar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+    refs.suggestBar,
     text,
+    refs.suggest,
     refs.info,
     refs.issues,
     more,
@@ -299,6 +312,10 @@ function refreshWriteInfo() {
 
   const scenes = Object.keys(parsed.story.scenes).length;
   refs.info.textContent = `${formatStats(parsed.stats)} · 장면 ${scenes}개 · 인물 ${parsed.characters.length - 1}명`;
+  const found = suggestEffects(state.doc.text, { ignore: ignored }).length;
+  refs.suggest.textContent = found ? `자동 연출 제안 ${found}개 보기` : '자동 연출 제안 (지금은 없어요)';
+  refs.suggest.classList.toggle('has', found > 0);
+  if (!found) refs.suggestBar.hidden = true;
   const issues = [...parsed.issues].sort((a, b) => (a.severity === b.severity ? a.line - b.line : a.severity === 'error' ? -1 : 1));
   refs.issues.replaceChildren(...issues.slice(0, 30).map((i) => el('li', { class: `issue ${i.severity}` },
     el('button', { class: 'w-issue-line', type: 'button', text: `${i.line}줄`, 'aria-label': `${i.line}번째 줄로 가기`, onclick: () => jumpToLine(i.line) }),
@@ -315,6 +332,49 @@ function jumpToLine(line) {
   // 그 줄이 보이게 (줄 높이로 대략 계산)
   const lh = parseFloat(getComputedStyle(t).lineHeight) || 24;
   t.scrollTop = Math.max(0, (line - 3) * lh);
+}
+
+// ───────── 자동 연출 제안 ─────────
+function showSuggestBar(message) {
+  refs.suggestBar.replaceChildren(
+    el('span', { text: message }),
+    el('button', { class: 'btn small primary', type: 'button', text: '제안 보기', onclick: openSuggestions }),
+    el('button', { class: 'btn small ghost', type: 'button', text: '닫기', onclick: () => { refs.suggestBar.hidden = true; } }),
+  );
+  refs.suggestBar.hidden = false;
+}
+
+/** 제안 목록: 바뀌기 전 → 후를 보여 주고, 작가가 골라 적용 */
+function openSuggestions() {
+  refs.suggestBar.hidden = true;
+  const list = suggestEffects(state.doc.text, { ignore: ignored });
+  if (!list.length) return toast('지금 글에서는 바꿀 만한 곳을 못 찾았어요');
+  const apply = (picked, close) => {
+    close();
+    setText(applySuggestions(state.doc.text, picked), { snap: true });
+    toast(`${picked.length}곳에 연출을 넣었어요. 마음에 안 들면 타임머신으로 되돌려요.`);
+    if (suggestEffects(state.doc.text, { ignore: ignored }).length) setTimeout(openSuggestions, 0);
+  };
+  openSheet(`자동 연출 제안 ${list.length}개`, (close) => [
+    el('p', { class: 'hint', text: '글의 모양과 단어를 보고 어울리는 연출을 찾았어요. 하나씩 보고 적용하거나 무시하세요. 적용 전 글은 타임머신에 남아요.' }),
+    el('button', { class: 'btn primary', type: 'button', text: `전부 적용 (${list.length}개)`, onclick: () => apply(list, close) }),
+    el('ul', { class: 'w-suggest-list' }, list.map((s) => el('li', { class: 'w-sg' },
+      el('div', { class: 'w-sg-head' },
+        el('strong', { text: s.label }),
+        el('small', { class: 'hint', text: s.start === s.end ? `${s.start + 1}줄` : `${s.start + 1}~${s.end + 1}줄` })),
+      el('p', { class: 'w-sg-why', text: s.reason }),
+      el('pre', { class: 'w-sg-before', 'aria-label': '바꾸기 전', text: s.before.join('\n') }),
+      el('pre', { class: 'w-sg-after', 'aria-label': '바꾼 뒤', text: s.after.join('\n') }),
+      el('div', { class: 'row-tools' },
+        el('button', { class: 'btn small primary', type: 'button', text: '적용', onclick: () => apply([s], close) }),
+        el('button', { class: 'btn small ghost', type: 'button', text: '무시', onclick: (e) => {
+          ignored.add(s.id);
+          e.target.closest('li')?.remove();
+          refreshWriteInfo();
+        } }),
+        el('button', { class: 'btn small ghost', type: 'button', text: '원고에서 보기', onclick: () => { close(); jumpToLine(s.start + 1); } })),
+    ))),
+  ]);
 }
 
 // ───────── 오른쪽 칸 (미리보기·정보·발행) ─────────
