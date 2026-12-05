@@ -1,0 +1,9 @@
+/* SUITE (SIL Open Font License 1.1 — LICENSE) · github.com/sunn-us/SUITE v1.0.2의 가변 글꼴 woff2.
+   사이트 기본 글꼴(고딕). 굵기 300~900을 파일 하나로. 내려받는 동안은 휴대폰 기본 글꼴로 먼저 보여요(swap). */
+@font-face {
+  font-family: 'SUITE Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url(./SUITE-Variable.woff2) format('woff2-variations'), url(./SUITE-Variable.woff2) format('woff2');
+}

@@ -27,7 +27,7 @@ account.html      로그인·내 정보·응원 보관함
 
 css/
   tokens.css      색·글꼴·간격 값은 여기에만 (누아르: #09090B, 1px 선, rounded-sm)
-  fonts/          Pretendard + (추가 예정) Noto Serif KR — 직접 올려서 씀
+  fonts/          SIL OFL 글꼴만: SUITE(기본) · Gowun Dodum(둥근) · Nanum Pen Script(메신저 손글씨) — 직접 올려서 씀, tests/fonts.test.js가 라이선스·이름 확인
   platform.css    홈·상세·계정 화면
   reader.css      읽기 뷰어
   write.css       텍스트 에디터                                  ← 5단계
@@ -104,11 +104,11 @@ tests/                node --test
 3. ✅ **작품 상세**: 썸네일이 커지는 전환, 대표색 그라데이션, 인터랙티브(엔딩 수집률) / 일반(회차 목록) 분기
    - 일반 연재의 회차 = 작품의 장면 순서 (`# 장면` 하나가 1화). `read.html?id=…&ep=장면ID`로 그 회차부터
    - `read.html?id=…&start=1` = 타이틀 화면 없이 바로 읽기
-   - 명조 글꼴은 휴대폰 기본 명조(아이폰 AppleMyungjo, 안드로이드 Noto Serif CJK)를 써요. 글꼴 파일을 따로 올리지는 않았어요 (용량 수 MB)
+   - 글꼴은 SIL OFL 무료 글꼴만 써요. 예전 명조 자리(사이트 이름·작품 제목·편지·인용·독자 설정)는 Gowun Dodum(둥근)으로 바뀌었고, 명조를 골라 둔 독자 설정·`[카톡: 명조]`는 자동으로 둥근 글꼴이 돼요. 숫자·영수증 자리도 SUITE + 숫자 폭 맞춤(tabular-nums)
 4. ✅ **읽기 뷰어**: 스크롤하면 바 숨김, 망설임 `...`, 스포 가림막, 진동(끄기 설정), 인용 카드 이미지, 1초 제보, 엔딩 카드·여운 키워드·작가 링크·응원 쪽지
 5. ✅ **텍스트 에디터**: 10줄 샘플·비우기, 드래그 변환 툴바, 인물 칩, 조건 드롭다운, 일괄 치환, 글자 수, 타임머신 5개, 데스크톱 좌우 분할 / 모바일 탭, 발행 설정, 응원 보관함
    - 종이 기믹 3종 추가: 접힌 쪽지(방향 스와이프 + CSS 3D), 구겨진 종이(3단계), 비밀 잉크(UV·시약 mask). 끄는 영역은 `touch-action: none`
    - 에디터 파일은 `js/editor/write/` (doc.js = 테스트되는 계산, main.js = 화면)
    - 밝은 화면이 기본: `:root` = 밝은 색, `:root[data-mode='dark']` = 누아르. 독자가 설정·내 계정·글쓰기 '내 글'에서 '어둡게'를 켜면 `inovel:settings`.dark에 기억, `js/mode-early.js`가 그리기 전에 적용(깜빡임 없음)
-   - 대화방 꾸미기: 말풍선 색 7가지(`mt-*`)·배경 4가지(`mb-*`)는 tokens.css의 정해진 묶음, 글꼴은 Gowun Dodum(둥근)·Gaegu(손글씨) 내장(OFL, `css/fonts/`). 안 읽음 1 색은 배경이 정함(대비 4.5:1 테스트). 에디터 툴바 `카톡` = 대화방 만들기·꾸미기 창 (`doc.js` findRoom/applyRoom)
+   - 대화방 꾸미기: 말풍선 색 7가지(`mt-*`)·배경 4가지(`mb-*`)는 tokens.css의 정해진 묶음, 글꼴은 Gowun Dodum(둥근)·Nanum Pen Script(손글씨) 내장(OFL, `css/fonts/`). 안 읽음 1 색은 배경이 정함(대비 4.5:1 테스트). 에디터 툴바 `카톡` = 대화방 만들기·꾸미기 창 (`doc.js` findRoom/applyRoom)
    - 자동 연출 제안 (`suggest.js`): AI 없이 규칙으로 대화 줄·쪽지·알림·나열·구분선을 찾아 **제안만** 함. 작가가 골라 적용 (결정: 규칙 기반 + 제안 목록. AI 변환은 필요하면 나중 단계)

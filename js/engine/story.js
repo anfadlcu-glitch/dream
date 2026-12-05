@@ -35,7 +35,7 @@ export const INK_TOOLS = ['uv', 'reagent'];
  */
 export const MESSENGER_LOOK = {
   theme: ['yellow', 'green', 'blue', 'purple', 'pink', 'mono', 'dark'],
-  font: ['sans', 'serif', 'round', 'hand'],
+  font: ['sans', 'round', 'hand'],
   bg: ['sky', 'gray', 'white', 'dark'],
   size: ['s', 'm', 'l'],
 };
@@ -356,6 +356,7 @@ export function prepareStory(raw) {
 function normalizeMessengerLook(b) {
   if (b.look !== undefined) {
     const look = isObject(b.look) ? b.look : {};
+    if (look.font === 'serif') look.font = 'round'; // 명조는 없어졌어요 → 둥근 글꼴
     const clean = {};
     for (const [key, allowed] of Object.entries(MESSENGER_LOOK)) if (allowed.includes(look[key])) clean[key] = look[key];
     if (look.read === false) clean.read = false;

@@ -99,7 +99,7 @@ export interface MessengerMessage {
 /** 메신저 방 꾸미기: 정해진 이름만 (engine/story.js MESSENGER_LOOK) */
 export interface MessengerLook {
   theme?: 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'mono' | 'dark';
-  font?: 'sans' | 'serif' | 'round' | 'hand';
+  font?: 'sans' | 'round' | 'hand';
   bg?: 'sky' | 'gray' | 'white' | 'dark';
   size?: 's' | 'm' | 'l';
   /** false = 안 읽음 '1'을 아예 안 보임 */

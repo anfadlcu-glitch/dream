@@ -92,11 +92,11 @@
   --color-handle: rgb(0 0 0 / 0.3);
 
   /* ── 글꼴 ── */
-  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
-  --font-serif: 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;   /* 독자가 '명조'를 고를 때, 작품 상세 제목 */
-  --font-round: 'Gowun Dodum', 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif;  /* 메신저 '둥근 글꼴' */
-  --font-hand: 'Gaegu', 'Gowun Dodum', 'Apple SD Gothic Neo', cursive;   /* 메신저 '손글씨' */
-  --font-mono: ui-monospace, 'D2Coding', 'SF Mono', Menlo, 'Courier New', monospace;
+  /* 글꼴 파일은 SIL OFL 무료 글꼴 3개만: SUITE(기본) · Gowun Dodum(둥근) · Nanum Pen Script(메신저 손글씨). 뒤의 이름들은 파일을 못 받았을 때 잠깐 쓰는 휴대폰 기본 글꼴 */
+  --font-sans: 'SUITE Variable', SUITE, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --font-round: 'Gowun Dodum', 'SUITE Variable', -apple-system, 'Apple SD Gothic Neo', sans-serif;  /* 둥근 글꼴: 독자 설정 '둥근', 사이트 이름·작품 제목·편지·인용 */
+  --font-hand: 'Nanum Pen Script', 'Gowun Dodum', 'Apple SD Gothic Neo', cursive;   /* 메신저 '손글씨' */
+  --font-mono: 'SUITE Variable', 'Apple SD Gothic Neo', sans-serif;   /* 숫자·영수증·CCTV 자리 (고정폭 글꼴 대신 SUITE + 숫자 폭 맞춤) */
   --font-size-body: 17px;
   --font-size-small: 0.82rem;
   --line-height-body: 1.7;

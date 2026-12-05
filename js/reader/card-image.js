@@ -109,11 +109,11 @@ function footer(g, { title, author, site }) {
 }
 
 /**
- * 인용 카드: 고른 문장을 명조로 크게
+ * 인용 카드: 고른 문장을 둥근 글꼴로 크게
  * @param {{ quote: string, title: string, author?: string, site?: string, tone?: string }} o
  */
 export async function drawQuoteCard({ quote, title, author = '', site = '', tone = '' }) {
-  const serif = token('--font-serif', 'serif');
+  const serif = token('--font-round', 'sans-serif'); // 예전 명조 자리 → 둥근 글꼴
   await fontsReady([`500 52px ${serif}`, `600 34px ${token('--font-sans', 'sans-serif')}`]);
   const { c, g } = canvas();
   background(g, tone);
@@ -145,7 +145,7 @@ export async function drawQuoteCard({ quote, title, author = '', site = '', tone
  * @param {{ endingTitle: string, endingNo?: string, name?: string, rate?: string | null, lastChoice?: string | null, title: string, author?: string, site?: string, tone?: string }} o
  */
 export async function drawEndingCard({ endingTitle, endingNo = '', name = '', rate = null, lastChoice = null, title, author = '', site = '', tone = '' }) {
-  const serif = token('--font-serif', 'serif');
+  const serif = token('--font-round', 'sans-serif'); // 예전 명조 자리 → 둥근 글꼴
   const sans = token('--font-sans', 'sans-serif');
   const mono = token('--font-mono', 'monospace');
   await fontsReady([`600 72px ${serif}`, `600 34px ${sans}`]);

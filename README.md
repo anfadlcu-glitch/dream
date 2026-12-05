@@ -63,7 +63,10 @@ account.html          로그인·가입·내 작품
 write.html            글쓰기 (텍스트 에디터)
 editor.html           고급 연출 모드 (블록 에디터)
 css/tokens.css        ★ 디자인 토큰: 색·글꼴·여백·둥글기·그림자를 여기서만 정함 (작가 테마·분위기 포함)
-css/fonts/pretendard/ Pretendard 글꼴 (무료, SIL OFL 라이선스 — LICENSE.txt)
+css/fonts/            글꼴 (전부 무료 SIL OFL 1.1 — 폴더마다 LICENSE)
+  suite/              SUITE: 사이트 기본 글꼴(고딕)
+  gowun-dodum/        Gowun Dodum: 둥근 글꼴 (사이트 이름·작품 제목·편지·인용, 독자 설정 '둥근')
+  nanum-pen-script/   Nanum Pen Script: 메신저 방 '손글씨'
 css/reader.css        독자 화면 모양 (색은 tokens.css 변수만 씀)
 css/platform.css      사이트 공통 꾸미기 (목록, 위쪽 바 …)
 css/editor.css        에디터 꾸미기
@@ -124,7 +127,7 @@ netlify.toml          Netlify 배포 설정
 
 - **툴바**: 글을 손가락으로 끌어서 고른 뒤 버튼을 누르면 그 글에 문법이 붙어요. 고른 게 없으면 커서가 있는 줄에 붙어요.
   - `시스템` `경고` `스포` `느림` `빠름` `망설임` → 줄 앞에 붙음
-  - `카톡` → **대화방 만들기·꾸미기 창**. 방 이름, 말풍선 색(노랑·초록·파랑·보라·분홍·흑백·어두운 방), 글꼴(고딕·명조·둥근 글꼴·손글씨), 방 배경, 글씨 크기, 숫자 1 숨기기·시간 보이기·프로필 숨기기를 고르면 미리보기가 바로 바뀌어요
+  - `카톡` → **대화방 만들기·꾸미기 창**. 방 이름, 말풍선 색(노랑·초록·파랑·보라·분홍·흑백·어두운 방), 글꼴(고딕·둥근 글꼴·손글씨), 방 배경, 글씨 크기, 숫자 1 숨기기·시간 보이기·프로필 숨기기를 고르면 미리보기가 바로 바뀌어요
     - 커서가 이미 대화방 안이면 그 방의 `[카톡: …]` 줄만 바뀌어요 (말풍선은 그대로)
     - 대화방 밖이면 `[카톡: …]` 줄을 넣고, 고른 줄들을 아래에서 고른 인물의 말풍선으로 바꿔요
     - 직접 써도 돼요: `[카톡]`(기본 모양) / `[카톡: 은우, 초록, 손글씨]`. 한 글에 방을 여러 개, 방마다 다르게
@@ -458,7 +461,7 @@ netlify.toml          Netlify 배포 설정
 
 **테마** (`meta.theme`): `default`(기본) `midnight`(한밤) `paper`(종이) `spring`(봄) `ocean`(바다) `antique`(고서) `neon`(네온) `mono`(흑백) `forest`(숲) `sunset`(노을) `horror`(공포) `dreamy`(몽환) — 모두 12개
 
-**독자 글자 설정:** 독자는 메뉴(☰) → 「읽기 설정」에서 글자 크기·줄 간격·글꼴(고딕/명조)과 「시간 제한 끄기」를 바꿀 수 있어요. 작가가 정하는 게 아니에요.
+**독자 글자 설정:** 독자는 메뉴(☰) → 「읽기 설정」에서 글자 크기·줄 간격·글꼴(고딕/둥근)과 「시간 제한 끄기」를 바꿀 수 있어요. 작가가 정하는 게 아니에요.
 
 ### 4버전에서 새로 생긴 것 (`schemaVersion: 4`) — 장르별 블록
 
@@ -714,7 +717,7 @@ PostgreSQL이 없으면 이 테스트만 건너뛰어요(skip).
 | 특별(조건부) 선택지 | `--color-secondary-bg`, `--color-secondary-border`, 열쇠는 `--color-accent` |
 | 시스템창 유리 느낌 | `--color-system-bg`, `--blur-system`, `--gradient-system-rim` |
 | 에디터 블록 배지 | `--color-badge-narration` / `-messenger` / `-system` / `-choice` |
-| 글꼴·줄간격 | `--font-sans`, `--line-height-body` |
+| 글꼴·줄간격 | `--font-sans`(SUITE), `--font-round`(Gowun Dodum), `--font-hand`(Nanum Pen Script), `--line-height-body` |
 | 둥글기·그림자 | `--radius-card`, `--radius-pill`, `--shadow-card` |
 
 - 변수 이름은 **용도** 기준이에요. 밝은 화면 값은 `:root`, 어두운 화면 값은 `:root[data-mode='dark']` 묶음에 있어요.

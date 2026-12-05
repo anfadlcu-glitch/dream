@@ -65,7 +65,7 @@ export const MESSENGER_LOOK_WORDS = {
   노랑: ['theme', 'yellow'], 노란색: ['theme', 'yellow'], 초록: ['theme', 'green'], 초록색: ['theme', 'green'],
   파랑: ['theme', 'blue'], 파란색: ['theme', 'blue'], 보라: ['theme', 'purple'], 보라색: ['theme', 'purple'],
   분홍: ['theme', 'pink'], 핑크: ['theme', 'pink'], 흑백: ['theme', 'mono'], '어두운 방': ['theme', 'dark'], 다크: ['theme', 'dark'],
-  기본: ['font', 'sans'], 고딕: ['font', 'sans'], 명조: ['font', 'serif'], 둥근: ['font', 'round'], '둥근 글꼴': ['font', 'round'], 손글씨: ['font', 'hand'],
+  기본: ['font', 'sans'], 고딕: ['font', 'sans'], 명조: ['font', 'round'], 둥근: ['font', 'round'], '둥근 글꼴': ['font', 'round'], 손글씨: ['font', 'hand'],
   '하늘 배경': ['bg', 'sky'], '회색 배경': ['bg', 'gray'], '흰 배경': ['bg', 'white'], '어두운 배경': ['bg', 'dark'],
   '작은 글씨': ['size', 's'], '보통 글씨': ['size', 'm'], '큰 글씨': ['size', 'l'],
   '1 숨김': ['read', false], '읽음 숨김': ['read', false], '1 보임': ['read', true],
@@ -74,7 +74,7 @@ export const MESSENGER_LOOK_WORDS = {
 };
 /** 설정 → 글에 쓸 낱말 (에디터의 [카톡] 설정 창이 줄을 만들 때) */
 const LOOK_WORD_OF = { theme: { yellow: '노랑', green: '초록', blue: '파랑', purple: '보라', pink: '분홍', mono: '흑백', dark: '어두운 방' },
-  font: { sans: '고딕', serif: '명조', round: '둥근 글꼴', hand: '손글씨' },
+  font: { sans: '고딕', round: '둥근 글꼴', hand: '손글씨' },
   bg: { sky: '하늘 배경', gray: '회색 배경', white: '흰 배경', dark: '어두운 배경' },
   size: { s: '작은 글씨', m: '보통 글씨', l: '큰 글씨' } };
 

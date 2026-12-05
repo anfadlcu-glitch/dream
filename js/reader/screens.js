@@ -148,7 +148,7 @@ function tile(label, onclick) {
 // ── 글자 설정 (크기·줄 간격·글꼴) ──
 export const TEXT_SIZES = [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']];
 export const LEADINGS = [['tight', '좁게'], ['normal', '보통'], ['loose', '넓게']];
-export const FONTS = [['sans', '고딕'], ['serif', '명조']];
+export const FONTS = [['sans', '고딕'], ['round', '둥근']];
 
 function segmented(label, options, value, onPick) {
   const buttons = options.map(([v, text]) => el('button', { type: 'button', 'aria-pressed': String(v === value), text, onclick: (e) => {

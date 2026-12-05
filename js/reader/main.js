@@ -47,7 +47,8 @@ const settings = {
   reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
   textSize: savedSettings.textSize ?? 'm',
   leading: savedSettings.leading ?? 'normal',
-  font: savedSettings.font ?? 'sans',
+  // 예전 '명조'(serif)를 고른 독자는 둥근 글꼴로
+  font: savedSettings.font === 'serif' ? 'round' : (savedSettings.font ?? 'sans'),
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
   sfxMuted: savedSettings.sfxMuted === true, // 메신저·전화 효과음 끄기
   vibrateOff: savedSettings.vibrateOff === true, // 경고 시스템창 진동 끄기
