@@ -25,6 +25,7 @@ import { drawQuoteCard, showCardSheet } from './card-image.js';
 import { endingExtras } from '../platform/ending-extras.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode } from './mode.js';
+import { recordRecent } from '../platform/recent.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -129,7 +130,10 @@ function showTitle() {
 
 /** 읽기 시작: (소리 안내) → (이름 입력) → 본문. fromScene이 있으면 그 장면부터 */
 function beginReading(fromScene = null) {
-  if (work) online.countPlayOnce(storage, work.id);
+  if (work) {
+    online.countPlayOnce(storage, work.id);
+    recordRecent(storage, work); // 첫 화면 '이어 읽던 작품'에 보이게
+  }
   const next = () => showNames(fromScene);
   return story.meta.hasSound ? screens.soundNotice(next) : next();
 }
@@ -138,6 +142,7 @@ function beginReading(fromScene = null) {
 function continueReading() {
   const saved = loadAuto(storage, story.meta.id, story);
   if (!saved) return beginReading();
+  if (work) recordRecent(storage, work);
   names = saved.names && typeof saved.names === 'object' ? saved.names : resolveNames(story, storage.get('names', {}));
   startReading(saved.game);
 }
@@ -346,6 +351,12 @@ async function boot() {
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
   const ep = params.get('ep');
+  if (params.has('continue') && loadAuto(storage, story.meta.id, story)) {
+    // 첫 화면·작품 상세의 [이어 읽기]: 읽던 자리로 바로
+    showTitle();
+    continueReading();
+    return;
+  }
   if (ep !== null || params.has('start')) {
     // 작품 상세에서 [첫 화부터 읽기]·회차를 누르고 온 경우: 타이틀 화면을 건너뜀
     showTitle();

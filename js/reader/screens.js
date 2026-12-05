@@ -76,7 +76,7 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
     el('div', { class: 'menu-buttons' },
       onContinue ? el('button', { class: 'btn primary big', type: 'button', text: '이어 읽기', onclick: onContinue }) : null,
       el('button', { class: `btn ${onContinue ? '' : 'primary big'}`.trim(), type: 'button', text: '처음부터 읽기', onclick: onStart }),
-      el('button', { class: 'btn', type: 'button', text: '불러오기', disabled: !hasSaves, onclick: onLoad }),
+      hasSaves ? el('button', { class: 'btn', type: 'button', text: '저장한 곳 불러오기', onclick: onLoad }) : null, // 저장이 없으면 누를 수 없는 단추는 숨김
       total ? el('button', { class: 'btn', type: 'button', text: `엔딩 도감 (${seen.length}/${total})`, onclick: onCollection }) : null,
     ),
     motionToggle(settings, onMotion),

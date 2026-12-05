@@ -16,8 +16,8 @@ import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js';
-import { seenEndings, listSlots } from '../engine/saves.js';
-import { formatStats, textStats, episodeList, endingProgress, endingCounter } from '../engine/summary.js';
+import { seenEndings, listSlots, loadAuto } from '../engine/saves.js';
+import { formatStats, textStats, episodeList, endingProgress } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt } from './work-row.js';
 import { siteHeader } from './header.js';
@@ -90,19 +90,25 @@ function endingBar(story) {
   if (!p.total) return null;
   return el('div', { class: 'ending-bar', role: 'img', 'aria-label': `엔딩 ${p.total}개 중 ${p.got}개를 봤어요` },
     el('div', { class: 'ending-bar-label' },
-      el('span', { class: 'ending-word', text: 'ENDING' }),
-      el('span', { class: 'ending-count', text: endingCounter(p) })),
+      el('span', { class: 'ending-word', text: '모은 엔딩' }),
+      el('span', { class: 'ending-count', text: `${p.got} / ${p.total}` })),
     el('div', { class: 'ending-track', vars: { '--rate': `${Math.round(p.rate * 100)}%` } }, el('span')),
     el('p', { class: 'ending-hint', text: p.got ? '이 브라우저에서 모은 엔딩이에요.' : '선택에 따라 결말이 달라져요. 엔딩을 모아 보세요.' }),
   );
 }
 
+/** 읽던 자리가 있으면 [이어 읽기]가 가장 큰 단추, 처음부터는 그 아래 (실수로 진행을 덮어쓰지 않게) */
 function interactiveActions(story) {
   const hasSaves = listSlots(storage, `w-${id}`).some(Boolean);
+  const auto = loadAuto(storage, `w-${id}`, story);
+  const resume = auto && !auto.game.endingId;
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref('&start=1'), text: '첫 화부터 읽기' }),
-      hasSaves ? el('a', { class: 'btn', href: readHref(), text: '저장한 곳에서 이어 읽기' }) : null,
+      resume
+        ? el('a', { class: 'btn primary big', href: readHref('&continue=1'), text: '이어 읽기' })
+        : el('a', { class: 'btn primary big', href: readHref('&start=1'), text: auto ? '다시 읽기' : '읽기 시작' }),
+      resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null,
+      hasSaves ? el('a', { class: 'btn', href: readHref(), text: '저장한 곳 불러오기' }) : null,
     ),
     endingBar(story),
   ];
@@ -125,6 +131,18 @@ function generalActions(story) {
         ))
       : null,
   ];
+}
+
+/** 휴대폰: 큰 읽기 단추가 화면 밖으로 나가면 아래에 같은 단추를 띄워 둠 (댓글을 보다가도 바로 읽기) */
+function readDock(page) {
+  const main = page.querySelector('.detail-actions .btn.primary');
+  if (!main || !('IntersectionObserver' in window)) return;
+  const dock = el('div', { class: 'read-dock', hidden: true },
+    el('a', { class: 'btn primary big', href: main.getAttribute('href'), text: main.textContent }));
+  page.append(dock);
+  new IntersectionObserver(([entry]) => {
+    dock.hidden = entry.isIntersecting || entry.boundingClientRect.top > window.innerHeight;
+  }).observe(main);
 }
 
 function needLogin(what, message) {
@@ -189,9 +207,11 @@ async function boot() {
       el('a', { class: 'link-back', href: './', text: '← 목록' }),
       work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null),
     hero(work, page, { stats: statsText }),
+    work.warnings?.length ? el('p', { class: 'detail-warn', role: 'note' },
+      el('strong', { text: '읽기 전에 확인하세요' }),
+      el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,
     work.summary ? el('p', { class: 'detail-summary', text: work.summary }) : null,
-    tags.length ? el('p', { class: 'detail-tags', text: tags.join(' · ') }) : null,
-    work.warnings?.length ? el('p', { class: 'row-warn detail-warn', text: `지뢰 ${work.warnings.join(', ')}` }) : null,
+    tags.length ? el('ul', { class: 'detail-tags', 'aria-label': '장르·태그' }, tags.map((t) => el('li', { text: t }))) : null,
     el('div', { class: 'detail-meta' }, metaBar(work, mine, needLogin)),
     ...(story ? (work.format === 'general' ? generalActions(story) : interactiveActions(story)) : [
       el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }),
@@ -205,6 +225,7 @@ async function boot() {
     online.titleBottom(work, me),
   ].filter(Boolean)); // replaceChildren는 null을 "null" 글자로 넣어 버려서 걸러 냄
   app.replaceChildren(page);
+  readDock(page);
   // 엔딩 화면의 '댓글 보러 가기'로 왔으면 댓글로 이동
   if (location.hash === '#comments') document.getElementById('comments')?.scrollIntoView();
 }

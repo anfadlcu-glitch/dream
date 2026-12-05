@@ -16,6 +16,7 @@ import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js'
 import { siteHeader, gnbIcon, inAppNotice } from './header.js';
 import { workRow, rowSkeletons, tagLine, coverArt } from './work-row.js';
 import { markCover, rememberCard } from './transition.js';
+import { unfinishedRecent, forgetRecent } from './recent.js';
 import * as api from './api.js';
 import { workHref } from './transition.js';
 
@@ -282,6 +283,7 @@ function listView() {
   main.replaceChildren(...[
     activeBar(),
     front ? introBand() : null,
+    front ? resumeShelf() : null,
     front ? shelf() : null,
     el('div', { class: 'list-head' }, el('h2', { class: 'list-title', text: LIST_TITLES[tab] ?? '작품' }), sorter),
     list, status, more,
@@ -325,22 +327,48 @@ function openHowTo() {
 }
 
 // ── '지금 많이 읽는' 서가 (가로로 밀어서 보기) ──
-function shelfCard(w) {
+function shelfCard(w, { href = workHref(w.id), sub = w.author?.nickname ?? '알 수 없음', onRemove = null } = {}) {
   const src = api.coverUrl(w.cover_path);
   const hideCover = !src || (filters.hideAi && w.cover_source === 'ai');
   const img = hideCover ? coverArt(w, src ? 'AI 표지 숨김' : null, 'shelf-cover')
     : el('img', { class: 'shelf-cover', src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
   if (!hideCover) img.addEventListener('error', () => img.replaceWith(coverArt(w, null, 'shelf-cover')), { once: true });
-  const link = el('a', { class: 'shelf-link', href: workHref(w.id) },
+  const link = el('a', { class: 'shelf-link', href },
     img,
     el('span', { class: 'shelf-title', text: w.title }),
-    el('span', { class: 'shelf-author', text: w.author?.nickname ?? '알 수 없음' }),
+    el('span', { class: 'shelf-author', text: sub }),
   );
   link.addEventListener('click', () => {
     markCover(link.querySelector('.shelf-cover'));
     rememberCard(hideCover ? { ...w, cover_path: null } : w);
   });
-  return el('li', { class: 'shelf-item' }, link);
+  return el('li', { class: 'shelf-item' }, link,
+    onRemove ? el('button', { class: 'shelf-remove', type: 'button', 'aria-label': `${w.title} 목록에서 빼기`, text: '✕', onclick: onRemove }) : null);
+}
+
+// ── '이어 읽던 작품': 이 브라우저에서 읽다 만 작품 (누르면 읽던 자리로 바로) ──
+function resumeShelf() {
+  const rows = unfinishedRecent(storage);
+  if (!rows.length) return null;
+  const track = el('ul', { class: 'shelf-track resume-track', 'aria-label': '이어 읽던 작품' });
+  const box = el('section', { class: 'shelf resume', 'aria-labelledby': 'resume-title' },
+    el('div', { class: 'list-head' }, el('h2', { class: 'list-title', id: 'resume-title', text: '이어 읽던 작품' })),
+    track,
+  );
+  track.append(...rows.map((r) => {
+    const w = { ...r, author: { nickname: r.author } };
+    const item = shelfCard(w, {
+      href: `read.html?id=${encodeURIComponent(r.id)}&continue=1`,
+      sub: '읽던 자리부터',
+      onRemove: () => {
+        forgetRecent(storage, r.id);
+        item.remove();
+        if (!track.childElementCount) box.remove();
+      },
+    });
+    return item;
+  }));
+  return box;
 }
 
 function shelf() {
