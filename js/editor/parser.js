@@ -13,6 +13,7 @@
  *   [멈춤]                  0.8초 쉬고 다음 문단
  *   [시스템] 내용           화면 정중앙 시스템창 (바로 아래 ? 줄은 창 안의 버튼)
  *   [시스템: 제목] 내용
+ *   [경고] 내용 / [경고: 제목] 내용   붉은 경고 시스템창 (휴대폰이 짧게 진동, 독자가 끌 수 있음)
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -208,13 +209,14 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sys = t.match(/^\[시스템(?:\s*:\s*([^\]]*))?\]\s*(.*)$/);
+    const sys = t.match(/^\[(시스템|경고)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
     if (sys) {
+      const style = sys.shift() === '경고' ? 'warning' : 'alert';
       narr = null;
-      const block = push({ type: 'system', style: 'alert', display: 'popup', text: sys[2] }, cond);
-      if (sys[1]?.trim()) block.title = sys[1].trim();
-      chars += sys[2].length;
-      if (!sys[2].trim()) warn(line, '시스템창 내용이 비어 있어요.');
+      const block = push({ type: 'system', style, display: 'popup', text: sys[1] }, cond);
+      if (sys[0]?.trim()) block.title = sys[0].trim();
+      chars += sys[1].length;
+      if (!sys[1].trim()) warn(line, '시스템창 내용이 비어 있어요.');
       optionsHost = { block, list: 'buttons' }; // 바로 아래 ? 줄은 창 안의 버튼
       return;
     }

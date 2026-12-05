@@ -237,3 +237,13 @@ test('회차 목록·엔딩 수집률', async () => {
   assert.equal(endingCounter(p), '02 / 03');
   assert.deepEqual(endingProgress({ endings: {} }, []), { got: 0, total: 0, rate: 0 });
 });
+
+test('[경고]는 붉은 경고 시스템창 (진동), [시스템]은 보통 알림', () => {
+  const { story } = parseStory('# 시작\n[경고: 위험] 호감도 0\n[시스템] 안내\n[엔딩: 끝]');
+  const [warn, info] = story.scenes[story.start].blocks;
+  assert.equal(warn.style, 'warning');
+  assert.equal(warn.title, '위험');
+  assert.equal(warn.text, '호감도 0');
+  assert.equal(info.style, 'alert');
+  assert.equal(info.title, undefined);
+});
