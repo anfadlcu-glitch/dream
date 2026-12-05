@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 16;
+export const CURRENT_SCHEMA_VERSION = 17;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -203,6 +203,8 @@ const MIGRATIONS = {
   14: (story) => story,
   // 15 → 16: 호러·방탈출 기믹 redact·tune·flashlight·jigsaw·breath. 예전 작품은 그대로.
   15: (story) => story,
+  // 16 → 17: 잠금장치 다이얼 모양(input dial). 예전 작품은 그대로.
+  16: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -501,7 +503,8 @@ function normalizeLock(b) {
   if (b.digits !== undefined) b.digits = clampInt(b.digits, ...LOCK_LIMITS.digits, 4);
   if (b.maxTries !== undefined) b.maxTries = clampInt(b.maxTries, ...LOCK_LIMITS.tries, 3);
   if (b.hints !== undefined) b.hints = (Array.isArray(b.hints) ? b.hints : []).filter((h) => typeof h === 'string').slice(0, LOCK_LIMITS.hints).map((h) => h.slice(0, 200));
-  for (const k of ['keypad', 'mask']) if (b[k] !== undefined && b[k] !== true) delete b[k];
+  for (const k of ['keypad', 'mask', 'dial']) if (b[k] !== undefined && b[k] !== true) delete b[k];
+  if (b.dial && !(b.digits >= 1)) delete b.dial; // 다이얼은 자리 수가 있어야 그릴 수 있음
   if (b.name !== undefined) b.name = String(b.name).slice(0, 40);
   if (b.triesVar !== undefined && typeof b.triesVar !== 'string') delete b.triesVar;
   if (isObject(b.correct) && b.correct.item !== undefined) b.correct.item = String(b.correct.item).slice(0, 60);

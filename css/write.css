@@ -33,14 +33,46 @@ body.write-page #app { max-width: none; padding: 0; }
 
 /* ── 쓰기 ── */
 .w-write { display: flex; flex-direction: column; gap: var(--space-2); }
-.w-tools { display: flex; flex-direction: column; gap: var(--space-2); }
-.w-toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
-.w-toolbar::-webkit-scrollbar { display: none; }
-.w-tool { flex: none; min-height: 34px; padding: 0 10px; }
-.w-extra { display: flex; flex-direction: column; gap: 4px; padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
-.w-extra-label { font-size: var(--text-meta); font-weight: 700; color: var(--color-text-muted); }
-.w-tool-icon { margin-right: 4px; }
-.w-tool-sep { flex: none; width: 1px; margin: 4px 2px; background: var(--color-border); }
+.w-tools { position: relative; display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* 5개 대분류 단추 (휴대폰에서도 한 줄) */
+.w-groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.w-group {
+  min-height: 40px; padding: 0 4px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.w-group:hover { border-color: var(--color-text); }
+.w-group[aria-expanded='true'] { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+
+/* 넓은 화면: 단추 바로 아래 작은 창 */
+.w-pop {
+  position: absolute; z-index: 30; top: var(--pop-y, 48px); left: var(--pop-x, 0);
+  width: min(460px, 100%); max-height: min(70dvh, 560px); overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-bg); box-shadow: var(--shadow-raised);
+}
+.w-pop-hint { margin: 0 0 var(--space-2); font-size: var(--text-meta); color: var(--color-text-muted); }
+
+/* 세부 항목: 이름 + 1줄 설명 + [예시 넣기] */
+.w-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.w-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.w-item:last-child { border-bottom: 0; }
+.w-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.w-item-text strong { font-size: 15px; }
+.w-item-desc { font-size: 13px; line-height: 1.45; color: var(--color-text-muted); }
+.w-item-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.w-item-btn { min-height: 34px; padding: 0 10px; font-size: 13px; }
+.w-item-btn.primary { border-color: var(--color-text); font-weight: 700; }
+.w-items-more { margin-top: var(--space-2); border-top: 1px dashed var(--color-border); padding-top: var(--space-2); }
+.w-items-more summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--color-text-muted); padding: 6px 0; }
+
+/* 위쪽 바 오른쪽 끝: 작은 문법 사전 단추 */
+.w-dict {
+  flex: none; min-height: 32px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 999px;
+  background: none; color: var(--color-text-muted); font: inherit; font-size: 12px; cursor: pointer;
+}
+.w-dict:hover { color: var(--color-text); border-color: var(--color-text); }
 .w-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .w-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 60%; }
 .w-chip-hint { font-size: var(--text-meta); }
@@ -124,3 +156,9 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-room-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .w-room-out { margin: var(--space-2) 0; font-size: 13px; overflow-wrap: anywhere; }
 .w-room-line { color: var(--color-text); }
+
+/* 좁은 휴대폰: 위쪽 바 단추를 조금 작게 (제목이 덜 잘리게) */
+@media (max-width: 480px) {
+  .w-top .btn.small { padding: 0 8px; font-size: 13px; }
+  .w-dict { padding: 0 6px; }
+}

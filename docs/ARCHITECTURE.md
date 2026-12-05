@@ -148,6 +148,10 @@ tests/                node --test
 - `jigsaw {title, text, correct}`: 각도는 화면에서만 (`scrambleTurns`, 저장 안 함)
 - `breath {text, strength}`: 무대(.reader)에 `breathing` 클래스 + `--br-period`, 고정 `.br-vignette`. 블록이 사라지면 interval·클래스를 정리
 
+### 다이얼 자물쇠 · 글쓰기 툴바 (schema 17)
+- `input` 잠금장치에 `dial: true` (숫자만·같은 자리 수일 때만, `digits` 없으면 normalize가 지움). 화면은 input.js `drawLock`의 `.lk-dial` 바퀴들
+- 글쓰기 툴바는 `editor/write/groups.js`의 `TOOL_GROUPS` (대분류 → 항목 → 양식). main.js `openGroup`이 휴대폰은 openSheet, 720px 이상은 `.w-pop` 창. tests/write-groups.test.js가 모든 양식이 경고 없이 읽히는지, 예전 버튼이 빠지지 않았는지 확인
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).

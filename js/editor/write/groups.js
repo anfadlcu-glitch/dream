@@ -1,0 +1,153 @@
+// @ts-check
+/**
+ * 글쓰기 에디터 툴바: 5개 대분류 → 누르면 세부 항목 고르기 창
+ *
+ * 항목 하나 = { id, label, desc(1줄 설명), forms: [{ label, lines }], tool?, action?, more? }
+ *  - forms: [예시 넣기] 단추. 누르면 커서 자리에 그 줄들이 통째로 들어가요 (글자만 바꾸면 끝)
+ *  - tool : 글을 고른 채로 열면 [고른 글에 적용] 단추도 생겨요 (doc.js의 LINE_TOOLS·WRAP_TOOLS 이름)
+ *  - action: 예시 대신 따로 여는 창 ('room' = 대화방 꾸미기)
+ *  - more : 겉에는 안 보이고 「그 밖에」를 펼쳐야 보이는 항목
+ * 모든 예시는 그대로 넣어도 경고 없이 읽혀요 (tests/write-groups.test.js가 확인)
+ * 이모지는 쓰지 않아요.
+ */
+import { SCREEN_TEMPLATES } from './screen-templates.js';
+
+/** 「추가 도구」 예시를 그대로 가져오기 */
+const tpl = (id, label = '예시') => {
+  const t = SCREEN_TEMPLATES.find((x) => x.id === id);
+  if (!t) throw new Error(`없는 예시: ${id}`);
+  return { label, lines: t.text };
+};
+
+/**
+ * @typedef {{ label: string, lines: string[] }} Form
+ * @typedef {{ id: string, label: string, desc: string, forms: Form[], tool?: string, action?: 'room', more?: boolean }} Item
+ * @typedef {{ id: string, label: string, hint: string, items: Item[] }} Group
+ */
+
+/** @type {Group[]} */
+export const TOOL_GROUPS = [
+  {
+    id: 'talk', label: '대화', hint: '메신저·전화·DM과 말풍선 속도',
+    items: [
+      { id: 'kakao', label: '카톡 대화', desc: '@이름: 대사 줄이 말풍선이 돼요. @나는 오른쪽', action: 'room', forms: [
+        { label: '양식1: 일반 대화방', lines: ['@은우: 자?', '@나: 아니 아직', '[느림] @은우: …할 말 있어'] },
+        { label: '양식2: 어두운 방', lines: ['[카톡: 은우, 어두운 방]', '@은우: 지금 혼자야?', '@나: 응 왜', '[망설임] @은우: 뒤 돌아보지 마'] },
+      ] },
+      { id: 'call', label: '전화 수신', desc: '받기·거절에 따라 갈려요. 통화 중 질문·잡음·끊김', forms: [
+        tpl('call', '양식1: 걸려 온 전화'),
+        { label: '양식2: 내가 건 전화', lines: ['[전화: 해원, 발신]', '', '@해원: …여보세요?', '@나: 나야. 지금 어디야?', '[정적: 2초]', '@해원: 오지 마.', '[전화종료: 끊김]'] },
+      ] },
+      { id: 'dm', label: 'DM 쪽지', desc: 'SNS 쪽지 화면. 사진·하트·읽음 표시', forms: [tpl('dm')] },
+      { id: 'slow', label: '느리게 도착', desc: '다음 말풍선이 한참 뒤에 와요', tool: 'slow', forms: [{ label: '예시', lines: ['[느림] @은우: …응.'] }] },
+      { id: 'fast', label: '빠르게 도착', desc: '다음 말풍선이 다다닥 와요', tool: 'fast', forms: [{ label: '예시', lines: ['[빠름] @은우: 야 야 야 빨리 봐'] }] },
+      { id: 'hesitate', label: '망설임', desc: '썼다 지웠다 하는 "…" 뒤에 말풍선', tool: 'hesitate', forms: [{ label: '예시', lines: ['[망설임] @은우: 사실은 나 그날 거기 있었어'] }] },
+      { id: 'nextday', label: '다음 날', desc: '대화창 가운데 날짜 구분선 (대화 밖이면 시간 흐름 선)', forms: [
+        { label: '양식1: 다음 날', lines: ['[다음 날]', '@은우: 잘 잤어?'] },
+        { label: '양식2: 날짜 쓰기', lines: ['[날짜: 3월 2일]', '@은우: 오늘 개학이다'] },
+      ] },
+      { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴', more: true, forms: [tpl('anon')] },
+      { id: 'school', label: '학교게시판', desc: '학교 홈페이지 자유게시판', more: true, forms: [tpl('school')] },
+      { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },
+      { id: 'story', label: '스토리', desc: '넘겨 보는 사진 스토리와 투표', more: true, forms: [tpl('story')] },
+      { id: 'delivery', label: '배달 주문', desc: '주문 내역과 배달 진행', more: true, forms: [tpl('delivery')] },
+    ],
+  },
+  {
+    id: 'paper', label: '종이·단서', hint: '손으로 펴고 긁고 비추는 종이와 증거',
+    items: [
+      { id: 'poster', label: '안내문', desc: '번호 수칙 카드. *별표*·「절대」·주의: 줄은 붉은 잉크', forms: [
+        { label: '양식1: 코팅 수칙', lines: ['[안내문: 야간 경비 근무 수칙]', '1. 밤 12시 이후에는 3층에 올라가지 마십시오.', '2. 누군가 이름을 부르면 *대답하지 마십시오*.', '3. 주의: 복도 끝 거울은 보지 마십시오.'] },
+        { label: '양식2: 낡은 벽보', lines: ['[벽보: 낡은, 실종 학생을 찾습니다]', '이름: 김해원 (17세)', '마지막으로 본 곳: 구관 4층', '「절대」 혼자 찾으러 가지 마세요.'] },
+      ] },
+      { id: 'postit', label: '포스트잇', desc: '색색의 메모가 붙은 게시판', forms: [tpl('postit')] },
+      { id: 'note', label: '접힌 쪽지', desc: '정한 방향으로 끌어야 펼쳐지는 쪽지', tool: 'note', forms: [
+        { label: '양식1: 오른쪽으로 펴기', lines: ['[접힌쪽지: 오른쪽] 해원에게 | 4층 사물함, 비밀번호는 우리가 처음 만난 날.'] },
+        { label: '양식2: 위로 펴기', lines: ['[접힌쪽지: 위] 열지 마 | 이걸 읽었다면 이미 늦었어.'] },
+      ] },
+      { id: 'crumple', label: '구겨진 종이', desc: '탭하고 문질러서 펴는 종이', tool: 'crumple', forms: [{ label: '예시', lines: ['[구겨진종이] 미안해. 그날 거기 있었던 건 나야.'] }] },
+      { id: 'ink', label: '비밀 잉크', desc: 'UV 빛이나 시약으로 비춰야 보이는 글', tool: 'ink', forms: [
+        { label: '양식1: UV 라이트', lines: ['[비밀잉크: uv] 평범한 출석부 | 3번 이름 위에 붉은 X 표시'] },
+        { label: '양식2: 시약', lines: ['[비밀잉크: 시약] 빈 종이 | 지하 2층 열쇠는 화분 아래'] },
+      ] },
+      { id: 'redact', label: '검열 긁기', desc: '검은 줄을 손가락으로 문질러 지워야 보이는 글', forms: [
+        { label: '양식1: 문장 뒤쪽 가리기', lines: ['[검열삭제: 사건보고서] 사건 당일 마지막 목격자는 | 3학년 2반 담임이었다'] },
+        { label: '양식2: 낱말만 가리기', lines: ['보고서에는 [[검열: 지하 2층]]에서 학생 [[검열: 세 명]]이 사라졌다고 적혀 있다.'] },
+      ] },
+      { id: 'evidence', label: '증거 수집', desc: '수첩과 추리 보드에 모이는 증거 카드', forms: [tpl('evidence')] },
+    ],
+  },
+  {
+    id: 'device', label: '장치·퍼즐', hint: '휴대폰·자물쇠·라디오·퍼즐',
+    items: [
+      { id: 'phone', label: '가상 휴대폰', desc: '잠금을 풀고 앱을 열어 보는 휴대폰', forms: [
+        { label: '양식1: 잠긴 폰', lines: ['[폰: 1205]', '  힌트: 내 생일', '  메모: 4층 사물함 0417', '  기억: 사물함 번호'] },
+        { label: '양식2: 잠금 없는 폰', lines: ['[폰]', '  메모: 오늘 밤 12시, 구관 4층', '  사진: 복도 끝 거울에 비친 그림자'] },
+      ] },
+      { id: 'lock', label: '키패드 자물쇠', desc: '숫자 단추를 눌러 비밀번호를 맞춰요', forms: [tpl('lock')] },
+      { id: 'dial', label: '다이얼 자물쇠', desc: '숫자 바퀴를 위아래로 돌려 맞춰요', forms: [
+        { label: '예시', lines: ['[잠금장치: 낡은 금고]', '  설명: 숫자 바퀴 네 개가 달린 금고.', '  모양: 다이얼', '  정답: 0417', '  최대시도: 3'] },
+      ] },
+      { id: 'tune', label: '라디오 주파수', desc: '다이얼을 맞추면 잡음이 걷히고 손글씨 대사', forms: [tpl('tune')] },
+      { id: 'jigsaw', label: '조각 퍼즐', desc: '돌아간 종이 4조각을 탭해서 맞추기', forms: [tpl('jigsaw')] },
+      { id: 'deduce', label: '추리 보드', desc: '증거를 실로 이어 진실을 찾기', forms: [tpl('deduce')] },
+      { id: 'flashlight', label: '손전등', desc: '어둠 속을 비춰 단서 찾기 (금기는 비추면 안 됨)', more: true, forms: [tpl('flashlight')] },
+    ],
+  },
+  {
+    id: 'fx', label: '공포·연출', hint: '시스템창과 글자·화면 연출',
+    items: [
+      { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
+        { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
+        { label: '양식2: 단추 있는 창', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },
+      ] },
+      { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
+        { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },
+        { label: '양식2: 제목 있는 경고', lines: ['[경고: 위험] 뒤를 돌아보지 마십시오.'] },
+      ] },
+      { id: 'type', label: '타자', desc: '한 글자씩 탁탁 찍히는 글 + 깜빡이는 커서', tool: 'type', forms: [{ label: '예시', lines: ['[타자] 너를 보고 있어.'] }] },
+      { id: 'blood', label: '피 흐르는 글씨', desc: '붉게 찍히며 핏방울이 흘러내리는 글', tool: 'blood', forms: [{ label: '예시', lines: ['[피] 나가'] }] },
+      { id: 'window', label: '창문 글씨', desc: '김 서린 유리창에 손가락으로 쓴 글씨', tool: 'window', forms: [{ label: '예시', lines: ['[창문] 도와줘'] }] },
+      { id: 'blackout', label: '암전', desc: '화면이 잠깐 깜깜해졌다가 문장이 나와요', tool: 'blackout', forms: [{ label: '예시', lines: ['[암전] 불이 나갔다.'] }] },
+      { id: 'shake', label: '흔들림', desc: '문장이 나오는 순간 화면이 흔들려요', tool: 'shake', forms: [{ label: '예시', lines: ['[흔들림] 쾅, 문이 닫혔다.'] }] },
+      { id: 'breath', label: '과호흡', desc: '가장자리가 어두워지고 숨이 가빠져요. 길게 눌러 진정', forms: [
+        { label: '양식1: 보통', lines: ['[과호흡] 숨을 *참는다*. 발소리가 바로 뒤에서 멈췄다.'] },
+        tpl('breath', '양식2: 강함'),
+      ] },
+      { id: 'swap', label: '글자바뀜', desc: '2초 뒤(또는 탭) 문장이 다른 문장으로 바뀌어요', tool: 'swap', forms: [{ label: '예시', lines: ['[글자바뀜: 괜찮아 | 도망쳐]'] }] },
+      { id: 'glitch', label: '글리치', desc: '화면이 지지직 깨져요. 이미 읽은 문장 바꾸기도', forms: [
+        { label: '양식1: 화면 전체', lines: ['[글리치]', '강도: 강함', '시간: 2'] },
+        { label: '양식2: 문장만', lines: ['[글리치: 약함] 무언가 *잘못* 되었다.'] },
+        { label: '양식3: 읽은 문장 바꾸기', lines: ['해원은 그곳에 없었다.', '', '[화면변조]', '기존: 해원은 그곳에 없었다.', '변경: 해원은 처음부터 그곳에 있었다.'] },
+      ] },
+      { id: 'spoiler', label: '스포 가림막', desc: '눌러야 보이는 가림막 글', tool: 'spoiler', forms: [{ label: '예시', lines: ['[스포] 범인은 담임이었다.'] }] },
+      { id: 'big', label: '크게', desc: '1.35배 굵게 강조', tool: 'big', more: true, forms: [{ label: '예시', lines: ['[크게] 거기 누구야?'] }] },
+      { id: 'small', label: '작게', desc: '작고 흐리게 (속삭임)', tool: 'small', more: true, forms: [{ label: '예시', lines: ['[작게] 여기야… 여기…'] }] },
+      { id: 'address', label: '독자호명', desc: '주변이 어두워지고 독자에게 직접 말을 걸어요', more: true, forms: [{ label: '예시', lines: ['[독자호명]', '{이름}, 아직도 보고 있지?'] }] },
+      { id: 'rename', label: '이름바뀜', desc: '화면 속 이름이 잠깐 다른 이름으로', more: true, forms: [{ label: '예시', lines: ['[이름바뀜: 해원 | 너, 3초]'] }] },
+      { id: 'pause', label: '멈춤', desc: '0.8초 쉬고 다음 문단', more: true, forms: [{ label: '예시', lines: ['[멈춤]'] }] },
+    ],
+  },
+  {
+    id: 'flow', label: '분기·흐름', hint: '선택지·시간 제한·기억과 엔딩',
+    items: [
+      { id: 'choice', label: '선택지', desc: '? 줄이 선택지. 2칸 들여 쓰면 고른 독자에게만 보이는 반응', forms: [
+        { label: '양식1: 반응만', lines: ['? 문을 연다', '  끼익, 문이 열렸다.', '? 그냥 지나간다', '  발소리가 멀어졌다.'] },
+        { label: '양식2: 장면 나누기', lines: ['? 계단으로 간다 -> #계단', '? 복도로 간다 -> #복도', '', '# 계단', '계단은 위로만 이어져 있었다.', '', '# 복도', '복도 끝에 불이 켜져 있었다.'] },
+      ] },
+      { id: 'timer', label: '타이머', desc: '시간 안에 못 고르면 시간 초과 장면으로', forms: [
+        tpl('timer', '양식1: 선택 제한 시간'),
+        { label: '양식2: 시간 안에 자물쇠 풀기', lines: ['[타이머: 금고, 1분]', '  진행: 일시정지', '[잠금장치: 금고]', '  정답: 1234'] },
+      ] },
+      { id: 'silence', label: '침묵', desc: '아무것도 안 고르고 기다리면 "침묵"을 고른 것', forms: [tpl('silence')] },
+      { id: 'memory', label: '기억 조건', desc: '독자의 선택을 기억해 두고, 나중에 다른 글을 보여 줘요', forms: [
+        { label: '양식1: 켜기·끄기', lines: ['[기억: 해원을_믿음]', '[조건: 해원을_믿음] 해원이 고개를 끄덕였다.', '[아니면] 해원은 대답하지 않았다.'] },
+        { label: '양식2: 숫자 쌓기', lines: ['[기억: 신뢰 +2]', '[조건: 신뢰 >= 2] @해원: 믿을게.', '[아니면] @해원: …글쎄.'] },
+      ] },
+      { id: 'ending', label: '엔딩', desc: '이야기의 끝. 엔딩 도감에 모여요', forms: [
+        { label: '양식1: 엔딩 하나', lines: ['[엔딩: 함께 나간 밤]'] },
+        { label: '양식2: 조건에 따라 다른 엔딩', lines: ['[기억: 신뢰 +1]', '[조건: 신뢰 >= 1]', '@해원: 고마워. 끝까지 믿어 줘서.', '[엔딩: 믿음]', '', '해원은 아무 말 없이 사라졌다.', '[엔딩: 남겨진 사람]'] },
+      ] },
+    ],
+  },
+];

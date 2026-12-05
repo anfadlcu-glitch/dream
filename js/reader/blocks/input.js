@@ -179,7 +179,7 @@ function drawLock(block, ctx) {
     if (max && used >= max) return finish(1);
     message.textContent = '틀렸다. 잠금장치는 꿈쩍도 하지 않는다.';
     message.className = 'i-message no';
-    setValue('');
+    if (!block.dial) setValue('');
     paintTries();
     // 힌트 단추가 없는 자물쇠는 예전처럼 세 번 틀리면 힌트 한 줄
     if (!hintBtn && used >= 3 && block.hint) message.textContent = `힌트: ${ctx.text(block.hint)}`;
@@ -192,7 +192,67 @@ function drawLock(block, ctx) {
     submit();
   });
   box.append(slots, form);
-  if (keypad) {
+  if (block.dial && digits) {
+    // 다이얼: 숫자 바퀴를 위·아래로 돌려 맞추고 [열기]. 틀려도 바퀴는 그 자리에 (진짜 자물쇠처럼)
+    form.classList.add('lk-hidden-field');
+    slots.hidden = true;
+    const wheels = Array.from({ length: digits }, () => 0);
+    const sync = () => setValue(wheels.join(''));
+    const dial = el('div', { class: 'lk-dial', role: 'group', 'aria-label': `${name} 다이얼 ${digits}자리` });
+    wheels.forEach((_, i) => {
+      const num = el('span', { class: 'lk-num', text: '0' });
+      const prev = el('span', { class: 'lk-ghost up', 'aria-hidden': 'true', text: '9' });
+      const next = el('span', { class: 'lk-ghost down', 'aria-hidden': 'true', text: '1' });
+      const face = el('div', {
+        class: 'lk-wheel', tabindex: '0', role: 'spinbutton', 'aria-valuemin': '0', 'aria-valuemax': '9', 'aria-valuenow': '0',
+        'aria-label': `${i + 1}번째 바퀴`,
+      }, prev, num, next);
+      const turn = (d) => {
+        if (busy) return;
+        wheels[i] = (wheels[i] + d + 10) % 10;
+        num.textContent = String(wheels[i]);
+        prev.textContent = String((wheels[i] + 9) % 10);
+        next.textContent = String((wheels[i] + 1) % 10);
+        face.setAttribute('aria-valuenow', String(wheels[i]));
+        face.classList.remove('roll-up', 'roll-down');
+        void face.offsetWidth;
+        if (!ctx.reduceMotion) face.classList.add(d > 0 ? 'roll-up' : 'roll-down');
+        ctx.sound?.()?.tick?.();
+        sync();
+      };
+      // 손가락으로 위·아래로 밀기 (22px마다 한 칸)
+      let startY = null;
+      face.addEventListener('pointerdown', (e) => {
+        startY = e.clientY;
+        face.setPointerCapture?.(e.pointerId);
+      });
+      face.addEventListener('pointermove', (e) => {
+        if (startY === null) return;
+        const dy = e.clientY - startY;
+        if (Math.abs(dy) >= 22) {
+          turn(dy < 0 ? 1 : -1);
+          startY = e.clientY;
+        }
+      });
+      const lift = () => { startY = null; };
+      face.addEventListener('pointerup', lift);
+      face.addEventListener('pointercancel', lift);
+      face.addEventListener('keydown', (e) => {
+        const d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+        if (/^\d$/.test(e.key)) turn((Number(e.key) - wheels[i] + 10) % 10);
+        else if (d) turn(d);
+        else if (e.key === 'Enter') submit();
+        else return;
+        e.preventDefault();
+      });
+      dial.append(el('div', { class: 'lk-col' },
+        el('button', { class: 'lk-turn', type: 'button', 'aria-label': `${i + 1}번째 바퀴 올리기`, text: '▲', onclick: () => turn(1) }),
+        face,
+        el('button', { class: 'lk-turn', type: 'button', 'aria-label': `${i + 1}번째 바퀴 내리기`, text: '▼', onclick: () => turn(-1) })));
+    });
+    sync();
+    box.append(dial, el('button', { class: 'btn primary lk-open', type: 'button', text: '열기', onclick: () => submit() }));
+  } else if (keypad) {
     form.classList.add('lk-hidden-field');
     const press = (key) => {
       if (busy) return;
@@ -229,7 +289,7 @@ function drawLock(block, ctx) {
       place: (node) => slots.before(node),
       enable: (on) => {
         busy = !on;
-        for (const b of box.querySelectorAll('.lk-keypad button, .lk-form button')) /** @type {HTMLButtonElement} */ (b).disabled = !on;
+        for (const b of box.querySelectorAll('.lk-keypad button, .lk-form button, .lk-dial button, .lk-open')) /** @type {HTMLButtonElement} */ (b).disabled = !on;
         input.disabled = !on;
       },
       onTimeout: () => {

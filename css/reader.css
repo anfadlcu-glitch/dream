@@ -2197,6 +2197,29 @@ body.reduce-motion .b-poster.enter, body.reduce-motion .tx-swap.swapping { anima
 .lk-form { justify-content: center; }
 .lk-hidden-field { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lk-keypad { margin: 0 auto; }
+/* 다이얼: 숫자 바퀴 (위아래 이웃 숫자가 흐리게 비침) */
+.lk-dial { display: flex; justify-content: center; gap: 8px; margin: 6px 0 12px; }
+.lk-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lk-turn { width: 44px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--color-lock-metal-dark); font-size: 0.8rem; cursor: pointer; }
+.lk-turn:active { background: var(--color-lock-slot-line); color: var(--color-lock-slot-text); }
+.lk-wheel {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 44px; height: 76px; overflow: hidden; border-radius: 8px; border: 2px solid var(--color-lock-slot-line);
+  background: linear-gradient(180deg, var(--color-lock-body) 0, var(--color-lock-slot-bg) 30%, var(--color-lock-slot-bg) 70%, var(--color-lock-body) 100%);
+  color: var(--color-lock-slot-text); font-variant-numeric: tabular-nums; cursor: ns-resize;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.lk-wheel:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.lk-num { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.lk-ghost { font-size: 0.85rem; line-height: 1; opacity: 0.35; }
+.lk-wheel.roll-up .lk-num { animation: lk-roll-up 0.18s ease-out; }
+.lk-wheel.roll-down .lk-num { animation: lk-roll-down 0.18s ease-out; }
+@keyframes lk-roll-up { from { transform: translateY(40%); opacity: 0.3; } }
+@keyframes lk-roll-down { from { transform: translateY(-40%); opacity: 0.3; } }
+.b-lock.wrong .lk-dial { animation: shake 0.4s ease both; }
+.b-lock.unlocked .lk-wheel { border-color: var(--color-lock-open); }
+.lk-open { min-width: 160px; }
+@media (prefers-reduced-motion: reduce) { .lk-wheel .lk-num { animation: none !important; } }
 .b-lock.wrong .lk-slots { animation: shake 0.4s ease both; }
 .lk-tries { margin: 4px 0 0; font-size: 0.8rem; color: var(--color-text-muted); }
 .lk-tries:empty { display: none; }

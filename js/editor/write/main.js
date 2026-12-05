@@ -30,7 +30,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
-import { SCREEN_TEMPLATES } from './screen-templates.js';
+import { TOOL_GROUPS } from './groups.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -168,6 +168,7 @@ function render() {
       refs.title, refs.status),
     el('a', { class: 'btn small ghost', href: 'account.html', text: '응원 보관함' }),
     el('button', { class: 'btn small ghost', type: 'button', text: '고급 연출', onclick: openAdvanced }),
+    el('button', { class: 'w-dict', type: 'button', text: '? 문법 사전', 'aria-label': '문법 사전 열기', onclick: openSyntaxHelp }),
   );
   const tabs = el('nav', { class: 'w-tabs', 'aria-label': '에디터 화면' }, TABS.map((t) => el('button', {
     class: `w-tab w-tab-${t.id}`, type: 'button', 'aria-current': isShown(t.id) ? 'page' : null, text: t.label,
@@ -206,48 +207,14 @@ function writePane() {
     parseTimer = window.setTimeout(() => { reparse(); refreshWriteInfo(); }, 250);
   });
 
-  const tool = (label, name, title) => el('button', {
-    class: 'line-btn w-tool', type: 'button', text: label, title,
-    // 버튼을 눌러도 원고 칸의 '고른 글'이 풀리지 않게
-    onpointerdown: (e) => e.preventDefault(),
-    onclick: () => runTool(name),
-  });
-  const toolbar = el('div', { class: 'w-toolbar', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용)' },
-    el('button', { class: 'line-btn w-tool', type: 'button', text: '카톡', title: '대화방 만들기·꾸미기 (테마, 글꼴, 배경…)',
-      onpointerdown: (e) => e.preventDefault(), onclick: openRoomSheet }),
-    tool('시스템', 'system', '[시스템] 시스템창'),
-    tool('경고', 'warning', '[경고] 붉은 경고창'),
-    tool('스포', 'spoiler', '[스포] 눌러야 보이는 글'),
-    tool('느림', 'slow', '[느림] 다음 말풍선 천천히'),
-    tool('빠름', 'fast', '[빠름] 다음 말풍선 빨리'),
-    tool('망설임', 'hesitate', '[망설임] 썼다 지웠다 …'),
-    el('span', { class: 'w-tool-sep', 'aria-hidden': 'true' }),
-    tool('타자', 'type', '[타자] 한 글자씩 탁탁 찍히는 글 + 깜빡이는 커서'),
-    tool('피', 'blood', '[피] 붉게 찍히며 핏방울이 흘러내리는 글'),
-    tool('창문', 'window', '[창문] 김 서린 유리창에 손가락으로 쓴 글씨'),
-    tool('암전', 'blackout', '[암전] 화면이 잠깐 깜깜해졌다가 밝아지며 문장 등장'),
-    tool('흔들림', 'shake', '[흔들림] 문장이 나오는 순간 화면이 흔들림'),
-    tool('크게', 'big', '[크게] 1.35배 굵게 강조'),
-    tool('작게', 'small', '[작게] 작고 흐리게 (속삭임)'),
-    tool('글자바뀜', 'swap', '[글자바뀜: 처음 문장 | 바뀔 문장] 2초 뒤(또는 탭) 글자가 바뀜'),
-    el('span', { class: 'w-tool-sep', 'aria-hidden': 'true' }),
-    tool('접힌쪽지', 'note', '[접힌쪽지: 방향] 겉면 제목 | 안쪽 내용'),
-    tool('구겨진종이', 'crumple', '[구겨진종이] 펼쳐질 편지'),
-    tool('비밀잉크', 'ink', '[비밀잉크: uv 또는 시약] 겉글 | 비밀 글'),
-  );
-
-  // 추가 도구: 누르면 커서 줄에 화면 블록 예시가 통째로 들어가요 (글자만 바꾸면 끝)
-  const screenTools = el('div', { class: 'w-extra', role: 'group', 'aria-label': '추가 도구 (화면 블록 예시 넣기)' },
-    el('span', { class: 'w-extra-label', text: '추가 도구' }),
-    el('div', { class: 'w-toolbar' }, SCREEN_TEMPLATES.map((t) => el('button', {
-      class: 'line-btn w-tool', type: 'button', title: `${t.label} 예시 넣기 · ${t.help}`,
+  // 툴바: 5개 대분류. 누르면 세부 항목 고르기 창 (휴대폰은 아래 시트, 넓은 화면은 단추 아래)
+  const groupBar = el('div', { class: 'w-groups', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용할 수도 있어요)' },
+    TOOL_GROUPS.map((g) => el('button', {
+      class: 'w-group', type: 'button', title: g.hint, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-group': g.id,
+      // 버튼을 눌러도 원고 칸의 '고른 글'이 풀리지 않게
       onpointerdown: (e) => e.preventDefault(),
-      onclick: () => {
-        edit((text, start) => insertScreenTemplate(text, start, t.text));
-        toast(`${t.label} 예시를 넣었어요. ${t.help}`);
-      },
-    }, el('span', { class: 'w-tool-icon', 'aria-hidden': 'true', text: t.icon }), t.label))),
-  );
+      onclick: (e) => openGroup(g, /** @type {HTMLElement} */ (e.currentTarget)),
+    }, g.label)));
 
   refs.chips = el('div', { class: 'w-chips', role: 'group', 'aria-label': '인물 (누르면 그 인물의 말풍선 줄)' });
   refs.cond = el('select', { class: 'w-cond', 'aria-label': '이전 선택 조건 넣기' });
@@ -273,7 +240,6 @@ function writePane() {
       toast(`${count}곳을 {이름}으로 바꿨어요 (조사 자동). 타임머신으로 되돌릴 수 있어요.`);
     } }),
     el('button', { class: 'btn small ghost', type: 'button', text: '타임머신', onclick: openTimeMachine }),
-    el('button', { class: 'btn small ghost', type: 'button', text: '문법 보기', onclick: openSyntaxHelp }),
     confirmButton({ label: '비우기', confirmLabel: '한 번 더 누르면 비워요', className: 'btn small ghost', onConfirm: () => {
       setText('', { snap: true });
       refs.text.focus();
@@ -284,7 +250,7 @@ function writePane() {
   refs.info = el('p', { class: 'w-count', 'aria-live': 'polite' });
   refs.issues = el('ul', { class: 'w-issues' });
   const pane = el('section', { class: 'w-pane w-write' },
-    el('div', { class: 'w-tools' }, toolbar, screenTools, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
     refs.suggestBar,
     text,
     refs.suggest,
@@ -311,6 +277,74 @@ function edit(fn) {
 }
 function runTool(name) {
   edit((text, start, end) => applyTool(text, start, end, name, { speaker: state.speaker }));
+}
+
+// ───────── 대분류 고르기 창 ─────────
+const POP_WIDE = window.matchMedia('(min-width: 720px)');
+let closePop = null;
+
+/** 대분류 하나를 열기: 넓은 화면은 단추 바로 아래 작은 창, 휴대폰은 아래에서 올라오는 시트 */
+function openGroup(group, button) {
+  const wasOpen = closePop?.group === group.id;
+  closePop?.();
+  if (wasOpen) return; // 같은 단추를 한 번 더 누르면 닫기만
+  if (!POP_WIDE.matches) {
+    openSheet(group.label, (close) => groupItems(group, close));
+    return;
+  }
+  const pop = el('div', { class: 'w-pop', role: 'dialog', 'aria-label': group.label });
+  const close = () => {
+    pop.remove();
+    button.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', onOutside, true);
+    document.removeEventListener('keydown', onKey);
+    closePop = null;
+  };
+  close.group = group.id;
+  const onOutside = (e) => { if (!pop.contains(e.target) && !button.contains(e.target)) close(); };
+  const onKey = (e) => { if (e.key === 'Escape') { close(); button.focus({ preventScroll: true }); } };
+  pop.append(el('p', { class: 'w-pop-hint', text: group.hint }), ...groupItems(group, close));
+  const box = refs.tools;
+  const left = Math.max(0, Math.min(button.offsetLeft, box.clientWidth - 460));
+  pop.style.setProperty('--pop-x', `${left}px`);
+  pop.style.setProperty('--pop-y', `${button.offsetTop + button.offsetHeight + 6}px`);
+  box.append(pop);
+  button.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', onOutside, true);
+  document.addEventListener('keydown', onKey);
+  closePop = close;
+}
+
+/** 세부 항목 목록: 이름 + 1줄 설명 + [예시 넣기] (양식이 여러 개면 양식마다) */
+function groupItems(group, close) {
+  const t = refs.text;
+  const hasSel = t.selectionStart !== t.selectionEnd;
+  const act = (label, onclick, primary = false) => el('button', {
+    class: `line-btn w-item-btn${primary ? ' primary' : ''}`, type: 'button', text: label,
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => { close(); onclick(); },
+  });
+  const row = (item) => el('li', { class: 'w-item' },
+    el('div', { class: 'w-item-text' },
+      el('strong', { text: item.label }),
+      el('span', { class: 'w-item-desc', text: item.desc })),
+    el('div', { class: 'w-item-acts' },
+      hasSel && item.tool ? act('고른 글에 적용', () => runTool(item.tool), true) : null,
+      item.action === 'room' ? act('대화방 꾸미기', openRoomSheet) : null,
+      ...item.forms.map((form) => act(item.forms.length === 1 ? '예시 넣기' : form.label, () => {
+        edit((text, start) => insertScreenTemplate(text, start, form.lines));
+        toast(`${item.label} 예시를 넣었어요. 글자만 바꾸면 돼요.`);
+      })),
+    ));
+  const main = group.items.filter((i) => !i.more);
+  const extra = group.items.filter((i) => i.more);
+  return [
+    hasSel ? el('p', { class: 'hint', text: '고른 글이 있어요. [고른 글에 적용]을 누르면 그 글이 바로 바뀌어요.' }) : null,
+    el('ul', { class: 'w-items' }, main.map(row)),
+    extra.length ? el('details', { class: 'w-items-more' },
+      el('summary', { text: `그 밖에 (${extra.length})` }),
+      el('ul', { class: 'w-items' }, extra.map(row))) : null,
+  ].filter(Boolean);
 }
 
 /** 글이 바뀔 때마다: 인물 칩, 조건 목록, 글자 수, 문제 목록 */
@@ -599,7 +633,7 @@ const SYNTAX = [
   ['[기억: 해원을_믿음, 신뢰 +2]', '독자에게 안 보이는 기억 저장. 이름만 쓰면 예(켜짐), = 아니오 / = 3 / +1 / -1 은 숫자. 선택지 아래 2칸 들여 쓰면 그걸 고른 독자만'],
   ['[조건: 해원을_믿음] 글', '그 기억이 있는 독자에게만. 글 없이 쓰면 빈 줄 전까지 모두. AND·OR·NOT(그리고·또는·아님), 신뢰 >= 3 같은 숫자 비교, ( ) 묶기'],
   ['[아니면] 글', '바로 위 [조건]이 안 맞는 독자에게만'],
-  ['[잠금장치: 사물함]', '번호 자물쇠 퍼즐. 설명: · 정답: (여러 개 가능) · 힌트: (차례로 하나씩) · 최대시도: 3 · 성공: #장면 · 실패: #장면 · 획득: 아이템 · 가리기: 예. 정답은 글자 그대로 저장되지 않아요. 풀면 「사물함_열림」, 틀린 횟수는 「사물함_오답」 기억'],
+  ['[잠금장치: 사물함]', '번호 자물쇠 퍼즐. 설명: · 정답: (여러 개 가능) · 힌트: (차례로 하나씩) · 최대시도: 3 · 성공: #장면 · 실패: #장면 · 획득: 아이템 · 가리기: 예 · 모양: 다이얼 (숫자 바퀴를 돌려서 맞춤, 정답은 같은 자리 수 숫자만). 정답은 글자 그대로 저장되지 않아요. 풀면 「사물함_열림」, 틀린 횟수는 「사물함_오답」 기억'],
   ['[침묵: 10초, 해원]', '바로 아래 ? 선택지를 안 고르고 시간이 지나면 침묵. 재촉: 5초 | 글 · 시간초과: #장면 · 기억: … · 버튼: 예(침묵 단추 보이기) · 자동: 아니오(시간 대신 단추만). 침묵횟수·침묵_해원 기억이 1씩 늘어요'],
   ['[침묵했다면] 글', '바로 위 [침묵]에서 아무 말도 안 한 독자에게만'],
   ['[전화: 해원] … [전화종료]', '전화 화면. 바로 아래 번호: · 거절: #장면(또는 불가) · 기억: … · 거절기억: … · 상태: 발신. 그 아래 @해원: 대사, @나: 대사, 그냥 글은 통화 속 지문, ? 선택지는 통화 화면 안 질문. 받으면 「전화_해원_받음」, 거절하면 「전화_해원_거절」 기억'],
@@ -637,7 +671,7 @@ const SYNTAX = [
   ['ㅇㅇ는 / {이름:는}', '독자 이름 + 조사 자동'],
 ];
 function openSyntaxHelp() {
-  openSheet('문법', () => [
+  openSheet('문법 사전', () => [
     el('dl', { class: 'w-syntax' }, SYNTAX.flatMap(([code, desc]) => [el('dt', {}, el('code', { text: code })), el('dd', { text: desc })])),
   ]);
 }

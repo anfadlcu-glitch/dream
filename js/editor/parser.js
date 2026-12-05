@@ -527,7 +527,7 @@ export function parseStory(source, options = {}) {
     const roomHead = t.match(/^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/);
     if (roomHead) {
       const { room, look, unknown } = parseMessengerHeader(roomHead[2] ?? '');
-      if (unknown.length) warn(line, `알 수 없는 대화방 설정이에요: ${unknown.join(', ')} (「문법 보기」에서 쓸 수 있는 낱말을 확인하세요)`);
+      if (unknown.length) warn(line, `알 수 없는 대화방 설정이에요: ${unknown.join(', ')} (「? 문법 사전」에서 쓸 수 있는 낱말을 확인하세요)`);
       chat = null;
       pending.room = { room, look };
       if (roomHead[3]) handle(roomHead[3], line, cond);
@@ -1167,7 +1167,10 @@ export function parseStory(source, options = {}) {
       else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
       else if (key === '실패기억') (block.wrong ??= { effects: [] }).effects.push(...parseMemory(value, line));
       else if (key === '가리기') { if (yes) block.mask = true; }
-      else warn(line, `잠금장치에 "${key}:"는 없어요. (설명·자리수·힌트·정답·성공·실패·최대시도·획득·기억·실패기억·가리기)`);
+      else if (key === '모양' || key === '종류') {
+        if (/다이얼|돌리/.test(value)) screen.dial = true;
+        else if (!/키패드|버튼|글자|입력/.test(value)) warn(line, '잠금장치 모양은 "키패드" 또는 "다이얼"로 써 주세요.');
+      } else warn(line, `잠금장치에 "${key}:"는 없어요. (설명·자리수·힌트·정답·성공·실패·최대시도·획득·기억·실패기억·가리기·모양)`);
       return;
     }
     const s = block.silence;
@@ -1221,6 +1224,12 @@ export function parseStory(source, options = {}) {
     const lens = new Set(answers.map((a) => Array.from(a.replace(/\s/g, '')).length));
     if (!block.digits && lens.size === 1) block.digits = [...lens][0];
     if (answers.length && answers.every((a) => /^\d+$/.test(a.replace(/\s/g, '')))) block.keypad = true;
+    if (screen.dial) {
+      // 다이얼: 숫자 바퀴를 돌려 맞추기 → 정답이 모두 같은 길이의 숫자여야 해요
+      if (!block.keypad || lens.size !== 1) fail(line, '다이얼 자물쇠의 정답은 같은 자리 수의 숫자로만 써 주세요. (예: 정답: 0417)');
+      else if (block.digits > 8) fail(line, '다이얼은 8자리까지예요.');
+      else block.dial = true;
+    }
     if (block.wrong && !block.maxTries) block.maxTries = 3;
     if (!block.hints?.length) delete block.hints;
     const base = block.name.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 20) || `잠금${lockCount}`;
