@@ -38,8 +38,8 @@ function loginView(me) {
       el('h1', { class: 'screen-title', text: '로그인' }),
       el('p', { class: 'screen-sub', text: '작품 읽기는 로그인 없이 할 수 있어요.' }),
       el('ul', { class: 'login-why' },
-        el('li', { text: '✎ 내 작품 올리기·고치기' }),
-        el('li', { text: '🚩 작품 신고하기' }),
+        el('li', { text: '내 작품 올리기·고치기' }),
+        el('li', { text: '작품 신고하기' }),
       ),
       button,
       el('p', { class: 'hint', text: '만 14세 이상만 가입할 수 있어요. 카카오 닉네임은 공개되지 않고, 사이트에서 쓸 닉네임을 따로 정해요.' }),
@@ -112,7 +112,7 @@ async function profileView(me) {
     ),
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
-    el('a', { class: 'btn', href: 'editor.html', text: '✎ 에디터 열기' }),
+    el('a', { class: 'btn', href: 'editor.html', text: '에디터 열기' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
 
@@ -127,7 +127,7 @@ async function profileView(me) {
 function myWorkItem(w) {
   const badges = [
     el('span', { class: `badge cat-${w.category}`, text: CATEGORIES[w.category] ?? w.category }),
-    w.visibility === 'private' ? el('span', { class: 'badge soft', text: '🔒 비공개' }) : el('span', { class: 'badge soft', text: '공개' }),
+    w.visibility === 'private' ? el('span', { class: 'badge soft', text: '비공개' }) : el('span', { class: 'badge soft', text: '공개' }),
     w.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 가려짐' }) : null,
   ];
   const item = el('li', { class: 'panel my-work' },
