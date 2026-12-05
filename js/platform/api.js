@@ -129,16 +129,30 @@ export async function getMe() {
 
 // ── 작품 목록·읽기 ──
 // work_list = 목록 전용 표 (작가 닉네임·읽은 사람 수 포함, 본문 없음). schema.sql 참고
-const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays';
+const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fandom, cover_path, cover_source, created_at, author_nickname, plays, likes, reposts, bookmarks, appearance, hook, chars';
 
 /**
  * 공개 작품 목록
- * filters: { category, format, genre, fandom, excludeTags: [], q(검색어), sort: 'new' | 'popular' }
+ * filters: { category, format, genre, fandom, appearance, excludeTags: [], q(검색어), sort: 'new' | 'popular' | 'likes' }
  */
 export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) {
-  let q = need().from('work_list').select(LIST_COLUMNS)
-    .eq('visibility', 'public').eq('blinded', false);
+  let q = applyFilters(need().from('work_list').select(LIST_COLUMNS), filters);
+  const term = searchTerm(filters.q);
+  if (term) q = q.or(`title.ilike.*${term}*,fandom.ilike.*${term}*`);
+  if (filters.sort === 'popular') q = q.order('plays', { ascending: false });
+  if (filters.sort === 'likes') q = q.order('likes', { ascending: false }).order('plays', { ascending: false });
+  q = q.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
+  return withAuthor(check(await q));
+}
+
+/** 화면 코드는 author.nickname 모양을 씀 */
+const withAuthor = (rows) => (rows ?? []).map((r) => ({ ...r, author: { nickname: r.author_nickname } }));
+
+/** 공개 작품만 + 거르기(분류·형식·장르·원작·외모 묘사·지뢰 태그) */
+function applyFilters(q, filters) {
+  q = q.eq('visibility', 'public').eq('blinded', false);
   if (filters.category) q = q.eq('category', filters.category);
+  if (filters.appearance === 'none' || filters.appearance === 'described') q = q.eq('appearance', filters.appearance);
   if (filters.format) q = q.eq('format', filters.format);
   if (filters.genre) q = q.contains('genres', [filters.genre]);
   if (filters.fandom) q = q.eq('fandom', filters.fandom);
@@ -146,13 +160,61 @@ export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) 
     const list = filters.excludeTags.map((t) => `"${String(t).replace(/["\\]/g, '')}"`).join(',');
     q = q.not('warnings', 'ov', `{${list}}`);
   }
-  const term = searchTerm(filters.q);
-  if (term) q = q.or(`title.ilike.*${term}*,fandom.ilike.*${term}*`);
-  if (filters.sort === 'popular') q = q.order('plays', { ascending: false });
-  q = q.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
-  const rows = check(await q);
-  // 화면 코드는 author.nickname 모양을 씀
-  return rows.map((r) => ({ ...r, author: { nickname: r.author_nickname } }));
+  return q;
+}
+
+/**
+ * 탐색: 첫 문장 블라인드 뽑기용. 첫 2줄(hook)이 있는 최근 작품 중에서 섞어서 돌려줌
+ * (제목·작가는 화면에서 가렸다가 독자가 고르면 보여 줘요)
+ */
+export async function blindHooks(filters = {}, count = 12) {
+  const q = applyFilters(need().from('work_list').select(LIST_COLUMNS), filters)
+    .not('hook', 'is', null).order('created_at', { ascending: false }).limit(60);
+  const rows = withAuthor(check(await q));
+  for (let i = rows.length - 1; i > 0; i--) { // 섞기
+    const j = Math.floor(Math.random() * (i + 1));
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+  }
+  return rows.slice(0, count);
+}
+
+/** 여운 키워드 모아 보기: [{ keyword, votes }] */
+export async function afterglowKeywords() {
+  return (check(await need().rpc('afterglow_keywords')) ?? []).map((r) => ({ keyword: r.keyword, votes: Number(r.votes) }));
+}
+
+/** 그 키워드를 많이 받은 작품 (많은 순) */
+export async function afterglowWorks(keyword, filters = {}) {
+  const ranked = check(await need().rpc('afterglow_works', { p_keyword: keyword, p_limit: 30 })) ?? [];
+  if (!ranked.length) return [];
+  const votes = new Map(ranked.map((r) => [r.work_id, Number(r.votes)]));
+  const rows = withAuthor(check(await applyFilters(need().from('work_list').select(LIST_COLUMNS), filters).in('id', [...votes.keys()])));
+  return rows.map((r) => ({ ...r, afterglow: votes.get(r.id) ?? 0 })).sort((a, b) => b.afterglow - a.afterglow);
+}
+
+// ── 반응: 좋아요·리포스트·북마크 (로그인 필요) ──
+export const REACTIONS = ['likes', 'reposts', 'bookmarks'];
+
+/** 내가 누른 것: { likes: Set(작품 id), reposts: Set, bookmarks: Set } */
+export async function myReactions(workIds) {
+  const out = Object.fromEntries(REACTIONS.map((k) => [k, new Set()]));
+  if (!workIds.length || !(await getUser())) return out;
+  const c = need();
+  const results = await Promise.all(REACTIONS.map((k) => c.from(k).select('work_id').in('work_id', workIds)));
+  REACTIONS.forEach((k, i) => { for (const r of check(results[i]) ?? []) out[k].add(r.work_id); });
+  return out;
+}
+
+/** 누르기(on=true) / 취소(on=false) */
+export async function setReaction(kind, workId, on) {
+  if (!REACTIONS.includes(kind)) throw new Error('알 수 없는 반응이에요.');
+  const table = need().from(kind);
+  if (on) {
+    const { error } = await table.insert({ work_id: workId });
+    if (error && error.code !== '23505') check({ error }); // 이미 눌렀으면 괜찮음
+  } else {
+    check(await table.delete().eq('work_id', workId));
+  }
 }
 
 /** 인기 태그: [{ kind: 'fandom' | 'genre', tag, works }] */

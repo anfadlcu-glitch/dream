@@ -1,16 +1,26 @@
-// 사이트 위쪽 바 (사이트 이름, 글쓰기, 로그인 상태) + 인앱 브라우저 안내
+// 사이트 위쪽 바(GNB): 로고 · (첫 화면에서는 검색·지뢰 필터) · 글쓰기 · 로그인 + 인앱 브라우저 안내
 import { el } from '../reader/dom.js';
 import { SITE_NAME } from './config.js';
 import { detectInApp, externalOpenUrl } from './inapp.js';
 
-export function siteHeader(me) {
+/** 선 아이콘 버튼 (모양은 tokens.css의 --icon-…) */
+export function gnbIcon(icon, label, attrs = {}) {
+  return el('button', { class: `gnb-icon icon-${icon}`, type: 'button', 'aria-label': label, title: label, ...attrs });
+}
+
+/**
+ * @param me 로그인 정보 (없으면 null)
+ * @param tools 로고 오른쪽에 넣을 버튼들 (첫 화면: 검색·지뢰 필터)
+ */
+export function siteHeader(me, tools = []) {
   const nick = me?.profile?.nickname;
   return el('header', { class: 'site-top' },
     el('a', { class: 'site-name', href: './', text: SITE_NAME }),
-    el('nav', { class: 'site-nav' },
-      el('a', { class: 'btn small', href: 'editor.html', 'aria-label': '글쓰기' }, '✎', el('span', { class: 'nav-label', text: '글쓰기' })),
-      el('a', { class: 'btn small primary', href: 'account.html' },
-        el('span', { class: 'nav-text', text: nick ? `${nick} 님` : me?.user ? '가입 마무리' : '로그인' })),
+    el('nav', { class: 'site-nav', 'aria-label': '사이트 메뉴' },
+      ...tools,
+      el('a', { class: 'gnb-write', href: 'editor.html' }, el('span', { class: 'icon-pen', 'aria-hidden': 'true' }), '글쓰기'),
+      el('a', { class: 'gnb-account', href: 'account.html' },
+        el('span', { class: 'nav-text', text: nick ? nick : me?.user ? '가입 마무리' : '로그인' })),
     ),
   );
 }
