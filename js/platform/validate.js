@@ -2,7 +2,8 @@
  * 입력값 검사 (화면 없음 → 테스트 가능)
  * 데이터베이스(schema.sql)의 규칙과 똑같이 맞춰서, 서버에 보내기 전에 미리 알려 줘요.
  */
-import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES } from './catalog.js';
+import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
+import { storyChars, storyHook } from '../engine/summary.js';
 
 /** @returns 문제 설명 또는 null(괜찮음) */
 export function validateNickname(nickname) {
@@ -38,7 +39,8 @@ export function suggestFormat(story) {
 
 /**
  * 발행할 작품 한 줄(row) 만들기 + 검사
- * settings: { format, genres, visibility, password, coverPath, coverSource, hasNewCover, isNew, hadPassword }
+ * settings: { format, genres, visibility, password, coverPath, coverSource, hasNewCover, isNew, hadPassword, appearance }
+ * 첫 문장(hook)·분량(chars)은 작품 본문에서 자동으로 계산해요
  */
 export function buildWorkRow(story, settings) {
   const errors = [];
@@ -85,6 +87,9 @@ export function buildWorkRow(story, settings) {
       story,
       cover_path: hasCover ? settings.coverPath ?? null : null,
       cover_source: hasCover ? settings.coverSource : null,
+      appearance: APPEARANCES[settings.appearance] ? settings.appearance : 'none',
+      hook: storyHook(story),
+      chars: Math.min(storyChars(story), 10_000_000),
     },
   };
 }

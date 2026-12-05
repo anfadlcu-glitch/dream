@@ -119,3 +119,33 @@ test('검색어 정리: 서버 검색 문법을 깨는 글자 제거', () => {
   assert.equal(searchTerm(',,,'), '');
   assert.equal(searchTerm('가'.repeat(40)).length, 30);
 });
+
+// ── 리뉴얼: 발행할 때 외모 묘사·첫 문장·분량 ──
+import { storyChars, storyHook } from '../js/engine/summary.js';
+
+test('발행 row에 외모 묘사(정해진 값만)·첫 문장·분량이 자동으로 들어감', () => {
+  const story = {
+    meta: { title: '밤', category: 'dream' }, start: 's',
+    reader: { fields: { 이름: { label: '이름', default: '서윤' } } },
+    characters: { c1: { name: '은우' } },
+    scenes: { s: { blocks: [
+      { type: 'narration', text: '비가 왔다.', if: { flag: 'x' } },
+      { type: 'messenger', messages: [{ divider: '다음 날' }, { from: 'c1', text: '{이름:아} 자?' }, { from: 'me', text: '아니' }, { from: 'c1', text: '셋째 줄' }] },
+    ] } },
+  };
+  const { row } = buildWorkRow(story, { appearance: 'described' });
+  assert.equal(row.appearance, 'described');
+  assert.equal(row.hook, '은우: 서윤아 자?\n나: 아니', '조건부 글은 건너뛰고 앞의 2줄, 이름은 기본 이름으로');
+  assert.equal(row.chars, storyChars(story));
+  assert.equal(buildWorkRow(story, { appearance: 'url(x)' }).row.appearance, 'none');
+});
+
+test('분량은 독자가 읽는 글만 셈, 첫 문장은 200자로 자름', () => {
+  const story = { start: 's', scenes: { s: { blocks: [
+    { type: 'narration', text: '가나다' },
+    { type: 'choice', prompt: '라마', options: [{ text: '바', goto: 'zzzzzzzz' }] },
+  ] } } };
+  assert.equal(storyChars(story), 6);
+  assert.equal(storyHook({ start: 's', scenes: { s: { blocks: [{ type: 'narration', text: '가'.repeat(300) }] } } }).length, 200);
+  assert.equal(storyHook({ start: 's', scenes: { s: { blocks: [] } } }), null);
+});

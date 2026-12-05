@@ -210,7 +210,7 @@ export interface TextStats {
 // ───────────────────────── 2. 플랫폼 (서버) ─────────────────────────
 
 /** 작품 형식: 인터랙티브(엔딩 수집) / 일반 연재(회차 목록) */
-export type WorkFormat = 'interactive' | 'novel';
+export type WorkFormat = 'interactive' | 'general';
 export type WorkCategory = 'original' | 'fanfic' | 'dream'; // 1차 / 2차 / 드림
 export type Visibility = 'public' | 'password';
 /** 드림주 외모 묘사: none = 없음(자유 이입), described = 있음 */

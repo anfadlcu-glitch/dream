@@ -7,7 +7,7 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast } from '../ui.js';
 import { checkStory } from '../../engine/check.js';
-import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES } from '../../platform/catalog.js';
+import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
 import * as api from '../../platform/api.js';
 
@@ -47,6 +47,7 @@ function form(ctx, box, me) {
     hadPassword: Boolean(saved.hadPassword),
     coverPath: saved.coverPath ?? null,
     coverSource: saved.coverSource ?? '',
+    appearance: saved.appearance === 'described' ? 'described' : 'none',
   };
   const remember = () => storage.set(key(story), { ...s });
   let newCover = null; // 새로 고른 표지 파일
@@ -220,6 +221,8 @@ function form(ctx, box, me) {
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
       field('형식', selectBox(Object.entries(FORMATS).map(([value, label]) => ({ value, label })), s.format, (v) => { s.format = v; remember(); }),
         '선택지가 있으면 인터랙티브, 쭉 읽는 글이면 일반이에요.'),
+      field('드림주 외모 묘사', selectBox(Object.entries(APPEARANCES).map(([value, label]) => ({ value, label })), s.appearance, (v) => { s.appearance = v; remember(); }),
+        '독자가 거르기에서 "외모 묘사 없음"만 골라 볼 수 있어요.'),
       el('span', { class: 'ed-label', text: `장르 (최대 ${MAX_GENRES}개)` }),
       genreBoxes,
       genreNote,
