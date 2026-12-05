@@ -1,6 +1,6 @@
 /**
  * 내 정보 (account.html)
- *   로그인 안 함 → 카카오 로그인
+ *   로그인 안 함 → 카카오 · 구글 로그인
  *   로그인 O, 프로필 X → 닉네임 + 만 14세 확인 (= 가입)
  *   다 됨 → 닉네임 바꾸기, 내 작품 관리, 로그아웃
  */
@@ -11,6 +11,7 @@ import { importWork } from '../editor/works.js';
 import { CATEGORIES } from './catalog.js';
 import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js';
+import { detectInApp } from './inapp.js';
 import * as api from './api.js';
 import { darkToggle } from '../reader/screens.js';
 import { setDark } from '../reader/mode.js';
@@ -21,32 +22,44 @@ const next = safeNext(params.get('next'));
 
 function page(me, ...content) {
   const store = createStorage();
-  const screen = el('section', { class: 'panel' }, darkToggle(store.get('settings', {}), ({ dark }) => setDark(store, dark)));
+  const screen = el('section', { class: 'account-settings', 'aria-label': '화면 설정' }, darkToggle(store.get('settings', {}), ({ dark }) => setDark(store, dark)));
   app.replaceChildren(siteHeader(me), el('main', { class: 'site-main narrow' }, ...content, screen));
 }
 
 function loginView(me) {
   const redirect = `${location.origin}${location.pathname}${next ? `?next=${encodeURIComponent(next)}` : ''}`;
-  const button = el('button', { class: 'btn kakao big', type: 'button', text: '카카오로 로그인', onclick: async () => {
-    button.disabled = true;
-    try {
-      await api.signInWithKakao(redirect);
-    } catch (e) {
-      toast(e.message);
-      button.disabled = false;
-    }
-  } });
+  // 구글은 카카오톡·인스타 같은 앱 안 브라우저에서 로그인을 막아요 (구글 정책). 그때는 이유를 먼저 보여 줌
+  const inApp = detectInApp(navigator.userAgent).inApp;
+  const buttons = [];
+  const loginButton = (provider, label) => {
+    const button = el('button', { class: `btn big login-btn login-${provider}`, type: 'button', onclick: async () => {
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        await api.signInWith(provider, redirect);
+      } catch (e) {
+        toast(e.message);
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    } }, el('span', { class: 'login-logo', 'aria-hidden': 'true' }), el('span', { text: label }));
+    buttons.push(button);
+    return button;
+  };
   page(me,
-    inAppNotice({ reason: '이 안에서는 카카오 로그인이 막히거나 로그인이 유지되지 않을 수 있어요.' }),
-    el('section', { class: 'panel login-panel' },
-      el('h1', { class: 'screen-title', text: '로그인' }),
-      el('p', { class: 'screen-sub', text: '작품 읽기는 로그인 없이 할 수 있어요.' }),
+    inAppNotice({ reason: '이 안에서는 로그인이 막히거나 유지되지 않을 수 있어요. 특히 구글 로그인은 앱 안에서 열리지 않아요.' }),
+    el('section', { class: 'login-panel' },
+      el('h1', { class: 'login-title', text: '로그인' }),
+      el('p', { class: 'login-sub', text: '읽기는 로그인 없이 할 수 있어요. 로그인하면 이런 걸 할 수 있어요.' }),
       el('ul', { class: 'login-why' },
+        el('li', { text: '좋아요·북마크·댓글 남기기' }),
         el('li', { text: '내 작품 올리기·고치기' }),
         el('li', { text: '작품 신고하기' }),
       ),
-      button,
-      el('p', { class: 'hint', text: '만 14세 이상만 가입할 수 있어요. 카카오 닉네임은 공개되지 않고, 사이트에서 쓸 닉네임을 따로 정해요.' }),
+      el('div', { class: 'login-buttons' },
+        loginButton('kakao', '카카오로 계속하기'),
+        loginButton('google', '구글로 계속하기'),
+      ),
+      inApp ? el('p', { class: 'form-error', text: '지금은 앱 안 브라우저라 구글 로그인이 막힐 수 있어요. 위 안내대로 외부 브라우저에서 열어 주세요.' }) : null,
+      el('p', { class: 'hint', text: '만 14세 이상만 가입할 수 있어요. 카카오·구글의 이름과 사진은 공개되지 않고, 사이트에서 쓸 닉네임을 따로 정해요.' }),
     ),
   );
 }
@@ -80,7 +93,7 @@ function signupView(me) {
   });
   page(me,
     el('h1', { class: 'screen-title', text: '가입 마무리' }),
-    el('p', { class: 'screen-sub', text: '카카오 로그인이 됐어요. 사이트에서 쓸 닉네임을 정하면 가입이 끝나요.' }),
+    el('p', { class: 'screen-sub', text: `${api.providerLabel(me.user) || ''} 로그인이 됐어요. 사이트에서 쓸 닉네임을 정하면 가입이 끝나요.`.trim() }),
     form,
     el('button', { class: 'btn ghost', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); render(); } }),
   );
@@ -108,7 +121,7 @@ async function profileView(me) {
       el('span', { class: 'profile-avatar', 'aria-hidden': 'true', text: Array.from(me.profile.nickname)[0] ?? '?' }),
       el('div', {},
         el('h1', { class: 'screen-title', text: `${me.profile.nickname} 님` }),
-        el('p', { class: 'hint', text: '카카오로 로그인했어요' }),
+        el('p', { class: 'hint', text: api.providerLabel(me.user) ? `${api.providerLabel(me.user)}로 로그인했어요` : '로그인했어요' }),
       ),
     ),
     el('section', { class: 'panel' },

@@ -171,3 +171,14 @@ test('작가 링크: https만, 2개까지, 이름 필수 (서버 규칙과 같�
   assert.deepEqual(row.links, [{ label: 'X', url: 'https://x.com' }]);
   assert.equal(row.comments_off, true);
 });
+
+// ── 로그인 수단: 카카오 · 구글 ──
+test('로그인 수단은 카카오·구글 두 가지, 모르는 수단은 거절', async () => {
+  const api = await import('../js/platform/api.js');
+  assert.deepEqual(Object.keys(api.LOGIN_PROVIDERS), ['kakao', 'google']);
+  assert.equal(api.providerLabel({ app_metadata: { provider: 'google' } }), '구글');
+  assert.equal(api.providerLabel({ app_metadata: { provider: 'kakao' } }), '카카오');
+  assert.equal(api.providerLabel({ app_metadata: { provider: 'github' } }), '');
+  assert.equal(api.providerLabel(null), '');
+  await assert.rejects(api.signInWith('github', 'http://localhost/'), /지원하지 않는/);
+});

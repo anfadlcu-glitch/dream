@@ -94,9 +94,23 @@ export async function getUser() {
   return data.session?.user ?? null;
 }
 
-export async function signInWithKakao(redirectTo) {
-  const { error } = await need().auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo } });
+/** 로그인 수단: 카카오 · 구글 (Supabase 대시보드에서 둘 다 켜 둬야 해요. README 6장) */
+export const LOGIN_PROVIDERS = { kakao: '카카오', google: '구글' };
+
+export async function signInWith(provider, redirectTo) {
+  if (!Object.hasOwn(LOGIN_PROVIDERS, provider)) throw new Error('지원하지 않는 로그인 방법이에요.');
+  const options = provider === 'google'
+    ? { redirectTo, queryParams: { prompt: 'select_account' } } // 구글: 여러 계정 중 고르게
+    : { redirectTo };
+  const { error } = await need().auth.signInWithOAuth({ provider, options });
   if (error) throw new Error(friendlyError(error));
+}
+export const signInWithKakao = (redirectTo) => signInWith('kakao', redirectTo);
+
+/** 지금 로그인한 수단 이름 (카카오/구글), 모르면 '' */
+export function providerLabel(user) {
+  const p = user?.app_metadata?.provider;
+  return LOGIN_PROVIDERS[p] ?? '';
 }
 
 export async function signOut() {

@@ -162,6 +162,11 @@ tests/                node --test
 - `read.html?id=…&continue=1`: 자동 저장이 있으면 타이틀 화면을 건너뛰고 읽던 자리로
 - 작품 상세: 읽던 자리가 있으면 [이어 읽기]가 큰 단추, [처음부터 읽기]는 아래. 지뢰는 읽기 단추보다 위 안내 상자. 큰 단추가 화면 밖이면 `.read-dock`(아래 고정)
 
+### 로그인 수단 · 엔딩 화면 (2026-12)
+- api.js `signInWith(provider)`: `LOGIN_PROVIDERS`(kakao·google)만 허용. 구글은 `prompt=select_account`. `providerLabel(user)`가 내 정보 화면의 「구글로 로그인했어요」
+- 앱 안 브라우저에서는 구글이 로그인을 막아서(disallowed_useragent) 로그인 화면에 안내를 먼저 보여 줌
+- 엔딩 블록: 라벨은 한국어(트루/해피/배드 엔딩). `createReader({ seenCount })`로 남은 엔딩 수를 알면 [다른 엔딩 찾기 (N개 남음)]이 큰 단추
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).

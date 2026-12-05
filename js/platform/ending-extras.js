@@ -31,7 +31,7 @@ export function endingExtras(o) {
 }
 
 function cardButton({ story, names, order, title, rate, lastChoice }) {
-  const button = el('button', { class: 'btn', type: 'button', text: '엔딩 카드 이미지 만들기' });
+  const button = el('button', { class: 'btn', type: 'button', text: '엔딩 카드 저장·공유하기' });
   button.addEventListener('click', async () => {
     button.disabled = true;
     try {
