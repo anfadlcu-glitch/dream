@@ -1,6 +1,7 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
-import { visibleOptions, timeoutOption, silenceIndex } from '../../engine/player.js';
+import { visibleOptions, timeoutOption, silenceIndex, timerIndex } from '../../engine/player.js';
+import { mountTimer } from '../timer.js';
 import { CHOICE_STYLES } from '../../engine/story.js';
 import { openCallCard } from './call.js';
 
@@ -27,6 +28,11 @@ export function drawChoice(block, ctx) {
   const silent = silenceIndex(block);
   // 불러오기로 다시 그릴 때: 고른 선택지만 표시
   if (ctx.chosen !== undefined) {
+    if (block.timer && ctx.chosen === timerIndex(block)) {
+      wrap.append(el('p', { class: 'c-timeout-done', text: '— 시간이 다 됐다 —' }));
+      put(wrap);
+      return 1;
+    }
     if (ctx.chosen === silent && silent >= 0) {
       wrap.append(el('p', { class: 'c-silent-done', text: '— 아무 말도 하지 않았다 —' }));
       put(wrap);
@@ -54,6 +60,32 @@ export function drawChoice(block, ctx) {
       ctx.onChoose(index);
     });
     wrap.append(button);
+  }
+  if (block.timer) {
+    // 제한 시간: 숫자·막대가 줄고, 다 되면 '시간 초과'를 고른 것
+    const index = timerIndex(block);
+    const timer = mountTimer(block, ctx, {
+      place: (node) => {
+        const first = wrap.querySelector('.c-option');
+        if (first) first.before(node);
+        else wrap.append(node);
+      },
+      enable: (on) => { for (const b of buttons.values()) b.disabled = !on; },
+      onTimeout: () => {
+        if (wrap.querySelector('.chosen') || !wrap.isConnected) return;
+        for (const b of wrap.querySelectorAll('button')) {
+          b.disabled = true;
+          b.classList.add('not-chosen');
+        }
+        wrap.append(el('p', { class: 'c-timeout-done chosen', text: '— 시간이 다 됐다 —' }));
+        ctx.vibrate?.([100, 50, 100]);
+        ctx.onChoose(index);
+      },
+    });
+    wrap.addEventListener('click', () => { if (wrap.querySelector('.chosen')) timer.stop(); });
+    put(wrap);
+    if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+    return Math.max(options.length, 1);
   }
   if (silent >= 0) {
     silence(block, ctx, wrap, silent);

@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 14;
+export const CURRENT_SCHEMA_VERSION = 15;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -27,7 +27,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 10버전: 게시판·포스트잇·앱 화면 — 게시판(익명/학교), 포스트잇, 중고거래, DM, 스토리, 배달
   'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'memory',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
-  'callend', 'deduce'];
+  'callend', 'deduce',
+  // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
+  'rewrite', 'rename'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -133,7 +135,13 @@ export const THEMES = ['default', 'midnight', 'paper', 'spring', 'ocean', 'antiq
  *   { bold: true, italic: true, size: 'large', align: 'center', tone: 'red' }
  */
 /** 지문 글자 연출: [타자] 한 글자씩 + 커서 / [피] 붉게 찍히며 흘러내림 / [창문] 김 서린 유리창 손글씨 */
-export const TEXT_FX = ['type', 'blood', 'window', 'blackout', 'shake', 'big', 'small', 'swap'];
+export const TEXT_FX = ['type', 'blood', 'window', 'blackout', 'shake', 'big', 'small', 'swap', 'glitch', 'address'];
+/** 제한 시간 범위(ms)·진행 방식·시작 방식 */
+export const TIMER_LIMITS = { ms: [3000, 3600000] };
+export const TIMER_MODES = ['real', 'pause'];
+export const TIMER_STARTS = ['auto', 'manual'];
+/** 글리치 세기 */
+export const GLITCH_STRENGTHS = ['weak', 'normal', 'strong'];
 
 export const TEXT_FORMAT = {
   size: ['small', 'large', 'xlarge'],
@@ -181,10 +189,12 @@ const MIGRATIONS = {
   10: (story) => story,
   // 11 → 12: 글자 연출 [암전]·[흔들림]·[크게]·[작게]·[글자바뀜], 안내문·벽보(poster) 블록. 예전 작품은 그대로.
   11: (story) => story,
+  // 14 → 15: 제한 시간(choice·input의 timer), 글리치 세기·시간(effect strength/ms), 글자 연출 glitch·address, [화면변조](rewrite), [이름바뀜](rename). 예전 작품은 그대로.
   // 13 → 14: 통화 안 선택지·잡음·끊김(call open/cont, callend), 증거(item kind evidence), 추리 조합(deduce). 예전 작품은 그대로.
   // 12 → 13: 기억(memory) 블록, 잠금장치(input style lock: 해시 정답·시도 횟수·단계 힌트), 침묵(choice.silence). 예전 작품은 그대로.
   12: (story) => story,
   13: (story) => story,
+  14: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -289,6 +299,13 @@ export function prepareStory(raw) {
       if (b.type === 'callend') { if (b.cut !== true) delete b.cut; }
       if (b.type === 'item') normalizeItem(b);
       if (b.type === 'deduce') normalizeDeduce(b);
+      if ((b.type === 'choice' || b.type === 'input') && b.timer !== undefined) normalizeTimer(b);
+      if (b.type === 'effect') {
+        if (b.strength !== undefined && !GLITCH_STRENGTHS.includes(b.strength)) delete b.strength;
+        if (b.ms !== undefined) b.ms = clampInt(b.ms, 300, 5000, 1000); // 너무 오래 깜빡이지 않게 5초까지
+      }
+      if (b.type === 'rewrite') { b.from = str(b.from, 1000); b.to = str(b.to, 1000); }
+      if (b.type === 'rename') { b.from = str(b.from, 40); b.to = str(b.to, 40); b.ms = clampInt(b.ms, 800, 6000, 2500); }
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
@@ -317,6 +334,7 @@ export function prepareStory(raw) {
       // [글자바뀜]: 바뀔 문장 (없으면 그냥 지문)
       if (b.type === 'narration' && b.fx === 'swap') b.after = str(b.after, 1000);
       else if (b.type === 'narration') delete b.after;
+      if (b.type === 'narration' && !(b.fx === 'glitch' && GLITCH_STRENGTHS.includes(b.strength))) delete b.strength;
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       const format = cleanFormat(b.format);
       if (format) b.format = format;
@@ -381,6 +399,13 @@ export function prepareStory(raw) {
         for (const eff of Array.isArray(block.decline.effects) ? block.decline.effects : []) {
           const name = eff?.set ?? eff?.add;
           if (!story.variables[name]) warnings.push(`${where} 거절: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      if (block.timer) {
+        for (const k of ['goto', 'done']) if (block.timer[k] && !story.scenes[block.timer[k]]) warnings.push(`${where} 제한 시간: 가는 곳 "${block.timer[k]}"이(가) 없는 장면이에요.`);
+        for (const eff of [...block.timer.effects, ...block.timer.doneEffects]) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where} 제한 시간: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
       if (block.type === 'choice' && block.silence) {
@@ -517,6 +542,27 @@ function normalizeDeduce(b) {
     if (!isObject(b[k])) { delete b[k]; continue; }
     b[k] = { effects: Array.isArray(b[k].effects) ? b[k].effects.filter(isObject) : [], ...(typeof b[k].goto === 'string' && b[k].goto ? { goto: b[k].goto } : {}) };
   }
+}
+
+/** 제한 시간: 시간·방식·갈 곳·기억만 */
+function normalizeTimer(b) {
+  const t = isObject(b.timer) ? b.timer : null;
+  if (!t) {
+    delete b.timer;
+    return;
+  }
+  const out = {
+    ms: clampInt(t.ms, ...TIMER_LIMITS.ms, 30000),
+    mode: TIMER_MODES.includes(t.mode) ? t.mode : 'real',
+    start: TIMER_STARTS.includes(t.start) ? t.start : 'auto',
+    effects: Array.isArray(t.effects) ? t.effects.filter(isObject) : [],
+    doneEffects: Array.isArray(t.doneEffects) ? t.doneEffects.filter(isObject) : [],
+  };
+  out.warn = clampInt(t.warn ?? Math.min(10000, Math.round(out.ms / 3)), 1000, out.ms, 10000);
+  if (t.name !== undefined) out.name = str(t.name, 40);
+  for (const k of ['goto', 'done']) if (typeof t[k] === 'string' && t[k]) out[k] = t[k];
+  b.timer = out;
+  if (b.type === 'choice') delete b.silence; // 타이머와 침묵은 한 선택지에 같이 쓰지 않음
 }
 
 /** 침묵: 시간·재촉 대사·효과만 */

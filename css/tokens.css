@@ -889,3 +889,22 @@
   --color-board-shadow: rgba(0, 0, 0, 0.38);
   --color-board-panel: rgba(255, 255, 255, 0.06);
 }
+
+/* =========================================================
+   제한 시간 · 글리치 · 독자호명 (밝은/어두운 화면 같은 색)
+   ========================================================= */
+:root {
+  --color-timer-bg: #15171c;
+  --color-timer-text: #f4f5f7;
+  --color-timer-muted: #9aa0ab;
+  --color-timer-bar: #3ecf8e;
+  --color-timer-track: rgba(255, 255, 255, 0.12);
+  --color-timer-warn: #ff5a4e;
+  --color-timer-warn-glow: rgba(255, 90, 78, 0.45);
+  --color-glitch-a: rgba(255, 0, 72, 0.75);
+  --color-glitch-b: rgba(0, 220, 255, 0.75);
+  --color-glitch-scan: rgba(0, 0, 0, 0.18);
+  --color-glitch-scan-2: rgba(255, 255, 255, 0.05);
+  --color-address-text: #b91c1c;
+  --color-rewrite-line: rgba(185, 28, 28, 0.55);
+}

@@ -82,6 +82,23 @@ export async function drawEffect(block, ctx) {
     await ctx.wait(900); // 입자는 계속 떨어지고, 글은 조금 뒤에 이어서 읽을 수 있게
     return;
   }
+  if (block.effect === 'glitch' && (block.strength || block.ms)) {
+    // [글리치] 강도·시간: 약함 = 글자만 살짝 / 보통 = 화면이 어긋남 / 강함 = 줄무늬 잡음 + 색 번짐
+    // 빠른 번쩍임은 없음 (반복은 0.4초보다 빠르지 않게, 5초까지)
+    const strength = block.strength ?? 'normal';
+    const ms = Math.min(5000, block.ms ?? 1000);
+    const cls = `fx-glitch2 g-${strength}`;
+    ctx.stage.classList.remove('fx-glitch2', 'g-weak', 'g-normal', 'g-strong');
+    void ctx.stage.offsetWidth;
+    ctx.stage.classList.add(...cls.split(' '));
+    const layer = strength === 'strong' ? el('div', { class: 'fx-layer fx-scan', 'aria-hidden': 'true' }) : null;
+    if (layer) document.body.append(layer);
+    if (strength !== 'weak') ctx.vibrate?.([30, 60, 30]);
+    await ctx.wait(ms);
+    ctx.stage.classList.remove('fx-glitch2', 'g-weak', 'g-normal', 'g-strong');
+    layer?.remove();
+    return;
+  }
   if (STAGE[block.effect]) {
     const [cls, ms] = STAGE[block.effect];
     ctx.stage.classList.remove(cls);

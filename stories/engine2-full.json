@@ -1,0 +1,993 @@
+{
+  "schemaVersion": 15,
+  "meta": {
+    "id": "engine2-full",
+    "title": "자정의 4층 (엔진 2.0 전체 예제)",
+    "author": ""
+  },
+  "reader": {
+    "fields": {
+      "이름": {
+        "label": "이름",
+        "default": "서윤"
+      }
+    }
+  },
+  "characters": {
+    "c1": {
+      "name": "해원",
+      "messengerName": "해원",
+      "color": "#4C7BE5"
+    }
+  },
+  "variables": {
+    "l1": {
+      "type": "flag",
+      "initial": false,
+      "label": "전화 받음: 해원",
+      "hidden": true
+    },
+    "전화_해원_받음": {
+      "type": "flag",
+      "initial": false,
+      "label": "해원 전화 받음",
+      "hidden": true
+    },
+    "전화_해원_거절": {
+      "type": "flag",
+      "initial": false,
+      "label": "해원 전화 거절",
+      "hidden": true
+    },
+    "c1": {
+      "type": "flag",
+      "initial": false,
+      "label": "누구야? 누가 있는데?"
+    },
+    "질문_누구": {
+      "type": "flag",
+      "initial": false,
+      "label": "질문_누구",
+      "hidden": true
+    },
+    "c2": {
+      "type": "flag",
+      "initial": false,
+      "label": "지금 당장 거기서 나와."
+    },
+    "해원을_걱정": {
+      "type": "flag",
+      "initial": false,
+      "label": "해원을_걱정",
+      "hidden": true
+    },
+    "신뢰": {
+      "type": "number",
+      "initial": 0,
+      "label": "신뢰",
+      "hidden": true
+    },
+    "의심": {
+      "type": "number",
+      "initial": 0,
+      "label": "의심",
+      "hidden": true
+    },
+    "증거_해원의_사진": {
+      "type": "flag",
+      "initial": false,
+      "label": "증거: 해원의 사진",
+      "hidden": true
+    },
+    "증거수": {
+      "type": "number",
+      "initial": 0,
+      "label": "모은 증거 수",
+      "hidden": true
+    },
+    "증거_사물함_메모": {
+      "type": "flag",
+      "initial": false,
+      "label": "증거: 사물함 메모",
+      "hidden": true
+    },
+    "증거_깨진_열쇠고리": {
+      "type": "flag",
+      "initial": false,
+      "label": "증거: 깨진 열쇠고리",
+      "hidden": true
+    },
+    "추리_비밀번호의_단서": {
+      "type": "flag",
+      "initial": false,
+      "label": "추리 성공: 비밀번호의 단서",
+      "hidden": true
+    },
+    "사물함_열림": {
+      "type": "flag",
+      "initial": false,
+      "label": "사물함 열림",
+      "hidden": true
+    },
+    "사물함_오답": {
+      "type": "number",
+      "initial": 0,
+      "label": "사물함 틀린 횟수",
+      "hidden": true
+    },
+    "증거_숨겨진_기록": {
+      "type": "flag",
+      "initial": false,
+      "label": "증거: 숨겨진 기록",
+      "hidden": true
+    },
+    "타이머_비상문_성공": {
+      "type": "flag",
+      "initial": false,
+      "label": "비상문 시간 안에 해냄",
+      "hidden": true
+    },
+    "타이머_비상문_초과": {
+      "type": "flag",
+      "initial": false,
+      "label": "비상문 시간 초과",
+      "hidden": true
+    },
+    "c4": {
+      "type": "flag",
+      "initial": false,
+      "label": "해원을 부르며 문을 연다."
+    },
+    "해원을_부름": {
+      "type": "flag",
+      "initial": false,
+      "label": "해원을_부름",
+      "hidden": true
+    },
+    "c5": {
+      "type": "flag",
+      "initial": false,
+      "label": "혼자 조용히 빠져나간다."
+    },
+    "s1": {
+      "type": "flag",
+      "initial": false,
+      "label": "침묵: 해원",
+      "hidden": true
+    },
+    "침묵횟수": {
+      "type": "number",
+      "initial": 0,
+      "label": "침묵횟수",
+      "hidden": true
+    },
+    "침묵_해원": {
+      "type": "number",
+      "initial": 0,
+      "label": "침묵_해원",
+      "hidden": true
+    },
+    "c6": {
+      "type": "flag",
+      "initial": false,
+      "label": "응, 기억해."
+    },
+    "c7": {
+      "type": "flag",
+      "initial": false,
+      "label": "아니, 몰라."
+    }
+  },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "title": "전화",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "밤 11시 47분. 휴대폰이 울렸다."
+        },
+        {
+          "type": "call",
+          "from": "c1",
+          "lines": [
+            {
+              "text": "…여보세요?"
+            },
+            {
+              "fx": "noise"
+            },
+            {
+              "text": "나 지금 학교야. 4층에… 누가 있어."
+            },
+            {
+              "pause": 2000
+            },
+            {
+              "note": "(숨을 삼키는 소리)"
+            }
+          ],
+          "open": true,
+          "accept": {
+            "effects": [
+              {
+                "set": "l1",
+                "value": true
+              },
+              {
+                "set": "전화_해원_받음",
+                "value": true
+              }
+            ]
+          },
+          "decline": {
+            "effects": [
+              {
+                "set": "전화_해원_거절",
+                "value": true
+              }
+            ],
+            "goto": "s2"
+          },
+          "number": "010-0417-2026"
+        },
+        {
+          "type": "choice",
+          "style": "call",
+          "options": [
+            {
+              "text": "누구야? 누가 있는데?",
+              "effects": [
+                {
+                  "set": "c1",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "text": "지금 당장 거기서 나와.",
+              "effects": [
+                {
+                  "set": "c2",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "if": {
+            "flag": "l1"
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "set": "질문_누구",
+              "value": true
+            }
+          ],
+          "if": {
+            "all": [
+              {
+                "flag": "l1"
+              },
+              {
+                "flag": "c1"
+              }
+            ]
+          }
+        },
+        {
+          "type": "call",
+          "from": "c1",
+          "cont": true,
+          "open": true,
+          "lines": [
+            {
+              "text": "몰라. 얼굴이 안 보여."
+            }
+          ],
+          "if": {
+            "all": [
+              {
+                "flag": "l1"
+              },
+              {
+                "flag": "c1"
+              }
+            ]
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "set": "해원을_걱정",
+              "value": true
+            },
+            {
+              "add": "신뢰",
+              "value": 1
+            }
+          ],
+          "if": {
+            "all": [
+              {
+                "flag": "l1"
+              },
+              {
+                "flag": "c2"
+              }
+            ]
+          }
+        },
+        {
+          "type": "call",
+          "from": "c1",
+          "cont": true,
+          "open": true,
+          "lines": [
+            {
+              "text": "못 나가. 문이 잠겼어."
+            }
+          ],
+          "if": {
+            "all": [
+              {
+                "flag": "l1"
+              },
+              {
+                "flag": "c2"
+              }
+            ]
+          }
+        },
+        {
+          "type": "call",
+          "from": "c1",
+          "cont": true,
+          "open": true,
+          "lines": [
+            {
+              "text": "내 사물함… 거기 다 있어. 부탁해—"
+            },
+            {
+              "fx": "cut"
+            },
+            {
+              "text": "…0…"
+            }
+          ],
+          "if": {
+            "flag": "l1"
+          }
+        },
+        {
+          "type": "callend",
+          "cut": true,
+          "if": {
+            "flag": "l1"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "뚝. 전화가 끊겼다."
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
+      ]
+    },
+    "s2": {
+      "title": "받지 않은 전화",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "진동이 멈췄다. 화면에는 「부재중 전화 · 해원」."
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "add": "의심",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "type": "narration",
+          "text": "마음이 무거웠지만, 결국 학교로 향했다."
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
+      ]
+    },
+    "s3": {
+      "title": "사물함",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "4층 복도 끝, 해원의 사물함 앞."
+        },
+        {
+          "type": "narration",
+          "text": "\"누가 있어.\" 내가 물었던 질문이 머릿속을 맴돈다. 누가, 왜.",
+          "if": {
+            "flag": "질문_누구"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "받지 않은 전화가 자꾸 마음에 걸린다.",
+          "if": {
+            "flag": "전화_해원_거절"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "사물함 문틈에 무언가 끼어 있었다."
+        },
+        {
+          "type": "item",
+          "kind": "evidence",
+          "name": "해원의 사진",
+          "text": "사진 뒤편에 0417이라는 숫자가 적혀 있다.",
+          "effects": [
+            {
+              "set": "증거_해원의_사진",
+              "value": true
+            },
+            {
+              "add": "증거수",
+              "value": 1
+            }
+          ],
+          "place": "사물함 문틈",
+          "image": "교복 입은 해원이 웃고 있는 사진",
+          "category": "photo"
+        },
+        {
+          "type": "item",
+          "kind": "evidence",
+          "name": "사물함 메모",
+          "text": "\"네 자리. 우리가 처음 만난 날.\"",
+          "effects": [
+            {
+              "set": "증거_사물함_메모",
+              "value": true
+            },
+            {
+              "add": "증거수",
+              "value": 1
+            }
+          ],
+          "place": "사물함 손잡이",
+          "category": "document"
+        },
+        {
+          "type": "item",
+          "kind": "evidence",
+          "name": "깨진 열쇠고리",
+          "text": "바닥에 떨어져 있던 고양이 열쇠고리. 반쪽이 없다.",
+          "effects": [
+            {
+              "set": "증거_깨진_열쇠고리",
+              "value": true
+            },
+            {
+              "add": "증거수",
+              "value": 1
+            }
+          ],
+          "place": "복도 바닥",
+          "category": "object"
+        },
+        {
+          "type": "deduce",
+          "name": "비밀번호의 단서",
+          "need": [
+            "해원의 사진",
+            "사물함 메모"
+          ],
+          "conclusion": "사진 뒤 숫자 0417이 사물함 비밀번호다.",
+          "correct": {
+            "effects": [
+              {
+                "set": "추리_비밀번호의_단서",
+                "value": true
+              }
+            ]
+          },
+          "failText": "연결된 단서 사이에 아직 설명되지 않은 부분이 있다.",
+          "hint": "숫자가 적힌 곳과 \"네 자리\"를 함께 봐."
+        },
+        {
+          "type": "narration",
+          "text": "0417. 우리가 처음 만난 날.",
+          "if": {
+            "flag": "추리_비밀번호의_단서"
+          }
+        },
+        {
+          "type": "input",
+          "style": "lock",
+          "name": "사물함",
+          "prompt": "네 자리 숫자 자물쇠가 걸려 있다.",
+          "answerHashes": [
+            "rnardgpa6q"
+          ],
+          "correct": {
+            "effects": [
+              {
+                "set": "사물함_열림",
+                "value": true
+              }
+            ],
+            "goto": "s4"
+          },
+          "hints": [
+            "해원이 남긴 메모를 다시 봐.",
+            "4월이었어."
+          ],
+          "maxTries": 3,
+          "wrong": {
+            "effects": [],
+            "goto": "s5"
+          },
+          "digits": 4,
+          "keypad": true,
+          "triesVar": "사물함_오답"
+        },
+        {
+          "type": "goto",
+          "scene": "s4"
+        }
+      ]
+    },
+    "s4": {
+      "title": "숨겨진 기록",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "철컥. 안에는 낡은 일기장이 있었다. 마지막 장 뒤에 접힌 종이가 숨어 있었다."
+        },
+        {
+          "type": "item",
+          "kind": "evidence",
+          "name": "숨겨진 기록",
+          "text": "\"4층 비상문은 자정에 잠긴다. 그 전에 나가야 해.\"",
+          "effects": [
+            {
+              "set": "증거_숨겨진_기록",
+              "value": true
+            },
+            {
+              "add": "증거수",
+              "value": 1
+            }
+          ],
+          "place": "일기장 마지막 장",
+          "category": "record"
+        },
+        {
+          "type": "narration",
+          "text": "해원은 그곳에 없었다."
+        },
+        {
+          "type": "effect",
+          "effect": "glitch",
+          "strength": "normal",
+          "ms": 1500
+        },
+        {
+          "type": "rewrite",
+          "from": "해원은 그곳에 없었다.",
+          "to": "해원은 처음부터 그곳에 있었다."
+        },
+        {
+          "type": "system",
+          "style": "alert",
+          "display": "popup",
+          "text": "비상문 잠금까지 남은 시간이 표시됩니다."
+        },
+        {
+          "type": "goto",
+          "scene": "s6"
+        }
+      ]
+    },
+    "s5": {
+      "title": "잠김",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "자물쇠는 끝내 열리지 않았다. 뒤에서 무언가 끌리는 소리가 났다."
+        },
+        {
+          "type": "goto",
+          "scene": "s6"
+        }
+      ]
+    },
+    "s6": {
+      "title": "비상문",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "복도 끝 비상문 앞. 등 뒤에서 발소리가 가까워진다."
+        },
+        {
+          "type": "narration",
+          "text": "기록이 맞다면, 자정 전에 나가야 한다.",
+          "if": {
+            "flag": "증거_숨겨진_기록"
+          }
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "text": "해원을 부르며 문을 연다.",
+              "effects": [
+                {
+                  "set": "c4",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "text": "혼자 조용히 빠져나간다.",
+              "effects": [
+                {
+                  "set": "c5",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "timer": {
+            "ms": 30000,
+            "mode": "real",
+            "start": "auto",
+            "effects": [
+              {
+                "set": "타이머_비상문_초과",
+                "value": true
+              }
+            ],
+            "doneEffects": [
+              {
+                "set": "타이머_비상문_성공",
+                "value": true
+              }
+            ],
+            "name": "비상문",
+            "warn": 10000,
+            "goto": "s7"
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "set": "해원을_부름",
+              "value": true
+            },
+            {
+              "add": "신뢰",
+              "value": 1
+            }
+          ],
+          "if": {
+            "flag": "c4"
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "add": "의심",
+              "value": 1
+            }
+          ],
+          "if": {
+            "flag": "c5"
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s8"
+        }
+      ]
+    },
+    "s7": {
+      "title": "닫힌 문",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "철컥. 비상문이 잠겼다."
+        },
+        {
+          "type": "narration",
+          "text": "*늦었다.*",
+          "fx": "glitch",
+          "strength": "strong"
+        },
+        {
+          "type": "rename",
+          "from": "해원",
+          "to": "너",
+          "ms": 3000
+        },
+        {
+          "type": "goto",
+          "scene": "s8"
+        }
+      ]
+    },
+    "s8": {
+      "title": "옥상 계단",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "계단 위에 해원이 서 있었다."
+        },
+        {
+          "type": "narration",
+          "text": "해원이 굳게 닫힌 비상문을 바라본다. \"늦었네.\"",
+          "if": {
+            "flag": "타이머_비상문_초과"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "해원이 너의 목소리를 들은 듯 돌아본다.",
+          "if": {
+            "flag": "해원을_부름"
+          }
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "왔구나. 너… 그날 일, 기억하고 있지?"
+            }
+          ],
+          "typing": true,
+          "sfx": true
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "text": "응, 기억해.",
+              "effects": [
+                {
+                  "set": "c6",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "text": "아니, 몰라.",
+              "effects": [
+                {
+                  "set": "c7",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "silence": {
+            "ms": 8000,
+            "effects": [
+              {
+                "set": "s1",
+                "value": true
+              },
+              {
+                "add": "침묵횟수",
+                "value": 1
+              },
+              {
+                "add": "침묵_해원",
+                "value": 1
+              }
+            ],
+            "nudges": [
+              {
+                "at": 4000,
+                "text": "해원이 대답을 기다린다."
+              }
+            ]
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "add": "신뢰",
+              "value": 1
+            }
+          ],
+          "if": {
+            "flag": "c6"
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "add": "의심",
+              "value": 1
+            }
+          ],
+          "if": {
+            "flag": "c7"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "해원은 한참을 말없이 서 있다가 고개를 돌렸다. \"또 대답 안 하는구나.\"",
+          "if": {
+            "flag": "s1"
+          }
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "…고마워. 끝까지 믿어 줘서. 같이 나가자."
+            }
+          ],
+          "typing": true,
+          "sfx": true,
+          "if": {
+            "all": [
+              {
+                "var": "신뢰",
+                "op": ">=",
+                "value": 3
+              },
+              {
+                "flag": "사물함_열림"
+              },
+              {
+                "not": {
+                  "flag": "타이머_비상문_초과"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "ending",
+          "endingId": "e1",
+          "if": {
+            "all": [
+              {
+                "var": "신뢰",
+                "op": ">=",
+                "value": 3
+              },
+              {
+                "flag": "사물함_열림"
+              },
+              {
+                "not": {
+                  "flag": "타이머_비상문_초과"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "narration",
+          "text": "{이름}, 너도 결국 아무 말도 안 했잖아.",
+          "fx": "address",
+          "if": {
+            "any": [
+              {
+                "var": "침묵횟수",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "var": "의심",
+                "op": ">=",
+                "value": 2
+              }
+            ]
+          }
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "역시, 너도 똑같구나."
+            }
+          ],
+          "typing": true,
+          "sfx": true,
+          "if": {
+            "any": [
+              {
+                "var": "침묵횟수",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "var": "의심",
+                "op": ">=",
+                "value": 2
+              }
+            ]
+          }
+        },
+        {
+          "type": "ending",
+          "endingId": "e2",
+          "if": {
+            "any": [
+              {
+                "var": "침묵횟수",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "var": "의심",
+                "op": ">=",
+                "value": 2
+              }
+            ]
+          }
+        },
+        {
+          "type": "narration",
+          "text": "해원과 나는 잠긴 문 안쪽에 남겨졌다. 지금 시각, {지금시각}.",
+          "if": {
+            "flag": "타이머_비상문_초과"
+          }
+        },
+        {
+          "type": "ending",
+          "endingId": "e3",
+          "if": {
+            "flag": "타이머_비상문_초과"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "해원은 아무 말 없이 어둠 속으로 사라졌다."
+        },
+        {
+          "type": "ending",
+          "endingId": "e4"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "e1": {
+      "title": "함께 나간 밤"
+    },
+    "e2": {
+      "title": "엇갈림"
+    },
+    "e3": {
+      "title": "자정의 복도"
+    },
+    "e4": {
+      "title": "남겨진 사람"
+    }
+  }
+}

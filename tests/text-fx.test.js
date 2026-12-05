@@ -23,7 +23,7 @@ test('[타자] 다음에 글이 없으면 경고', () => {
 });
 
 test('엔진은 정해진 연출 이름만 남긴다', () => {
-  assert.deepEqual(TEXT_FX, ['type', 'blood', 'window', 'blackout', 'shake', 'big', 'small', 'swap']);
+  assert.deepEqual(TEXT_FX, ['type', 'blood', 'window', 'blackout', 'shake', 'big', 'small', 'swap', 'glitch', 'address']);
   const raw = {
     meta: { id: 'x', title: 't' }, schemaVersion: 10, start: 's', characters: {}, variables: {}, endings: {},
     scenes: { s: { title: 's', blocks: [

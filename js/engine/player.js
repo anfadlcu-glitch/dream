@@ -12,6 +12,7 @@
  *   endingId: null,    // 엔딩에 도착하면 엔딩 id
  *   items: [{ kind: 'clue', name: '피 묻은 손수건' }],  // 모은 단서·아이템 (수첩에 보임)
  *   tries: { 'scene1:4': 2 },  // 잠금장치·추리에서 지금까지 틀린 횟수 (새로고침해도 이어짐. 풀면 지움)
+ *   timers: { 'scene1:4': { at: 1700000000000 } | { used: 12000 } },  // 제한 시간: 실시간(at=시작 시각) / 보는 동안만(used=흐른 ms)
  *   calls: [{ from: 'c1', number, dir: 'in'|'out', result: 'answered'|'declined', scene }],  // 통화 기록 (휴대폰 통화 앱에 보임)
  * }
  */
@@ -110,6 +111,15 @@ export function phoneMemoryApps(block) {
  *   call   → [받기] 또는 [받기, 거절]. 거절에는 decline의 효과·이동이 붙음
  */
 export function blockOptions(block) {
+  const base = baseOptions(block);
+  // 제한 시간 [타이머]: 맨 끝에 보이지 않는 '시간 초과' (시간이 다 되면 저절로 골라짐)
+  if (block?.timer && (block.type === 'choice' || block.type === 'input')) {
+    return [...base, { text: '(시간 초과)', timeout: true, effects: block.timer.effects, goto: block.timer.goto }];
+  }
+  return base;
+}
+
+function baseOptions(block) {
   if (block?.type === 'choice' && block.silence) {
     // 침묵: 맨 끝에 보이지 않는 선택지 하나 (시간이 다 되면 저절로 골라짐)
     const options = Array.isArray(block.options) ? block.options : [];
@@ -234,6 +244,7 @@ export function isCorrectAnswer(block, text) {
 
 /** 시간 제한 선택지에서 시간이 다 되면 고를 선택지 (작가가 정한 번호, 안 정하면 보이는 것 중 마지막) */
 export function timeoutOption(block, vars) {
+  if (block?.timer) return timerIndex(block); // 제한 시간 초과
   if (block?.type === 'choice' && block.silence) return blockOptions(block).length - 1; // 침묵
   const visible = visibleOptions(block, vars);
   if (!visible.length) return null;
@@ -245,7 +256,32 @@ export function timeoutOption(block, vars) {
 export function visibleOptions(block, vars) {
   return blockOptions(block)
     .map((option, index) => ({ option, index }))
-    .filter(({ option }) => !option.silent && evaluate(option.if, vars));
+    .filter(({ option }) => !option.silent && !option.timeout && evaluate(option.if, vars));
+}
+
+/** '시간 초과' 선택지 번호 (타이머가 없으면 -1) */
+export function timerIndex(block) {
+  return block?.timer && (block.type === 'choice' || block.type === 'input') ? blockOptions(block).length - 1 : -1;
+}
+
+/** 제한 시간 기록: 장면·블록마다 따로 (새로고침해도 이어짐) */
+export function timerOf(game, blockIndex) {
+  const t = game?.timers?.[tryKey(game, blockIndex)];
+  return t && typeof t === 'object' ? t : null;
+}
+export function setTimer(game, blockIndex, t) {
+  return { ...game, timers: { ...(game.timers ?? {}), [tryKey(game, blockIndex)]: t } };
+}
+/**
+ * 남은 시간(ms). 아직 시작 안 했으면 전체 시간
+ * - 실시간(real): 시작 시각부터 실제로 흐른 시간 (창을 닫아도 흐름)
+ * - 보는 동안만(pause): 화면을 보고 있던 시간만 (used)
+ */
+export function timerLeft(block, t, now = Date.now()) {
+  const ms = Number(block?.timer?.ms) || 0;
+  if (!t) return ms;
+  const used = block.timer.mode === 'pause' ? Number(t.used) || 0 : now - (Number(t.at) || now);
+  return Math.max(0, ms - Math.max(0, used));
 }
 
 /** 침묵 선택지 번호 (침묵이 없으면 -1) */
@@ -300,6 +336,19 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
 
   let effects = Array.isArray(option.effects) ? option.effects : [];
   let tries = game.tries;
+  let timers = game.timers;
+  if (block.timer) {
+    if (timers && tryKey(game, blockIndex) in timers) {
+      timers = { ...timers };
+      delete timers[tryKey(game, blockIndex)];
+    }
+    // 시간 안에 해냄: 완료 기억 + (선택지에 갈 곳이 없으면) 완료 장면으로
+    const inTime = !option.timeout && (block.type === 'choice' || optionIndex === 0);
+    if (inTime) {
+      effects = [...effects, ...(Array.isArray(block.timer.doneEffects) ? block.timer.doneEffects : [])];
+      if (!option.goto && block.timer.done) option = { ...option, goto: block.timer.done };
+    }
+  }
   let calls = game.calls;
   if (block.type === 'call') {
     // 통화 기록: 휴대폰 통화 앱에 보임 (최근 50개)
@@ -336,6 +385,7 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     vars,
     items,
     tries,
+    timers,
     calls,
     index: blockIndex + 1,
     trail: [...game.trail, entry],

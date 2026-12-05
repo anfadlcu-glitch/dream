@@ -84,7 +84,7 @@ export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
 export const NOTE_DIRECTION_WORDS = { 오른쪽: 'right', 왼쪽: 'left', 위: 'up', 아래: 'down' };
 /** [타자]·[피]·[창문] → 지문 글자 연출 */
-export const TEXT_FX_WORDS = { 타자: 'type', 타자기: 'type', 피: 'blood', 창문: 'window', 암전: 'blackout', 흔들림: 'shake', 크게: 'big', 작게: 'small' };
+export const TEXT_FX_WORDS = { 타자: 'type', 타자기: 'type', 피: 'blood', 창문: 'window', 암전: 'blackout', 흔들림: 'shake', 크게: 'big', 작게: 'small', 독자호명: 'address' };
 /** [안내문: 낡은] 처럼 쓰면 바랜 종이 */
 export const POSTER_OLD_WORDS = ['낡은', '바랜', '오래된', '누런'];
 export const INK_TOOL_WORDS = { uv: 'uv', 유브이: 'uv', 자외선: 'uv', 시약: 'reagent', 약품: 'reagent', reagent: 'reagent' };
@@ -158,7 +158,17 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
-export const SCREEN_WORDS = { 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+/** 글리치 세기 낱말 */
+export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
+/** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
+export function readDuration(s) {
+  const src = String(s ?? '').trim();
+  if (/^\d+(\.\d+)?$/.test(src)) return Math.round(Number(src) * 1000);
+  const m = src.match(/^(?:(\d+(?:\.\d+)?)\s*분)?\s*(?:(\d+(?:\.\d+)?)\s*초)?$/);
+  if (!m || (!m[1] && !m[2])) return NaN;
+  return Math.round((Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0)) * 1000);
+}
 /** 증거 분류 낱말 */
 export const EVIDENCE_WORDS = { 사진: 'photo', 문서: 'document', 서류: 'document', 쪽지: 'document', 메모: 'document', 물건: 'object', 물품: 'object', 기록: 'record', 증언: 'testimony', 진술: 'testimony' };
 /** 이름 → 기억 이름에 쓸 수 있는 글자만 (띄어쓰기는 _) */
@@ -237,6 +247,8 @@ export function parseStory(source, options = {}) {
   const silences = [];
   let lockCount = 0;
   let deduceCount = 0;
+  /** @type {Array<{ block: any, line: number }>} 제한 시간 (끝에서 선택지·잠금장치가 붙었는지 검사) */
+  const timers = [];
   /** @type {Array<{ name: string, line: number }>} 추리 조합에 쓴 증거 (끝에서 모으는 곳이 있는지 검사) */
   const evidenceUses = [];
   /** @type {any} [전화: 해원] ~ [전화종료] 사이 (통화 중) */
@@ -598,8 +610,9 @@ export function parseStory(source, options = {}) {
       const block = push({ type: 'system', style, display: 'popup', text: sys[1] }, cond);
       if (sys[0]?.trim()) block.title = sys[0].trim();
       chars += sys[1].length;
-      if (!sys[1].trim()) warn(line, '시스템창 내용이 비어 있어요.');
       optionsHost = { block, list: 'buttons' }; // 바로 아래 ? 줄은 창 안의 버튼
+      // [시스템] 혼자 쓰면 다음 줄들(빈 줄까지)이 내용
+      if (!sys[1].trim()) screen = { kind: 'systext', block, line, loose: true };
       return;
     }
 
@@ -618,7 +631,7 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
-    const scr = t.match(/^\[(증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -669,7 +682,29 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const fx = t.match(/^\[(타자|타자기|피|창문|암전|흔들림|크게|작게)\]\s*(.*)$/);
+    // [글리치] 문장 / [글리치: 강함] 문장 → 글자가 깨졌다가 돌아옴 (*별표* 낱말만 깜빡이게도)
+    const gl = t.match(/^\[글리치\s*(?::\s*([^\]]*))?\]\s*(.+)$/);
+    if (gl) {
+      narr = null;
+      /** @type {any} */
+      const block = { type: 'narration', text: gl[2], fx: 'glitch' };
+      const word = (gl[1] ?? '').split(/\s*[,，]\s*/).map((w) => GLITCH_WORDS[/** @type {keyof typeof GLITCH_WORDS} */ (w)]).find(Boolean);
+      if (word) block.strength = word;
+      push(block, cond);
+      chars += gl[2].length;
+      return;
+    }
+    // [이름바뀜: 해원 | 너] → 화면에 보이는 '해원'이 잠깐 '너'로 바뀌었다가 돌아옴
+    const rn = t.match(/^\[이름\s?바뀜\s*:\s*([^\]|]+)\|([^\],]+)(?:,\s*([^\]]+))?\]$/);
+    if (rn) {
+      narr = null;
+      const ms = rn[3] ? readDuration(rn[3]) : 2500;
+      if (rn[3] && !Number.isFinite(ms)) warn(line, '이름바뀜 시간은 "3초"처럼 써 주세요.');
+      push({ type: 'rename', from: rn[1].trim(), to: rn[2].trim(), ms: Number.isFinite(ms) ? ms : 2500 }, cond);
+      return;
+    }
+
+    const fx = t.match(/^\[(타자|타자기|피|창문|암전|흔들림|크게|작게|독자호명)\]\s*(.*)$/);
     if (fx) {
       narr = null;
       if (!fx[2].trim()) return warn(line, `[${fx[1]}] 다음에 글을 써 주세요.`);
@@ -788,6 +823,42 @@ export function parseStory(source, options = {}) {
   const startScreen = (kind, arg, line, cond, word = '') => {
     /** @type {any} */
     let block;
+    if (kind === 'timer') {
+      // [타이머: 폭탄해제] → 아래 ? 선택지(또는 [잠금장치])에 제한 시간
+      const parts = arg.split(/\s*[,，]\s*/).filter(Boolean);
+      const sec = parts.map(readDuration).find(Number.isFinite);
+      const name = parts.find((p) => !Number.isFinite(readDuration(p))) ?? '';
+      block = { type: 'choice', options: [], timer: { ms: sec ?? 30000, mode: 'real', start: 'auto', effects: [], doneEffects: [] } };
+      if (name) block.timer.name = name;
+      push(block, cond);
+      optionsHost = { block, list: 'options' };
+      timers.push({ block, line });
+      return { kind, block, line, loose: true, hasTime: sec !== undefined };
+    }
+    if (kind === 'glitch') {
+      // [글리치] / [글리치: 강함, 2초] → 화면 전체가 깨지는 연출 (아래 강도:·시간:)
+      block = { type: 'effect', effect: 'glitch', strength: 'normal', ms: 1000 };
+      for (const p of arg.split(/\s*[,，]\s*/).filter(Boolean)) {
+        if (GLITCH_WORDS[/** @type {keyof typeof GLITCH_WORDS} */ (p)]) block.strength = GLITCH_WORDS[/** @type {keyof typeof GLITCH_WORDS} */ (p)];
+        else if (Number.isFinite(readDuration(p))) block.ms = readDuration(p);
+        else warn(line, `글리치 설정 "${p}"를 모르겠어요. (약함·보통·강함, 2초)`);
+      }
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
+    if (kind === 'rewrite') {
+      // [화면변조] 기존: … / 변경: … → 이미 읽은 문장이 다른 문장으로 바뀜
+      const [from = '', to = ''] = arg.split('|').map((s) => s.trim());
+      block = { type: 'rewrite', from, to };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
+    if (kind === 'address') {
+      // [독자호명] 다음 줄들(빈 줄까지) → 화면이 독자에게 직접 말을 거는 문장
+      block = { type: 'narration', text: '', fx: 'address' };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
     if (kind === 'evidence') {
       // [증거수집: 해원의 사진] → 수첩·추리 보드에 들어가는 증거 카드
       if (!arg) fail(line, '증거 이름을 써 주세요. 예: [증거수집: 해원의 사진]');
@@ -805,6 +876,16 @@ export function parseStory(source, options = {}) {
     if (kind === 'lock') {
       lockCount += 1;
       block = { type: 'input', style: 'lock', name: arg || '잠금장치', prompt: '', answerHashes: [], correct: { effects: [] } };
+      // 바로 위 [타이머]에 선택지가 없으면: 그 제한 시간을 이 잠금장치에 (제한 시간 안에 풀기)
+      const prev = scene.blocks[scene.blocks.length - 1];
+      if (prev?.type === 'choice' && prev.timer && !prev.options.length) {
+        scene.blocks.pop();
+        block.timer = prev.timer;
+        if (prev.if && !cond) cond = prev.if;
+        const t = timers.find((x) => x.block === prev);
+        if (t) t.block = block;
+        optionsHost = null;
+      }
       push(block, cond);
       return { kind, block, line, loose: true, answers: [] };
     }
@@ -894,10 +975,50 @@ export function parseStory(source, options = {}) {
   const addSettingLine = (t, line) => {
     const { kind, block } = screen;
     const kv = t.match(/^([^:：]{1,8})[:：]\s*(.*)$/);
-    if (!kv) return warn(line, `${kind === 'lock' ? '잠금장치' : '침묵'} 아래 줄은 "이름: 값"처럼 써 주세요.`);
+    const label = { lock: '잠금장치', silence: '침묵', timer: '타이머', glitch: '글리치', rewrite: '화면변조' }[kind] ?? '설정';
+    if (!kv) return warn(line, `${label} 아래 줄은 "이름: 값"처럼 써 주세요.`);
     const key = kv[1].trim().replace(/\s+/g, '');
     const value = kv[2].trim();
     const yes = /^(예|네|응|켬|true)$/i.test(value);
+    if (kind === 'timer') {
+      const tm = block.timer;
+      if (key === '시간') {
+        const ms = readDuration(value);
+        if (Number.isFinite(ms)) { tm.ms = ms; screen.hasTime = true; } else warn(line, '시간은 "30"(초) 또는 "1분 30초"처럼 써 주세요.');
+      } else if (key === '시간초과' || key === '실패') sceneRef(tm, 'goto', value, line, '시간초과');
+      else if (key === '완료' || key === '성공') sceneRef(tm, 'done', value, line, '완료');
+      else if (key === '진행') {
+        if (/일시|멈|보는/.test(value)) tm.mode = 'pause';
+        else if (/실시간|계속/.test(value)) tm.mode = 'real';
+        else warn(line, '진행은 "실시간"(창을 닫아도 흐름) 또는 "일시정지"(보는 동안만)로 써 주세요.');
+      } else if (key === '시작') {
+        if (/직접|버튼|수동/.test(value)) tm.start = 'manual';
+        else if (/자동/.test(value)) tm.start = 'auto';
+        else warn(line, '시작은 "자동" 또는 "직접"으로 써 주세요.');
+      } else if (key === '경고') {
+        const ms = readDuration(value);
+        if (Number.isFinite(ms)) tm.warn = ms; else warn(line, '경고는 "10"(초 남았을 때)처럼 써 주세요.');
+      } else if (key === '기억' || key === '완료기억') tm.doneEffects.push(...parseMemory(value, line));
+      else if (key === '초과기억' || key === '실패기억') tm.effects.push(...parseMemory(value, line));
+      else warn(line, `타이머에 "${key}:"는 없어요. (시간·시간초과·완료·진행·시작·경고·기억·초과기억)`);
+      return;
+    }
+    if (kind === 'glitch') {
+      if (key === '강도' || key === '세기') {
+        if (GLITCH_WORDS[/** @type {keyof typeof GLITCH_WORDS} */ (value)]) block.strength = GLITCH_WORDS[/** @type {keyof typeof GLITCH_WORDS} */ (value)];
+        else warn(line, '강도는 약함·보통·강함 중에 써 주세요.');
+      } else if (key === '시간') {
+        const ms = readDuration(value);
+        if (Number.isFinite(ms)) block.ms = ms; else warn(line, '시간은 "2"(초)처럼 써 주세요.');
+      } else warn(line, `글리치에 "${key}:"는 없어요. (강도·시간)`);
+      return;
+    }
+    if (kind === 'rewrite') {
+      if (key === '기존' || key === '원래') block.from = value;
+      else if (key === '변경' || key === '바뀜' || key === '바꿈') block.to = value;
+      else warn(line, `화면변조에 "${key}:"는 없어요. (기존·변경)`);
+      return;
+    }
     if (kind === 'evidence') {
       if (key === '설명' || key === '내용') block.text = block.text ? `${block.text}\n${value}` : value;
       else if (key === '이미지' || key === '사진') block.image = value;
@@ -959,6 +1080,16 @@ export function parseStory(source, options = {}) {
     else warn(line, `침묵에 "${key}:"는 없어요. (시간초과·재촉·기억·버튼·자동)`);
   };
 
+  /** 타이머 마무리: 자동 기억 타이머_이름_성공 / _초과 */
+  const finishTimer = () => {
+    const { block, line } = screen;
+    const tm = block.timer;
+    if (!screen.hasTime) warn(line, '타이머 시간을 써 주세요. 예: 시간: 30 (안 쓰면 30초)');
+    const base = `타이머_${safeName(tm.name || String(timers.length))}`;
+    if (declareVar(`${base}_성공`, 'flag', line, `${tm.name || '타이머'} 시간 안에 해냄`)) tm.doneEffects.unshift({ set: `${base}_성공`, value: true });
+    if (declareVar(`${base}_초과`, 'flag', line, `${tm.name || '타이머'} 시간 초과`)) tm.effects.unshift({ set: `${base}_초과`, value: true });
+  };
+
   /** 증거 마무리: 자동 기억 증거_이름(예/아니오), 증거수(+1) */
   const finishEvidence = () => {
     const { block, line } = screen;
@@ -1008,7 +1139,11 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
-    if (kind === 'lock' || kind === 'silence' || kind === 'evidence' || kind === 'deduce') return addSettingLine(t, line);
+    if (kind === 'address' || kind === 'systext') {
+      block.text = block.text ? `${block.text}\n${t}` : t;
+      return;
+    }
+    if (['lock', 'silence', 'evidence', 'deduce', 'timer', 'glitch', 'rewrite'].includes(kind)) return addSettingLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
@@ -1118,6 +1253,16 @@ export function parseStory(source, options = {}) {
     if (screen.kind === 'lock') return finishLock();
     if (screen.kind === 'silence') return;
     if (screen.kind === 'evidence') return finishEvidence();
+    if (screen.kind === 'timer') return finishTimer();
+    if (screen.kind === 'glitch') return;
+    if (screen.kind === 'rewrite') {
+      if (!block.from || !block.to) fail(line, '[화면변조] 아래에 "기존: 이미 나온 문장"과 "변경: 바뀔 문장"을 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'address' || screen.kind === 'systext') {
+      if (!block.text.trim()) warn(line, screen.kind === 'address' ? '[독자호명] 다음 줄에 독자에게 할 말을 써 주세요.' : '시스템창 내용이 비어 있어요.');
+      return;
+    }
     if (screen.kind === 'deduce') return finishDeduce();
     const empty = block.type === 'board' ? !block.title && !block.body
       : block.type === 'postit' ? !block.notes.length
@@ -1206,6 +1351,11 @@ export function parseStory(source, options = {}) {
       warn(use.line, `"${use.name}" 기억은 어디에서도 저장하지 않아요. [기억: ${use.name}]을 먼저 써 주세요. (지금은 항상 ${use.number ? '0' : '꺼짐'}으로 봐요)`);
       if (VAR_NAME.test(use.name) && !reservedName(use.name)) variables[use.name] = use.number ? { type: 'number', initial: 0, label: use.name, hidden: true } : { type: 'flag', initial: false, label: use.name, hidden: true };
     } else if (use.number && def.type === 'flag') warn(use.line, `"${use.name}"는 예/아니오 기억이라 숫자와 비교할 수 없어요.`);
+  }
+
+  // 타이머 아래에 고를 것이 있는지
+  for (const { block, line } of timers) {
+    if (block.type === 'choice' && !block.options.length) fail(line, '[타이머] 바로 아래에 ? 선택지나 [잠금장치]를 써 주세요. (시간 안에 고르거나 풀어야 할 것)');
   }
 
   // 추리 조합에 쓴 증거를 모으는 곳이 있는지

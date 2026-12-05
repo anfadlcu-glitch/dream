@@ -56,7 +56,7 @@ function drawSpoiler(p, block, ctx) {
  * [창문] 김 서린 유리창 위에 손가락으로 쓴 글씨가 문질러지듯 떠오름
  * 탭(빨리감기)·연출 끄기·불러오기 중이면 남은 글자를 한 번에
  */
-const SCENE_FX = ['blackout', 'shake', 'big', 'small', 'swap'];
+const SCENE_FX = ['blackout', 'shake', 'big', 'small', 'swap', 'glitch', 'address'];
 /** [글자바뀜]: 처음 문장이 이만큼 보인 뒤 바뀜 (탭하면 바로) */
 const SWAP_MS = 2000;
 
@@ -90,6 +90,40 @@ async function drawSceneFx(block, ctx) {
     setMarkedText(p, after);
     if (!quiet) setTimeout(() => p.classList.remove('swapping'), 260);
     ctx.scroll();
+    return;
+  }
+
+  if (fx === 'glitch') {
+    // [글리치] 문장: 글자가 어긋났다가 돌아옴. *별표* 낱말은 천천히 몇 번 깜빡임
+    const strength = ['weak', 'normal', 'strong'].includes(block.strength) ? block.strength : 'normal';
+    p.classList.add(`g-${strength}`);
+    text.split(/\*([^*]+)\*/).forEach((part, i) => {
+      if (!part) return;
+      const span = el('span', { class: i % 2 ? 'tx-flick' : '' });
+      setMarkedText(span, part);
+      p.append(span);
+    });
+    ctx.append(p);
+    if (quiet) return;
+    p.classList.add('glitching');
+    if (strength !== 'weak') ctx.vibrate?.([20, 40, 20]);
+    await ctx.wait(strength === 'strong' ? 1600 : strength === 'weak' ? 700 : 1100);
+    p.classList.remove('glitching');
+    return;
+  }
+
+  if (fx === 'address') {
+    // [독자호명]: 이야기 밖에서 화면이 독자에게 직접 말을 거는 문장. 잠깐 다른 글이 어두워짐
+    setMarkedText(p, text);
+    if (quiet) {
+      ctx.append(p);
+      return;
+    }
+    ctx.stage.classList.add('addressing');
+    await ctx.wait(500);
+    ctx.append(p);
+    await ctx.wait(Math.min(4000, 1400 + text.length * 40));
+    ctx.stage.classList.remove('addressing');
     return;
   }
 

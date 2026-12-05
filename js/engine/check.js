@@ -16,7 +16,7 @@
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
 import { prepareStory } from './story.js';
-import { newGame, step, choose, visibleOptions, isPausing } from './player.js';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -51,7 +51,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if ((b.type === 'sns' || b.type === 'letter') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       if (b.type === 'call' && !b.from) add('warn', 'noSpeaker', `${where}: 전화 건 사람을 정하지 않았어요.`, id);
       if (b.type === 'input') {
-        const answers = (Array.isArray(b.answers) ? b.answers : []).filter((a) => String(a ?? '').trim());
+        // 잠금장치 정답은 글자 대신 해시(answerHashes)로 저장돼요
+        const answers = [...(Array.isArray(b.answers) ? b.answers : []), b.answer, ...(Array.isArray(b.answerHashes) ? b.answerHashes : [])].filter((a) => String(a ?? '').trim());
         if (!answers.length) add('error', 'noAnswer', `${where}: 정답 입력 블록에 정답이 없어요. (독자가 영원히 못 넘어가요)`, id);
       }
       if (b.type === 'item' && !String(b.name ?? '').trim()) add('warn', 'emptyText', `${where}: 단서·아이템 이름이 비어 있어요.`, id);
@@ -77,6 +78,9 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'dice' || b.type === 'qte') for (const k of ['success', 'fail']) if (b[k]?.goto) linked.add(b[k].goto);
+      // 침묵·추리·제한 시간 등 엔진 2.0 블록의 갈 곳도 (blockOptions가 아는 모든 선택지)
+      for (const o of blockOptions(b)) if (o?.goto) linked.add(o.goto);
+      if (b.timer?.done) linked.add(b.timer.done);
       if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);
     }
   }
@@ -124,6 +128,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         add('error', 'noChoice', `「${sceneName(game.sceneId)}」: 조건 때문에 고를 수 있는 선택지가 하나도 없는 경우가 있어요.`, game.sceneId);
       }
       for (const { index } of opts) stack.push(choose(story, r.game, r.index, index).game);
+      // 보이지 않는 선택지(침묵·시간 초과)도 일어날 수 있는 길
+      blockOptions(r.block).forEach((o, index) => { if (o?.silent || o?.timeout) stack.push(choose(story, r.game, r.index, index).game); });
     } else if (r.block.type === 'ending') {
       if (r.block.endingId) reachedEndings.add(r.block.endingId);
     } else {

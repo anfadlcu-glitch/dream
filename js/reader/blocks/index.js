@@ -17,6 +17,7 @@ import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
 import { drawItem } from './item.js';
 import { drawDeduce } from './deduce.js';
+import { drawRewrite, drawRename } from './trick.js';
 import { drawInvestigate } from './investigate.js';
 import { drawDocument } from './document.js';
 import { drawCctv } from './cctv.js';
@@ -63,6 +64,8 @@ export const DRAWERS = {
   input: drawInput,
   item: drawItem,
   deduce: drawDeduce,
+  rewrite: drawRewrite,
+  rename: drawRename,
   investigate: drawInvestigate,
   document: drawDocument,
   cctv: drawCctv,

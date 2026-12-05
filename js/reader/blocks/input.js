@@ -6,7 +6,8 @@
  * 엔진에서는 선택지처럼: 0번 = 맞힘, 1번 = 틀림
  */
 import { el } from '../dom.js';
-import { isCorrectAnswer } from '../../engine/player.js';
+import { isCorrectAnswer, timerIndex } from '../../engine/player.js';
+import { mountTimer } from '../timer.js';
 
 export function drawInput(block, ctx) {
   if (block.style === 'lock') return drawLock(block, ctx);
@@ -89,7 +90,8 @@ function drawLock(block, ctx) {
 
   if (ctx.chosen !== undefined) {
     box.classList.add(ctx.chosen === 0 ? 'unlocked' : 'jammed');
-    box.append(el('p', { class: `i-result ${ctx.chosen === 0 ? 'ok' : 'no'}`, text: ctx.chosen === 0 ? '열렸다' : '끝내 열리지 않았다' }));
+    const late = block.timer && ctx.chosen === timerIndex(block);
+    box.append(el('p', { class: `i-result ${ctx.chosen === 0 ? 'ok' : 'no'}`, text: ctx.chosen === 0 ? '열렸다' : late ? '시간 안에 열지 못했다' : '끝내 열리지 않았다' }));
     ctx.append(box);
     return 1;
   }
@@ -150,6 +152,10 @@ function drawLock(block, ctx) {
       box.classList.add('unlocked');
       message.textContent = block.correct?.item ? `철컥, 열렸다! 「${ctx.text(block.correct.item)}」을(를) 얻었다.` : '철컥, 열렸다!';
       message.className = 'i-message ok';
+    } else if (block.timer && index === timerIndex(block)) {
+      box.classList.add('jammed');
+      message.textContent = '시간이 다 됐다. 더는 누를 수 없다.';
+      message.className = 'i-message no';
     } else {
       box.classList.add('jammed');
       message.textContent = '더는 시도할 수 없다. 잠금장치가 굳게 닫혔다.';
@@ -217,6 +223,28 @@ function drawLock(block, ctx) {
   if (hintBtn) box.append(hintBtn, hintList);
   paintSlots();
   paintTries();
+  if (block.timer) {
+    // 제한 시간 안에 풀기: 시간이 다 되면 '시간 초과' (직접 시작이면 [▶ 시작] 전에는 누를 수 없음)
+    const timer = mountTimer(block, ctx, {
+      place: (node) => slots.before(node),
+      enable: (on) => {
+        busy = !on;
+        for (const b of box.querySelectorAll('.lk-keypad button, .lk-form button')) /** @type {HTMLButtonElement} */ (b).disabled = !on;
+        input.disabled = !on;
+      },
+      onTimeout: () => {
+        if (!box.isConnected || box.classList.contains('unlocked')) return;
+        finish(timerIndex(block));
+      },
+    });
+    const done = new MutationObserver(() => {
+      if (box.classList.contains('unlocked') || box.classList.contains('jammed')) {
+        timer.stop();
+        done.disconnect();
+      }
+    });
+    done.observe(box, { attributes: true, attributeFilter: ['class'] });
+  }
   ctx.append(box);
   return 1;
 }

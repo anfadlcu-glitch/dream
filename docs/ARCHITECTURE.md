@@ -133,6 +133,14 @@ tests/                node --test
 - 증거: `item {kind:'evidence', category, place, image}`. 처음 모을 때만 effects 적용. `evidenceList(story)`가 보드의 전체 칸(미확인 포함)
 - 추리: `deduce {need[], conclusion, failText, hint, maxTries, correct, wrong}` 멈추는 블록, 0번 성공 / 1번 포기(늘 있음). `judgeDeduction`은 집합 비교. 성공하면 `items`에 `{kind:'deduction', name, from}`. 화면은 `reader/board.js`(시트 + SVG 실)
 
+### 인터랙티브 엔진 2.0 — 3단계 (schema 15)
+- 제한 시간: `choice.timer` / `input.timer = {ms, mode:'real'|'pause', start:'auto'|'manual', warn, effects, doneEffects, goto, done, name}`. blockOptions 끝에 숨은 `timeout` 선택지(`timerIndex`). 시간 안에 고르면 `doneEffects` + (선택지에 goto가 없으면) `done`
+- 타이머 기록 `game.timers["장면:블록"]`: 실시간은 `{at: 시작 시각}`(창을 닫아도 흐름), 일시정지는 `{used: 본 ms}`(1초마다 저장). `timerLeft(block, t, now)`가 남은 시간. 고르면 지움. 화면은 `reader/timer.js` mountTimer (choice.js·input.js가 씀)
+- parser: `[타이머]` 바로 아래 `?` 선택지에 붙고, 바로 아래가 `[잠금장치]`면 잠금장치로 옮겨 감. 선택지도 잠금장치도 없으면 오류
+- 글리치: `effect {effect:'glitch', strength, ms(≤5000)}` → 무대에 `.fx-glitch2.g-*`. 문장 글리치는 `narration {fx:'glitch', strength}`. 반복 주기는 0.4초 이상, 연출 줄이기면 건너뜀
+- 화면변조 `rewrite {from, to}`: 이미 그린 글에서 `from`을 찾아 바꿈(trick.js). 이름바뀜 `rename {from, to, ms}`: 잠깐 바꿨다가 되돌림
+- 독자호명 `narration {fx:'address'}`, 실제 정보 `{지금시각}{요일}{읽은시간}{엔딩수}`: renderer `readerFacts()` → names.js `fillText(…, {facts})` (이름 다음 순서)
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).

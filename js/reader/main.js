@@ -181,6 +181,7 @@ function startReading(game) {
     onQuote: openQuote,
     endingExtras: (info) => endingExtras({ ...info, story, work, names, me: () => meReady }),
     onProgress: (g) => autoSave(storage, story.meta.id, { game: g, names }),
+    facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
       collection: openCollection,
       restart: () => restartReading(),

@@ -2332,3 +2332,59 @@ body.reduce-motion .b-call.noise::after, body.reduce-motion .call-pause i { anim
 .bd-giveup { align-self: center; color: var(--color-board-muted); }
 @media (prefers-reduced-motion: reduce) { .bd-card { transition: none; } .bd-wall.wrong .bd-grid { animation: none; } }
 .sheet.sheet-board .sheet-head { background: var(--color-board-bg-2); color: var(--color-board-text); border-color: var(--color-board-unknown-line); }
+
+/* =========================================================
+   제한 시간 [타이머]: 큰 숫자 + 줄어드는 막대, 경고 때 붉게
+   ========================================================= */
+.tm { margin: 4px 0 12px; padding: 12px 14px 10px; border-radius: 14px; background: var(--color-timer-bg); color: var(--color-timer-text); }
+.tm-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tm-label { color: var(--color-timer-muted); font-size: 0.8rem; letter-spacing: 0.04em; }
+.tm-digits { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; line-height: 1.1; }
+.tm-bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--color-timer-track); overflow: hidden; }
+.tm-fill { display: block; height: 100%; width: 100%; background: var(--color-timer-bar); transform-origin: left center; transform: scaleX(var(--p, 1)); transition: transform 0.2s linear, background-color 0.3s ease; }
+.tm.warn .tm-digits { color: var(--color-timer-warn); }
+.tm.warn .tm-fill { background: var(--color-timer-warn); }
+.tm.warn { animation: tm-pulse 1s ease-in-out infinite; } /* 1초에 한 번 (빠른 번쩍임 없음) */
+.tm.critical .tm-digits { animation: tm-beat 1s ease-in-out infinite; }
+@keyframes tm-pulse { 50% { box-shadow: 0 0 0 4px var(--color-timer-warn-glow); } }
+@keyframes tm-beat { 0%, 100% { transform: none; } 15% { transform: scale(1.12); } }
+.tm.paused .tm-label::after { content: ' · 일시정지'; }
+.tm.over { opacity: 0.85; }
+.tm.over .tm-digits { color: var(--color-timer-warn); }
+.tm.off .tm-digits { font-size: 1.1rem; color: var(--color-timer-muted); }
+.tm-note { display: block; margin-top: 6px; color: var(--color-timer-muted); font-size: 0.78rem; }
+.tm-start { width: 100%; margin-top: 10px; }
+.c-timeout-done { margin: 6px 0 0; text-align: center; color: var(--color-timer-warn); font-weight: 700; letter-spacing: 0.04em; }
+.b-lock .tm { text-align: left; }
+@media (prefers-reduced-motion: reduce) { .tm.warn, .tm.critical .tm-digits { animation: none; } .tm-fill { transition: none; } }
+body.reduce-motion .tm.warn, body.reduce-motion .tm.critical .tm-digits { animation: none; }
+
+/* =========================================================
+   글리치 · 화면변조 · 이름바뀜 · 독자호명
+   반복 움직임은 0.4초보다 빠르지 않게 (광과민 보호), 연출 끄기면 멈춤
+   ========================================================= */
+.fx-glitch2.g-weak .log { animation: g-shift 0.45s steps(2) 2; }
+.fx-glitch2.g-normal { animation: glitch 0.5s steps(2) 3; }
+.fx-glitch2.g-normal .log { animation: glitch-color 0.5s steps(3) 3; }
+.fx-glitch2.g-strong { animation: glitch 0.45s steps(2) infinite; }
+.fx-glitch2.g-strong .log { animation: glitch-color 0.45s steps(3) infinite; filter: contrast(1.25); }
+@keyframes g-shift { 50% { transform: translateX(2px); text-shadow: -2px 0 var(--color-glitch-a), 2px 0 var(--color-glitch-b); } }
+.fx-scan { background: repeating-linear-gradient(0deg, var(--color-glitch-scan) 0 2px, var(--color-glitch-scan-2) 2px 4px); animation: g-scan 0.8s linear infinite; }
+@keyframes g-scan { to { background-position: 0 40px; } }
+.tx-glitch.glitching { animation: glitch 0.45s steps(2) 2; }
+.tx-glitch.glitching.g-strong { animation-iteration-count: 4; text-shadow: -2px 0 var(--color-glitch-a), 2px 0 var(--color-glitch-b); }
+.tx-glitch.glitching.g-weak { animation-iteration-count: 1; }
+.tx-flick { animation: tx-flick 1.2s steps(2) 3; }
+@keyframes tx-flick { 50% { opacity: 0.15; } }
+.reader.addressing .log > *:not(:last-child), .addressing .log > *:not(:last-child) { opacity: 0.18; transition: opacity 0.5s ease; }
+.tx-address {
+  margin: 28px 0; text-align: center; font-weight: 800; font-size: 1.12em; line-height: 1.7; white-space: pre-line;
+  color: var(--color-address-text); letter-spacing: 0.02em; animation: fade-in 0.8s ease both;
+}
+.tx-rewritten { text-decoration: underline dotted var(--color-rewrite-line); text-underline-offset: 4px; }
+.tx-rewritten.rewriting { animation: glitch 0.45s steps(2) 2; text-shadow: -2px 0 var(--color-glitch-a), 2px 0 var(--color-glitch-b); }
+.renaming .log { animation: g-shift 0.45s steps(2) 2; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-glitch2, .fx-glitch2 .log, .fx-scan, .tx-glitch.glitching, .tx-flick, .tx-rewritten.rewriting, .renaming .log { animation: none !important; }
+}
+body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animation: none; }
