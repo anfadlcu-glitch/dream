@@ -14,7 +14,7 @@ import { prepareStory } from '../engine/story.js';
 import { newGame } from '../engine/player.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
-import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings } from '../engine/saves.js';
+import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
 import { createReader } from './renderer.js';
 import { el } from './dom.js';
 import * as screens from './screens.js';
@@ -109,7 +109,12 @@ function showTitle() {
     persistent: storage.isPersistent(),
     hasSaves: listSlots(storage, id).some(Boolean),
     settings,
-    onStart: () => beginReading(),
+    // 새로고침·창을 닫았다 와도 읽던 자리에서 (자동 저장)
+    onContinue: loadAuto(storage, id, story) ? continueReading : null,
+    onStart: () => {
+      clearAuto(storage, id); // 처음부터 = 이전 진행(기억·수첩·잠금장치 기록) 지우기
+      beginReading();
+    },
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
     onMotion: setReduceMotion,
@@ -126,6 +131,14 @@ function beginReading(fromScene = null) {
   if (work) online.countPlayOnce(storage, work.id);
   const next = () => showNames(fromScene);
   return story.meta.hasSound ? screens.soundNotice(next) : next();
+}
+
+/** 자동 저장된 자리에서 이어 읽기 (이름도 그때 것으로) */
+function continueReading() {
+  const saved = loadAuto(storage, story.meta.id, story);
+  if (!saved) return beginReading();
+  names = saved.names && typeof saved.names === 'object' ? saved.names : resolveNames(story, storage.get('names', {}));
+  startReading(saved.game);
 }
 
 function firstGame(fromScene) {
@@ -166,9 +179,10 @@ function startReading(game) {
     picked: pickedStore(story.meta.id),
     onQuote: openQuote,
     endingExtras: (info) => endingExtras({ ...info, story, work, names, me: () => meReady }),
+    onProgress: (g) => autoSave(storage, story.meta.id, { game: g, names }),
     actions: {
       collection: openCollection,
-      restart: () => startReading(newGame(story)),
+      restart: () => restartReading(),
       title: showTitle,
       stuck: work ? reportStuck : null,
     },
@@ -178,6 +192,12 @@ function startReading(game) {
   reader.begin();
 }
 
+/** 처음부터 다시: 자동 저장을 지우고 새 게임 */
+function restartReading() {
+  clearAuto(storage, story.meta.id);
+  startReading(newGame(story));
+}
+
 // ── 시트 ──
 function openMenu() {
   screens.menuSheet({
@@ -185,7 +205,7 @@ function openMenu() {
     onSave: () => openSaves('save'),
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
-    onRestart: () => startReading(newGame(story)),
+    onRestart: () => restartReading(),
     onTitle: showTitle,
     onMotion: setReduceMotion,
     onText: openText,

@@ -24,6 +24,20 @@
  *     힌트: 생일             ← 잠금화면 힌트
  *     알림: 내용             ← 잠금화면 알림 배너
  *   [스포] 내용             눌러야 보이는 가림막 글
+ *   ── 기억(Memory) ──
+ *   [기억: 해원을_믿음]           예/아니오 기억 켜기 (= 아니오 로 끄기)
+ *   [기억: 신뢰 +1, 의심 -2]      숫자 기억 더하기·빼기 (= 3 으로 정하기)
+ *   [조건: 일기 AND 사진] 글      조건이 맞는 독자에게만 (AND·OR·NOT·그리고·또는·괄호·신뢰 >= 3)
+ *   [조건: …]                     혼자 쓰면 다음 빈 줄까지 전부
+ *   [아니면] 글                   바로 위 [조건]들이 모두 안 맞을 때 (기본 분기)
+ *   ── 잠금장치 (빈 줄까지, 또는 2칸 들여쓰기) ──
+ *   [잠금장치: 사물함]  설명: / 자리수: 4 / 힌트: (여러 줄 = 단계 힌트) / 정답: 0417 / 성공: #장면 / 실패: #장면
+ *                       최대시도: 3 / 획득: 물건 / 기억: … / 실패기억: … / 가리기: 예
+ *     → 자동 기억: 사물함_열림(예/아니오), 사물함_오답(틀린 횟수). 정답 글자는 작품 데이터에 넣지 않고 해시만
+ *   ── 침묵 ──
+ *   [침묵: 10초, 해원]  시간초과: #장면 / 재촉: 5초 | 대사 / 기억: … / 버튼: 예 / 자동: 아니오
+ *     바로 아래 ? 줄들이 그 침묵의 선택지. 고르지 않고 기다리면 '침묵'
+ *     → 자동 기억: 침묵횟수, 침묵_해원 (숫자). [침묵했다면] 글 = 바로 위 침묵에서 말없이 기다린 독자에게만
  *   [타자] 내용 / [피] 내용 / [창문] 내용   글자 연출: 한 글자씩 타이핑+커서 / 붉게 찍히며 흘러내림 / 김 서린 창문 손글씨
  *   ── 화면 블록: 머리 줄 아래 2칸 들여쓴 줄이 그 화면의 내용 ──
  *   [익명게시판: 3학년 대나무숲] / [학교게시판: 한빛고 자유게시판]
@@ -50,6 +64,8 @@
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
 import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
+import { hashAnswer } from '../engine/player.js';
+import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
 
@@ -142,7 +158,7 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
-export const SCREEN_WORDS = { 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 포스트잇 색 낱말 */
 export const POSTIT_COLOR_WORDS = { 노랑: 'yellow', 분홍: 'pink', 하늘: 'sky', 연두: 'green', 보라: 'purple' };
 /** 스토리 배경 그림: 사진 설명에 이 낱말이 있으면 그 배경 (배경: 낱말 로 직접 골라도 됨) */
@@ -207,13 +223,80 @@ export function parseStory(source, options = {}) {
   let lastApp = null;
   /** @type {any} 들여쓴 줄이 붙을 화면 블록 (게시판·포스트잇·앱 화면) */
   let screen = null;
+  /** @type {{ cond: Condition } | null} [조건: …]을 혼자 쓰면 다음 빈 줄까지 이 조건 */
+  let section = null;
+  /** @type {Condition[]} [아니면]이 뒤집을 바로 위 [조건]들 */
+  let condChain = [];
+  /** @type {Array<{ name: string, number: boolean, line: number }>} 조건에 쓴 기억 (끝에서 정의됐는지 검사) */
+  const condUses = [];
+  /** @type {string[]} 침묵 플래그 (s1, s2…) */
+  const silences = [];
+  let lockCount = 0;
   /** @type {{ delay?: number, hesitate?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
   const newScene = (title, line) => {
     scene = { id: `s${scenes.length + 1}`, title, line, blocks: [] };
     scenes.push(scene);
-    narr = chat = optionsHost = lastOption = phone = lastApp = screen = null;
+    narr = chat = optionsHost = lastOption = phone = lastApp = screen = section = null;
+    condChain = [];
+  };
+
+  /**
+   * 기억 변수 만들기 (처음 쓰일 때). 이름 규칙에 안 맞으면 오류
+   * @returns {boolean} 쓸 수 있는 이름인지
+   */
+  const declareVar = (name, type, line, label = name) => {
+    if (!VAR_NAME.test(name) || reservedName(name)) {
+      fail(line, `"${name}"는 기억 이름으로 쓸 수 없어요. (한글·영문·숫자·밑줄, 30자까지. c1·m1·s1처럼 글자+숫자만인 이름은 자동 이름이라 안 돼요)`);
+      return false;
+    }
+    const had = variables[name];
+    if (had && had.type !== type) {
+      warn(line, `"${name}"는 위에서 ${had.type === 'flag' ? '예/아니오' : '숫자'} 기억으로 썼어요. 한 이름은 한 가지로만 써 주세요.`);
+      return true;
+    }
+    if (!had) variables[name] = type === 'flag' ? { type, initial: false, label, hidden: true } : { type, initial: 0, label, hidden: true };
+    return true;
+  };
+
+  /**
+   * "해원을_믿음, 신뢰 +1, 의심 = 0, 거짓말 = 아니오" → effects
+   * @returns {any[]}
+   */
+  const parseMemory = (src, line) => {
+    const effects = [];
+    for (const part of src.split(/\s*[,，]\s*/).filter(Boolean)) {
+      const m = part.match(/^([^\s=+\-]+)\s*(?:(\+=|-=|=|\+|-)\s*(.*))?$/);
+      if (!m) {
+        fail(line, `기억 "${part}"를 읽을 수 없어요. (예: 해원을_믿음 / 신뢰 +1 / 의심 = 0)`);
+        continue;
+      }
+      const [, name, op, rawValue = ''] = m;
+      const value = rawValue.trim();
+      if (!op) {
+        if (declareVar(name, 'flag', line)) effects.push({ set: name, value: true });
+      } else if (op === '=' && /^(예|네|응|켬|true|아니오|아니요|아니|끔|false)$/i.test(value)) {
+        if (declareVar(name, 'flag', line)) effects.push({ set: name, value: /^(예|네|응|켬|true)$/i.test(value) });
+      } else if (/^\d+(\.\d+)?$/.test(value)) {
+        const n = Number(value);
+        if (!declareVar(name, 'number', line)) continue;
+        if (op === '=') effects.push({ set: name, value: n });
+        else effects.push({ add: name, value: op.startsWith('-') ? -n : n });
+      } else fail(line, `기억 "${part}": ${op} 뒤에는 숫자(또는 예/아니오)를 써 주세요.`);
+    }
+    return effects;
+  };
+
+  /** [조건: …] 글 → 조건 객체 (기억 이름은 끝에서 정의됐는지 검사) */
+  const readCondition = (src, line) => {
+    const { cond, names, error } = parseCondition(src);
+    if (error) {
+      fail(line, `조건을 읽을 수 없어요: ${error}`);
+      return null;
+    }
+    for (const n of names) condUses.push({ ...n, line });
+    return cond;
   };
   const ensureScene = (line) => { if (!scene) newScene('', line); };
   const condKey = (cond) => (cond ? JSON.stringify(cond) : '');
@@ -241,6 +324,41 @@ export function parseStory(source, options = {}) {
    * @param {Condition | null} cond 이 줄에 붙는 조건
    */
   const handle = (t, line, cond) => {
+    // [기억: 해원을_믿음, 신뢰 +1] → 화면에는 안 보이고 기억만 저장
+    const mem = t.match(/^\[기억\s*:\s*([^\]]*)\]\s*(.*)$/);
+    if (mem) {
+      narr = null;
+      const effects = parseMemory(mem[1], line);
+      if (effects.length) push({ type: 'memory', effects }, cond);
+      if (mem[2].trim()) handle(mem[2].trim(), line, cond);
+      return;
+    }
+
+    // [조건: 식] 글 / [아니면] 글 / [침묵했다면] 글 — 글이 없으면 다음 빈 줄까지
+    const condTag = t.match(/^\[(조건\s*:\s*([^\]]*)|아니면|그 ?외|침묵했다면)\]\s*(.*)$/);
+    if (condTag) {
+      let own = null;
+      if (condTag[2] !== undefined) {
+        own = readCondition(condTag[2], line);
+        if (!own) return;
+        condChain.push(own);
+      } else if (condTag[1].startsWith('침묵')) {
+        const flag = silences[silences.length - 1];
+        if (!flag) return fail(line, '[침묵했다면] 위에 [침묵: 10초] 블록이 없어요.');
+        own = { flag };
+      } else {
+        if (!condChain.length) return fail(line, '[아니면] 바로 위에 [조건: …]이 없어요.');
+        own = condChain.length === 1 ? { not: condChain[0] } : { all: condChain.map((c) => ({ not: c })) };
+        condChain = [];
+      }
+      const both = cond ? { all: [cond, own] } : own;
+      narr = null;
+      chat = null;
+      if (condTag[3].trim()) handle(condTag[3].trim(), line, both);
+      else section = { cond: both };
+      return;
+    }
+
     // [선택했다면: 선택지 문장] → 그 선택지를 골랐던 독자에게만 / [봤다면: 비밀 글] → 비밀 잉크를 본 독자에게만
     const ifMatch = t.match(/^\[(?:선택했다면|봤다면)\s*:\s*([^\]]+)\]\s*(.*)$/);
     if (ifMatch) {
@@ -368,7 +486,7 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
-    const scr = t.match(/^\[(안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -482,6 +600,7 @@ export function parseStory(source, options = {}) {
     variables[flag] = { type: 'flag', initial: false, label: text.slice(0, 40) };
     /** @type {ChoiceOption} */
     const option = { text, effects: [{ set: flag, value: true }] };
+    if (section) option.if = section.cond; // [조건: …] 아래의 선택지는 조건이 맞을 때만 보임
     if (m?.[2]) gotoRefs.push({ target: option, key: 'goto', title: m[2].trim(), line });
     host[optionsHost.list].push(option);
     if (optionsHost.list === 'buttons' && host.buttons.length > 4) fail(line, '시스템창 버튼은 4개까지예요.');
@@ -529,6 +648,31 @@ export function parseStory(source, options = {}) {
   const startScreen = (kind, arg, line, cond, word = '') => {
     /** @type {any} */
     let block;
+    if (kind === 'lock') {
+      lockCount += 1;
+      block = { type: 'input', style: 'lock', name: arg || '잠금장치', prompt: '', answerHashes: [], correct: { effects: [] } };
+      push(block, cond);
+      return { kind, block, line, loose: true, answers: [] };
+    }
+    if (kind === 'silence') {
+      // [침묵: 10초, 해원] → 바로 아래 ? 줄들이 붙는 선택지 + 보이지 않는 '침묵'
+      const parts = arg.split(/\s*[,，]\s*/).filter(Boolean);
+      const sec = parts.map((p) => p.match(/^(\d+(?:\.\d+)?)\s*초?$/)).find(Boolean);
+      const who = parts.find((p) => !/^\d/.test(p)) ?? '';
+      if (!sec) warn(line, '침묵 시간을 써 주세요. 예: [침묵: 10초] (안 쓰면 10초)');
+      const flag = `s${silences.length + 1}`;
+      silences.push(flag);
+      variables[flag] = { type: 'flag', initial: false, label: `침묵${who ? `: ${who}` : ''}`, hidden: true };
+      /** @type {any[]} */
+      const effects = [{ set: flag, value: true }];
+      declareVar('침묵횟수', 'number', line);
+      effects.push({ add: '침묵횟수', value: 1 });
+      if (who && declareVar(`침묵_${who}`, 'number', line)) effects.push({ add: `침묵_${who}`, value: 1 });
+      block = { type: 'choice', options: [], silence: { ms: Math.round(Number(sec?.[1] ?? 10) * 1000), effects } };
+      push(block, cond);
+      optionsHost = { block, list: 'options' };
+      return { kind, block, line, loose: true };
+    }
     // 포스트잇·안내문은 들여쓰지 않아도 다음 빈 줄까지가 내용 (loose)
     if (kind === 'postit' || kind === 'poster') {
       const parts = arg.split(/\s*,\s*/).filter(Boolean);
@@ -584,6 +728,70 @@ export function parseStory(source, options = {}) {
     block.notes.push({ color: screen.color, text: t });
   };
 
+  /** "#장면 이름" → 끝에서 장면 id로 연결 */
+  const sceneRef = (target, key, value, line, what) => {
+    const m = value.match(/^#\s*(.+)$/);
+    if (!m) return warn(line, `${what}에는 "#장면 이름"을 써 주세요.`);
+    gotoRefs.push({ target, key, title: m[1].trim(), line });
+  };
+
+  /** 잠금장치·침묵 아래 "이름: 값" 줄 */
+  const addSettingLine = (t, line) => {
+    const { kind, block } = screen;
+    const kv = t.match(/^([^:：]{1,8})[:：]\s*(.*)$/);
+    if (!kv) return warn(line, `${kind === 'lock' ? '잠금장치' : '침묵'} 아래 줄은 "이름: 값"처럼 써 주세요.`);
+    const key = kv[1].trim().replace(/\s+/g, '');
+    const value = kv[2].trim();
+    const yes = /^(예|네|응|켬|true)$/i.test(value);
+    if (kind === 'lock') {
+      if (key === '설명') block.prompt = block.prompt ? `${block.prompt}\n${value}` : value;
+      else if (key === '자리수' || key === '자릿수') block.digits = Number(value) || undefined;
+      else if (key === '힌트') (block.hints ??= []).push(value);
+      else if (key === '정답') {
+        if (value) screen.answers.push(value);
+        else warn(line, '정답이 비어 있어요.');
+        chars -= t.length; // 정답은 글자 수에 넣지 않음
+      } else if (key === '성공') sceneRef(block.correct, 'goto', value, line, '성공');
+      else if (key === '실패') sceneRef(block.wrong ??= { effects: [] }, 'goto', value, line, '실패');
+      else if (key === '최대시도' || key === '시도') block.maxTries = Number(value.replace(/[^\d]/g, '')) || undefined;
+      else if (key === '획득' || key === '아이템') block.correct.item = value;
+      else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
+      else if (key === '실패기억') (block.wrong ??= { effects: [] }).effects.push(...parseMemory(value, line));
+      else if (key === '가리기') { if (yes) block.mask = true; }
+      else warn(line, `잠금장치에 "${key}:"는 없어요. (설명·자리수·힌트·정답·성공·실패·최대시도·획득·기억·실패기억·가리기)`);
+      return;
+    }
+    const s = block.silence;
+    if (key === '시간초과' || key === '침묵하면') sceneRef(s, 'goto', value, line, '시간초과');
+    else if (key === '재촉') {
+      const m = value.match(/^(\d+(?:\.\d+)?)\s*초?\s*\|\s*(.+)$/);
+      if (!m) return warn(line, '재촉은 "재촉: 5초 | 대사"처럼 써 주세요.');
+      (s.nudges ??= []).push({ at: Math.round(Number(m[1]) * 1000), text: m[2].trim() });
+    } else if (key === '기억') s.effects.push(...parseMemory(value, line));
+    else if (key === '버튼') { if (yes) s.button = true; }
+    else if (key === '자동') { if (!yes) { s.auto = false; s.button = true; } }
+    else warn(line, `침묵에 "${key}:"는 없어요. (시간초과·재촉·기억·버튼·자동)`);
+  };
+
+  /** 잠금장치 마무리: 정답은 해시로만, 자동 기억(…_열림, …_오답) */
+  const finishLock = () => {
+    const { block, line, answers } = screen;
+    if (!answers.length) fail(line, `[잠금장치: ${block.name}]에 "정답:" 줄이 없어요.`);
+    block.answerHashes = answers.map((a) => hashAnswer(a));
+    const lens = new Set(answers.map((a) => Array.from(a.replace(/\s/g, '')).length));
+    if (!block.digits && lens.size === 1) block.digits = [...lens][0];
+    if (answers.length && answers.every((a) => /^\d+$/.test(a.replace(/\s/g, '')))) block.keypad = true;
+    if (block.wrong && !block.maxTries) block.maxTries = 3;
+    if (!block.hints?.length) delete block.hints;
+    const base = block.name.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 20) || `잠금${lockCount}`;
+    const opened = `${base}_열림`;
+    if (declareVar(opened, 'flag', line, `${block.name} 열림`)) {
+      block.correct.effects.unshift({ set: opened, value: true });
+      choices.push({ text: block.name, flag: opened, line }); // [선택했다면: 사물함]도 돼요
+    }
+    if (declareVar(`${base}_오답`, 'number', line, `${block.name} 틀린 횟수`)) block.triesVar = `${base}_오답`;
+  };
+
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
     chars += t.length;
@@ -593,6 +801,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
+    if (kind === 'lock' || kind === 'silence') return addSettingLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
@@ -699,6 +908,8 @@ export function parseStory(source, options = {}) {
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
+    if (screen.kind === 'lock') return finishLock();
+    if (screen.kind === 'silence') return;
     const empty = block.type === 'board' ? !block.title && !block.body
       : block.type === 'postit' ? !block.notes.length
         : block.type === 'poster' ? !block.lines.length && !block.title
@@ -716,6 +927,7 @@ export function parseStory(source, options = {}) {
     if (!t) { // 빈 줄: 문단 끝 (포스트잇·안내문은 여기서 끝)
       narr = null;
       if (screen) screen.loose = false;
+      section = null;
       return;
     }
     if (t.startsWith('//')) return;
@@ -724,6 +936,8 @@ export function parseStory(source, options = {}) {
       const title = t.replace(/^#+\s*/, '').trim();
       if (!title) fail(line, '장면 이름이 비어 있어요. (예: # 비 오는 밤)');
       else if (scenes.some((s) => s.title === title)) fail(line, `"${title}" 장면이 이미 있어요. 이름을 다르게 해 주세요.`);
+      if (screen) finishScreen(); // 화면 블록 바로 뒤에 장면이 와도 마무리 (잠금장치 정답 해시 등)
+      screen = null;
       newScene(title, line);
       return;
     }
@@ -756,11 +970,21 @@ export function parseStory(source, options = {}) {
     }
     optionsHost = null;
     lastOption = null;
-    handle(t, line, null);
+    if (!section && !/^\[(조건|아니면|그 ?외|침묵했다면)/.test(t)) condChain = []; // 조건과 상관없는 줄이 나오면 [아니면]의 짝이 끊김
+    handle(t, line, section?.cond ?? null);
   });
 
   if (screen) finishScreen();
   if (!scenes.length) newScene('', 1);
+
+  // 조건에 쓴 기억이 어디에서도 저장되지 않으면 알려 줌 (그래도 '꺼짐/0'으로 동작)
+  for (const use of condUses) {
+    const def = variables[use.name];
+    if (!def) {
+      warn(use.line, `"${use.name}" 기억은 어디에서도 저장하지 않아요. [기억: ${use.name}]을 먼저 써 주세요. (지금은 항상 ${use.number ? '0' : '꺼짐'}으로 봐요)`);
+      if (VAR_NAME.test(use.name) && !reservedName(use.name)) variables[use.name] = use.number ? { type: 'number', initial: 0, label: use.name, hidden: true } : { type: 'flag', initial: false, label: use.name, hidden: true };
+    } else if (use.number && def.type === 'flag') warn(use.line, `"${use.name}"는 예/아니오 기억이라 숫자와 비교할 수 없어요.`);
+  }
 
   // 장면 이름 → id 연결
   const byTitle = new Map(scenes.filter((s) => s.title).map((s) => [s.title, s.id]));

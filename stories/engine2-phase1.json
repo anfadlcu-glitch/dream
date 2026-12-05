@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 13,
+  "meta": {
+    "id": "engine2-phase1",
+    "title": "기억과 침묵 (엔진 2.0 1단계 예제)",
+    "author": ""
+  },
+  "reader": {
+    "fields": {
+      "이름": {
+        "label": "이름",
+        "default": "서윤"
+      }
+    }
+  },
+  "characters": {
+    "c1": {
+      "name": "해원",
+      "messengerName": "해원",
+      "color": "#4C7BE5"
+    }
+  },
+  "variables": {
+    "c1": {
+      "type": "flag",
+      "initial": false,
+      "label": "믿는다"
+    },
+    "해원을_믿음": {
+      "type": "flag",
+      "initial": false,
+      "label": "해원을_믿음",
+      "hidden": true
+    },
+    "신뢰": {
+      "type": "number",
+      "initial": 0,
+      "label": "신뢰",
+      "hidden": true
+    },
+    "c2": {
+      "type": "flag",
+      "initial": false,
+      "label": "의심한다"
+    },
+    "의심": {
+      "type": "number",
+      "initial": 0,
+      "label": "의심",
+      "hidden": true
+    },
+    "사물함_열림": {
+      "type": "flag",
+      "initial": false,
+      "label": "사물함 열림",
+      "hidden": true
+    },
+    "사물함_오답": {
+      "type": "number",
+      "initial": 0,
+      "label": "사물함 틀린 횟수",
+      "hidden": true
+    },
+    "s1": {
+      "type": "flag",
+      "initial": false,
+      "label": "침묵: 해원",
+      "hidden": true
+    },
+    "침묵횟수": {
+      "type": "number",
+      "initial": 0,
+      "label": "침묵횟수",
+      "hidden": true
+    },
+    "침묵_해원": {
+      "type": "number",
+      "initial": 0,
+      "label": "침묵_해원",
+      "hidden": true
+    },
+    "c4": {
+      "type": "flag",
+      "initial": false,
+      "label": "응, 기억해."
+    },
+    "c5": {
+      "type": "flag",
+      "initial": false,
+      "label": "아니, 몰라."
+    }
+  },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "title": "전화",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "밤 11시. 해원에게서 전화가 왔다."
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "나 지금 학교야. 믿기 어렵겠지만… 4층에 누가 있어."
+            }
+          ],
+          "typing": true,
+          "sfx": true
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "text": "믿는다",
+              "effects": [
+                {
+                  "set": "c1",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "text": "의심한다",
+              "effects": [
+                {
+                  "set": "c2",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "set": "해원을_믿음",
+              "value": true
+            },
+            {
+              "add": "신뢰",
+              "value": 2
+            }
+          ],
+          "if": {
+            "flag": "c1"
+          }
+        },
+        {
+          "type": "memory",
+          "effects": [
+            {
+              "add": "의심",
+              "value": 1
+            }
+          ],
+          "if": {
+            "flag": "c2"
+          }
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "역시 넌 내 말을 믿어주는구나."
+            }
+          ],
+          "typing": true,
+          "sfx": true,
+          "if": {
+            "flag": "해원을_믿음"
+          }
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "…그래, 믿기 어렵겠지."
+            }
+          ],
+          "typing": true,
+          "sfx": true,
+          "if": {
+            "not": {
+              "flag": "해원을_믿음"
+            }
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s2"
+        }
+      ]
+    },
+    "s2": {
+      "title": "사물함",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "해원의 사물함 앞. 번호 자물쇠가 걸려 있다."
+        },
+        {
+          "type": "input",
+          "style": "lock",
+          "name": "사물함",
+          "prompt": "네 자리 숫자. 해원이 늘 쓰던 번호다.",
+          "answerHashes": [
+            "rnardgpa6q"
+          ],
+          "correct": {
+            "effects": [
+              {
+                "set": "사물함_열림",
+                "value": true
+              }
+            ],
+            "item": "해원의 일기장",
+            "goto": "s3"
+          },
+          "hints": [
+            "우리가 처음 만난 날.",
+            "4월이었어.",
+            "4월 17일."
+          ],
+          "maxTries": 3,
+          "wrong": {
+            "effects": [],
+            "goto": "s4"
+          },
+          "digits": 4,
+          "keypad": true,
+          "triesVar": "사물함_오답"
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
+      ]
+    },
+    "s3": {
+      "title": "열림",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "철컥. 사물함이 열렸다. 안에는 낡은 일기장이 있었다."
+        },
+        {
+          "type": "goto",
+          "scene": "s5"
+        }
+      ]
+    },
+    "s4": {
+      "title": "잠김",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "자물쇠는 끝내 열리지 않았다."
+        },
+        {
+          "type": "goto",
+          "scene": "s5"
+        }
+      ]
+    },
+    "s5": {
+      "title": "질문",
+      "blocks": [
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "너… 그날 일, 기억하고 있지?"
+            }
+          ],
+          "typing": true,
+          "sfx": true
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "text": "응, 기억해.",
+              "effects": [
+                {
+                  "set": "c4",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "text": "아니, 몰라.",
+              "effects": [
+                {
+                  "set": "c5",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "silence": {
+            "ms": 8000,
+            "effects": [
+              {
+                "set": "s1",
+                "value": true
+              },
+              {
+                "add": "침묵횟수",
+                "value": 1
+              },
+              {
+                "add": "침묵_해원",
+                "value": 1
+              }
+            ],
+            "nudges": [
+              {
+                "at": 4000,
+                "text": "해원이 대답을 기다린다."
+              }
+            ]
+          }
+        },
+        {
+          "type": "narration",
+          "text": "해원은 한참을 말없이 서 있다가 고개를 돌렸다.",
+          "if": {
+            "flag": "s1"
+          }
+        },
+        {
+          "type": "messenger",
+          "room": "해원",
+          "messages": [
+            {
+              "from": "c1",
+              "text": "…고마워. 일기장, 네가 가지고 있어."
+            }
+          ],
+          "typing": true,
+          "sfx": true,
+          "if": {
+            "all": [
+              {
+                "var": "신뢰",
+                "op": ">=",
+                "value": 2
+              },
+              {
+                "flag": "사물함_열림"
+              }
+            ]
+          }
+        },
+        {
+          "type": "narration",
+          "text": "너는 끝까지 대답했다.",
+          "if": {
+            "var": "침묵횟수",
+            "op": "==",
+            "value": 0
+          }
+        },
+        {
+          "type": "ending",
+          "endingId": "e1"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "e1": {
+      "title": "기억과 침묵"
+    }
+  }
+}

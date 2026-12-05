@@ -845,3 +845,18 @@
     radial-gradient(circle at 60% 10%, rgb(255 250 235 / 0.35), transparent 30%),
     linear-gradient(180deg, #EFE7D3 0%, #E4D9BE 100%);
 }
+
+/* =========================================================
+   잠금장치 (자물쇠): 금속 느낌 (밝은/어두운 화면 같은 색)
+   ========================================================= */
+:root {
+  --color-lock-metal: #B8BCC4;
+  --color-lock-metal-dark: #6B7280;
+  --color-lock-body: #3F4651;
+  --color-lock-body-light: #59616E;
+  --color-lock-slot-bg: #1F242B;
+  --color-lock-slot-text: #F3F4F6;
+  --color-lock-slot-line: #4B5563;
+  --color-lock-open: #2F9E6A;
+  --color-lock-jam: #C0392B;
+}

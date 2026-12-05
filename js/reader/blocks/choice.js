@@ -1,6 +1,6 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
-import { visibleOptions, timeoutOption } from '../../engine/player.js';
+import { visibleOptions, timeoutOption, silenceIndex } from '../../engine/player.js';
 import { CHOICE_STYLES } from '../../engine/story.js';
 
 /** @returns {number} 보이는 선택지 수 (0이면 막다른 길) */
@@ -16,8 +16,14 @@ export function drawChoice(block, ctx) {
   const special = (option) => (option?.if ? ' special' : '');
   if (block.prompt) wrap.append(el('p', { class: 'c-prompt', text: ctx.text(block.prompt) }));
 
+  const silent = silenceIndex(block);
   // 불러오기로 다시 그릴 때: 고른 선택지만 표시
   if (ctx.chosen !== undefined) {
+    if (ctx.chosen === silent && silent >= 0) {
+      wrap.append(el('p', { class: 'c-silent-done', text: '— 아무 말도 하지 않았다 —' }));
+      ctx.append(wrap);
+      return 1;
+    }
     const option = block.options?.[ctx.chosen];
     wrap.append(el('button', { class: `c-option chosen${special(option)}`, type: 'button', disabled: true }, label(option ?? {})));
     ctx.append(wrap);
@@ -40,6 +46,12 @@ export function drawChoice(block, ctx) {
       ctx.onChoose(index);
     });
     wrap.append(button);
+  }
+  if (silent >= 0) {
+    silence(block, ctx, wrap, silent);
+    ctx.append(wrap);
+    if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+    return Math.max(options.length, 1); // 선택지가 없어도 '침묵'은 할 수 있음
   }
   // 시간 제한: 막대가 줄어들고, 다 되면 작가가 정한 선택지를 자동으로 고름
   // 독자가 '시간 제한 끄기'를 켰거나 연출을 껐으면 기다려 줌
@@ -72,4 +84,54 @@ export function drawChoice(block, ctx) {
   if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   wrap.querySelector('button')?.focus({ preventScroll: true });
   return options.length;
+}
+
+/**
+ * 침묵: 숫자 막대 없이 조용히 기다려요. 아무것도 고르지 않고 시간이 지나면 '침묵'을 고른 것
+ * - 화면을 보고 있을 때만 시간이 흘러요 (다른 탭·메뉴를 열면 멈춤)
+ * - 재촉: 기다리는 동안 상대의 반응이 한 줄씩
+ * - 독자가 '시간 제한 끄기'를 켰거나 작가가 자동을 껐으면: 시간 대신 [… 아무 말도 하지 않는다] 단추
+ */
+function silence(block, ctx, wrap, index) {
+  const s = block.silence;
+  let tick = 0;
+  const dots = el('p', { class: 'c-silence', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'));
+  wrap.querySelector('.c-option') ? wrap.querySelector('.c-option').before(dots) : wrap.append(dots);
+  const settle = () => {
+    clearInterval(tick);
+    dots.remove();
+  };
+  const goSilent = () => {
+    if (wrap.querySelector('.chosen') || !wrap.isConnected) return;
+    settle();
+    for (const b of wrap.querySelectorAll('button')) {
+      b.disabled = true;
+      b.classList.add('not-chosen');
+    }
+    wrap.append(el('p', { class: 'c-silent-done chosen', text: '— 아무 말도 하지 않았다 —' }));
+    ctx.onChoose(index);
+  };
+  const manual = ctx.noTimer || s.auto === false;
+  if (manual || s.button) {
+    wrap.append(el('button', { class: 'c-option c-silent', type: 'button', onclick: goSilent },
+      el('span', { class: 'c-label', text: '… 아무 말도 하지 않는다' })));
+  }
+  wrap.addEventListener('click', () => { if (wrap.querySelector('.chosen')) settle(); });
+  if (manual) return;
+  const nudges = [...(s.nudges ?? [])].sort((a, b) => a.at - b.at);
+  let elapsed = 0;
+  let last = Date.now();
+  tick = setInterval(() => {
+    if (!wrap.isConnected) return clearInterval(tick);
+    const now = Date.now();
+    const watching = document.visibilityState !== 'hidden' && !document.querySelector('.sheet-backdrop');
+    if (watching) elapsed += now - last;
+    last = now;
+    while (nudges.length && elapsed >= nudges[0].at) {
+      const n = nudges.shift();
+      dots.before(el('p', { class: 'c-nudge', text: ctx.text(n.text) }));
+      ctx.scroll();
+    }
+    if (elapsed >= s.ms) goSilent();
+  }, 200);
 }

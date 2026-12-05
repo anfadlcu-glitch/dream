@@ -11,6 +11,7 @@
  *   trail: [{ index: 0 }, { index: 2, option: 1 }],  // 이 장면에서 이미 보여 준 블록 (불러오기 때 다시 그림)
  *   endingId: null,    // 엔딩에 도착하면 엔딩 id
  *   items: [{ kind: 'clue', name: '피 묻은 손수건' }],  // 모은 단서·아이템 (수첩에 보임)
+ *   tries: { 'scene1:4': 2 },  // 잠금장치에서 지금까지 틀린 횟수 (새로고침해도 이어짐. 풀면 지움)
  * }
  */
 import { evaluate } from './conditions.js';
@@ -54,6 +55,12 @@ export function step(story, game) {
     }
     const next = { ...game, index: i + 1, trail: [...game.trail, { index: i }] };
     if (block.type === 'ending') next.endingId = block.endingId ?? null;
+    if (block.type === 'memory') {
+      // 기억: 화면에 아무것도 안 그리고 변수만 바꿈 ([기억: 해원을_믿음])
+      const { vars, changes } = applyEffects(story, next.vars, block.effects);
+      next.vars = vars;
+      return { kind: 'block', block, index: i, game: next, changes };
+    }
     if (block.type === 'item') {
       // 단서·아이템 획득: 수첩에 넣고, 붙여 둔 변수 바꾸기도 적용
       const name = String(block.name ?? '').trim();
@@ -98,6 +105,11 @@ export function phoneMemoryApps(block) {
  *   call   → [받기] 또는 [받기, 거절]. 거절에는 decline의 효과·이동이 붙음
  */
 export function blockOptions(block) {
+  if (block?.type === 'choice' && block.silence) {
+    // 침묵: 맨 끝에 보이지 않는 선택지 하나 (시간이 다 되면 저절로 골라짐)
+    const options = Array.isArray(block.options) ? block.options : [];
+    return [...options, { text: '(침묵)', silent: true, effects: block.silence.effects, goto: block.silence.goto }];
+  }
   if (block?.type === 'choice' || block?.type === 'random') return Array.isArray(block.options) ? block.options : [];
   if (block?.type === 'story') return storyPoll(block) ?? [];
   if (block?.type === 'call') {
@@ -108,7 +120,8 @@ export function blockOptions(block) {
   if (block?.type === 'input') {
     // 0번 = 맞힘, 1번 = 틀림 (wrong을 정했을 때만. 안 정하면 맞힐 때까지 다시 입력)
     const options = [{ text: '정답', effects: block.correct?.effects, goto: block.correct?.goto }];
-    if (block.wrong) options.push({ text: '오답', effects: block.wrong.effects, goto: block.wrong.goto, wrong: true });
+    // 잠금장치: 최대 시도를 넘기면 '오답'으로 (wrong을 안 정했어도 그 자리에서 계속)
+    if (block.wrong || block.maxTries) options.push({ text: '오답', effects: block.wrong?.effects, goto: block.wrong?.goto, wrong: true });
     return options;
   }
   if (block?.type === 'investigate') {
@@ -167,15 +180,36 @@ export function normalizeAnswer(text) {
   return String(text ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
 }
 
+/**
+ * 잠금장치 정답 가리기: 작품 데이터에 정답 글자 대신 이 값만 넣어요 (cyrb53, 되돌리기 어려운 숫자).
+ * 화면·작품 파일에서 정답이 바로 보이지 않게 하는 용도이고, 완벽한 보안은 아니에요
+ * (4자리 숫자처럼 경우의 수가 적으면 하나씩 넣어 볼 수 있어요).
+ */
+export function hashAnswer(text) {
+  const str = `inovel-lock:${normalizeAnswer(text)}`;
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
 export function isCorrectAnswer(block, text) {
   const given = normalizeAnswer(text);
   if (!given) return false;
+  if (Array.isArray(block?.answerHashes) && block.answerHashes.length) return block.answerHashes.includes(hashAnswer(given));
   const answers = Array.isArray(block?.answers) ? block.answers : [block?.answer];
   return answers.some((a) => normalizeAnswer(a) === given && normalizeAnswer(a) !== '');
 }
 
 /** 시간 제한 선택지에서 시간이 다 되면 고를 선택지 (작가가 정한 번호, 안 정하면 보이는 것 중 마지막) */
 export function timeoutOption(block, vars) {
+  if (block?.type === 'choice' && block.silence) return blockOptions(block).length - 1; // 침묵
   const visible = visibleOptions(block, vars);
   if (!visible.length) return null;
   const wanted = Number.isInteger(block.timeoutOption) ? visible.find((o) => o.index === block.timeoutOption) : null;
@@ -186,7 +220,22 @@ export function timeoutOption(block, vars) {
 export function visibleOptions(block, vars) {
   return blockOptions(block)
     .map((option, index) => ({ option, index }))
-    .filter(({ option }) => evaluate(option.if, vars));
+    .filter(({ option }) => !option.silent && evaluate(option.if, vars));
+}
+
+/** 침묵 선택지 번호 (침묵이 없으면 -1) */
+export function silenceIndex(block) {
+  return block?.type === 'choice' && block.silence ? blockOptions(block).length - 1 : -1;
+}
+
+/** 잠금장치 틀린 횟수: 장면·블록마다 따로 */
+const tryKey = (game, blockIndex) => `${game.sceneId}:${blockIndex}`;
+export function triesOf(game, blockIndex) {
+  return Number(game?.tries?.[tryKey(game, blockIndex)] ?? 0) || 0;
+}
+/** 한 번 틀림 → 새 game (저장하면 새로고침해도 횟수가 이어짐) */
+export function recordTry(game, blockIndex) {
+  return { ...game, tries: { ...(game.tries ?? {}), [tryKey(game, blockIndex)]: triesOf(game, blockIndex) + 1 } };
 }
 
 /**
@@ -224,11 +273,26 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
   }
   if (block.type === 'note' || block.type === 'crumple') entry.opened = extra.opened === true;
 
-  const { vars, changes } = applyEffects(story, game.vars, option.effects);
+  let effects = Array.isArray(option.effects) ? option.effects : [];
+  let tries = game.tries;
+  if (block.type === 'input') {
+    // 잠금장치: 틀린 횟수를 변수에 적고, 풀었으면 얻는 물건을 수첩에
+    const wrongCount = triesOf(game, blockIndex);
+    if (block.triesVar) effects = [...effects, { set: block.triesVar, value: wrongCount }];
+    if (tries && tryKey(game, blockIndex) in tries) {
+      tries = { ...tries };
+      delete tries[tryKey(game, blockIndex)];
+    }
+    const item = String(option.item ?? (optionIndex === 0 ? block.correct?.item ?? '' : '')).trim();
+    if (item && !(items ?? []).some((it) => it.name === item)) items = [...(Array.isArray(items) ? items : []), { kind: 'item', name: item }];
+  }
+
+  const { vars, changes } = applyEffects(story, game.vars, effects);
   let next = {
     ...game,
     vars,
     items,
+    tries,
     index: blockIndex + 1,
     trail: [...game.trail, entry],
   };

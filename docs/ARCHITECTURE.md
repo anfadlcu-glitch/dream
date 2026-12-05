@@ -57,7 +57,7 @@ tests/                node --test
 
 | 브라우저(localStorage, 서버비 0원) | 서버(Supabase) |
 | --- | --- |
-| 세이브 슬롯 3칸, 엔딩 도감 도장, 읽은 기록 | 작품 정보·본문, 회차 |
+| 세이브 슬롯 3칸 + 자동 저장(`auto:작품ID`, 이어 읽기), 엔딩 도감 도장, 읽은 기록 | 작품 정보·본문, 회차 |
 | 에디터 자동 백업 + 타임머신 5개 | 좋아요·북마크·리포스트·조회수 (로그인 필요, 1인 1회) |
 | 읽기 설정(글자 크기·효과음·진동) | 댓글 (작가가 끌 수 있음) |
 | 지뢰 필터·외모 묘사 필터 | 여운 키워드 투표 (정해진 목록에서만) |
@@ -118,6 +118,13 @@ tests/                node --test
    - 밝은 화면이 기본: `:root` = 밝은 색, `:root[data-mode='dark']` = 누아르. 독자가 설정·내 계정·글쓰기 '내 글'에서 '어둡게'를 켜면 `inovel:settings`.dark에 기억, `js/mode-early.js`가 그리기 전에 적용(깜빡임 없음)
    - 대화방 꾸미기: 말풍선 색 7가지(`mt-*`)·배경 4가지(`mb-*`)는 tokens.css의 정해진 묶음, 글꼴은 Gowun Dodum(둥근)·Nanum Pen Script(손글씨) 내장(OFL, `css/fonts/`). 안 읽음 1 색은 배경이 정함(대비 4.5:1 테스트). 에디터 툴바 `카톡` = 대화방 만들기·꾸미기 창 (`doc.js` findRoom/applyRoom)
    - 자동 연출 제안 (`suggest.js`): AI 없이 규칙으로 대화 줄·쪽지·알림·나열·구분선을 찾아 **제안만** 함. 작가가 골라 적용 (결정: 규칙 기반 + 제안 목록. AI 변환은 필요하면 나중 단계)
+
+### 인터랙티브 엔진 2.0 — 1단계 (schema 13)
+- 기억: `memory` 블록 = 화면 없이 effects만 적용 (player.js step). 변수는 `story.variables`에 자동 선언(숨김)
+- 조건 글: `js/editor/condexpr.js`가 `[조건: …]`을 토큰으로 읽어 conditions.js 모양 객체로 (eval 없음). `[아니면]`은 바로 위 조건 묶음의 반대, `[조건]`만 있으면 빈 줄까지 구역
+- 잠금장치: `input` 블록 `style: 'lock'`. 정답은 `hashAnswer`(cyrb53, base36)로만 저장, `isCorrectAnswer`가 해시를 먼저 비교. 틀린 횟수 `game.tries["장면:블록"]` → 자동 저장으로 새로고침해도 유지, 풀면 `triesVar`(…_오답)에 적고 지움. 화면은 `blocks/input.js` drawLock
+- 침묵: `choice.silence = {ms, effects, goto, nudges, button, auto}`. blockOptions 끝에 보이지 않는 `silent` 선택지가 붙고, timeoutOption도 그걸 고름. 화면은 `blocks/choice.js` silence() — 보이는 동안만 시간 계산
+- 이어 읽기: renderer `onProgress(game)` → saves.js `autoSave`. 장면이 사라졌거나 형식이 틀리면 `loadAuto`가 null
 
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.

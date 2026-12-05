@@ -9,6 +9,7 @@ import { el } from '../dom.js';
 import { isCorrectAnswer } from '../../engine/player.js';
 
 export function drawInput(block, ctx) {
+  if (block.style === 'lock') return drawLock(block, ctx);
   const box = el('section', { class: 'b-input', 'aria-label': '답 입력' });
   if (block.prompt) box.append(el('p', { class: 'i-prompt', text: ctx.text(block.prompt) }));
 
@@ -68,6 +69,154 @@ export function drawInput(block, ctx) {
   } else {
     box.append(form, message);
   }
+  ctx.append(box);
+  return 1;
+}
+
+/**
+ * 잠금장치: 자물쇠 모양. 숫자 정답이면 숫자 단추, 아니면 글자 입력
+ * { style: 'lock', name, prompt, digits, answerHashes, hints[], maxTries?, mask?, keypad?, correct: { item? } }
+ * - 정답 글자는 화면·작품 데이터 어디에도 없어요 (해시로만 비교)
+ * - 틀린 횟수는 ctx.addTry()로 저장 → 새로고침해도 이어져요
+ * - 힌트는 단추를 누를 때마다 한 줄씩
+ */
+function drawLock(block, ctx) {
+  const name = ctx.text(block.name || '잠금장치');
+  const box = el('section', { class: 'b-input b-lock', 'aria-label': `잠금장치: ${name}` });
+  const shackle = el('div', { class: 'lk-icon', 'aria-hidden': 'true' }, el('span', { class: 'lk-shackle' }), el('span', { class: 'lk-body' }));
+  box.append(shackle, el('p', { class: 'lk-name', text: name }));
+  if (block.prompt) box.append(el('p', { class: 'i-prompt lk-prompt', text: ctx.text(block.prompt) }));
+
+  if (ctx.chosen !== undefined) {
+    box.classList.add(ctx.chosen === 0 ? 'unlocked' : 'jammed');
+    box.append(el('p', { class: `i-result ${ctx.chosen === 0 ? 'ok' : 'no'}`, text: ctx.chosen === 0 ? '열렸다' : '끝내 열리지 않았다' }));
+    ctx.append(box);
+    return 1;
+  }
+
+  const digits = block.digits || 0;
+  const keypad = block.keypad === true;
+  const max = block.maxTries || 0;
+  let value = '';
+  let busy = false;
+  const slots = el('div', { class: 'lk-slots', 'aria-hidden': 'true' });
+  const input = el('input', {
+    type: block.mask ? 'password' : 'text', class: 'i-field lk-field', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+    maxlength: digits || 30, enterkeyhint: 'done', 'aria-label': `${name} 비밀번호${digits ? ` (${digits}자리)` : ''}`,
+    inputmode: keypad ? 'none' : 'text', placeholder: digits ? '' : '비밀번호',
+  });
+  if (keypad) input.setAttribute('readonly', '');
+  const message = el('p', { class: 'i-message', role: 'status' });
+  const triesLine = el('p', { class: 'lk-tries' });
+  const hints = Array.isArray(block.hints) ? block.hints : [];
+  let shown = 0;
+  const hintList = el('ol', { class: 'lk-hints' });
+  const hintBtn = hints.length ? el('button', { class: 'btn small ghost lk-hint-btn', type: 'button', onclick: () => {
+    if (shown >= hints.length) return;
+    hintList.append(el('li', { text: ctx.text(hints[shown]) }));
+    shown += 1;
+    paintHint();
+  } }) : null;
+  const paintHint = () => {
+    if (!hintBtn) return;
+    hintBtn.textContent = shown >= hints.length ? '힌트를 다 봤어요' : `힌트 보기 (${shown + 1}/${hints.length})`;
+    hintBtn.disabled = shown >= hints.length;
+  };
+  paintHint();
+
+  const paintSlots = () => {
+    const chars = Array.from(value);
+    const count = digits || Math.max(4, chars.length);
+    slots.replaceChildren(...Array.from({ length: count }, (_, i) => el('span', {
+      class: `lk-slot${i < chars.length ? ' filled' : ''}${i === chars.length ? ' now' : ''}`,
+      text: i < chars.length ? (block.mask ? '●' : chars[i]) : '',
+    })));
+  };
+  const paintTries = () => {
+    const used = ctx.tries?.() ?? 0;
+    triesLine.textContent = max ? `남은 기회 ${Math.max(0, max - used)}번` : used ? `${used}번 틀렸어요` : '';
+  };
+  const setValue = (v) => {
+    value = Array.from(v).slice(0, digits || 30).join('');
+    input.value = value;
+    paintSlots();
+  };
+
+  const finish = (index) => {
+    busy = true;
+    input.blur();
+    for (const b of box.querySelectorAll('button')) b.disabled = true;
+    if (index === 0) {
+      box.classList.add('unlocked');
+      message.textContent = block.correct?.item ? `철컥, 열렸다! 「${ctx.text(block.correct.item)}」을(를) 얻었다.` : '철컥, 열렸다!';
+      message.className = 'i-message ok';
+    } else {
+      box.classList.add('jammed');
+      message.textContent = '더는 시도할 수 없다. 잠금장치가 굳게 닫혔다.';
+      message.className = 'i-message no';
+    }
+    setTimeout(() => ctx.onChoose(index), ctx.reduceMotion || ctx.skipping?.() ? 150 : 900);
+  };
+  const submit = () => {
+    if (busy || !value.trim()) return;
+    if (digits && keypad && Array.from(value).length < digits) {
+      message.textContent = `${digits}자리를 모두 눌러 주세요.`;
+      message.className = 'i-message';
+      return;
+    }
+    if (isCorrectAnswer(block, value)) return finish(0);
+    const used = ctx.addTry?.() ?? 0;
+    box.classList.remove('wrong');
+    void box.offsetWidth; // 다시 흔들리게
+    box.classList.add('wrong');
+    ctx.vibrate?.([40, 40, 40]);
+    if (max && used >= max) return finish(1);
+    message.textContent = '틀렸다. 잠금장치는 꿈쩍도 하지 않는다.';
+    message.className = 'i-message no';
+    setValue('');
+    paintTries();
+    // 힌트 단추가 없는 자물쇠는 예전처럼 세 번 틀리면 힌트 한 줄
+    if (!hintBtn && used >= 3 && block.hint) message.textContent = `힌트: ${ctx.text(block.hint)}`;
+  };
+
+  input.addEventListener('input', () => setValue(input.value));
+  const form = el('form', { class: 'i-form lk-form' }, input);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submit();
+  });
+  box.append(slots, form);
+  if (keypad) {
+    form.classList.add('lk-hidden-field');
+    const press = (key) => {
+      if (busy) return;
+      if (key === '⌫') setValue(Array.from(value).slice(0, -1).join(''));
+      else if (key === '✓') submit();
+      else setValue(value + key);
+    };
+    box.append(el('div', { class: 'i-keypad lk-keypad', role: 'group', 'aria-label': '숫자 단추' },
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].map((k) => el('button', {
+        class: `key${k === '✓' ? ' ok' : ''}`, type: 'button', 'aria-label': k === '⌫' ? '지우기' : k === '✓' ? '열기' : k, text: k, onclick: () => press(k),
+      }))));
+    // PC: 키보드 숫자·지우기·엔터도 돼요 (이 자물쇠가 화면에 있는 동안만)
+    const onKey = (e) => {
+      if (!box.isConnected || busy) return document.removeEventListener('keydown', onKey);
+      if (document.querySelector('.sheet-backdrop') || e.target?.closest?.('input, textarea')) return;
+      if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('⌫');
+      else if (e.key === 'Enter') press('✓');
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('keydown', onKey, true);
+  } else {
+    form.append(el('button', { class: 'btn primary', type: 'submit', text: '열기' }));
+  }
+  box.append(message, triesLine);
+  if (hintBtn) box.append(hintBtn, hintList);
+  paintSlots();
+  paintTries();
   ctx.append(box);
   return 1;
 }

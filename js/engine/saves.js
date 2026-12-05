@@ -51,3 +51,32 @@ export function seenEndings(storage, storyId) {
 function isValidSlot(slot) {
   return Number.isInteger(slot) && slot >= 0 && slot < SLOT_COUNT;
 }
+
+// ── 자동 저장 (이어 읽기) ──
+// 세이브 3칸과 따로, 작품마다 한 칸. 읽는 동안 진행이 바뀔 때마다 덮어써요.
+// 새로고침·창 닫기 뒤에도 「이어 읽기」로 같은 자리(기억·수첩·잠금장치 틀린 횟수까지)에서 다시 시작.
+// 「처음부터」를 누르면 지워요. 작품마다 키가 달라서 다른 작품과 섞이지 않아요.
+const autoKey = (storyId) => `auto:${storyId}`;
+
+export function autoSave(storage, storyId, { game, names }, now = Date.now()) {
+  if (!game || typeof game.sceneId !== 'string') return false;
+  return storage.set(autoKey(storyId), { format: SAVE_FORMAT, savedAt: now, game, names });
+}
+
+/**
+ * 자동 저장 꺼내기. 작가가 작품을 고쳐서 그 장면이 없어졌으면 없는 것으로 봐요
+ * @param {{ scenes: Record<string, any> }} [story] 있으면 장면이 아직 있는지 확인
+ */
+export function loadAuto(storage, storyId, story = null) {
+  const data = storage.get(autoKey(storyId));
+  if (!data || typeof data !== 'object' || !data.game || typeof data.game.sceneId !== 'string') return null;
+  if (story && !story.scenes?.[data.game.sceneId]) return null;
+  if (!Array.isArray(data.game.trail)) data.game.trail = [];
+  if (!Array.isArray(data.game.items)) data.game.items = [];
+  if (!data.game.vars || typeof data.game.vars !== 'object') return null;
+  return data;
+}
+
+export function clearAuto(storage, storyId) {
+  storage.remove(autoKey(storyId));
+}

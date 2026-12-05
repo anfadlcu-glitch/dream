@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 12;
+export const CURRENT_SCHEMA_VERSION = 13;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -25,7 +25,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 9버전: 아날로그 종이 기믹 — 접힌 쪽지 / 구겨진 종이 / 비밀 잉크
   'note', 'crumple', 'ink',
   // 10버전: 게시판·포스트잇·앱 화면 — 게시판(익명/학교), 포스트잇, 중고거래, DM, 스토리, 배달
-  'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster'];
+  'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'memory'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -62,7 +62,12 @@ export const READ_AFTER_MAX = 600000;
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
 export const CHOICE_STYLES = ['list', 'grid', 'card'];
 /** 정답 입력 모양: 글자 / 숫자 키패드 */
-export const INPUT_STYLES = ['text', 'keypad'];
+export const INPUT_STYLES = ['text', 'keypad', 'lock'];
+/** 잠금장치(input style 'lock')·침묵(choice.silence)에 넣을 수 있는 범위 */
+export const LOCK_LIMITS = { digits: [1, 12], tries: [1, 20], hints: 5 };
+export const SILENCE_LIMITS = { ms: [2000, 120000], nudges: 3 };
+/** 변수 이름으로 쓸 수 없는 이름 (자바스크립트 객체를 망가뜨릴 수 있어요) */
+const BAD_VAR_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 /** 사진 모양: 폴라로이드 / 필름 */
 export const PHOTO_STYLES = ['polaroid', 'film'];
 /** 영수증 모양: 영수증 / 티켓 */
@@ -168,6 +173,8 @@ const MIGRATIONS = {
   10: (story) => story,
   // 11 → 12: 글자 연출 [암전]·[흔들림]·[크게]·[작게]·[글자바뀜], 안내문·벽보(poster) 블록. 예전 작품은 그대로.
   11: (story) => story,
+  // 12 → 13: 기억(memory) 블록, 잠금장치(input style lock: 해시 정답·시도 횟수·단계 힌트), 침묵(choice.silence). 예전 작품은 그대로.
+  12: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -231,6 +238,12 @@ export function prepareStory(raw) {
   }
 
   story.variables = isObject(story.variables) ? story.variables : {};
+  for (const name of Object.keys(story.variables)) {
+    if (BAD_VAR_NAMES.has(name)) {
+      warnings.push(`변수 이름 "${name}"은 쓸 수 없어서 지웠어요.`);
+      delete story.variables[name];
+    }
+  }
   for (const [name, v] of Object.entries(story.variables)) {
     if (!isObject(v) || (v.type !== 'number' && v.type !== 'flag')) {
       warnings.push(`변수 "${name}"의 type은 "number" 또는 "flag"여야 해요.`);
@@ -259,6 +272,9 @@ export function prepareStory(raw) {
       }
       if (b.type === 'choice' && b.style !== undefined && !CHOICE_STYLES.includes(b.style)) delete b.style;
       if (b.type === 'input' && b.style !== undefined && !INPUT_STYLES.includes(b.style)) delete b.style;
+      if (b.type === 'input') normalizeLock(b);
+      if (b.type === 'choice' && b.silence !== undefined) normalizeSilence(b);
+      if (b.type === 'memory' && !Array.isArray(b.effects)) b.effects = [];
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
@@ -353,6 +369,20 @@ export function prepareStory(raw) {
           if (!story.variables[name]) warnings.push(`${where} 거절: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
+      if (block.type === 'choice' && block.silence) {
+        if (block.silence.goto && !story.scenes[block.silence.goto]) warnings.push(`${where} 침묵: 가는 곳 "${block.silence.goto}"이(가) 없는 장면이에요.`);
+        for (const eff of block.silence.effects) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where} 침묵: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      if (block.type === 'memory') {
+        for (const eff of block.effects) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where} 기억: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      if (block.type === 'input' && block.triesVar && !story.variables[block.triesVar]) warnings.push(`${where}: 오답 횟수를 적을 변수 "${block.triesVar}"이(가) variables에 없어요.`);
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
       const branches = { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
@@ -394,6 +424,38 @@ const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'p
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
+/** 잠금장치: 정해진 칸만 남기고 범위 맞추기 (정답은 해시만) */
+function normalizeLock(b) {
+  if (b.answerHashes !== undefined) {
+    b.answerHashes = (Array.isArray(b.answerHashes) ? b.answerHashes : []).filter((h) => typeof h === 'string' && /^[0-9a-z]{1,40}$/.test(h)).slice(0, 10);
+  }
+  if (b.digits !== undefined) b.digits = clampInt(b.digits, ...LOCK_LIMITS.digits, 4);
+  if (b.maxTries !== undefined) b.maxTries = clampInt(b.maxTries, ...LOCK_LIMITS.tries, 3);
+  if (b.hints !== undefined) b.hints = (Array.isArray(b.hints) ? b.hints : []).filter((h) => typeof h === 'string').slice(0, LOCK_LIMITS.hints).map((h) => h.slice(0, 200));
+  for (const k of ['keypad', 'mask']) if (b[k] !== undefined && b[k] !== true) delete b[k];
+  if (b.name !== undefined) b.name = String(b.name).slice(0, 40);
+  if (b.triesVar !== undefined && typeof b.triesVar !== 'string') delete b.triesVar;
+  if (isObject(b.correct) && b.correct.item !== undefined) b.correct.item = String(b.correct.item).slice(0, 60);
+}
+
+/** 침묵: 시간·재촉 대사·효과만 */
+function normalizeSilence(b) {
+  const s = isObject(b.silence) ? b.silence : null;
+  if (!s) {
+    delete b.silence;
+    return;
+  }
+  const out = { ms: clampInt(s.ms, ...SILENCE_LIMITS.ms, 10000), effects: Array.isArray(s.effects) ? s.effects.filter(isObject) : [] };
+  if (typeof s.goto === 'string' && s.goto) out.goto = s.goto;
+  if (s.button === true) out.button = true;
+  if (s.auto === false) out.auto = false;
+  out.nudges = (Array.isArray(s.nudges) ? s.nudges : []).filter(isObject).slice(0, SILENCE_LIMITS.nudges)
+    .map((n) => ({ at: clampInt(n.at, 500, out.ms - 100, Math.round(out.ms / 2)), text: String(n.text ?? '').slice(0, 200) }))
+    .filter((n) => n.text);
+  if (!out.nudges.length) delete out.nudges;
+  b.silence = out;
+}
+
 function normalizeScreen(b) {
   const L = SCREEN_LIMITS;
   const list = (v, max) => (Array.isArray(v) ? v.filter(isObject).slice(0, max) : []);
