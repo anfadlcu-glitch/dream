@@ -1,15 +1,6 @@
 /**
- * 작품 상세 (work.html?id=작품번호)
- *
- *   ┌ ← 목록 ─────────────────────────┐
- *   │ [표지]  드림 · #원작 · 인터랙티브  │  ← 배경: 표지 대표색을 아주 어둡게 깐 그라데이션
- *   │         제목 (둥근 21px)           │
- *   │         작가 · 2,400자 · 약 4분    │
- *   │ 소개 / 장르 / 지뢰                  │
- *   │ 조회 · ♡ · 리포스트 · 북마크        │
- *   │ 인터랙티브: [첫 화부터 읽기] + ENDING 02 / 05 막대
- *   │ 일반:       [읽기] + EP 목록
- *   └────────────────────────────────────┘
+ * 작품 상세: 제목과 읽는 시간을 먼저. 주의 문구를 본 뒤 한 버튼으로 읽기.
+ * 소개·작가 정보·엔딩 및 회차·댓글은 버튼 아래에 남겨요.
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { pageHere } from './validate.js';
@@ -17,9 +8,9 @@ import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js';
 import { seenEndings, listSlots, loadAuto } from '../engine/saves.js';
-import { formatStats, textStats, episodeList, endingProgress } from '../engine/summary.js';
+import { episodeList, endingProgress } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
-import { metaBar, coverArt } from './work-row.js';
+import { metaBar, coverArt, readingTime } from './work-row.js';
 import { siteHeader } from './header.js';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
@@ -79,8 +70,8 @@ function hero(work, page, { stats = null } = {}) {
     el('div', { class: 'detail-head' },
       eyebrow ? el('p', { class: 'detail-eyebrow', text: eyebrow }) : null,
       el('h1', { class: 'detail-title', text: work.title }),
-      el('p', { class: 'detail-author', text: work.author?.nickname ?? '' }),
       stats ? el('p', { class: 'detail-stats', text: stats }) : null,
+      work.author?.nickname ? el('p', { class: 'detail-author', text: work.author.nickname }) : null,
     ),
   );
 }
@@ -116,9 +107,12 @@ function interactiveActions(story) {
 
 function generalActions(story) {
   const eps = episodeList(story);
+  const auto = loadAuto(storage, `w-${id}`, story);
+  const resume = auto && !auto.game.endingId;
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref('&start=1'), text: '읽기' })),
+      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : '읽기 시작' }),
+      resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null),
     eps.length > 1
       ? el('section', { class: 'ep-section', 'aria-label': '회차 목록' },
         el('h2', { class: 'section-label', text: `회차 ${eps.length}` }),
@@ -156,7 +150,7 @@ function needLogin(what, message) {
 }
 
 function errorPage(message) {
-  app.replaceChildren(siteHeader(null), el('main', { class: 'site-main' },
+  app.replaceChildren(siteHeader(null, [], { brand: 'DREAM' }), el('main', { class: 'site-main' },
     el('p', { class: 'empty-state', text: message }),
     el('a', { class: 'line-btn', href: './', text: '작품 목록으로' })));
 }
@@ -169,7 +163,7 @@ async function boot() {
   const page = el('div', { class: 'work-page' });
   const card = readCard(id);
   if (card) {
-    page.replaceChildren(el('div', { class: 'detail-top' }, el('a', { class: 'link-back', href: './', text: '← 목록' })), hero(card, page));
+    page.replaceChildren(el('div', { class: 'detail-top' }, el('a', { class: 'link-back detail-brand', href: './', 'aria-label': 'DREAM 작품 목록으로', text: '← DREAM' })), hero(card, page));
     app.replaceChildren(page);
   }
 
@@ -190,10 +184,11 @@ async function boot() {
   const story = prepareStory(work.story).story;
   const total = story ? Object.keys(story.endings).length : 0;
   const statsText = [
-    work.chars ? formatStats(textStats(work.chars)) : null,
-    work.format === 'general' ? null : total ? `엔딩 ${total}개` : null,
+    work.genres?.[0],
+    readingTime(work),
+    work.format !== 'general' && total ? `엔딩 ${total}개` : null,
   ].filter(Boolean).join(' · ');
-  document.title = work.title;
+  document.title = `${work.title} · DREAM`;
   page.classList.add(`tone-${work.category}`); // 표지 색을 못 뽑으면 분류별 기본 톤
 
   const tags = [
@@ -202,20 +197,23 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
+  const [entryAction, readerExtras] = story
+    ? (work.format === 'general' ? generalActions(story) : interactiveActions(story))
+    : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null];
+
   page.replaceChildren(...[
     el('div', { class: 'detail-top' },
-      el('a', { class: 'link-back', href: './', text: '← 목록' }),
+      el('a', { class: 'link-back detail-brand', href: './', 'aria-label': 'DREAM 작품 목록으로', text: '← DREAM' }),
       work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null),
     hero(work, page, { stats: statsText }),
     work.warnings?.length ? el('p', { class: 'detail-warn', role: 'note' },
       el('strong', { text: '읽기 전에 확인하세요' }),
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,
+    entryAction,
     work.summary ? el('p', { class: 'detail-summary', text: work.summary }) : null,
     tags.length ? el('ul', { class: 'detail-tags', 'aria-label': '장르·태그' }, tags.map((t) => el('li', { text: t }))) : null,
     el('div', { class: 'detail-meta' }, metaBar(work, mine, needLogin)),
-    ...(story ? (work.format === 'general' ? generalActions(story) : interactiveActions(story)) : [
-      el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }),
-    ]),
+    readerExtras,
     coverNote ? el('p', { class: 'detail-note', text: coverNote }) : null,
     commentSection(work, me, (d) => {
       work.comments = Math.max(0, Number(work.comments ?? 0) + d);

@@ -162,7 +162,7 @@ function segmented(label, options, value, onPick) {
   );
 }
 
-const READ_WAYS = [['line', '한 줄씩 (탭)'], ['all', '한 번에 다 보기']];
+const READ_WAYS = [['line', '한 줄씩'], ['one', '한 컷 읽기'], ['all', '한 번에 다 보기']];
 const AUTO_SPEEDS = [['off', '끄기'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']];
 
 function timerToggle(settings, onChange) {
@@ -225,8 +225,9 @@ export function textSettingsSheet({ settings, onChange }) {
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
     darkToggle(settings, onChange),
-    segmented('읽는 방식', READ_WAYS, settings.readAll ? 'all' : 'line', (v) => onChange({ readAll: v === 'all' })),
-    el('p', { class: 'hint', text: '한 줄씩: 화면을 탭할 때마다 다음 줄이 나와요. 한 번에 다 보기: 다음 선택지까지 한꺼번에 펼쳐져요.' }),
+    segmented('읽는 방식', READ_WAYS, settings.readAll ? 'all' : settings.oneCut ? 'one' : 'line',
+      (v) => onChange({ readAll: v === 'all', oneCut: v === 'one' })),
+    el('p', { class: 'hint', text: '한 컷 읽기: 지금 읽는 부분만 남겨요. 읽은 부분은 이전 내용에서 다시 보고, 채팅은 최근 메시지 3개가 보여요.' }),
     segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
     timerToggle(settings, onChange),
     sfxToggle(settings, onChange),

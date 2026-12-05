@@ -62,10 +62,16 @@ export async function drawNarration(block, ctx) {
     };
     p.append(line(lines[0], false));
     ctx.append(p);
+    let current = p;
     for (const s of lines.slice(1)) {
       ctx.later(() => {
-        p.append('\n', line(s, !ctx.reduceMotion));
-        ctx.scroll();
+        if (ctx.oneCut?.() && ctx.appendCutLine) {
+          current = el('p', { class: p.className }, line(s, !ctx.reduceMotion));
+          ctx.appendCutLine(current);
+        } else {
+          current.append('\n', line(s, !ctx.reduceMotion));
+          ctx.scroll();
+        }
       });
     }
     return;

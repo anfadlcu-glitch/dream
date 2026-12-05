@@ -1,5 +1,6 @@
 /** 작가용 미리보기 시작점. 원본 원고나 발행용 Story는 변경하지 않아요. */
 import { normalizeDreamTokens } from '../dream.js';
+import { choose } from '../../engine/player.js';
 
 const sentences = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko', { granularity: 'sentence' }) : null;
 
@@ -47,4 +48,19 @@ export function applyPreviewLocation(story, game, location) {
   game.sceneId = sceneId;
   game.index = index;
   return true;
+}
+
+
+/** 선택의 결과를 미리보기 새 게임에만 적용. 앞 장면의 기록은 추정하지 않아요. */
+export function applyPreviewRoute(story, game, { sceneId, index, optionIndex }) {
+  const scene = story.scenes[sceneId];
+  const block = scene?.blocks[index];
+  const key = block?.type === 'choice' ? 'options' : block?.type === 'system' && block.display === 'popup' ? 'buttons' : null;
+  const authored = key && block[key]?.[optionIndex];
+  if (!authored) return null;
+  // 까다로운 조건은 실제 원고에 그대로 두고, 지정한 갈래의 조건만 이 복사본에서 제외해요.
+  const entries = block[key].map((entry, i) => i === optionIndex ? { ...entry, if: undefined } : entry);
+  const blocks = scene.blocks.map((entry, i) => i === index ? { ...entry, [key]: entries } : entry);
+  const previewStory = { ...story, scenes: { ...story.scenes, [sceneId]: { ...scene, blocks } } };
+  return choose(previewStory, { ...game, sceneId, index: index + 1 }, index, optionIndex).game;
 }

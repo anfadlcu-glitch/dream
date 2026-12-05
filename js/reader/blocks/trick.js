@@ -22,8 +22,10 @@ export async function drawRewrite(block, ctx) {
   const from = ctx.text(block.from ?? '');
   const to = ctx.text(block.to ?? '');
   if (!from || !to) return;
-  const log = ctx.stage?.querySelector('.log');
+  const log = ctx.stage?.querySelector('.log:not(.onecut-past)');
   const node = findText(log, from);
+  const archived = !node && ctx.oneCut?.()
+    ? findText(ctx.stage?.querySelector('.onecut-past'), from) : null;
   const quiet = ctx.instant || ctx.reduceMotion;
   let span;
   if (node) {
@@ -39,8 +41,15 @@ export async function drawRewrite(block, ctx) {
     span.textContent = from;
     ctx.append(el('p', { class: 'b-narration' }, span));
   }
-  if (quiet) {
+  const replace = () => {
     setMarkedText(span, to);
+    if (archived) {
+      const at = archived.nodeValue?.lastIndexOf(from) ?? -1;
+      if (at >= 0) archived.replaceData(at, from.length, to);
+    }
+  };
+  if (quiet) {
+    replace();
     return;
   }
   span.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
@@ -48,7 +57,7 @@ export async function drawRewrite(block, ctx) {
   span.classList.add('rewriting');
   ctx.vibrate?.([20, 40, 20]);
   await ctx.wait(450);
-  setMarkedText(span, to);
+  replace();
   await ctx.wait(500);
   span.classList.remove('rewriting');
   await ctx.wait(700);
@@ -59,7 +68,7 @@ export async function drawRename(block, ctx) {
   const from = ctx.text(block.from ?? '');
   const to = ctx.text(block.to ?? '');
   if (ctx.instant || !from || !to) return; // 잠깐 바뀌는 연출이라 불러오기에서는 없음
-  const log = ctx.stage?.querySelector('.log');
+  const log = ctx.stage?.querySelector('.log:not(.onecut-past)');
   if (!log) return;
   const changed = [];
   const walker = document.createTreeWalker(log, NodeFilter.SHOW_TEXT);

@@ -3076,3 +3076,46 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
   .scene-cut { display: none; }
   .log > .cut-focus-line { animation: none; }
 }
+
+/* Optional one-cut view. Previous blocks remain mounted in a native disclosure. */
+.reader.onecut .page { padding-block: clamp(16px, 6dvh, 48px) 96px; }
+.reader.onecut.clock-active .page { padding-bottom: max(45vh, var(--clock-height)); }
+.reader.onecut .tap-hint { animation: none; }
+.onecut-history { margin-block: 0 14px; border-bottom: 1px solid var(--color-border); }
+.onecut-history[hidden], .m-cut-toggle[hidden], .m-list > .m-cut-record[hidden] { display: none; }
+.onecut-history summary {
+  min-height: 44px;
+  padding: 10px 2px;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.onecut-history[open] { padding-bottom: 10px; }
+.onecut-past {
+  max-height: min(52dvh, 380px);
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior-block: contain;
+  padding: 4px 4px 0;
+}
+.onecut-past.log > * { animation: none; }
+.reader.onecut .page > .log > .scene-title { margin-block: 10px 14px !important; }
+.m-cut-toggle {
+  align-self: center;
+  display: block;
+  min-height: 44px;
+  padding-inline: 12px;
+  margin: 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--color-chat-text);
+  opacity: 0.8;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.m-cut-name { display: none; }
+.m-cut-first .m-cut-name { display: block; }
