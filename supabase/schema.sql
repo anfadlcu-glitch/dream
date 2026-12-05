@@ -59,6 +59,20 @@ alter table public.works add constraint works_fandom_check
   check (fandom is null or char_length(fandom) between 1 and 50);
 create index if not exists works_fandom_idx on public.works (fandom);
 
+-- 리뉴얼 때 추가된 칸
+--   appearance: 드림주 외모 묘사 (none = 없음·자유 이입 / described = 있음)
+--   hook:       탐색 '첫 문장 블라인드 뽑기'에 보여 줄 첫 2줄 (발행할 때 자동으로 채움)
+--   chars:      분량 (글자 수, 발행할 때 자동 계산) → "2,400자 · 약 4분"
+alter table public.works add column if not exists appearance text not null default 'none';
+alter table public.works drop constraint if exists works_appearance_check;
+alter table public.works add constraint works_appearance_check check (appearance in ('none', 'described'));
+alter table public.works add column if not exists hook text;
+alter table public.works drop constraint if exists works_hook_check;
+alter table public.works add constraint works_hook_check check (hook is null or char_length(hook) between 1 and 200);
+alter table public.works add column if not exists chars integer not null default 0;
+alter table public.works drop constraint if exists works_chars_check;
+alter table public.works add constraint works_chars_check check (chars between 0 and 10000000);
+
 -- 비공개 작품 비밀번호 (암호화해서 저장. 아무도 직접 읽을 수 없음)
 create table if not exists public.work_passwords (
   work_id uuid primary key references public.works (id) on delete cascade,
@@ -104,9 +118,9 @@ grant update (nickname) on public.profiles to authenticated;
 
 grant select on public.works to anon, authenticated;
 -- author_id, blinded 는 목록에 없음 → 작가를 바꾸거나 블라인드를 풀 수 없음
-grant insert (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source)
+grant insert (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source, appearance, hook, chars)
   on public.works to authenticated;
-grant update (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source)
+grant update (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source, appearance, hook, chars)
   on public.works to authenticated;
 grant delete on public.works to authenticated;
 
@@ -269,6 +283,152 @@ create policy "covers: 내 파일 지우기" on storage.objects for delete to au
 
 
 -- =====================================================================
+--  반응: 좋아요 · 북마크 · 리포스트(재공유) · 여운 키워드
+--   - 로그인(닉네임 등록)한 사람만, 본인 이름으로만, 볼 수 있는 작품에만
+--   - 누가 눌렀는지는 본인만 볼 수 있음 (북마크 목록이 남에게 보이지 않게)
+--   - 숫자(몇 명)는 work_stats에 자동으로 세어 두고 누구나 봄
+-- =====================================================================
+alter table public.work_stats add column if not exists likes bigint not null default 0;
+alter table public.work_stats add column if not exists reposts bigint not null default 0;
+alter table public.work_stats add column if not exists bookmarks bigint not null default 0;
+
+create table if not exists public.likes (
+  work_id uuid not null references public.works (id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (work_id, user_id)
+);
+create table if not exists public.bookmarks (
+  work_id uuid not null references public.works (id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (work_id, user_id)
+);
+create table if not exists public.reposts (
+  work_id uuid not null references public.works (id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (work_id, user_id)
+);
+create index if not exists bookmarks_user_idx on public.bookmarks (user_id, created_at desc);
+
+-- 여운 키워드: 정해진 목록에서만 (js/platform/catalog.js의 AFTERGLOW_KEYWORDS와 같아야 함). 한 작품에 3개까지
+create table if not exists public.afterglow_votes (
+  work_id uuid not null references public.works (id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  keyword text not null check (keyword in ('새벽감성', '뒤통수', '쌍방구원', '여운', '설렘', '눈물버튼', '소름', '힐링', '집착', '구원서사', '반전', '사이다')),
+  created_at timestamptz not null default now(),
+  primary key (work_id, user_id, keyword)
+);
+
+revoke all on public.likes, public.bookmarks, public.reposts, public.afterglow_votes from anon, authenticated;
+grant select, delete on public.likes, public.bookmarks, public.reposts, public.afterglow_votes to authenticated;
+grant insert (work_id) on public.likes, public.bookmarks, public.reposts to authenticated;
+grant insert (work_id, keyword) on public.afterglow_votes to authenticated;
+
+alter table public.likes enable row level security;
+alter table public.bookmarks enable row level security;
+alter table public.reposts enable row level security;
+alter table public.afterglow_votes enable row level security;
+
+-- 세 표 모두 같은 규칙: 내 것만 보고, 내 이름으로 '볼 수 있는 작품'에만 누르고, 내 것만 취소
+-- (works 보기 규칙이 그대로 적용돼서 비공개·블라인드 작품에는 누를 수 없음)
+drop policy if exists "likes: 내 것 보기" on public.likes;
+create policy "likes: 내 것 보기" on public.likes for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "likes: 누르기" on public.likes;
+create policy "likes: 누르기" on public.likes for insert to authenticated
+  with check (user_id = (select auth.uid()) and exists (select 1 from public.works w where w.id = work_id));
+drop policy if exists "likes: 취소" on public.likes;
+create policy "likes: 취소" on public.likes for delete to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "bookmarks: 내 것 보기" on public.bookmarks;
+create policy "bookmarks: 내 것 보기" on public.bookmarks for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "bookmarks: 누르기" on public.bookmarks;
+create policy "bookmarks: 누르기" on public.bookmarks for insert to authenticated
+  with check (user_id = (select auth.uid()) and exists (select 1 from public.works w where w.id = work_id));
+drop policy if exists "bookmarks: 취소" on public.bookmarks;
+create policy "bookmarks: 취소" on public.bookmarks for delete to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "reposts: 내 것 보기" on public.reposts;
+create policy "reposts: 내 것 보기" on public.reposts for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "reposts: 누르기" on public.reposts;
+create policy "reposts: 누르기" on public.reposts for insert to authenticated
+  with check (user_id = (select auth.uid()) and exists (select 1 from public.works w where w.id = work_id));
+drop policy if exists "reposts: 취소" on public.reposts;
+create policy "reposts: 취소" on public.reposts for delete to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "afterglow: 내 것 보기" on public.afterglow_votes;
+create policy "afterglow: 내 것 보기" on public.afterglow_votes for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "afterglow: 고르기" on public.afterglow_votes;
+create policy "afterglow: 고르기" on public.afterglow_votes for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and exists (select 1 from public.works w where w.id = work_id)
+  );
+-- 한 작품에 3개까지 (규칙 안에서 같은 표를 세면 무한 반복이 돼서, 넣기 직전에 따로 검사)
+create or replace function public.limit_afterglow() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.afterglow_votes where work_id = new.work_id and user_id = new.user_id) >= 3 then
+    raise exception '여운 키워드는 한 작품에 3개까지 고를 수 있어요' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.limit_afterglow() from public, anon, authenticated;
+drop trigger if exists afterglow_limit on public.afterglow_votes;
+create trigger afterglow_limit before insert on public.afterglow_votes for each row execute function public.limit_afterglow();
+drop policy if exists "afterglow: 취소" on public.afterglow_votes;
+create policy "afterglow: 취소" on public.afterglow_votes for delete to authenticated using (user_id = (select auth.uid()));
+
+-- 누르고 취소할 때마다 숫자를 자동으로 세어 둠 (목록에서 매번 세지 않아도 되게 → 서버 부담↓)
+create or replace function public.count_reaction() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  w uuid;
+  d int;
+begin
+  if tg_op = 'INSERT' then w := new.work_id; d := 1; else w := old.work_id; d := -1; end if;
+  -- 작품 자체가 지워지는 중이면 셀 필요 없음
+  if not exists (select 1 from public.works where id = w) then return null; end if;
+  insert into public.work_stats (work_id) values (w) on conflict (work_id) do nothing;
+  if tg_table_name = 'likes' then
+    update public.work_stats set likes = greatest(likes + d, 0) where work_id = w;
+  elsif tg_table_name = 'reposts' then
+    update public.work_stats set reposts = greatest(reposts + d, 0) where work_id = w;
+  elsif tg_table_name = 'bookmarks' then
+    update public.work_stats set bookmarks = greatest(bookmarks + d, 0) where work_id = w;
+  end if;
+  return null;
+end $$;
+revoke execute on function public.count_reaction() from public, anon, authenticated;
+drop trigger if exists likes_count on public.likes;
+create trigger likes_count after insert or delete on public.likes for each row execute function public.count_reaction();
+drop trigger if exists reposts_count on public.reposts;
+create trigger reposts_count after insert or delete on public.reposts for each row execute function public.count_reaction();
+drop trigger if exists bookmarks_count on public.bookmarks;
+create trigger bookmarks_count after insert or delete on public.bookmarks for each row execute function public.count_reaction();
+
+-- 여운 키워드 모아 보기 (공개 작품만, 누가 골랐는지는 안 나옴)
+create or replace function public.afterglow_keywords() returns table (keyword text, votes bigint)
+language sql stable security definer set search_path = '' as $$
+  select v.keyword, count(*) from public.afterglow_votes v
+  join public.works w on w.id = v.work_id
+  where w.visibility = 'public' and not w.blinded
+  group by v.keyword order by count(*) desc, v.keyword;
+$$;
+create or replace function public.afterglow_works(p_keyword text, p_limit int default 30)
+returns table (work_id uuid, votes bigint)
+language sql stable security definer set search_path = '' as $$
+  select v.work_id, count(*) from public.afterglow_votes v
+  join public.works w on w.id = v.work_id
+  where v.keyword = p_keyword and w.visibility = 'public' and not w.blinded
+  group by v.work_id order by count(*) desc, v.work_id
+  limit least(greatest(coalesce(p_limit, 30), 1), 60);
+$$;
+grant execute on function public.afterglow_keywords() to anon, authenticated;
+grant execute on function public.afterglow_works(text, int) to anon, authenticated;
+
+-- =====================================================================
 --  첫 화면용: 작품 목록 표(view) + 인기 태그
 -- =====================================================================
 
@@ -279,8 +439,12 @@ drop view if exists public.work_list;
 create view public.work_list with (security_invoker = true) as
   select w.id, w.title, w.summary, w.category, w.format, w.genres, w.warnings, w.fandom,
          w.cover_path, w.cover_source, w.visibility, w.blinded, w.created_at,
+         w.appearance, w.hook, w.chars,
          p.nickname as author_nickname,
-         coalesce(s.plays, 0) as plays
+         coalesce(s.plays, 0) as plays,
+         coalesce(s.likes, 0) as likes,
+         coalesce(s.reposts, 0) as reposts,
+         coalesce(s.bookmarks, 0) as bookmarks
   from public.works w
   join public.profiles p on p.id = w.author_id
   left join public.work_stats s on s.work_id = w.id;

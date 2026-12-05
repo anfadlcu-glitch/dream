@@ -257,3 +257,79 @@ t('많이 읽힌 순: 읽은 사람 수가 목록 표에 보임', () => {
   sql(`select public.record_play('${id}'); select public.record_play('${id}'); select public.record_play('${id}');`, 'anon');
   assert.equal(sql(`select plays from public.work_list where id = '${id}';`, 'anon'), '3');
 });
+
+// ── 반응: 좋아요·북마크·리포스트·여운 키워드 ──
+const stat = (id, col) => sql(`select ${col} from public.work_list where id = '${id}';`, 'anon');
+
+t('좋아요·리포스트·북마크: 누르면 숫자가 오르고, 취소하면 내려감', () => {
+  const id = newWork(A, { title: '반응' });
+  for (const table of ['likes', 'reposts', 'bookmarks']) {
+    sql(`insert into public.${table} (work_id) values ('${id}');`, B);
+    sql(`insert into public.${table} (work_id) values ('${id}');`, R[0]);
+    assert.equal(stat(id, table), '2', table);
+    sql(`delete from public.${table} where work_id = '${id}';`, B);
+    assert.equal(stat(id, table), '1', `${table} 취소`);
+  }
+});
+t('로그인 안 하면 반응을 누를 수 없고, 한 사람이 두 번 누를 수 없음', () => {
+  const id = newWork(A);
+  fails(() => sql(`insert into public.likes (work_id) values ('${id}');`, 'anon'), /permission denied/);
+  fails(() => sql(`insert into public.likes (work_id) values ('${id}');`, C), /foreign key|row-level security/);
+  sql(`insert into public.likes (work_id) values ('${id}');`, B);
+  fails(() => sql(`insert into public.likes (work_id) values ('${id}');`, B), /duplicate key/);
+});
+t('남의 이름으로 누르거나, 남의 반응을 취소할 수 없음', () => {
+  const id = newWork(A);
+  fails(() => sql(`insert into public.likes (work_id, user_id) values ('${id}', '${A}');`, B), /permission denied/);
+  sql(`insert into public.likes (work_id) values ('${id}');`, A);
+  assert.equal(sql(`delete from public.likes where work_id = '${id}' returning user_id;`, B), '');
+  assert.equal(stat(id, 'likes'), '1');
+});
+t('누가 북마크했는지는 본인만 봄 (숫자만 공개)', () => {
+  const id = newWork(A);
+  sql(`insert into public.bookmarks (work_id) values ('${id}');`, B);
+  assert.equal(sql(`select count(*) from public.bookmarks where work_id = '${id}';`, A), '0', '작가도 누가 했는지 모름');
+  assert.equal(sql(`select count(*) from public.bookmarks where work_id = '${id}';`, B), '1');
+  fails(() => sql('select * from public.bookmarks;', 'anon'), /permission denied/);
+  assert.equal(stat(id, 'bookmarks'), '1');
+});
+t('비공개·블라인드 작품에는 반응을 누를 수 없음 (있는지도 모름)', () => {
+  const id = newWork(A, { visibility: 'private' });
+  for (const table of ['likes', 'reposts', 'bookmarks']) {
+    fails(() => sql(`insert into public.${table} (work_id) values ('${id}');`, B), /row-level security/);
+  }
+  fails(() => sql(`insert into public.afterglow_votes (work_id, keyword) values ('${id}', '여운');`, B), /row-level security/);
+});
+t('반응이 있어도 작가는 작품을 지울 수 있음', () => {
+  const id = newWork(A);
+  sql(`insert into public.likes (work_id) values ('${id}'); insert into public.bookmarks (work_id) values ('${id}');`, B);
+  assert.equal(sql(`delete from public.works where id = '${id}' returning id;`, A), id);
+  assert.equal(sql(`select count(*) from public.likes where work_id = '${id}';`), '0');
+});
+t('숫자는 직접 고칠 수 없음 (함수가 자동으로만)', () => {
+  const id = newWork(A);
+  fails(() => sql(`update public.work_stats set likes = 9999 where work_id = '${id}';`, A), /permission denied/);
+  fails(() => sql(`select public.count_reaction();`, B), /permission denied/);
+});
+t('여운 키워드: 정해진 목록만, 한 작품에 3개까지, 비공개 작품은 모아 보기에서 빠짐', () => {
+  const id = newWork(A, { title: '여운작품' });
+  fails(() => sql(`insert into public.afterglow_votes (work_id, keyword) values ('${id}', '<script>');`, B), /check constraint/);
+  for (const k of ['여운', '새벽감성', '반전']) sql(`insert into public.afterglow_votes (work_id, keyword) values ('${id}', '${k}');`, B);
+  fails(() => sql(`insert into public.afterglow_votes (work_id, keyword) values ('${id}', '소름');`, B), /3개까지/);
+  sql(`insert into public.afterglow_votes (work_id, keyword) values ('${id}', '여운');`, R[1]);
+  assert.equal(sql(`select votes from public.afterglow_works('여운') where work_id = '${id}';`, 'anon'), '2');
+  assert.equal(sql(`select count(*) from public.afterglow_votes where work_id = '${id}';`, A), '0', '누가 골랐는지는 안 보임');
+  sql(`update public.works set visibility = 'private' where id = '${id}';`, A);
+  assert.equal(sql(`select count(*) from public.afterglow_works('여운') where work_id = '${id}';`, 'anon'), '0');
+});
+t('외모 묘사·첫 문장·분량: 정해진 값만, 목록 표에 보임', () => {
+  const id = sql(`insert into public.works (title, category, format, story, appearance, hook, chars) values ('밀도', 'dream', 'interactive', ${STORY}, 'described', '첫 줄', 2400) returning id;`, A);
+  assert.equal(sql(`select appearance || '|' || hook || '|' || chars from public.work_list where id = '${id}';`, 'anon'), 'described|첫 줄|2400');
+  fails(() => sql(`update public.works set appearance = 'x' where id = '${id}';`, A), /works_appearance_check/);
+  fails(() => sql(`update public.works set hook = '${'가'.repeat(201)}' where id = '${id}';`, A), /works_hook_check/);
+});
+t('여운 키워드 목록이 화면 코드(catalog.js)와 같음', async () => {
+  const { AFTERGLOW_KEYWORDS } = await import('../js/platform/catalog.js');
+  const fromSql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8').match(/keyword in \(([^)]+)\)/)[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1));
+  assert.deepEqual(AFTERGLOW_KEYWORDS, fromSql);
+});
