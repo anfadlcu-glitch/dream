@@ -227,6 +227,21 @@ body.reduce-motion .topbar { transition: none; }
 }
 .b-dialogue.mine .d-text { border-left: 0; border-right: 3px solid var(--c); border-radius: var(--radius-card) 4px var(--radius-card) var(--radius-card); }
 
+/* 대면 대사: 문장과 화자만, 줄이 길어도 본문 자체는 읽는 방향으로. */
+.b-dialogue.face-line { justify-content: flex-start; }
+.b-dialogue.face-line.face-mine { justify-content: flex-end; }
+.face-turn {
+  display: grid;
+  gap: 2px;
+  inline-size: fit-content;
+  min-inline-size: 0;
+  max-inline-size: min(88%, 35ch);
+}
+.face-speaker { color: var(--color-text-muted); font-size: 0.8em; font-weight: 700; }
+.face-mine .face-speaker { text-align: end; }
+.face-kind { font-weight: 500; }
+.face-copy { margin: 0; white-space: pre-line; text-align: start; }
+
 .avatar {
   flex: none;
   display: inline-grid;

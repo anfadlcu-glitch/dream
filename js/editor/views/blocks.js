@@ -338,7 +338,14 @@ function dialogue(ctx, block, body) {
     else block.kind = v;
     ctx.changed();
   }, { 'aria-label': '대사 종류' });
-  body.append(el('div', { class: 'inline' }, who, kind), textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
+  const presentation = selectBox([{ value: 'bubble', label: '말풍선' }, { value: 'face', label: '마주 보고 말하기' }],
+    block.presentation === 'face' ? 'face' : 'bubble', (v) => {
+      if (v === 'face') block.presentation = v;
+      else delete block.presentation;
+      ctx.changed();
+    }, { 'aria-label': '대사 표시 방식' });
+  body.append(el('div', { class: 'inline' }, who, kind), presentation,
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
 }
 
 /** 말하는 사람 고르기 (공통) */
