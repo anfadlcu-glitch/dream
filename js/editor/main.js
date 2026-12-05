@@ -5,7 +5,7 @@
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js';
+import { prepareStory } from '../engine/story.js?v=20261206-1';
 import { newGame } from '../engine/player.js';
 import { resolveNames } from '../engine/names.js';
 import { createReader } from '../reader/renderer.js';
@@ -14,7 +14,7 @@ import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
 import { createEmptyStory, randomWorkId } from './model.js';
 import { genrePicker } from './views/genre.js';
-import { saveWork, loadWork, importWork, replaceWork } from './works.js';
+import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=20261206-1';
 import { homeView } from './views/home.js';
 import { scenesView } from './views/scenes.js';
 import { charactersView } from './views/characters.js';
@@ -22,8 +22,8 @@ import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
 import { checkView } from './views/check.js';
-import { backupView } from './views/backup.js';
-import { publishView } from './views/publish.js';
+import { backupView } from './views/backup.js?v=20261206-1';
+import { publishView } from './views/publish.js?v=20261206-1';
 import { openPreviewSheet } from './views/preview.js';
 
 const TABS = [
