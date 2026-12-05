@@ -8,6 +8,9 @@
  * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
  */
 import { el } from './dom.js';
+import { createCutLog } from './one-cut.js';
+import { refreshMessengerCuts } from './blocks/messenger.js';
+import { captureReplayCheckpoint } from '../engine/replay.js';
 import { DRAWERS } from './blocks/index.js';
 import { closeCallCard } from './blocks/call.js';
 import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js';
@@ -29,6 +32,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const scrollY = () => (scroller ? scroller.scrollTop : window.scrollY);
   let state = game;
   let busy = false;
+  let choiceView = null;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
   let finished = false;
   let fast = false; // 빨리감기 중인지
@@ -46,7 +50,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   let echoTimer = 0;
   let echoOverlay = null;
 
-  const log = el('div', { class: 'log', 'aria-live': 'polite' });
+  const log = el('div', { class: 'log', 'aria-live': 'polite', tabindex: '-1' });
+  const cutLog = createCutLog(log);
+  const page = el('main', { class: 'page' }, cutLog.disclosure, log);
+  const oneCut = () => settings.oneCut === true && !settings.readAll;
   const hint = el('p', { class: 'tap-hint', 'aria-hidden': 'true', text: '화면을 탭하면 계속 ▾' });
   const toasts = el('div', { class: 'toasts', 'aria-live': 'polite' });
   // 위쪽 바: ‹ 타이틀로 · 지금 회차(장면) 제목 · 🔖 저장 · ☰ 메뉴
@@ -86,7 +93,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
-  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
+  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, page, hint, bgm);
+
+  function refreshOneCut() {
+    root.classList.toggle('onecut', oneCut());
+    cutLog.setMode(oneCut());
+    refreshMessengerCuts(page);
+  }
+  refreshOneCut();
 
   // ── 위쪽 바 자동 숨김: 아래로 읽어 내려가면 0.3초 동안 스르륵 숨고, 화면을 탭하거나 위로 올리면 다시 나옴 ──
   let lastY = scrollY();
@@ -108,7 +122,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   let pressTimer = 0;
   let pressAt = null;
   let swallowClick = false;
-  log.addEventListener('pointerdown', (e) => {
+  page.addEventListener('pointerdown', (e) => {
     const target = onQuote && e.target instanceof Element ? e.target.closest(QUOTABLE) : null;
     if (!target || target.closest('.b-spoiler:not(.revealed), .typing, .hesitate')) return;
     pressAt = { x: e.clientX, y: e.clientY };
@@ -121,10 +135,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       onQuote(text);
     }, 550);
   });
-  log.addEventListener('pointermove', (e) => {
+  page.addEventListener('pointermove', (e) => {
     if (pressAt && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 10) clearTimeout(pressTimer);
   });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) log.addEventListener(type, () => clearTimeout(pressTimer));
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) page.addEventListener(type, () => clearTimeout(pressTimer));
 
   // 모바일의 터치 활성화는 pointerup부터 유효해요. 키보드·보조기기의 실제 버튼 활성화도 지원합니다.
   const awaken = (event) => {
@@ -140,14 +154,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       swallowClick = false;
       return;
     }
-    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea, .paper-zone')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
+    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .paper-zone, .onecut-history')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
     tap();
   });
 
   function onKey(event) {
     if (!root.isConnected) return;
     if (document.querySelector('.sheet-backdrop')) return; // 메뉴가 열려 있으면 무시
-    if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button, input, textarea, select')) {
+    if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button, input, textarea, select, summary, .onecut-history')) {
       event.preventDefault();
       awaken(event);
       tap();
@@ -187,7 +201,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (!delay || finished || waitingChoice !== null || !root.isConnected) return;
     autoTimer = setTimeout(() => {
       if (!root.isConnected) return;
-      if (document.querySelector('.sheet-backdrop')) return scheduleAuto(); // 메뉴를 보는 중에는 기다림
+      if (cutLog.reviewing() || document.querySelector('.sheet-backdrop')) return scheduleAuto(); // 메뉴를 보는 중에는 기다림
       if (busy) return;
       if (pending.length) showPending();
       else advance();
@@ -290,6 +304,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function makeContext(extra = {}, block = null) {
+    const unit = cutLog.newUnit();
+    const append = (node, group = unit) => {
+      cutLog.append(node, group);
+      if (!extra.instant) applyCutFocus(root, node);
+      playOnce();
+      if (!extra.instant) scroll();
+    };
     const name = typeof block?.sfx === 'string' ? block.sfx : null;
     const staggeredKnock = name === 'knock' && block.type === 'narration' && !block.spoiler && !settings.reduceMotion && !fast && knockBeats(block.text);
     let sounded = false;
@@ -309,13 +330,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       onDispose: (fn) => { disposals.add(fn); return () => disposals.delete(fn); },
       text: (s) => fillText(s, { names, vars: state.vars, facts: readerFacts() }),
       markedText: (s) => fillText(s, { names, vars: state.vars, mark: true, facts: readerFacts() }), // 지문·대사: 이름 자리에 밑줄
-      append: (node) => {
-        log.append(node);
-        if (!extra.instant) applyCutFocus(root, node);
-        playOnce();
-        scroll();
-      },
+      append,
+      appendCutLine: (node) => append(node, cutLog.newUnit()),
+      oneCut,
       scroll,
+      replayCheckpoint: state.replayCheckpoint,
       quiet: () => quietScroll, // 한 번에 다 보기 중: 블록이 스스로 화면을 옮기지 않게
       wait,
       // 한 줄씩 읽기: 이 일을 다음 탭으로 미룸 (한 번에 다 보기·불러오기에서는 없음)
@@ -365,11 +384,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     for (const card of root.querySelectorAll('.b-call.open')) closeCallCard(card); // 장면이 바뀌면 통화도 끝
     const title = story.scenes[state.sceneId]?.title;
     topTitle.textContent = title ? fillText(title, { names, vars: state.vars }) : story.meta.title;
-    if (title) log.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }));
+    if (title) cutLog.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }), cutLog.newUnit());
   }
 
-  function showNotice(text) {
-    log.append(el('p', { class: 'notice', text }));
+  function showNotice(text, unit = cutLog.newUnit()) {
+    cutLog.append(el('p', { class: 'notice', text }), unit);
     scroll();
   }
 
@@ -378,12 +397,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     setRain('cut');
     updateHint();
     if (message) {
-      showNotice(message);
-      log.append(el('div', { class: 'e-actions' },
+      const unit = cutLog.newUnit();
+      showNotice(message, unit);
+      cutLog.append(el('div', { class: 'e-actions' },
         actions.stuck ? el('button', { class: 'btn primary', type: 'button', text: '작가에게 알리기 (막힌 곳)', onclick: () => actions.stuck() }) : null,
         el('button', { class: 'btn', type: 'button', text: '처음부터 다시 하기', onclick: actions.restart }),
         el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title }),
-      ));
+      ), unit);
     }
   }
 
@@ -433,11 +453,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (isPausing(result.block)) {
           const blockIndex = result.index;
           const sceneId = state.sceneId;
+          const turn = {};
+          choiceView = turn;
           const count = draw(result.block, makeContext({
-            onChoose: (optionIndex, extra) => pick(blockIndex, optionIndex, extra),
+            onChoose: (optionIndex, extra) => {
+              if (choiceView === turn) pick(blockIndex, optionIndex, extra);
+            },
             // 잠금장치: 틀린 횟수 (game에 저장 → 새로고침해도 이어짐)
             tries: () => triesOf(state, blockIndex),
             addTry: () => {
+              if (choiceView !== turn) return triesOf(state, blockIndex);
               state = recordTry(state, blockIndex);
               onProgress?.(state);
               return triesOf(state, blockIndex);
@@ -445,7 +470,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
             // 제한 시간: 시작 시각·흐른 시간을 game에 (자동 저장 → 새로고침·탭 전환에도 이어짐)
             timer: () => timerOf(state, blockIndex),
             setTimer: (t, save = true) => {
-              if (state.sceneId !== sceneId) return;
+              if (choiceView !== turn || state.sceneId !== sceneId) return;
               state = setTimer(state, blockIndex, t);
               if (save) onProgress?.(state);
             },
@@ -483,8 +508,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const option = (block?.options ?? block?.buttons)?.[optionIndex];
     if (option?.text) lastChoice = fillText(option.text, { names, vars: state.vars });
     picked?.add(`${state.sceneId}|${blockIndex}|${optionIndex}`); // 다음에 다시 읽을 때 '전에 골랐어요' 표시
+    const checkpoint = captureReplayCheckpoint(story, state, blockIndex);
     const result = choose(story, state, blockIndex, optionIndex, extra);
+    if (checkpoint) result.game.replayCheckpoint = checkpoint;
     state = result.game;
+    choiceView = null;
     waitingChoice = null;
     showChanges(result.changes);
     if (result.moved) drawSceneTitle();
@@ -534,6 +562,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); }
       syncRain();
     },
+    refreshOneCut,
     refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
     currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
     destroy: () => {

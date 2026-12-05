@@ -14,6 +14,48 @@ import { MESSENGER_LOOK } from '../../engine/story.js';
 
 export const HESITATE_MS = 1200;
 
+const refresher = new WeakMap();
+const KEEP_MESSAGES = 3;
+
+export function refreshMessengerCuts(scope) {
+  for (const room of scope.querySelectorAll('.b-messenger')) refresher.get(room)?.();
+}
+
+function makeMessageCut(room, list, older, ctx) {
+  const rows = [];
+  const markers = [];
+  let opened = false;
+  function update() {
+    const compact = !!ctx.oneCut?.();
+    if (!compact) opened = false;
+    const cutoff = compact ? Math.max(0, rows.length - KEEP_MESSAGES) : 0;
+    const clipped = cutoff > 0 && !opened;
+    older.hidden = cutoff === 0;
+    older.setAttribute('aria-expanded', String(opened && cutoff > 0));
+    older.textContent = opened ? '이전 메시지 접기' : `이전 메시지 ${cutoff}개`;
+    rows.forEach((node, index) => {
+      node.classList.toggle('m-cut-first', clipped && index === cutoff);
+      node.hidden = clipped && index < cutoff;
+    });
+    let nearest = -1;
+    markers.forEach(({ nextIndex }, index) => { if (nextIndex <= cutoff) nearest = index; });
+    markers.forEach(({ node, nextIndex }, index) => {
+      node.hidden = clipped && nextIndex <= cutoff && index !== nearest;
+    });
+  }
+  older.addEventListener('click', () => {
+    const { top } = older.getBoundingClientRect();
+    opened = !opened;
+    update();
+    if (older.getBoundingClientRect().top !== top) older.focus({ preventScroll: true });
+  });
+  refresher.set(room, update);
+  return {
+    message(node) { rows.push(node); list.append(node); update(); },
+    marker(node) { markers.push({ node, nextIndex: rows.length }); list.append(node); update(); },
+  };
+}
+
 /** 방 꾸미기 → 클래스 이름들 (엔진이 이미 걸렀지만, 여기서도 정해진 이름만) */
 export function lookClasses(look) {
   if (!look || typeof look !== 'object') return '';
@@ -34,16 +76,18 @@ export function clockText(date = new Date()) {
 export async function drawMessenger(block, ctx) {
   const list = el('div', { class: 'm-list' });
   const look = block.look ?? {};
+  const older = el('button', { class: 'm-cut-toggle', type: 'button', 'aria-expanded': 'false', hidden: true });
   const room = el('section', { class: `b-messenger ${lookClasses(look)}`.trim(), 'aria-label': '메신저' },
     el('header', { class: 'm-head', text: ctx.text(block.room ?? '메신저') }),
-    list,
+    older, list,
   );
+  const cut = makeMessageCut(room, list, older, ctx);
   ctx.append(room);
 
   let lastFrom = null;
   for (const msg of Array.isArray(block.messages) ? block.messages : []) {
     if (msg?.divider !== undefined) { // [다음 날] / [날짜: …] 가운데 구분선
-      list.append(el('div', { class: 'm-divider', role: 'separator', text: ctx.text(String(msg.divider)) }));
+      cut.marker(el('div', { class: 'm-divider m-cut-record', role: 'separator', text: ctx.text(String(msg.divider)) }));
       lastFrom = null;
       continue;
     }
@@ -87,11 +131,11 @@ export async function drawMessenger(block, ctx) {
       ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null;
     const popping = block.typing && !ctx.instant && !ctx.reduceMotion;
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
-    list.append(
-      el('div', { class: `m-row${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
+    cut.message(
+      el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
         !mine && !continued && look.avatar !== false ? avatar(who) : null,
         el('div', { class: 'm-col' },
-          !mine && !continued ? el('span', { class: 'm-name', text: who.messengerName }) : null,
+          !mine ? el('span', { class: continued ? 'm-name m-cut-name' : 'm-name', text: who.messengerName }) : null,
           el('div', { class: 'm-line' },
             bubble,
             el('span', { class: 'm-meta' },

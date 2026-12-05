@@ -45,16 +45,20 @@ export function workThumb(w, { hideAi = false } = {}) {
   return img;
 }
 
-/** 목록 한 줄용 짧은 정보: 분류 · #원작 · 장르 하나 · 약 N분 */
+/** 작품의 대략적인 분량. 글자 수 데이터가 없으면 시간을 꾸며 넣지 않아요. */
+export function readingTime(w) {
+  const { minutes } = textStats(w.chars);
+  return minutes ? `약 ${minutes}분` : null;
+}
+
+/** 줄 카드에 먼저 보여 줄 정보: 장르와 시간, 장르가 없으면 분류 */
 export function shortInfo(w) {
-  const minutes = w.chars ? formatStats(textStats(w.chars)).split(' · ').pop() : null;
-  return [
-    CATEGORIES[w.category],
-    w.fandom ? `#${w.fandom}` : null,
-    (w.genres ?? [])[0],
-    w.format === 'general' ? FORMATS.general : null,
-    minutes,
-  ].filter(Boolean).join(' · ');
+  return [w.genres?.[0] || CATEGORIES[w.category], readingTime(w)].filter(Boolean).join(' · ');
+}
+
+/** 카드에서는 소개 한 줄을 먼저 쓰고, 소개가 없으면 공개 첫 문장만 써요. */
+export function workTeaser(w) {
+  return String(w.summary ?? '').trim() || String(w.hook ?? '').trim().split(/\r?\n/, 1)[0];
 }
 
 /** 장르·태그·분량 한 줄 */
@@ -136,17 +140,23 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
     markCover(link.querySelector('.row-thumb'));
     rememberCard(hideAi && w.cover_source === 'ai' ? { ...w, cover_path: null } : w);
   });
+  const meta = shortInfo(w);
+  const teaser = workTeaser(w);
+  const secondary = [
+    w.author?.nickname ?? w.author_nickname,
+    w.genres?.[0] ? CATEGORIES[w.category] : null,
+    w.fandom ? `#${w.fandom}` : null,
+    w.format === 'general' ? FORMATS.general : null,
+    aiNote,
+  ].filter(Boolean).join(' · ');
   link.append(...[
       rank ? el('span', { class: 'row-rank', text: String(rank) }) : null,
       thumb,
       el('div', { class: 'row-body' },
         el('h3', { class: 'row-title', text: w.title }),
-        w.summary ? el('p', { class: 'row-summary', text: w.summary }) : null,
-        el('p', { class: 'row-tags', title: tagLine(w) },
-          el('span', { class: 'row-author', text: w.author?.nickname ?? '알 수 없음' }),
-          ` · ${shortInfo(w)}`,
-          aiNote ? ` · ${aiNote}` : '',
-        ),
+        meta ? el('p', { class: 'row-reading-info', text: meta }) : null,
+        teaser ? el('p', { class: 'row-summary', text: teaser }) : null,
+        secondary ? el('p', { class: 'row-tags', title: tagLine(w), text: secondary }) : null,
         w.warnings?.length ? el('p', { class: 'row-warn', text: `지뢰 ${w.warnings.join(', ')}` }) : null,
       ),
   ].filter(Boolean)); // append는 null을 "null" 글자로 넣어서 빼 줌

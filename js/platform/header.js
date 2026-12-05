@@ -11,14 +11,16 @@ export function gnbIcon(icon, label, attrs = {}) {
 /**
  * @param me 로그인 정보 (없으면 null)
  * @param tools 로고 오른쪽에 넣을 버튼들 (첫 화면: 검색·지뢰 필터)
+ * @param options 홈과 작품 정보에서 쓸 로고 이름
  */
-export function siteHeader(me, tools = []) {
+export function siteHeader(me, tools = [], { brand = SITE_NAME } = {}) {
   const nick = me?.profile?.nickname;
   return el('header', { class: 'site-top' },
-    el('a', { class: 'site-name', href: './', text: SITE_NAME }),
+    el('a', { class: 'site-name', href: './', text: brand }),
     el('nav', { class: 'site-nav', 'aria-label': '사이트 메뉴' },
       ...tools,
-      el('a', { class: 'gnb-write', href: 'write.html' }, el('span', { class: 'icon-pen', 'aria-hidden': 'true' }), '글쓰기'),
+      el('a', { class: 'gnb-write', href: 'write.html', 'aria-label': '글쓰기' },
+        el('span', { class: 'icon-pen', 'aria-hidden': 'true' }), el('span', { class: 'write-caption', text: '글쓰기' })),
       el('a', { class: 'gnb-account', href: 'account.html' },
         el('span', { class: 'nav-text', text: nick ? nick : me?.user ? '가입 마무리' : '로그인' })),
     ),

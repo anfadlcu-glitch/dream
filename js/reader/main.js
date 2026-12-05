@@ -8,10 +8,12 @@
  * 뒤에 붙이는 것 (작품 상세 화면에서 바로 읽기)
  *   &start=1     타이틀 화면 없이 바로 시작
  *   &ep=장면ID   그 회차(장면)부터 시작 (일반 연재)
+ *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory, evidenceList } from '../engine/story.js';
 import { newGame } from '../engine/player.js';
+import { restoreReplayCheckpoint } from '../engine/replay.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js';
@@ -32,6 +34,7 @@ const storage = createStorage();
 let story = null;
 let names = {};
 let reader = null;
+let readingEpoch = 0; // 이전 리더의 늦은 저장이 새 진행을 덮지 않게 해요.
 let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
 let me = null; // 로그인 정보 (신고 버튼용)
 let meReady = Promise.resolve({ user: null, profile: null }); // 엔딩 화면용 (늦게 도착할 수 있음)
@@ -57,6 +60,7 @@ const settings = {
   dark: savedSettings.dark === true, // 어두운 화면
   auto: ['slow', 'normal', 'fast'].includes(savedSettings.auto) ? savedSettings.auto : 'off', // 자동 진행
   readAll: savedSettings.readAll === true, // 한 번에 다 보기 (기본은 탭할 때마다 한 줄씩)
+  oneCut: savedSettings.oneCut === true, // 독자가 켜면 지나온 장면은 접어 둡니다.
 };
 applySettings();
 
@@ -79,6 +83,7 @@ function changeText(changes) {
   storage.set('settings', { ...storage.get('settings', {}), ...changes });
   applySettings();
   if ('auto' in changes) reader?.refreshAuto();
+  if ('oneCut' in changes || 'readAll' in changes) reader?.refreshOneCut?.();
   if ('sfxMuted' in changes || 'readAll' in changes) reader?.refreshSound();
 }
 
@@ -99,6 +104,7 @@ const openText = () => screens.textSettingsSheet({ settings, onChange: changeTex
 
 // ── 화면 전환 ──
 function show(node) {
+  readingEpoch += 1;
   reader?.destroy();
   reader = null;
   app.replaceChildren(node);
@@ -174,6 +180,7 @@ function showNames(fromScene = null) {
 }
 
 function startReading(game) {
+  const epoch = ++readingEpoch;
   reader?.destroy();
   reader = createReader({
     story,
@@ -182,17 +189,18 @@ function startReading(game) {
     settings,
     onMenu: openMenu,
     onSave: () => openSaves('save'),
-    onEnding: (endingId) => recordEnding(storage, story.meta.id, endingId),
-    seenCount: () => seenEndings(storage, story.meta.id).length,
+    onEnding: (endingId) => epoch === readingEpoch && recordEnding(storage, story.meta.id, endingId),
+    seenCount: () => new Set(seenEndings(storage, story.meta.id).filter((id) => Object.hasOwn(story.endings, id))).size,
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
     picked: pickedStore(story.meta.id),
     onQuote: openQuote,
     endingExtras: (info) => endingExtras({ ...info, story, work, names, me: () => meReady }),
-    onProgress: (g) => autoSave(storage, story.meta.id, { game: g, names }),
+    onProgress: (g) => { if (epoch === readingEpoch) autoSave(storage, story.meta.id, { game: g, names }); },
     facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
       collection: openCollection,
       restart: () => restartReading(),
+      replay: replayFromLastChoice,
       title: showTitle,
       stuck: work ? reportStuck : null,
     },
@@ -200,6 +208,17 @@ function startReading(game) {
   app.replaceChildren(reader.root);
   window.scrollTo(0, 0);
   reader.begin();
+}
+
+/** 엔딩은 도감에 남기고, 본문 진행만 직전 의미 있는 선택지 앞에서 다시 엽니다. */
+function replayFromLastChoice(checkpoint) {
+  if (!reader || !story) return;
+  const restored = restoreReplayCheckpoint(story, checkpoint);
+  if (!restored) {
+    toast('이 작품의 갈림길이 달라져 다시 열 수 없어요.');
+    return;
+  }
+  startReading(restored);
 }
 
 /** 처음부터 다시: 자동 저장을 지우고 새 게임 */
@@ -358,6 +377,13 @@ async function boot() {
     // 첫 화면·작품 상세의 [이어 읽기]: 읽던 자리로 바로
     showTitle();
     continueReading();
+    return;
+  }
+  if (!work && params.get('story') === 'sample' && params.get('demo') === '1') {
+    const saved = loadAuto(storage, story.meta.id, story);
+    if (saved && !saved.game.endingId) { continueReading(); return; }
+    names = resolveNames(story, storage.get('names', {}));
+    startReading(newGame(story));
     return;
   }
   if (ep !== null || params.has('start')) {

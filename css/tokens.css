@@ -1024,3 +1024,33 @@
   --color-w-photo-preview-haze: rgb(238 244 251 / 0.46);
   --color-w-photo-preview-mask: rgb(41 41 40 / 0.9);
 }
+
+/* DREAM 서가 — 홈과 작품 정보에만. 읽기 화면과 에디터의 색은 그대로예요. */
+:is(.storefront-home, .storefront-work) {
+  --dream-paper: #faf7f0;
+  --dream-sheet: #f1e9db;
+  --dream-ink: #28221d;
+  --dream-muted: #63584f;
+  --dream-line: #d4c8b8;
+  --dream-accent: #783f38;
+  --dream-button: #32271f;
+  --dream-button-ink: #fffbf5;
+  --color-bg: var(--dream-paper);
+  --color-text: var(--dream-ink);
+  --color-text-soft: var(--dream-muted);
+  --color-text-muted: var(--dream-muted);
+  --color-text-faint: var(--dream-muted);
+  --color-border: var(--dream-line);
+  --color-border-strong: #a6927d;
+}
+:root[data-mode='dark'] :is(.storefront-home, .storefront-work) {
+  --dream-paper: #181612;
+  --dream-sheet: #26211b;
+  --dream-ink: #f3e9dc;
+  --dream-muted: #c5b7a8;
+  --dream-line: #4c4237;
+  --dream-accent: #f0ac9e;
+  --dream-button: #eddfcd;
+  --dream-button-ink: #211910;
+  --color-border-strong: #887766;
+}

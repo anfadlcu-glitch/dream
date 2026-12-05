@@ -34,7 +34,9 @@ import { TOOL_GROUPS } from './groups.js';
 import { insertSound } from './sound-edit.js';
 import { soundOptions, previewSound } from './sound-picker.js';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { applyPreviewLocation, previewLocation } from './preview-start.js';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js';
+import { lineRange, reviewDraft } from './draft-review.js';
+import { openDraftReview, openSceneDirection } from './draft-panels.js';
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
 
@@ -263,6 +265,16 @@ function writePane() {
   });
 
   // 툴바: 공지 팔레트와 5개 대분류 (휴대폰은 시트, 넓은 화면은 대분류 단추 아래)
+  const direction = el('button', {
+    class: 'line-btn w-direction-trigger', type: 'button', text: '장면 연출', 'aria-haspopup': 'dialog',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => {
+      const { original: source, start } = selectionRange();
+      closePop?.();
+      reparse();
+      openSceneDirection({ parsed: state.parsed, source, caret: start, onJump: jumpToDraft, onPreview: startPanelPreview });
+    },
+  });
   const groupBar = el('div', { class: 'w-groups', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용할 수도 있어요)' },
     el('button', {
       class: 'w-group w-notice-trigger', type: 'button', 'aria-haspopup': 'dialog', title: '공지·알림 양식',
@@ -314,13 +326,15 @@ function writePane() {
 
   refs.info = el('p', { class: 'w-count', 'aria-live': 'polite' });
   refs.issues = el('ul', { class: 'w-issues' });
+  refs.issueCount = el('summary', { text: '문법 확인' });
+  refs.issuePanel = el('details', { class: 'w-write-issues', hidden: true }, refs.issueCount, refs.issues);
   const pane = el('section', { class: 'w-pane w-write' },
-    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, refs.chips, refs.cond)),
+    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, direction, refs.chips, refs.cond)),
     refs.suggestBar,
     el('div', { class: 'w-text-wrap' }, text, selectionTools),
-    refs.suggest,
+    el('div', { class: 'w-draft-tools' }, refs.suggest, reviewButton()),
     refs.info,
-    refs.issues,
+    refs.issuePanel,
     more,
   );
   refreshWriteInfo();
@@ -527,6 +541,8 @@ function refreshWriteInfo() {
   refs.suggest.classList.toggle('has', found > 0);
   if (!found) refs.suggestBar.hidden = true;
   const issues = [...parsed.issues].sort((a, b) => (a.severity === b.severity ? a.line - b.line : a.severity === 'error' ? -1 : 1));
+  refs.issuePanel.hidden = !issues.length;
+  refs.issueCount.textContent = `문법 확인 ${issues.length}건`;
   refs.issues.replaceChildren(...issues.slice(0, 30).map((i) => el('li', { class: `issue ${i.severity}` },
     el('button', { class: 'w-issue-line', type: 'button', text: `${i.line}줄`, 'aria-label': `${i.line}번째 줄로 가기`, onclick: () => jumpToLine(i.line) }),
     el('span', { text: ` ${i.severity === 'error' ? '⛔' : '⚠'} ${i.message}` }))));
@@ -535,13 +551,43 @@ function refreshWriteInfo() {
 
 function jumpToLine(line) {
   const t = refs.text;
-  const lines = t.value.split('\n');
-  const start = lines.slice(0, Math.max(0, line - 1)).reduce((n, l) => n + l.length + 1, 0);
+  const { start, end } = lineRange(t.value, line);
   t.focus();
-  t.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
-  // 그 줄이 보이게 (줄 높이로 대략 계산)
-  const lh = parseFloat(getComputedStyle(t).lineHeight) || 24;
-  t.scrollTop = Math.max(0, (line - 3) * lh);
+  t.setSelectionRange(start, end);
+  // 긴 줄이 감기더라도 대략적인 높이를 반영해 선택한 원고가 화면 가까이에 오게 해요.
+  const style = getComputedStyle(t);
+  const lh = parseFloat(style.lineHeight) || 24;
+  const averageGlyph = (parseFloat(style.fontSize) || 16) * 0.74;
+  const available = t.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+  const cols = Math.max(12, Math.floor(available / averageGlyph));
+  const visualRows = t.value.slice(0, start).split('\n').slice(0, -1)
+    .reduce((n, row) => n + Math.max(1, Math.ceil(Array.from(row).length / cols)), 0);
+  t.scrollTop = Math.max(0, (visualRows - 2) * lh);
+}
+
+function jumpToDraft(line) {
+  if (state.tab !== 'write') go('write');
+  jumpToLine(line);
+}
+
+function reviewButton(extraClass = '') {
+  return el('button', {
+    class: `line-btn w-review-trigger ${extraClass}`.trim(), type: 'button',
+    text: '발행 전 점검', 'aria-haspopup': 'dialog',
+    onclick: () => {
+      closePop?.();
+      reparse();
+      openDraftReview({ result: reviewDraft(state.parsed, state.doc.text), onJump: jumpToDraft });
+    },
+  });
+}
+
+function startPanelPreview(location) {
+  const { original: source, start: selectedStart, end } = selectionRange();
+  const { start } = lineRange(source, location.line);
+  state.previewAt = { source, start, fromPanel: location };
+  state.returnToEdit = { source, start: selectedStart, end, scroll: refs.text.scrollTop, pageScroll: window.scrollY };
+  go('preview');
 }
 
 // ───────── 자동 연출 제안 ─────────
@@ -609,7 +655,11 @@ function renderSide() {
   if (side === 'info') refs.side.replaceChildren(infoView(sideCtx));
   else if (side === 'publish') {
     saveNow(true);
-    refs.side.replaceChildren(publishView(sideCtx));
+    refs.side.replaceChildren(
+      el('div', { class: 'w-publish-check' }, reviewButton('w-publish-review'),
+        el('small', { class: 'hint', text: '로그인하기 전에 먼저 확인할 수 있어요.' })),
+      publishView(sideCtx),
+    );
   } else refs.side.replaceChildren(previewPane());
 }
 
@@ -619,11 +669,19 @@ function previewPane() {
   const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
   const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
     el('option', { value: '', text: '처음부터' }),
-    pickedAt ? el('option', { value: 'selected', text: '고른 문장부터' }) : null,
+    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : '고른 문장부터' }) : null,
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
   if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
-  const contextHint = el('p', { class: 'hint', hidden: true, text: '선택한 위치부터 시작해요. 앞에서 한 선택과 기억은 재현하지 않아요.' });
+  const contextHint = el('p', { class: 'hint', hidden: true, text: pickedAt?.fromPanel?.route
+    ? `「${pickedAt.fromPanel.name}」 갈래를 고른 직후부터 보여요. 그 선택의 결과만 적용하고 이전 기억·선택 조건은 재현하지 않아요.`
+    : '선택한 위치부터 시작해요. 앞에서 한 선택과 기억은 재현하지 않아요.' });
+  function resetSelectedPreview() {
+    from.querySelector('option[value="selected"]')?.remove();
+    from.value = '';
+    contextHint.hidden = true;
+    screen.replaceChildren(el('p', { class: 'hint', text: '원고가 바뀌었어요. 미리볼 위치를 다시 고르거나 시작할 장면을 골라 주세요.' }));
+  }
   const start = () => {
     previewReader?.destroy();
     previewReader = null;
@@ -633,15 +691,16 @@ function previewPane() {
       screen.replaceChildren(el('p', { class: 'form-error', text: `미리볼 수 없어요: ${errors[0]}` }));
       return;
     }
-    const game = newGame(ready);
+    let game = newGame(ready);
     if (from.value === 'selected') {
-      const at = pickedAt?.source === state.doc.text && previewLocation(state.parsed, pickedAt.source, pickedAt.start);
-      if (!at || !applyPreviewLocation(ready, game, at)) {
-        from.querySelector('option[value="selected"]')?.remove();
-        from.value = '';
-        contextHint.hidden = true;
-        screen.replaceChildren(el('p', { class: 'hint', text: '원고가 바뀌었어요. 문장을 다시 선택하거나 시작할 장면을 골라 주세요.' }));
-        return;
+      if (pickedAt?.source !== state.doc.text) return resetSelectedPreview();
+      if (pickedAt.fromPanel?.route) {
+        const selectedRoute = applyPreviewRoute(ready, game, pickedAt.fromPanel);
+        if (!selectedRoute) return resetSelectedPreview();
+        game = selectedRoute;
+      } else {
+        const at = previewLocation(state.parsed, pickedAt.source, pickedAt.start);
+        if (!at || !applyPreviewLocation(ready, game, at)) return resetSelectedPreview();
       }
     } else if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
     contextHint.hidden = from.value !== 'selected';
