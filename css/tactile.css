@@ -1,0 +1,130 @@
+/* 작가의 짧은 글 두 줄을 종이/유리에 나눠 보여 주는 촉각 연출 */
+.b-tactile {
+  --tc-paper: var(--color-paper-document-bg);
+  --tc-edge: var(--color-paper-document-border);
+  --tc-ink: var(--color-paper-document-text);
+  --tc-shadow: var(--color-paper-document-shadow);
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: 12px 0;
+}
+.tc-kind, .tc-hint {
+  color: var(--color-text-muted);
+  margin: 0 0 7px;
+  font-size: 0.78em;
+  letter-spacing: 0.08em;
+}
+.tc-hint { margin: 8px 0 0; letter-spacing: 0; }
+.tc-surface {
+  --tc-x: 50%;
+  --tc-y: 50%;
+  --tc-reach: 0px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: clamp(128px, 26vw, 178px);
+  align-items: center;
+  padding: 20px clamp(14px, 5vw, 32px);
+  border: 1px solid var(--tc-edge);
+  color: var(--tc-ink);
+  background: var(--gradient-paper-grain), var(--tc-paper);
+  box-shadow: 0 9px 28px var(--tc-shadow);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transform-origin: center;
+}
+.tc-surface [hidden], .b-tactile [hidden] { display: none; }
+.tc-surface .tc-front,
+.tc-surface .tc-back {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.tc-touching .tc-surface { cursor: grabbing; }
+.tc-open .tc-surface { touch-action: auto; user-select: text; cursor: auto; }
+.tc-actions { display: flex; justify-content: end; margin-top: 8px; }
+.tc-actions:empty { display: none; }
+.tc-actions .btn { min-block-size: 44px; touch-action: manipulation; }
+.tc-veil {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+}
+.tc-flip:not(.tc-open) .tc-surface, .tc-impress:not(.tc-open) .tc-surface { touch-action: pan-y; }
+.tc-flip .tc-surface {
+  transform: perspective(720px) rotateY(var(--tc-tilt, 0deg));
+  transition: transform 100ms ease-out;
+  border-radius: 1px 6px 2px 6px;
+}
+.tc-flip .tc-veil {
+  background: repeating-linear-gradient(0deg, transparent 0 25px, var(--tc-edge) 26px, transparent 27px);
+  opacity: 0.58;
+  inset: 8px 16px;
+  border-inline-start: 1px solid var(--tc-edge);
+}
+.tc-flip.tc-open .tc-surface {
+  animation: tc-flip 380ms cubic-bezier(.22,.72,.2,1) both;
+  background-color: var(--color-paper-receipt-bg);
+}
+@keyframes tc-flip {
+  from { transform: perspective(720px) rotateY(-87deg); }
+  to { transform: perspective(720px) rotateY(0deg); }
+}
+.tc-impress .tc-veil {
+  background: radial-gradient(circle var(--tc-reach) at var(--tc-x) var(--tc-y), var(--color-paper-crease-light), transparent 76%);
+}
+.tc-impress.tc-open .tc-surface {
+  background: var(--gradient-paper-creases), var(--gradient-paper-grain), var(--tc-paper);
+}
+.tc-impress.tc-open .tc-back {
+  text-shadow: 0 1px var(--color-paper-crease-light);
+  animation: tc-imprint 500ms ease-out both;
+}
+@keyframes tc-imprint {
+  0% { opacity: 0.36; }
+  100% { opacity: 1; }
+}
+.tc-glass .tc-surface {
+  --tc-paper: var(--color-notice-ink);
+  --tc-ink: var(--color-notice-paper);
+  --tc-edge: var(--color-border-strong);
+  background: linear-gradient(155deg, var(--color-paper-crease-dark), transparent 38%), var(--tc-paper);
+}
+.tc-glass .tc-veil {
+  background:
+    radial-gradient(ellipse 2px 4px at 14% 20%, var(--color-paper-crease-light) 70%, transparent),
+    radial-gradient(ellipse 2px 6px at 73% 36%, var(--color-paper-crease-light) 70%, transparent),
+    radial-gradient(ellipse 2px 3px at 35% 54%, var(--color-paper-crease-light) 70%, transparent),
+    radial-gradient(ellipse 2px 7px at 88% 67%, var(--color-paper-crease-light) 70%, transparent),
+    radial-gradient(ellipse 1.5px 3px at 20% 80%, var(--color-paper-crease-light) 70%, transparent),
+    radial-gradient(ellipse 1px 3px at 59% 12%, var(--color-paper-crease-light) 70%, transparent),
+    linear-gradient(128deg, var(--color-paper-crease-light), transparent 77%);
+  mask-image: radial-gradient(circle at var(--tc-x) var(--tc-y), transparent var(--tc-reach), var(--mask-solid) calc(var(--tc-reach) + 14px));
+  opacity: 0.78;
+  transition: opacity 320ms ease-out;
+}
+.tc-glass.tc-open .tc-veil {
+  opacity: 0.14;
+  mask-image: linear-gradient(0deg, var(--mask-solid), transparent 20%, transparent 86%, var(--mask-solid));
+}
+.tc-glass.tc-open .tc-back { animation: tc-imprint 340ms ease-out both; }
+.b-tactile.tc-still .tc-surface, .b-tactile.tc-still .tc-veil, .b-tactile.tc-still .tc-back,
+body.reduce-motion .b-tactile .tc-surface,
+body.reduce-motion .b-tactile .tc-veil,
+body.reduce-motion .b-tactile .tc-back {
+  transform: none;
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-tactile.tc-open .tc-surface, .b-tactile .tc-veil, .b-tactile.tc-open .tc-back,
+  .b-tactile .tc-surface {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}

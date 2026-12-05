@@ -1003,3 +1003,24 @@
   --color-notice-quest-type: #5645b8;
   --color-notice-shadow: rgb(28 28 30 / 0.15);
 }
+
+/* 모바일 사진 조각 / 마스크의 고정 팔레트 */
+:root {
+  --color-ps-ground: #161a20;
+  --color-ps-seam: rgb(223 234 248 / .45);
+  --color-ps-aligned: rgb(179 224 196 / .85);
+  --color-ps-mask: rgb(28 31 38 / .99);
+  --color-ps-mask-edge: rgb(28 31 38 / .9);
+  --color-ps-frost-a: #d7e4e9;
+  --color-ps-frost-b: #a5bdc7;
+  --color-ps-frost-c: #c1d3dd;
+  --color-ps-frost-edge: rgb(190 208 217 / .88);
+  --color-ps-frost-d: #a0b6c4;
+  --color-ps-frost-e: #ddedf0;
+}
+
+:root {
+  --color-w-photo-preview-ice: rgb(219 230 242 / 0.82);
+  --color-w-photo-preview-haze: rgb(238 244 251 / 0.46);
+  --color-w-photo-preview-mask: rgb(41 41 40 / 0.9);
+}

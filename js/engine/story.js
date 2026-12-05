@@ -10,8 +10,9 @@
  */
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
 
-export const CURRENT_SCHEMA_VERSION = 19;
+export const CURRENT_SCHEMA_VERSION = 20;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -36,7 +37,8 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 18버전: 합성 효과음·폰 시계·에디토리얼 공지
   'sound', 'clock', 'notice',
   // 19버전: 장면 배경음·여운·이미지/기록 비교
-  'ambient', 'echo', 'compare'];
+  'ambient', 'echo', 'compare',
+  'cut', 'tactile', 'receiptWait', 'imageScene'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -106,6 +108,8 @@ export function compareImagePath(value) {
   return /^(?:assets|stories)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|avif)$/i.test(url) ? url : '';
 }
 
+export const CUT_STYLES = ['door','adapt','focus','date','quiet'];
+export const TACTILE_STYLES = ['flip','impress','glass'];
 export const NOTICE_STYLES = ['push', 'toast', 'widget', 'disaster', 'quest'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
 /** 시스템창 모양: 영롱한 유리(기본) / 게임 HUD / 레트로 RPG / 쪽지 / 메모지 / 홀로그램 / 깔끔한 카드 / 두루마리 */
@@ -221,6 +225,7 @@ const MIGRATIONS = {
   // 17 → 18: 합성 효과음·폰 시계·에디토리얼 공지. 예전 작품은 그대로.
   17: (story) => story,
   18: (story) => story,
+  19: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -333,6 +338,25 @@ export function prepareStory(raw) {
       if (['redact', 'tune', 'flashlight', 'jigsaw', 'breath'].includes(b.type)) normalizeHorror(b);
       if (b.type === 'rewrite') { b.from = str(b.from, 1000); b.to = str(b.to, 1000); }
       if (b.type === 'rename') { b.from = str(b.from, 40); b.to = str(b.to, 40); b.ms = clampInt(b.ms, 800, 6000, 2500); }
+      if (b.type === 'cut') {
+        if (!CUT_STYLES.includes(b.style)) b.style = 'quiet';
+        if (b.style === 'date') b.text = str(b.text, 100);
+        else delete b.text;
+      }
+      if (b.type === 'tactile') {
+        if (!TACTILE_STYLES.includes(b.style)) b.style = 'flip';
+        b.front = str(b.front, 240);
+        b.back = str(b.back, 400);
+      }
+      if (b.type === 'receiptWait') {
+        b.text = str(b.text, 260);
+        b.ms = clampInt(b.ms, 1000, 8000, 3000);
+      }
+      if (b.type === 'imageScene') {
+        if (!IMAGE_STYLES.includes(b.style)) b.style = 'plain';
+        b.asset = typeof b.asset === 'string' && IMAGE_ID.test(b.asset) ? b.asset : '';
+        b.text = str(b.text, 240);
+      }
       if (b.type === 'crumple') story.meta.hasSound = true;
       if (b.type === 'ambient') {
         b.mode = b.mode === 'rain' ? 'rain' : 'cut';
@@ -343,7 +367,8 @@ export function prepareStory(raw) {
         for (const key of ['before', 'after', 'clue']) b[key] = str(b[key], 400);
         for (const key of ['title', 'beforeLabel', 'afterLabel']) if (b[key] !== undefined) b[key] = str(b[key], 45);
         for (const key of ['beforeImage', 'afterImage']) {
-          const path = compareImagePath(b[key]);
+          const id = b[key];
+          const path = typeof id === 'string' && IMAGE_ID.test(id) ? id : compareImagePath(id);
           if (path) b[key] = path;
           else delete b[key];
         }
@@ -412,6 +437,9 @@ export function prepareStory(raw) {
   }
 
   // ── 3. 검사 ──
+  const photos = normalizeStoryImages(story, story.assets, (message) => warnings.push(message));
+  if (Object.keys(photos).length) story.assets = photos;
+  else delete story.assets;
   if (Object.keys(story.scenes).length === 0) errors.push('장면(scenes)이 하나도 없어요.');
   if (!story.scenes[story.start]) errors.push(`시작 장면 "${story.start}"을(를) 찾을 수 없어요.`);
 

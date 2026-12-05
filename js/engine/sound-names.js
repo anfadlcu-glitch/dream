@@ -14,11 +14,23 @@ export const SOUND_EFFECTS = Object.freeze([
   { id: 'vibration', label: '진동' },
 ].map((entry) => Object.freeze(entry)));
 
-const SOUND_NAMES = new Map(SOUND_EFFECTS.flatMap(({ id, label }) => [[id, id], [label, id]]));
+/** 추가 연출용. 기존 드래그 툴바의 기본 12종과 분리해요. */
+export const EXTENDED_SOUND_EFFECTS = Object.freeze([
+  { id: 'glass-scratch', label: '유리 긁기' },
+  { id: 'muffled-voice', label: '문 너머 목소리' },
+  { id: 'clear-voice', label: '문 안 목소리' },
+  { id: 'receding-step', label: '멀어지는 발소리' },
+  { id: 'hall-impact', label: '복도 잔향' },
+  { id: 'tape-peel', label: '테이프 떼기' },
+  { id: 'envelope-tear', label: '봉투 뜯기' },
+  { id: 'pencil-scratch', label: '연필 긁기' },
+].map((entry) => Object.freeze(entry)));
+
+const SOUND_NAMES = new Map([...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS]
+  .flatMap(({ id, label }) => [[id, id], [label, id]]));
 for (const [name, id] of Object.entries({
   '발소리': 'heavy-step', footstep: 'heavy-step', '셔터': 'shutter', shutter: 'shutter', '심장': 'heartbeat',
-  '유리 긁기': 'glass-scratch', '유리긁기': 'glass-scratch', 'glass-scratch': 'glass-scratch',
-  'paper-unfurl': 'paper-unfurl',
+  '유리긁기': 'glass-scratch', 'paper-unfurl': 'paper-unfurl',
 })) SOUND_NAMES.set(name, id);
 
 /** 한국어 태그와 예전 영문 ID를 합성기에서 쓰는 ID로 통일해요. */

@@ -1,9 +1,14 @@
 // 백업: JSON 파일로 저장하기 / 복사하기
 import { el } from '../../reader/dom.js';
 import { fold, toast } from '../ui.js';
+import { normalizeStoryImages } from '../../engine/image-assets.js';
 
 export function backupView(ctx) {
-  const json = JSON.stringify(ctx.story, null, 2);
+  const backup = { ...ctx.story };
+  const photos = normalizeStoryImages(ctx.story, ctx.story.assets);
+  if (Object.keys(photos).length) backup.assets = photos;
+  else delete backup.assets;
+  const json = JSON.stringify(backup, null, 2);
   const fileName = `${ctx.story.meta.title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'story'}.json`;
   const area = el('textarea', { class: 'code', rows: 10, readonly: true, 'aria-label': '작품 JSON' });
   area.value = json;

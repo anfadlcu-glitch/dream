@@ -68,6 +68,7 @@
  */
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
 import { resolveSoundEffect } from '../engine/sound-names.js';
+import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
@@ -84,6 +85,9 @@ export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary
 /** @typedef {import('../types.ts').ParseResult} ParseResult */
 /** @typedef {import('../types.ts').TextStats} TextStats */
 
+const CUT_WORDS = { 문틈:'door', 시야:'adapt', 초점:'focus', 날짜:'date', 정적:'quiet' };
+const PICTURE_WORDS = { 기본:'plain', 조각:'pieces', 흐림:'blur', 서리:'frost', 가림:'wipe' };
+const TACTILE_WORDS = { 종이뒷면:'flip', 눌린글씨:'impress', 김닦기:'glass' };
 const NOTICE_WORDS = { 푸시: 'push', 토스트: 'toast', 위젯: 'widget', 재난: 'disaster', 퀘스트: 'quest' };
 
 export const SPEEDS = { 느림: 2400, 빠름: 300 };
@@ -548,6 +552,54 @@ export function parseStory(source, options = {}) {
       narr = chat = null;
       push({ type: 'ambient', mode }, cond);
       if (inline) handle(inline, line, cond);
+      return;
+    }
+
+    const transition = t.match(/^\[전환\s*[:：]\s*(문틈|시야|초점|날짜|정적)\s*\]\s*(.*)$/);
+    if (transition) {
+      narr = chat = null;
+      const style = CUT_WORDS[transition[1]];
+      const text = transition[2].trim();
+      if (style === 'date' && !text) return fail(line, '[전환: 날짜] 뒤에 시각이나 날짜 한 줄을 써 주세요.');
+      push(style === 'date' ? { type:'cut', style, text } : { type:'cut', style }, cond);
+      if (style === 'date') chars += text.length;
+      else if (text) handle(text, line, cond);
+      return;
+    }
+
+    const touch = t.match(/^\[(종이뒷면|눌린글씨|김닦기)\]\s*(.*)$/);
+    if (touch) {
+      narr = chat = null;
+      const separator = touch[2].indexOf('|');
+      const front = touch[2].slice(0, Math.max(0,separator)).trim();
+      const back = separator < 0 ? '' : touch[2].slice(separator + 1).trim();
+      if (!front || !back) return fail(line, `[${touch[1]}] 겉에 보이는 글 | 드러날 글 순서로 써 주세요.`);
+      push({ type:'tactile', style:TACTILE_WORDS[touch[1]], front, back }, cond);
+      chars += front.length + back.length;
+      return;
+    }
+
+    const receipt = t.match(/^\[읽음기다림(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (receipt) {
+      narr = chat = null;
+      const ms = receipt[1] ? readDuration(receipt[1].trim()) : 3000;
+      if (!Number.isFinite(ms) || ms < 1000 || ms > 8000) return fail(line, '읽음 대기는 1~8초 사이로 써 주세요. 예: [읽음기다림: 3초]');
+      const text = receipt[2].trim();
+      if (!text) return fail(line, '읽음을 기다릴 메시지를 써 주세요.');
+      push({ type:'receiptWait', text, ms },cond);
+      chars += text.length;
+      return;
+    }
+
+    const photo = t.match(/^\[사진\s*[:：]\s*(기본|조각|흐림|서리|가림)\s*\]\s*(.*)$/);
+    if (photo) {
+      narr = chat = null;
+      const sep = photo[2].indexOf('|');
+      const id = (sep < 0 ? photo[2] : photo[2].slice(0,sep)).trim();
+      const text = sep < 0 ? '' : photo[2].slice(sep + 1).trim();
+      if (!IMAGE_ID.test(id)) return fail(line, '사진을 먼저 넣고 사진 ID를 써 주세요. 예: [사진: 조각] img-abc123 | 그날의 복도');
+      push({ type:'imageScene', style:PICTURE_WORDS[photo[1]], asset:id, text },cond);
+      chars += text.length;
       return;
     }
 
@@ -1387,8 +1439,8 @@ export function parseStory(source, options = {}) {
       const value = raw.trim();
       if (key === '단서') { block.clue = value; return; }
       if (key === '이전사진' || key === '이후사진') {
-        const path = compareImagePath(value);
-        if (!path) return warn(line, '사진은 assets/ 또는 stories/ 안의 PNG, JPG, WebP, AVIF 경로를 써 주세요.');
+        const path = IMAGE_ID.test(value) ? value : compareImagePath(value);
+        if (!path) return warn(line, '업로드한 사진 ID 또는 assets/ 또는 stories/ 안의 PNG, JPG, WebP, AVIF 경로를 써 주세요.');
         block[key === '이전사진' ? 'beforeImage' : 'afterImage'] = path;
         return;
       }

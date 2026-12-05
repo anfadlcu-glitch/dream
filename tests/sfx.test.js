@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOUND_EFFECTS, resolveSoundEffect } from '../js/engine/sound-names.js';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../js/engine/sound-names.js';
 
 const audioParam = () => ({
   value: 0,
   setValueAtTime() {},
-  exponentialRampToValueAtTime() {},
+  ramps: [],
+  exponentialRampToValueAtTime(value, time) { this.ramps.push({ value, time }); },
   cancelScheduledValues() {},
   setTargetAtTime() {},
 });
@@ -219,4 +220,80 @@ test('대기 중 비가 끊기거나 무음 설정되면 나중에도 재생하�
   const next = startRain();
   next.stop({ immediate: false });
   assert.deepEqual(calls.slice(1), [['noise', 'start', 4], ['noise', 'stop', 4.075]]);
+});
+
+
+test('일곱 가지 추가 소리를 원고에서 선택할 수 있고 기존 12종은 유지', () => {
+  assert.equal(SOUND_EFFECTS.length, 12);
+  assert.deepEqual(EXTENDED_SOUND_EFFECTS.map(({ label }) => label), [
+    '유리 긁기', '문 너머 목소리', '문 안 목소리', '멀어지는 발소리',
+    '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기',
+  ]);
+  for (const { label, id } of EXTENDED_SOUND_EFFECTS) {
+    assert.equal(resolveSoundEffect(label), id);
+    assert.equal(resolveSoundEffect(id), id);
+  }
+});
+
+test('문 앞뒤 목소리는 같은 발화 타이밍이되 문 너머에서 고역이 죽음', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?door-voice');
+  unlockAudio(trustedClick);
+  const starts = () => calls.filter(([kind, verb]) => kind === 'tone' && verb === 'start').map(([,, at]) => at);
+  playEffect('muffled-voice').stop();
+  const muffled = starts();
+  assert.equal(muffled.length, 5);
+  assert.equal(nodes.filter(({ node }) => node.type === 'lowpass').length, 1);
+  assert.equal(nodes.filter(({ node }) => node.type === 'bandpass').length, 20);
+  calls.length = 0;
+  nodes.length = 0;
+  playEffect('문 안 목소리').stop();
+  assert.deepEqual(starts(), muffled);
+  assert.equal(nodes.filter(({ node }) => node.type === 'lowpass').length, 0);
+  assert.equal(nodes.filter(({ node }) => node.type === 'bandpass').length, 20);
+});
+
+test('발소리는 다섯 걸음 동안 잦아들고, 복도 충격은 감쇠하는 잔향이 남음', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?corridor');
+  unlockAudio(trustedClick);
+  playEffect('멀어지는 발소리').stop();
+  assert.equal(calls.filter(([kind, verb]) => kind === 'tone' && verb === 'start').length, 5);
+  const peaks = nodes.filter(({ kind, node }) => kind === 'gain' && node.gain.ramps.length)
+    .map(({ node }) => node.gain.ramps[0].value)
+    .filter((_, index) => index % 3 === 0);
+  assert.equal(peaks.length, 5);
+  assert.ok(peaks.every((peak, index) => index === 0 || peak < peaks[index - 1]));
+  calls.length = 0;
+  nodes.length = 0;
+  playEffect('복도 잔향').stop();
+  const echoStarts = calls.filter(([kind, verb]) => kind === 'noise' && verb === 'start').map(([,, at]) => at);
+  assert.equal(echoStarts[0], 4);
+  assert.ok(echoStarts.some((at) => at > 4.5));
+  assert.equal(nodes.filter(({ kind, node }) => kind === 'noise' && node.loop).length, 0);
+});
+
+test('테이프, 봉투, 연필은 말소리 없이 짧고 다른 마찰 패턴을 냄', async (t) => {
+  const { calls, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?materials');
+  unlockAudio(trustedClick);
+  const patterns = new Set();
+  for (const effect of ['테이프 떼기', '봉투 뜯기', '연필 긁기']) {
+    calls.length = 0;
+    playEffect(effect).stop();
+    const starts = calls.filter(([, verb]) => verb === 'start');
+    assert.ok(starts.length > 3);
+    assert.ok(starts.every(([kind,, at]) => kind === 'noise' && at < 4.6));
+    patterns.add(JSON.stringify(starts));
+  }
+  assert.equal(patterns.size, 3);
 });

@@ -2,6 +2,10 @@
 import { drawNarration } from './narration.js';
 import { drawEcho } from './echo.js';
 import { drawCompare } from './compare.js';
+import { drawCut } from './cut.js';
+import { drawTactile } from './tactile.js';
+import { drawReceiptWait } from './receipt-wait.js';
+import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js';
 import { drawDialogue } from './dialogue.js';
 import { drawChoice } from './choice.js';
@@ -51,6 +55,10 @@ export const DRAWERS = {
   narration: drawNarration,
   echo: drawEcho,
   compare: drawCompare,
+  cut: drawCut,
+  tactile: drawTactile,
+  receiptWait: drawReceiptWait,
+  imageScene: drawImageScene,
   sound: (_, ctx) => ctx.playOnce(),
   clock: drawClock,
   dialogue: drawDialogue,

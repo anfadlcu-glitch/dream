@@ -4,6 +4,7 @@
  */
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { storyChars, storyHook } from '../engine/summary.js';
+import { normalizeStoryImages } from '../engine/image-assets.js';
 
 /** @returns 문제 설명 또는 null(괜찮음) */
 export function validateNickname(nickname) {
@@ -32,7 +33,7 @@ export function validateCoverFile(file) {
 /** 선택지나 장면 이동이 있으면 인터랙티브, 아니면 일반 글로 추천 */
 export function suggestFormat(story) {
   for (const scene of Object.values(story.scenes ?? {})) {
-    for (const b of scene.blocks ?? []) if (b.type === 'choice' || b.type === 'goto') return 'interactive';
+    for (const b of scene.blocks ?? []) if (['choice','goto','compare','tactile','receiptWait'].includes(b.type) || (b.type === 'imageScene' && b.style !== 'plain')) return 'interactive';
   }
   return 'general';
 }
@@ -73,7 +74,11 @@ export function buildWorkRow(story, settings) {
   const linkResult = normalizeLinks(settings.links);
   errors.push(...linkResult.errors);
 
-  const size = new TextEncoder().encode(JSON.stringify(story)).length;
+  const published = { ...story };
+  const photos = normalizeStoryImages(story, story.assets, (message) => errors.push(message));
+  if (Object.keys(photos).length) published.assets = photos;
+  else delete published.assets;
+  const size = new TextEncoder().encode(JSON.stringify(published)).length;
   if (size > 1_500_000) errors.push('작품이 너무 커요(1.5MB 초과). 장면을 나눠서 올려 주세요.');
 
   return {
@@ -87,7 +92,7 @@ export function buildWorkRow(story, settings) {
       warnings,
       fandom: fandom || null,
       visibility,
-      story,
+      story: published,
       cover_path: hasCover ? settings.coverPath ?? null : null,
       cover_source: hasCover ? settings.coverSource : null,
       appearance: APPEARANCES[settings.appearance] ? settings.appearance : 'none',

@@ -9,7 +9,7 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js';
 import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
@@ -166,7 +166,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -226,7 +226,7 @@ function describeFormat(format) {
 }
 
 function soundField(ctx, block, optional) {
-  const options = [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }, { id: 'glass-scratch', label: '유리 긁기' }].map(({ id, label }) => ({ value: id, label }));
+  const options = [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }, ...EXTENDED_SOUND_EFFECTS].map(({ id, label }) => ({ value: id, label }));
   if (optional) options.unshift({ value: '', label: '효과음 없음' });
   return selectBox(options, resolveSoundEffect(block.sfx) ?? (optional ? '' : 'knock'), (v) => {
     if (v) block.sfx = v;
@@ -282,6 +282,40 @@ function compareBlock(ctx, block, body) {
     body.append(textInput(block[key], (v) => { block[key] = v; ctx.changed(); },
       { 'aria-label': label, maxlength: limit, placeholder: label }));
   }
+}
+
+function cutBlock(ctx, block, body) {
+  const names = { door:'문틈', adapt:'시야 적응', focus:'초점 이동', date:'날짜 한 줄', quiet:'정적' };
+  body.append(selectBox(Object.entries(names).map(([value,label]) => ({value,label})), block.style,
+    (v) => { block.style = v; ctx.changed(); ctx.refresh(); }, { 'aria-label':'화면 전환 효과' }));
+  if (block.style === 'date') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
+    { 'aria-label':'날짜 또는 시각', placeholder:'사고 당일 23:40' }));
+}
+
+function tactileBlock(ctx, block, body) {
+  const names = { flip:'종이 뒷면', impress:'눌린 글씨', glass:'유리 김 닦기' };
+  body.append(selectBox(Object.entries(names).map(([value,label]) => ({value,label})), block.style,
+    (v) => { block.style = v; ctx.changed(); }, { 'aria-label':'단서 방식' }));
+  for (const [key,label] of [['front','겉에 보이는 글'],['back','드러날 글']]) {
+    body.append(textArea(block[key], (v) => { block[key] = v; ctx.changed(); }, { 'aria-label':label, placeholder:label }));
+  }
+}
+
+function receiptWaitBlock(ctx, block, body) {
+  body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
+    { 'aria-label':'읽음을 기다릴 메시지', placeholder:'먼저 가.' }),
+    numberInput((block.ms || 3000)/1000, (v) => { block.ms = (Number(v) || 3)*1000; ctx.changed(); },
+      { 'aria-label':'읽음까지 초', min:1, max:8, step:1 }));
+}
+
+function imageSceneBlock(ctx, block, body) {
+  const modes = { plain:'그대로', pieces:'찢어진 조각', blur:'흐린 사진', frost:'서리', wipe:'가린 부분' };
+  const photos = [{value:'',label:'사진 선택'}, ...Object.entries(ctx.story.assets ?? {}).map(([value, asset]) => ({value,label:asset.alt || value}))];
+  body.append(selectBox(photos, block.asset, (v) => { block.asset = v; ctx.changed(); }, { 'aria-label':'사진' }),
+    selectBox(Object.entries(modes).map(([value,label]) => ({value,label})), block.style,
+      (v) => { block.style = v; ctx.changed(); }, { 'aria-label':'사진 연출' }),
+    textInput(block.text, (v) => { block.text = v; ctx.changed(); }, { 'aria-label':'사진 설명', placeholder:'사진을 공개한 뒤에 보여줄 문장' }));
+  if (photos.length === 1) body.append(el('p', { class:'hint', text:'사진은 글쓰기의 [사진 넣기] 또는 사진이 포함된 JSON을 사용하세요.' }));
 }
 
 function narration(ctx, block, body) {

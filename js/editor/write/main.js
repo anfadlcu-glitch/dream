@@ -5,7 +5,7 @@
  *   데스크톱(넓은 화면): 왼쪽 쓰기 / 오른쪽 미리보기·정보·발행
  *
  * 저장 (이 브라우저에만, 저장소는 try/catch + 메모리 대체):
- *   write:doc:<id>    { text, meta, reader }   글과 작품 정보
+ *   write:doc:<id>    { text, meta, reader, assets }   글·작품 정보·이 원고의 사진
  *   write:snaps:<id>  타임머신 최근 5개
  *   write:last        마지막으로 연 글
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
@@ -35,6 +35,8 @@ import { insertSound } from './sound-edit.js';
 import { soundOptions, previewSound } from './sound-picker.js';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { applyPreviewLocation, previewLocation } from './preview-start.js';
+import { loadImageAssets } from './image-assets.js';
+import { openImageLibrary } from './image-library.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -51,8 +53,8 @@ const WIDE = window.matchMedia('(min-width: 960px)');
 
 const state = {
   id: '',
-  /** @type {{ text: string, meta: any, reader: any }} */
-  doc: { text: '', meta: {}, reader: null },
+  /** @type {{ text: string, meta: any, reader: any, assets: Record<string, {data: string, alt: string}> }} */
+  doc: { text: '', meta: {}, reader: null, assets: {} },
   parsed: null,
   tab: 'write',
   side: 'preview', // 넓은 화면의 오른쪽 칸
@@ -71,7 +73,12 @@ let previewReader = null;
 function loadDoc(id) {
   const raw = storage.get(docKey(id));
   if (!raw || typeof raw.text !== 'string') return null;
-  return { text: raw.text, meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {}, reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null };
+  return {
+    text: raw.text,
+    meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
+    reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null,
+    assets: loadImageAssets(raw.assets),
+  };
 }
 function myDocs() {
   return listWorks(storage).filter((w) => storage.get(docKey(w.id)));
@@ -96,7 +103,7 @@ function openDoc(id) {
 }
 function newDoc(text = SAMPLE_TEXT) {
   const id = randomWorkId();
-  storage.set(docKey(id), { text, meta: {}, reader: null });
+  storage.set(docKey(id), { text, meta: {}, reader: null, assets: {} });
   openDoc(id);
   saveNow(true);
 }
@@ -116,9 +123,11 @@ function saveNow(force = false) {
   if (!state.id || (!state.dirty && !force)) return;
   state.dirty = false;
   const ok = storage.set(docKey(state.id), state.doc);
-  saveWork(storage, state.parsed.story); // 발행·고급 연출 모드가 읽는 작품 데이터
+  const copyOk = saveWork(storage, state.parsed.story); // 발행·고급 연출 모드가 읽는 작품 데이터
   if (Date.now() - state.lastSnapAt > SNAPSHOT_EVERY_MS) snapshot();
-  setStatus(ok && storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)');
+  const persistent = ok && storage.isPersistent();
+  setStatus(!persistent ? '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' : copyOk ? '저장됨 ✓' : '원고 저장됨 · 작품 JSON 사본은 임시 저장');
+  return persistent;
 }
 document.addEventListener('visibilitychange', () => document.hidden && saveNow());
 window.addEventListener('pagehide', () => saveNow());
@@ -267,6 +276,11 @@ function writePane() {
       onclick: (e) => openGroup(g, /** @type {HTMLElement} */ (e.currentTarget)),
     }, g.label)));
 
+  const photo = el('button', {
+    class: 'w-photo-trigger line-btn', type: 'button', 'aria-haspopup': 'dialog', text: '사진 넣기',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: openPhotoPicker,
+  });
   refs.chips = el('div', { class: 'w-chips', role: 'group', 'aria-label': '인물 (누르면 그 인물의 말풍선 줄)' });
   refs.cond = el('select', { class: 'w-cond', 'aria-label': '이전 선택 조건 넣기' });
   refs.cond.addEventListener('change', () => {
@@ -301,7 +315,7 @@ function writePane() {
   refs.info = el('p', { class: 'w-count', 'aria-live': 'polite' });
   refs.issues = el('ul', { class: 'w-issues' });
   const pane = el('section', { class: 'w-pane w-write' },
-    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, refs.chips, refs.cond)),
     refs.suggestBar,
     el('div', { class: 'w-text-wrap' }, text, selectionTools),
     refs.suggest,
@@ -365,6 +379,30 @@ function openGroup(group, button) {
   document.addEventListener('pointerdown', onOutside, true);
   document.addEventListener('keydown', onKey);
   closePop = close;
+}
+
+/** 원고 파일을 직접 여는 대신 현 기기의 사진을 압축하고, 이미지 ID만 원고에 적어요. */
+function openPhotoPicker() {
+  const doc = state.doc;
+  const range = selectionRange();
+  closePop?.();
+  openImageLibrary({
+    assets: doc.assets,
+    text: range.original,
+    pickedText: range.original.slice(range.start, range.end).trim(),
+    onUpdate(assets, tag) {
+      if (doc !== state.doc || refs.text?.value !== range.original) return false;
+      doc.assets = assets;
+      if (tag) edit((text, start) => insertScreenTemplate(text, start, [tag]), { ...range, textarea: refs.text });
+      else {
+        reparse();
+        changed();
+        refreshWriteInfo();
+      }
+      if (saveNow() === false) toast('이 브라우저의 저장 공간이 부족해요. 지금은 임시 저장 상태이므로 창을 닫기 전에 작품 JSON을 백업해 주세요.');
+      return true;
+    },
+  });
 }
 
 /** [공지] 전용 팔레트. 기존 [안내문]·[경고] 문법과 별도로 작동합니다. */
@@ -757,6 +795,11 @@ const SYNTAX = [
   ['[타자] 내용', '한 글자씩 탁, 탁 찍히고 끝에 커서가 깜빡여요'],
   ['[피] 내용', '붉게 꾹 찍히며 글자 아래로 핏방울이 흘러내려요'],
   ['[창문] 내용', '김 서린 유리창에 손가락으로 쓴 손글씨가 문질러지듯 떠올라요'],
+  ['[사진: 기본] img-… | 본문 설명', '사진 넣기에서 고른 파일은 이 기기에서 압축돼요. 기본·조각·흐림·서리·가림 효과를 고를 수 있어요. 발행과 작품 JSON에 사용한 사진이 포함되지만, 원고 글만 복사하면 사진 파일은 따라가지 않아요.'],
+  ['[기록비교: 제목]\n  이전사진: img-…\n  이후사진: img-…', '사진 보관함에서 ID를 복사해 이전사진·이후사진에 쓸 수 있어요. 이전·이후 기록과 단서도 함께 써 주세요.'],
+  ['[전환: 문틈] / [전환: 시야] / [전환: 초점] / [전환: 정적]', '전환 다음 줄에 전환 뒤에 띄울 문장을 쓰세요. [전환: 날짜] 사고 당일 23:40처럼 날짜 전환에는 표시할 말도 적어요.'],
+  ['[종이뒷면] 앞 | 뒤 / [눌린글씨] 겉 | 글씨 / [김닦기] 겉 | 내용', '종이 뒤집기·눌린 글씨 읽기·김 닦기. | 앞은 처음부터 보이고, 뒤는 독자의 동작으로 드러나요.'],
+  ['[읽음기다림: 3초] 먼저 가.', '읽음 표시를 기다리는 순간에 쓸 수 있어요.'],
   ['[소리: 노크] 똑. 똑. 똑.', '효과음 이름을 골라 빈 줄이나 문장 앞에 써요. 소리를 켠 독자가 탭으로 진행할 때 재생돼요.'],
   ['[소리: 유리 긁기]', '공포·연출 → 효과음에서 미리 듣고 넣을 수 있어요.'],
   ['[배경음: 빗소리] / [배경음: 끊기]', '빗소리를 시작하거나 현재 배경음을 끊어요. [배경음: 끊기] @여진: 먼저 가.처럼 쓰면 그 말풍선이 도착할 때 끊어요.'],

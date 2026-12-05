@@ -14,6 +14,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
 import { knockBeats } from './blocks/narration.js';
+import { applyCutFocus, clearCuts } from './blocks/cut.js';
 
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
 const SILENT_BLOCKS = ['mood', 'pause', 'callend'];
@@ -35,6 +36,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const pending = [];
   let quietScroll = false; // 한 번에 다 보기: 첫 블록 뒤로는 화면을 끌어내리지 않음 (독자가 직접 스크롤)
   const wakers = new Set();
+  const disposals = new Set();
   let hasReaderGesture = false;
   let destroyed = false;
   let activeThriller = null;
@@ -155,6 +157,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function tap() {
     clearEcho();
+    clearCuts(root);
     if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
     if (busy) {
@@ -302,10 +305,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       instant: false,
       reduceMotion: settings.reduceMotion,
       noTimer: settings.reduceMotion || settings.noTimer,
+      readAll: Boolean(settings.readAll),
+      onDispose: (fn) => { disposals.add(fn); return () => disposals.delete(fn); },
       text: (s) => fillText(s, { names, vars: state.vars, facts: readerFacts() }),
       markedText: (s) => fillText(s, { names, vars: state.vars, mark: true, facts: readerFacts() }), // 지문·대사: 이름 자리에 밑줄
       append: (node) => {
         log.append(node);
+        if (!extra.instant) applyCutFocus(root, node);
         playOnce();
         scroll();
       },
@@ -455,7 +461,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
-        if (SILENT_BLOCKS.includes(result.block.type)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
+        if (SILENT_BLOCKS.includes(result.block.type) || (result.block.type === 'cut' && result.block.style !== 'date')) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
         drawn += 1;
         if (all && !finished && drawn < 500) continue; // 한 번에 다 보기: 선택지·엔딩까지 이어서
         break;
@@ -525,13 +531,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     getGame: () => state,
     refreshSound: () => {
       if (settings.sfxMuted || settings.reduceMotion) activeThriller?.stop();
-      if (settings.reduceMotion || settings.readAll) clearEcho();
+      if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); }
       syncRain();
     },
     refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
     currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
     destroy: () => {
       destroyed = true;
+      for (const dispose of disposals) dispose();
+      disposals.clear();
+      clearCuts(root);
       activeThriller?.stop();
       setRain('cut');
       clearEcho();

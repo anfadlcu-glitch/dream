@@ -2988,3 +2988,91 @@ body.reduce-motion .scene-echo { display: none; }
   color: var(--cmp-paper);
   background: var(--cmp-ink);
 }
+
+/* 시야를 잠깐 바꾸는 장면 컷. 이야기와 동기화하되 탭이나 보조기기를 막지 않아요. */
+.scene-cut {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene-cut.cut-preview {
+  position: absolute;
+  top: var(--cut-scroll-top, 0px);
+  bottom: auto;
+  height: var(--cut-viewport-height, 100%);
+}
+.cut-door { isolation: isolate; }
+.cut-door > i {
+  position: absolute;
+  inset-block: 0;
+  width: calc(50% - 2px);
+  background: var(--color-clock-off, var(--color-bg));
+  box-shadow: 0 0 18px var(--color-notice-shadow, transparent);
+}
+.cut-door-left { inset-inline-start: 0; animation: cut-open-left 0.9s cubic-bezier(0.25, 1, 0.38, 1) both; }
+.cut-door-right { inset-inline-end: 0; animation: cut-open-right 0.9s cubic-bezier(0.25, 1, 0.38, 1) both; }
+@keyframes cut-open-left {
+  0%, 16% { transform: translateX(0); }
+  100% { transform: translateX(-102%); }
+}
+@keyframes cut-open-right {
+  0%, 16% { transform: translateX(0); }
+  100% { transform: translateX(102%); }
+}
+.cut-adapt {
+  background: var(--color-clock-off, var(--color-bg));
+  animation: cut-adapt 0.85s ease-out both;
+}
+@keyframes cut-adapt {
+  0% { opacity: 0.82; }
+  30% { opacity: 0.62; }
+  100% { opacity: 0; }
+}
+.log > .cut-focus-line { animation: cut-focus 0.65s ease-out both; }
+@keyframes cut-focus {
+  0% { opacity: 0.76; filter: blur(2px); }
+  100% { opacity: 1; filter: blur(0); }
+}
+.scene-cut.cut-date, .scene-cut.cut-quiet {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+.scene-cut.cut-date {
+  display: grid;
+  place-items: center;
+  padding-inline: 20px;
+  background: color-mix(in srgb, var(--color-bg) 93%, var(--color-notice-paper, var(--color-bg)));
+  animation: cut-date-screen 0.94s ease-in-out both;
+}
+.cut-date-label, .cut-date-record {
+  text-align: center;
+  font: 650 0.85rem / 1.6 var(--font-mono, monospace);
+  letter-spacing: 0.09em;
+  overflow-wrap: anywhere;
+}
+.cut-date-label { max-width: 36ch; margin: 0; }
+.log > .cut-date-record {
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 22px;
+  padding: 5px 12px;
+  color: var(--color-text-muted);
+  border-block: 1px solid var(--color-border);
+}
+@keyframes cut-date-screen {
+  0%, 52% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.scene-cut.cut-quiet { animation: cut-quiet-screen 0.5s ease-in-out both; }
+@keyframes cut-quiet-screen {
+  0%, 68% { opacity: 1; }
+  100% { opacity: 0; }
+}
+body.reduce-motion .scene-cut { display: none; }
+body.reduce-motion .log > .cut-focus-line { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .scene-cut { display: none; }
+  .log > .cut-focus-line { animation: none; }
+}

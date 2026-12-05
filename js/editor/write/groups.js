@@ -46,6 +46,9 @@ export const TOOL_GROUPS = [
         { label: '양식1: 다음 날', lines: ['[다음 날]', '@은우: 잘 잤어?'] },
         { label: '양식2: 날짜 쓰기', lines: ['[날짜: 3월 2일]', '@은우: 오늘 개학이다'] },
       ] },
+      { id: 'readWait', label: '읽음 기다리기', desc: '보낸 말은 남아 있는데 답장이 오지 않는 여백을 만들어요', forms: [
+        { label: '예시', lines: ['[읽음기다림: 3초] 먼저 가.'] },
+      ] },
       { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴', more: true, forms: [tpl('anon')] },
       { id: 'school', label: '학교게시판', desc: '학교 홈페이지 자유게시판', more: true, forms: [tpl('school')] },
       { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },
@@ -66,6 +69,15 @@ export const TOOL_GROUPS = [
         { label: '양식2: 위로 펴기', lines: ['[접힌쪽지: 위] 열지 마 | 이걸 읽었다면 이미 늦었어.'] },
       ] },
       { id: 'crumple', label: '구겨진 종이', desc: '탭하고 문질러서 펴는 종이', tool: 'crumple', forms: [{ label: '예시', lines: ['[구겨진종이] 미안해. 그날 거기 있었던 건 나야.'] }] },
+      { id: 'paperBack', label: '종이 뒷면', desc: '종이를 뒤집으면 뒷면의 다른 글이 보여요', forms: [
+        { label: '예시', lines: ['[종이뒷면] 3층 출입증 | 이 카드가 세 번째라면 경비실에 가지 마.'] },
+      ] },
+      { id: 'impression', label: '눌린 글씨', desc: '종이를 문질러 아래 장에 눌려 있던 자국을 읽어요', forms: [
+        { label: '예시', lines: ['[눌린글씨] 아무것도 없는 메모지 | 11시 40분, 후문.'] },
+      ] },
+      { id: 'wipeFog', label: '김 닦기', desc: '김이 서린 유리를 닦아 안쪽 글이나 단서를 드러내요', forms: [
+        { label: '예시', lines: ['[김닦기] 김 서린 유리 | 유리에 비친 문은 바깥쪽에서 잠겨 있었다.'] },
+      ] },
       { id: 'ink', label: '비밀 잉크', desc: 'UV 빛이나 시약으로 비춰야 보이는 글', tool: 'ink', forms: [
         { label: '양식1: UV 라이트', lines: ['[비밀잉크: uv] 평범한 출석부 | 3번 이름 위에 붉은 X 표시'] },
         { label: '양식2: 시약', lines: ['[비밀잉크: 시약] 빈 종이 | 지하 2층 열쇠는 화분 아래'] },
@@ -116,6 +128,13 @@ export const TOOL_GROUPS = [
       ] },
       { id: 'linger', label: '남는 한 문장', desc: '장면을 넘기기 전에 남겨 둘 한 줄을 보여 줘요', forms: [
         { label: '예시', lines: ['[여운] 먼저 가.'] },
+      ] },
+      { id: 'sceneCut', label: '장면 전환', desc: '시야·시간·정적이 바뀌는 순간을 다음 문장 앞에 넣어요', forms: [
+        { label: '문틈', lines: ['[전환: 문틈]', '문이 조금 열리자 복도의 불빛이 흘러들었다.'] },
+        { label: '시야', lines: ['[전환: 시야]', '눈을 떴는데 천장이 낯설었다.'] },
+        { label: '초점', lines: ['[전환: 초점]', '가까이 대고 보니 날짜 한 자리만 달랐다.'] },
+        { label: '날짜', lines: ['[전환: 날짜] 사고 당일 23:40', '그날 늦게까지 안내실에 남은 건 나뿐이었다.'] },
+        { label: '정적', lines: ['[전환: 정적]', '그 순간, 옆방의 소리가 들리지 않았다.'] },
       ] },
       { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
         { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },

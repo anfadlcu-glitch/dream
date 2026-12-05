@@ -1,0 +1,66 @@
+// 화면 전환은 진행을 막지 않고, 본문 화면 위의 짧은 시각효과만 관리합니다.
+import { el } from '../dom.js';
+
+const DURATION = Object.freeze({ door: 920, adapt: 880, focus: 680, date: 970, quiet: 520 });
+const active = new WeakMap();
+
+export function clearCuts(stage) {
+  const cut = active.get(stage);
+  if (!cut) return;
+  active.delete(stage);
+  clearTimeout(cut.timer);
+  cut.layer?.remove();
+  cut.node?.classList.remove('cut-focus-line');
+}
+
+function track(stage, cut, ms) {
+  active.set(stage, cut);
+  cut.timer = setTimeout(() => {
+    if (active.get(stage) === cut) clearCuts(stage);
+  }, ms);
+}
+
+export function applyCutFocus(stage, node) {
+  const armed = active.get(stage);
+  if (!armed?.pendingFocus || !node?.classList) return;
+  clearCuts(stage);
+  node.classList.add('cut-focus-line');
+  track(stage, { node }, DURATION.focus);
+}
+
+function layerFor(style, ctx) {
+  const panels = style === 'door'
+    ? [el('i', { class: 'cut-door-left' }), el('i', { class: 'cut-door-right' })]
+    : [];
+  const scroller = ctx.cutScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
+  const layer = el('div', { class: `scene-cut cut-${style}${scroller ? ' cut-preview' : ''}`, 'aria-hidden': 'true' }, panels);
+  if (scroller) {
+    layer.style.setProperty('--cut-scroll-top', `${scroller.scrollTop}px`);
+    layer.style.setProperty('--cut-viewport-height', `${scroller.clientHeight}px`);
+  }
+  return layer;
+}
+
+export function drawCut(block, ctx) {
+  const { style } = block;
+  if (typeof DURATION[style] !== 'number') return;
+  const isDate = style === 'date';
+  const text = isDate ? ctx.text(block.text || '') : '';
+  if (isDate && text) {
+    // 저장 기록이나 모션 감소에서도 날짜 정보 자체는 남겨요.
+    ctx.append(el('p', { class: 'cut-date-record', text }));
+  }
+  if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return;
+  clearCuts(ctx.stage);
+  if (style === 'focus') {
+    track(ctx.stage, { pendingFocus: true }, DURATION.focus);
+    ctx.playOnce?.();
+    return;
+  }
+
+  const layer = layerFor(style, ctx);
+  if (text) layer.append(el('p', { class: 'cut-date-label', text }));
+  ctx.stage.append(layer);
+  track(ctx.stage, { layer }, DURATION[style]);
+  ctx.playOnce?.();
+}

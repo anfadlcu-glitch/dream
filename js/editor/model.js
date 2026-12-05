@@ -71,6 +71,10 @@ export const BLOCK_LABELS = {
   ambient: { icon: '≈', label: '장면 배경음' },
   echo: { icon: '❝', label: '남는 한 문장' },
   compare: { icon: '◫', label: '두 기록 비교' },
+  cut: { icon: '▯', label: '화면 전환' },
+  tactile: { icon: '◇', label: '손으로 단서 열기' },
+  receiptWait: { icon: '1', label: '읽음 기다리기' },
+  imageScene: { icon: '▧', label: '사진 연출' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -173,6 +177,10 @@ export function newBlock(type, story) {
     case 'ambient': return { type, mode: 'rain' };
     case 'echo': return { type, text: '' };
     case 'compare': return { type, title: '', before: '', after: '', clue: '' };
+    case 'cut': return { type, style: 'door' };
+    case 'tactile': return { type, style: 'flip', front: '', back: '' };
+    case 'receiptWait': return { type, text: '', ms: 3000 };
+    case 'imageScene': return { type, style: 'plain', asset: Object.keys(story.assets ?? {})[0] ?? '', text: '' };
     case 'dialogue': return { type, character: firstChar, text: '' };
     case 'choice': return { type, prompt: '', options: [{ text: '', goto: '' }, { text: '', goto: '' }] };
     case 'messenger': return { type, room: story.characters?.[firstChar]?.messengerName ?? '', messages: [{ from: firstChar || 'me', text: '' }], typing: true, sfx: true };

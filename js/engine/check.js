@@ -61,6 +61,15 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'phone' && b.lock && !String(b.lock.code ?? '').trim()) add('warn', 'emptyText', `${where}: 휴대폰 잠금 비밀번호가 비어 있어요. (잠금 없이 열려요)`, id);
       if (b.type === 'gauge' && !b.var) add('warn', 'emptyText', `${where}: 게이지로 보여 줄 변수를 정하지 않았어요.`, id);
       if ((b.type === 'document' || b.type === 'cctv') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
+      if (b.type === 'imageScene' && (!b.asset || !story.assets?.[b.asset])) {
+        add('error', 'missingImage', `${where}: 원고에 연결한 사진을 다시 넣어 주세요.`, id);
+      }
+      if (b.type === 'compare') for (const asset of [b.beforeImage,b.afterImage]) if (asset?.startsWith('img-') && !story.assets?.[asset]) {
+        add('error', 'missingImage', `${where}: 기록 비교에 연결한 사진을 다시 넣어 주세요.`, id);
+      }
+      if ((b.type === 'tactile' && !b.back) || (b.type === 'receiptWait' && !b.text) || (b.type === 'cut' && b.style === 'date' && !b.text)) {
+        add('warn', 'emptyText', `${where}: 독자에게 드러날 내용을 넣어 주세요.`, id);
+      }
       if (b.type === 'compare' && [b.before, b.after, b.clue].some((v) => !String(v ?? '').trim())) {
         add('warn', 'emptyText', `${where}: 이전 기록, 이후 기록, 차이를 모두 적어 주세요.`, id);
       }

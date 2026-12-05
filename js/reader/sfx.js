@@ -1,5 +1,5 @@
 import { resolveSoundEffect } from '../engine/sound-names.js';
-export { SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js';
 
 /**
  * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
@@ -242,6 +242,73 @@ function noise(a, bus, t, length, peak, hz, { q = 0.9, type = 'bandpass', tailHz
   src.start(t, Math.random() * 0.8, length);
 }
 
+// 모음의 공명 대역으로 말의 리듬만 만들어요. 뒤쪽과 앞쪽 모두 같은 리듬이에요.
+function voiceTexture(a, bus, t, behindDoor) {
+  let out = bus;
+  if (behindDoor) {
+    const door = a.createBiquadFilter();
+    door.type = 'lowpass';
+    door.frequency.setValueAtTime(570, t);
+    door.Q.value = 0.68;
+    door.connect(bus);
+    out = door;
+  }
+  const syllables = [
+    [0.008, 0.16, 111, 126, 470, 1420, 2240, 0.82],
+    [0.192, 0.142, 119, 117, 350, 980, 2130, 1],
+    [0.365, 0.195, 112, 103, 675, 1210, 2530, 0.9],
+    [0.647, 0.094, 108, 113, 330, 1960, 2670, 0.79],
+    [0.78, 0.234, 101, 84, 490, 1000, 2220, 0.72],
+  ];
+  for (const [offset, length, pitch, tail, f1, f2, f3, strength] of syllables) {
+    const start = t + offset;
+    const voice = a.createOscillator();
+    voice.type = 'sawtooth';
+    voice.frequency.setValueAtTime(pitch, start);
+    voice.frequency.exponentialRampToValueAtTime((pitch + tail) / 2 * 1.035, start + length * 0.35);
+    voice.frequency.exponentialRampToValueAtTime(tail, start + length);
+    for (const [frequency, gain, q] of [[f1, 0.12, 3.8], [f2, 0.076, 4.8], [f3, 0.05, 5.5]]) {
+      const band = a.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.setValueAtTime(frequency, start);
+      band.Q.value = q;
+      voice.connect(band);
+      band.connect(envelope(a, out, start, length, gain * strength, length * 0.22));
+    }
+    voice.start(start);
+    voice.stop(start + length + 0.013);
+    noise(a, out, start, length * 0.53, 0.056 * strength, 2150 + offset * 640, { tailHz: 1770, attack: 0.018 });
+  }
+}
+
+function recedingSteps(a, bus, t) {
+  for (const [offset, strength, cutoff] of [
+    [0, 1, 1700], [0.285, 0.68, 1340], [0.58, 0.43, 950], [0.889, 0.26, 645], [1.211, 0.13, 450],
+  ]) {
+    const step = t + offset;
+    tone(a, bus, step, 0.19, 0.21 * strength, [117, 55]);
+    noise(a, bus, step, 0.12, 0.31 * strength, cutoff, { type: 'lowpass', tailHz: cutoff * 0.52, attack: 0.008 });
+    noise(a, bus, step + 0.031, 0.09, 0.072 * strength, cutoff * 0.67, { q: 1.15, tailHz: cutoff * 0.43 });
+  }
+}
+
+function hallwayTail(a, bus, t, spacing) {
+  synthesize(a, bus, 'slam', t, spacing);
+  // 짧고 가깝게 돌아오는 벽 반사음 뒤에, 서로 겹치며 낮아지는 잔향.
+  const echoes = [
+    [0.071, 0.123, 1670], [0.119, 0.081, 1270], [0.184, 0.064, 1060],
+    [0.246, 0.043, 850], [0.335, 0.03, 780], [0.447, 0.019, 680], [0.569, 0.012, 560],
+  ];
+  echoes.forEach(([offset, strength, ceiling], i) => {
+    const time = t + offset;
+    noise(a, bus, time, 0.15 + i * 0.018, strength, ceiling, {
+      type: 'lowpass', tailHz: ceiling * 0.55, attack: 0.006 + i * 0.003,
+    });
+    if (i < 4) tone(a, bus, time, 0.175, strength * 0.5, [90 - i * 4, 52], 'sine', 0.012);
+  });
+  noise(a, bus, t + 0.13, 1.05, 0.038, 560, { type: 'lowpass', tailHz: 260, attack: 0.18 });
+}
+
 function synthesize(a, bus, id, t, spacing) {
   const hit = (time, strength = 1) => {
     tone(a, bus, time, 0.21, 0.23 * strength, [162, 73]);
@@ -323,6 +390,43 @@ function synthesize(a, bus, id, t, spacing) {
       tone(a, bus, t + 0.035, 0.17, 0.025, [1790, 2060, 1920, 2380, 2070, 1520], 'sine', 0.046);
       noise(a, bus, t + 0.205, 0.125, 0.17, 3210, { q: 4, tailHz: 1370, attack: 0.012 });
       tone(a, bus, t + 0.225, 0.089, 0.016, [1940, 1670, 1930, 1330], 'sine', 0.019);
+      break;
+    case 'muffled-voice':
+    case 'clear-voice':
+      voiceTexture(a, bus, t, id === 'muffled-voice');
+      break;
+    case 'receding-step':
+      recedingSteps(a, bus, t);
+      break;
+    case 'hall-impact':
+      hallwayTail(a, bus, t, spacing);
+      break;
+    case 'tape-peel':
+      // 가장자리에서 한 번 튄 뒤 접착면이 당겨지며 마른 파열음이 촘촘해져요.
+      noise(a, bus, t, 0.075, 0.14, 2150, { q: 1.35, tailHz: 990, attack: 0.009 });
+      noise(a, bus, t + 0.05, 0.4, 0.118, 1430, { q: 1.2, tailHz: 4200, attack: 0.075 });
+      [0.066, 0.124, 0.173, 0.208, 0.241, 0.271, 0.302, 0.33, 0.349].forEach((offset, i) => {
+        noise(a, bus, t + offset, 0.018 + (i % 3) * 0.006, 0.077 + i * 0.008, 1700 + i * 196, { q: 1.85, attack: 0.002 });
+      });
+      noise(a, bus, t + 0.375, 0.062, 0.107, 2870, { tailHz: 1220, attack: 0.003 });
+      break;
+    case 'envelope-tear':
+      // 종이 결이 서로 다른 구간을 찢으며 방향과 세기가 변하고 끝에서 봉투가 부스럭거려요.
+      [
+        [0, 0.083, 0.096, 1540, 1290], [0.028, 0.147, 0.23, 2300, 1130],
+        [0.117, 0.096, 0.156, 1570, 970], [0.192, 0.116, 0.23, 3050, 1520],
+        [0.284, 0.071, 0.16, 2290, 1040], [0.331, 0.195, 0.114, 1690, 820],
+      ].forEach(([offset, length, gain, cutoff, tail]) => {
+        noise(a, bus, t + offset, length, gain, cutoff, { q: 0.8, tailHz: tail, attack: 0.004 + offset * 0.03 });
+      });
+      break;
+    case 'pencil-scratch':
+      // 연필심이 끝에서 가볍게 걸리고 멎는 짧은 필기 획 세 번.
+      [[0, 0.114, 0.12], [0.166, 0.185, 0.145], [0.409, 0.115, 0.104]].forEach(([offset, length, gain], i) => {
+        const at = t + offset;
+        noise(a, bus, at, length, gain, 1780 - i * 163, { q: 1.5, tailHz: 2600 - i * 270, attack: 0.022 });
+        noise(a, bus, at + length * 0.66, length * 0.39, gain * 0.58, 3100 - i * 280, { q: 2, tailHz: 1620, attack: 0.006 });
+      });
       break;
     case 'paper-unfurl':
       // 눌려 있던 주름이 연달아 풀린 다음, 종이가 한 번 길게 스침.

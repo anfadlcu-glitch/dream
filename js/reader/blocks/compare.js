@@ -21,8 +21,9 @@ export function drawCompare(block, ctx) {
   const afterLabel = ctx.text(block.afterLabel || '이후 기록');
   const before = ctx.text(block.before);
   const after = ctx.text(block.after);
-  const prior = record(beforeLabel, before, block.beforeImage);
-  const current = record(afterLabel, after, block.afterImage);
+  const src = (value) => value?.startsWith('img-') ? ctx.story?.assets?.[value]?.data : value;
+  const prior = record(beforeLabel, before, src(block.beforeImage));
+  const current = record(afterLabel, after, src(block.afterImage));
   prior.classList.add('cmp-before');
   current.classList.add('cmp-after');
   const viewport = el('div', { class: 'cmp-window', 'aria-hidden': 'true' }, prior, current,

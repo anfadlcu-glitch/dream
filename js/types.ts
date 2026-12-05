@@ -21,6 +21,7 @@ export type CharacterId = string; // 'me' = 드림주(독자)
 export interface Story {
   schemaVersion: number;
   meta: StoryMeta;
+  assets?: Record<string, { data: string; alt: string }>;
   /** 드림주 이름 입력칸. 기본은 { 이름: { label: '이름', default: '서윤' } } */
   reader: { fields: Record<string, { label: string; default?: string }>; preview?: string };
   characters: Record<CharacterId, Character>;
@@ -266,9 +267,32 @@ export interface CompareBlock extends BlockBase {
   afterImage?: string;
 }
 
+export interface CutBlock extends BlockBase {
+  type: 'cut';
+  style: 'door' | 'adapt' | 'focus' | 'date' | 'quiet';
+  text?: string;
+}
+export interface TactileBlock extends BlockBase {
+  type: 'tactile';
+  style: 'flip' | 'impress' | 'glass';
+  front: string;
+  back: string;
+}
+export interface ReceiptWaitBlock extends BlockBase {
+  type: 'receiptWait';
+  text: string;
+  ms: number;
+}
+export interface ImageSceneBlock extends BlockBase {
+  type: 'imageScene';
+  style: 'plain' | 'pieces' | 'blur' | 'frost' | 'wipe';
+  asset: string;
+  text: string;
+}
+
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
-  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 export type Block = TextBlock | (BlockBase & { type: string; [key: string]: unknown });
 
