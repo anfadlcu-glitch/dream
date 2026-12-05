@@ -333,3 +333,95 @@ t('여운 키워드 목록이 화면 코드(catalog.js)와 같음', async () => 
   const fromSql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8').match(/keyword in \(([^)]+)\)/)[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1));
   assert.deepEqual(AFTERGLOW_KEYWORDS, fromSql);
 });
+
+// ── 댓글 · 응원 쪽지 · 막힘 제보 · 작가 링크 ──
+t('댓글: 로그인한 사람만 본인 이름으로, 누구나 읽음, 숫자가 셈', () => {
+  const id = newWork(A, { title: '댓글작품' });
+  fails(() => sql(`insert into public.comments (work_id, body) values ('${id}', '안녕');`, 'anon'), /permission denied/);
+  fails(() => sql(`insert into public.comments (work_id, body, user_id) values ('${id}', '사칭', '${A}');`, B), /permission denied/);
+  sql(`insert into public.comments (work_id, body) values ('${id}', '재밌어요');`, B);
+  assert.equal(sql(`select user_id from public.comments where work_id = '${id}';`, B), B);
+  assert.equal(sql(`select body from public.comments where work_id = '${id}';`, 'anon'), '재밌어요');
+  assert.equal(stat(id, 'comments'), '1');
+  fails(() => sql(`insert into public.comments (work_id, body) values ('${id}', '   ');`, B), /check constraint/);
+});
+t('댓글: 고칠 수 없고, 남의 댓글은 못 지움. 작가는 자기 작품 댓글을 지울 수 있음', () => {
+  const id = newWork(A);
+  const c1 = sql(`insert into public.comments (work_id, body) values ('${id}', 'B의 댓글') returning id;`, B);
+  const c2 = sql(`insert into public.comments (work_id, body) values ('${id}', 'R의 댓글') returning id;`, R[2]);
+  fails(() => sql(`update public.comments set body = '바꿈' where id = ${c1};`, B), /permission denied/);
+  assert.equal(sql(`delete from public.comments where id = ${c1} returning id;`, R[2]), '', '남의 댓글');
+  assert.equal(sql(`delete from public.comments where id = ${c1} returning id;`, A), c1, '작가가 정리');
+  assert.equal(sql(`delete from public.comments where id = ${c2} returning id;`, R[2]), c2, '본인');
+  assert.equal(stat(id, 'comments'), '0');
+});
+t('댓글 끄기: 끄면 아무도 못 쓰고 못 봄 (작가 본인은 지난 댓글을 봄)', () => {
+  const id = newWork(A);
+  sql(`insert into public.comments (work_id, body) values ('${id}', '켜져 있을 때');`, B);
+  sql(`update public.works set comments_off = true where id = '${id}';`, A);
+  fails(() => sql(`insert into public.comments (work_id, body) values ('${id}', '꺼진 뒤');`, B), /row-level security/);
+  assert.equal(sql(`select count(*) from public.comments where work_id = '${id}';`, 'anon'), '0');
+  assert.equal(sql(`select count(*) from public.comments where work_id = '${id}';`, B), '0');
+  assert.equal(sql(`select count(*) from public.comments where work_id = '${id}';`, A), '1');
+  assert.equal(sql(`update public.works set comments_off = false where id = '${id}' returning id;`, B), '', '남이 다시 켤 수 없음');
+  assert.equal(sql(`select comments_off from public.works where id = '${id}';`), 't');
+});
+t('비공개 작품의 댓글은 보이지 않고, 쓸 수도 없음', () => {
+  const id = newWork(A, { visibility: 'private' });
+  sql(`insert into public.comments (work_id, body) values ('${id}', '작가 메모');`, A);
+  assert.equal(sql(`select count(*) from public.comments where work_id = '${id}';`, 'anon'), '0');
+  assert.equal(sql(`select count(*) from public.comments where work_id = '${id}';`, B), '0');
+  fails(() => sql(`insert into public.comments (work_id, body) values ('${id}', '몰래');`, B), /row-level security/);
+});
+t('댓글 도배 방지: 1분에 5개까지', () => {
+  const id = newWork(A);
+  for (let i = 0; i < 5; i++) sql(`insert into public.comments (work_id, body) values ('${id}', '${i}');`, R[3]);
+  fails(() => sql(`insert into public.comments (work_id, body) values ('${id}', '여섯');`, R[3]), /너무 빨리/);
+});
+t('응원 쪽지: 작가만 읽고, 보낸 사람은 작가도 알 수 없음', () => {
+  const id = newWork(A, { title: '응원작품' });
+  fails(() => sql(`insert into public.cheer_notes (work_id, body) values ('${id}', '응원');`, 'anon'), /permission denied/);
+  sql(`insert into public.cheer_notes (work_id, body, ending_id) values ('${id}', '최고예요', 'good');`, B);
+  assert.equal(sql(`select body from public.cheer_notes where work_id = '${id}';`, A), '최고예요');
+  fails(() => sql(`select sender_id from public.cheer_notes where work_id = '${id}';`, A), /permission denied/);
+  assert.equal(sql(`select count(*) from public.cheer_notes where work_id = '${id}';`, B), '0', '보낸 사람도 다시 못 봄');
+  assert.equal(sql(`select count(*) from public.cheer_notes where work_id = '${id}';`, R[0]), '0', '다른 사람');
+  fails(() => sql('select body from public.cheer_notes;', 'anon'), /permission denied/);
+  fails(() => sql(`insert into public.cheer_notes (work_id, body, sender_id) values ('${id}', '사칭', '${R[0]}');`, B), /permission denied/);
+  assert.equal(sql(`delete from public.cheer_notes where work_id = '${id}' returning id;`, B), '', '보낸 사람이 지울 수 없음');
+  assert.notEqual(sql(`delete from public.cheer_notes where work_id = '${id}' returning id;`, A), '', '작가는 정리 가능');
+});
+t('응원 쪽지: 한 작품에 하루 3번까지, 비공개 작품에는 보낼 수 없음', () => {
+  const id = newWork(A);
+  for (let i = 0; i < 3; i++) sql(`insert into public.cheer_notes (work_id, body) values ('${id}', '응원${i}');`, R[4]);
+  fails(() => sql(`insert into public.cheer_notes (work_id, body) values ('${id}', '넷');`, R[4]), /하루 3번/);
+  const hidden = newWork(A, { visibility: 'private' });
+  fails(() => sql(`insert into public.cheer_notes (work_id, body) values ('${hidden}', '몰래');`, B), /row-level security/);
+});
+t('막힘 제보: 로그인 없이 보낼 수 있고, 있는 장면만, 작가만 봄', () => {
+  const id = sql(`insert into public.works (title, category, format, story) values ('막힘', 'dream', 'interactive', '{"scenes":{"s1":{},"s2":{}},"endings":{}}') returning id;`, A);
+  sql(`select public.report_stuck('${id}', 's2', 3); select public.report_stuck('${id}', 's2', 3);`, 'anon');
+  sql(`select public.report_stuck('${id}', 'nope', 0);`, B);
+  sql(`select public.report_stuck('${id}', 's1', -5);`, B);
+  assert.equal(sql(`select scene_id || ':' || block_index || ':' || reports from public.stuck_reports where work_id = '${id}';`, A), 's2:3:2');
+  assert.equal(sql(`select count(*) from public.stuck_reports where work_id = '${id}';`, B), '0');
+  fails(() => sql('select * from public.stuck_reports;', 'anon'), /permission denied/);
+  fails(() => sql(`insert into public.stuck_reports (work_id, scene_id, block_index) values ('${id}', 's1', 0);`, B), /permission denied/);
+  fails(() => sql(`update public.stuck_reports set reports = 0 where work_id = '${id}';`, A), /permission denied/);
+});
+t('작가 링크: https만, 2개까지, 이름 20자까지', () => {
+  const id = newWork(A);
+  const set = (json) => sql(`update public.works set links = '${json}' where id = '${id}' returning id;`, A);
+  assert.equal(set('[{"label":"X","url":"https://x.com/me"},{"label":"포스타입","url":"https://posty.pe/abc?x=1"}]'), id);
+  for (const bad of [
+    '[{"label":"악성","url":"javascript:alert(1)"}]',
+    '[{"label":"http","url":"http://x.com"}]',
+    '[{"label":"따옴표","url":"https://x.com/\\"onmouseover"}]',
+    '[{"label":"","url":"https://x.com"}]',
+    `[{"label":"${'가'.repeat(21)}","url":"https://x.com"}]`,
+    '[{"label":"a","url":"https://a.com"},{"label":"b","url":"https://b.com"},{"label":"c","url":"https://c.com"}]',
+    '[{"label":"a","url":"https://a.com","extra":1}]',
+    '{"label":"a"}',
+  ]) fails(() => set(bad), /works_links_check/, bad);
+  assert.equal(sql(`update public.works set links = '[]' where id = '${id}' returning id;`, B), '', '남의 작품 링크는 못 바꿈');
+});

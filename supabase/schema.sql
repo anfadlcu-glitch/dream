@@ -73,6 +73,27 @@ alter table public.works add column if not exists chars integer not null default
 alter table public.works drop constraint if exists works_chars_check;
 alter table public.works add constraint works_chars_check check (chars between 0 and 10000000);
 
+--   links:        엔딩 화면에 보여 줄 작가 링크 최대 2개 [{ "label": "X", "url": "https://…" }] (https만)
+--   comments_off: 댓글 끄기 (끄면 댓글을 쓸 수도, 볼 수도 없음. 작가 본인은 지난 댓글을 볼 수 있음)
+create or replace function public.valid_links(l jsonb) returns boolean
+language sql immutable set search_path = '' as $$
+  select jsonb_typeof(l) = 'array' and jsonb_array_length(l) <= 2
+    and not exists (
+      select 1 from jsonb_array_elements(l) e
+      where jsonb_typeof(e) is distinct from 'object'
+         or jsonb_typeof(e -> 'label') is distinct from 'string'
+         or jsonb_typeof(e -> 'url') is distinct from 'string'
+         or char_length(e ->> 'label') not between 1 and 20
+         or char_length(e ->> 'url') > 300
+         or (e ->> 'url') !~ '^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^[:space:]<>"''`]*)?$'
+         or (select count(*) from jsonb_object_keys(e)) <> 2
+    );
+$$;
+alter table public.works add column if not exists links jsonb not null default '[]';
+alter table public.works drop constraint if exists works_links_check;
+alter table public.works add constraint works_links_check check (public.valid_links(links));
+alter table public.works add column if not exists comments_off boolean not null default false;
+
 -- 비공개 작품 비밀번호 (암호화해서 저장. 아무도 직접 읽을 수 없음)
 create table if not exists public.work_passwords (
   work_id uuid primary key references public.works (id) on delete cascade,
@@ -118,9 +139,9 @@ grant update (nickname) on public.profiles to authenticated;
 
 grant select on public.works to anon, authenticated;
 -- author_id, blinded 는 목록에 없음 → 작가를 바꾸거나 블라인드를 풀 수 없음
-grant insert (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source, appearance, hook, chars)
+grant insert (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source, appearance, hook, chars, links, comments_off)
   on public.works to authenticated;
-grant update (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source, appearance, hook, chars)
+grant update (title, summary, category, format, genres, warnings, fandom, visibility, story, cover_path, cover_source, appearance, hook, chars, links, comments_off)
   on public.works to authenticated;
 grant delete on public.works to authenticated;
 
@@ -429,6 +450,134 @@ grant execute on function public.afterglow_keywords() to anon, authenticated;
 grant execute on function public.afterglow_works(text, int) to anon, authenticated;
 
 -- =====================================================================
+--  댓글 · 응원 쪽지 · 막힘 제보
+-- =====================================================================
+alter table public.work_stats add column if not exists comments bigint not null default 0;
+
+-- 댓글: 로그인한 사람이 본인 이름으로. 볼 수 있는 작품에만, 작가가 댓글을 끄지 않았을 때만.
+--   지우기: 쓴 사람 본인, 또는 그 작품의 작가 (작가가 자기 작품 댓글을 정리할 수 있게). 고치기는 없음
+create table if not exists public.comments (
+  id bigint generated always as identity primary key,
+  work_id uuid not null references public.works (id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_work_idx on public.comments (work_id, created_at desc);
+
+-- 응원 쪽지: 엔딩을 본 독자가 작가에게만 보내는 비공개 쪽지
+--   보낸 사람 칸(sender_id)은 작가도 읽을 수 없음 → 작가에게는 익명. (장난 방지용으로만 저장)
+create table if not exists public.cheer_notes (
+  id bigint generated always as identity primary key,
+  work_id uuid not null references public.works (id) on delete cascade,
+  sender_id uuid default auth.uid() references public.profiles (id) on delete set null,
+  body text not null check (char_length(btrim(body)) between 1 and 300),
+  ending_id text check (ending_id is null or char_length(ending_id) <= 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists cheer_notes_work_idx on public.cheer_notes (work_id, created_at desc);
+
+-- 막힘 제보: "여기서 안 넘어가요" 1초 제보. 장면·블록 위치마다 횟수만 셈 (내용·보낸 사람 없음)
+create table if not exists public.stuck_reports (
+  work_id uuid not null references public.works (id) on delete cascade,
+  scene_id text not null check (char_length(scene_id) between 1 and 100),
+  block_index integer not null check (block_index between 0 and 100000),
+  reports bigint not null default 1,
+  last_at timestamptz not null default now(),
+  primary key (work_id, scene_id, block_index)
+);
+
+revoke all on public.comments, public.cheer_notes, public.stuck_reports from anon, authenticated;
+grant select on public.comments to anon, authenticated;
+grant insert (work_id, body) on public.comments to authenticated;
+grant delete on public.comments to authenticated;
+-- sender_id는 읽기 목록에 없음 = 아무도 못 읽음
+grant select (id, work_id, body, ending_id, created_at) on public.cheer_notes to authenticated;
+grant insert (work_id, body, ending_id) on public.cheer_notes to authenticated;
+grant delete on public.cheer_notes to authenticated;
+grant select, delete on public.stuck_reports to authenticated;
+
+alter table public.comments enable row level security;
+alter table public.cheer_notes enable row level security;
+alter table public.stuck_reports enable row level security;
+
+drop policy if exists "comments: 보기" on public.comments;
+create policy "comments: 보기" on public.comments for select
+  using (exists (select 1 from public.works w where w.id = work_id and (not w.comments_off or w.author_id = (select auth.uid()))));
+drop policy if exists "comments: 쓰기" on public.comments;
+create policy "comments: 쓰기" on public.comments for insert to authenticated
+  with check (user_id = (select auth.uid())
+    and exists (select 1 from public.works w where w.id = work_id and not w.comments_off));
+drop policy if exists "comments: 지우기" on public.comments;
+create policy "comments: 지우기" on public.comments for delete to authenticated
+  using (user_id = (select auth.uid())
+    or exists (select 1 from public.works w where w.id = work_id and w.author_id = (select auth.uid())));
+
+drop policy if exists "cheer: 보내기" on public.cheer_notes;
+create policy "cheer: 보내기" on public.cheer_notes for insert to authenticated
+  with check (sender_id = (select auth.uid()) and exists (select 1 from public.works w where w.id = work_id));
+drop policy if exists "cheer: 작가만 읽기" on public.cheer_notes;
+create policy "cheer: 작가만 읽기" on public.cheer_notes for select to authenticated
+  using (exists (select 1 from public.works w where w.id = work_id and w.author_id = (select auth.uid())));
+drop policy if exists "cheer: 작가만 지우기" on public.cheer_notes;
+create policy "cheer: 작가만 지우기" on public.cheer_notes for delete to authenticated
+  using (exists (select 1 from public.works w where w.id = work_id and w.author_id = (select auth.uid())));
+
+drop policy if exists "stuck: 작가만 보기" on public.stuck_reports;
+create policy "stuck: 작가만 보기" on public.stuck_reports for select to authenticated
+  using (exists (select 1 from public.works w where w.id = work_id and w.author_id = (select auth.uid())));
+drop policy if exists "stuck: 작가만 지우기" on public.stuck_reports;
+create policy "stuck: 작가만 지우기" on public.stuck_reports for delete to authenticated
+  using (exists (select 1 from public.works w where w.id = work_id and w.author_id = (select auth.uid())));
+
+-- 너무 많이 쓰지 못하게 (도배 방지): 댓글 1분에 5개, 응원 쪽지 한 작품에 하루 3개
+create or replace function public.limit_writes() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'comments' then
+    if (select count(*) from public.comments where user_id = new.user_id and created_at > now() - interval '1 minute') >= 5 then
+      raise exception '댓글을 너무 빨리 쓰고 있어요. 잠시 후 다시 써 주세요' using errcode = '23514';
+    end if;
+  elsif tg_table_name = 'cheer_notes' then
+    if (select count(*) from public.cheer_notes where sender_id = new.sender_id and work_id = new.work_id and created_at > now() - interval '1 day') >= 3 then
+      raise exception '응원 쪽지는 한 작품에 하루 3번까지 보낼 수 있어요' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.limit_writes() from public, anon, authenticated;
+drop trigger if exists comments_limit on public.comments;
+create trigger comments_limit before insert on public.comments for each row execute function public.limit_writes();
+drop trigger if exists cheer_limit on public.cheer_notes;
+create trigger cheer_limit before insert on public.cheer_notes for each row execute function public.limit_writes();
+
+-- 댓글 수 자동 세기
+create or replace function public.count_comment() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  w uuid := case when tg_op = 'INSERT' then new.work_id else old.work_id end;
+begin
+  if not exists (select 1 from public.works where id = w) then return null; end if;
+  insert into public.work_stats (work_id) values (w) on conflict (work_id) do nothing;
+  update public.work_stats set comments = greatest(comments + (case when tg_op = 'INSERT' then 1 else -1 end), 0) where work_id = w;
+  return null;
+end $$;
+revoke execute on function public.count_comment() from public, anon, authenticated;
+drop trigger if exists comments_count on public.comments;
+create trigger comments_count after insert or delete on public.comments for each row execute function public.count_comment();
+
+-- 막힘 제보 보내기 (로그인 없이도). 작품에 실제로 있는 장면만, 블라인드 작품 제외
+create or replace function public.report_stuck(p_work uuid, p_scene text, p_block int) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.stuck_reports (work_id, scene_id, block_index)
+  select id, p_scene, p_block from public.works
+  where id = p_work and not blinded and (story -> 'scenes') ? p_scene and p_block between 0 and 100000
+  on conflict (work_id, scene_id, block_index)
+  do update set reports = public.stuck_reports.reports + 1, last_at = now();
+$$;
+grant execute on function public.report_stuck(uuid, text, int) to anon, authenticated;
+
+-- =====================================================================
 --  첫 화면용: 작품 목록 표(view) + 인기 태그
 -- =====================================================================
 
@@ -444,7 +593,8 @@ create view public.work_list with (security_invoker = true) as
          coalesce(s.plays, 0) as plays,
          coalesce(s.likes, 0) as likes,
          coalesce(s.reposts, 0) as reposts,
-         coalesce(s.bookmarks, 0) as bookmarks
+         coalesce(s.bookmarks, 0) as bookmarks,
+         coalesce(s.comments, 0) as comments
   from public.works w
   join public.profiles p on p.id = w.author_id
   left join public.work_stats s on s.work_id = w.id;
