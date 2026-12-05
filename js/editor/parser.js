@@ -24,6 +24,17 @@
  *     힌트: 생일             ← 잠금화면 힌트
  *     알림: 내용             ← 잠금화면 알림 배너
  *   [스포] 내용             눌러야 보이는 가림막 글
+ *   ── 화면 블록: 머리 줄 아래 2칸 들여쓴 줄이 그 화면의 내용 ──
+ *   [익명게시판: 3학년 대나무숲] / [학교게시판: 한빛고 자유게시판]
+ *     제목: … / 본문: … / 작성자: … / 공감: 41 / 조회: 304
+ *     익명1: 댓글   ㄴ글쓴이: 대댓글   나: 내 댓글   익명2: (삭제된 댓글입니다)
+ *     [새로고침]  ← 독자가 새로고침을 누르면 아래 댓글이 올라옴 ([새로고침: 자동 5초] = 5초 뒤 저절로)
+ *   [포스트잇: 교실 뒤 게시판]   노랑: 글 / 분홍: / 하늘: / 연두: / 보라:
+ *   [중고거래: 동네장터]   물건: 이름 | 가격 | 동네 / 상태: 판매중 / 매너: 41.2 / @은우: … / 약속: …
+ *   [DM: eunwoo.s]   @은우: … / @은우: [사진: 설명] / 하트 (바로 위 말풍선에 ♥) / 읽음
+ *   [스토리: eunwoo.s · 2시간]   사진: 설명 / 음악: / 위치: / 글: / 작은 글: / 태그: 나 / [다음 장]
+ *     투표: 질문 | 보기1 | 보기2   ← 선택지처럼 [선택했다면: 보기1]로 이어 쓸 수 있음
+ *   [배달: 한끼배달]   가게: / 메뉴: 이름 | 1 | 9,500원 / 배달팁: / 요청: / 라이더: / 도착: 오후 7:42
  *   ? 선택지                선택지 (붙어 있는 ? 줄은 한 묶음)
  *     반응 글               ← 2칸 들여쓰기: 그걸 고른 독자에게만 보이는 짧은 반응 (본문으로 합류)
  *   ? 선택지 -> #장면       고르면 그 장면으로 이동
@@ -125,6 +136,18 @@ export function messengerHeader({ room = '', look = {} } = {}) {
 const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;
 
 /** @type {Record<string, PhoneAppKind>} */
+/** 화면 블록 머리 줄 낱말 → 블록 */
+export const SCREEN_WORDS = { 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+/** 포스트잇 색 낱말 */
+export const POSTIT_COLOR_WORDS = { 노랑: 'yellow', 분홍: 'pink', 하늘: 'sky', 연두: 'green', 보라: 'purple' };
+/** 스토리 배경 그림: 사진 설명에 이 낱말이 있으면 그 배경 (배경: 낱말 로 직접 골라도 됨) */
+export const STORY_BACKDROP_WORDS = { 비: 'rain', 밤: 'night', 노을: 'dusk', 바다: 'sea', 눈: 'snow', 카페: 'cafe', 커피: 'cafe', 꽃: 'bloom', 벚꽃: 'bloom' };
+/** 중고거래 상태 낱말 */
+export const MARKET_STATUS_WORDS = { 판매중: 'selling', 예약중: 'reserved', 거래완료: 'sold' };
+/** "9,500원" → 9500 */
+const won = (s) => Number(String(s ?? '').replace(/[^\d]/g, '')) || 0;
+
+/** @type {Record<string, PhoneAppKind>} */
 export const PHONE_APP_WORDS = { 메시지: 'messages', 문자: 'messages', 통화: 'call', 메모: 'notes', 사진: 'gallery', 갤러리: 'gallery', SNS: 'sns', 녹음: 'voice' };
 
 /** 인물 색 (본문 데이터에 들어가는 색이라 #RRGGBB) */
@@ -177,13 +200,15 @@ export function parseStory(source, options = {}) {
   let lastOption = null; // 들여쓴 반응이 붙을 선택지 {flag}
   let phone = null; // 들여쓴 앱이 붙을 휴대폰
   let lastApp = null;
+  /** @type {any} 들여쓴 줄이 붙을 화면 블록 (게시판·포스트잇·앱 화면) */
+  let screen = null;
   /** @type {{ delay?: number, hesitate?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
   const newScene = (title, line) => {
     scene = { id: `s${scenes.length + 1}`, title, line, blocks: [] };
     scenes.push(scene);
-    narr = chat = optionsHost = lastOption = phone = lastApp = null;
+    narr = chat = optionsHost = lastOption = phone = lastApp = screen = null;
   };
   const ensureScene = (line) => { if (!scene) newScene('', line); };
   const condKey = (cond) => (cond ? JSON.stringify(cond) : '');
@@ -337,6 +362,15 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
+    const scr = t.match(/^\[(익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    if (scr) {
+      narr = null;
+      chat = null;
+      screen = startScreen(SCREEN_WORDS[/** @type {keyof typeof SCREEN_WORDS} */ (scr[1].toUpperCase() === 'DM' ? 'DM' : scr[1])], (scr[2] ?? '').trim(), line, cond);
+      return;
+    }
+
     // 종이 기믹: [접힌쪽지: 방향] 겉 | 안 / [구겨진종이] 글 / [비밀잉크: uv|시약] 겉 | 비밀
     const paper = t.match(/^\[(접힌쪽지|구겨진종이|비밀잉크)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/);
     if (paper) {
@@ -466,6 +500,146 @@ export function parseStory(source, options = {}) {
     }
   };
 
+  /** 화면 블록 머리 줄 → 빈 블록 */
+  const startScreen = (kind, arg, line, cond) => {
+    /** @type {any} */
+    let block;
+    if (kind === 'anon' || kind === 'school') {
+      block = { type: 'board', style: kind, name: arg || (kind === 'anon' ? '익명게시판' : '자유게시판'), title: '', body: '', pages: [{ comments: [] }] };
+    } else if (kind === 'postit') block = { type: 'postit', name: arg, notes: [] };
+    else if (kind === 'market') block = { type: 'market', app: arg || '동네장터', item: { name: '', price: '', place: '', status: 'selling' }, messages: [] };
+    else if (kind === 'dm') block = { type: 'dm', account: arg || 'unknown', messages: [] };
+    else if (kind === 'story') {
+      const [account, ago] = arg.split(/\s*[·•|]\s*/);
+      block = { type: 'story', account: (account || 'unknown').trim(), ago: (ago ?? '').trim(), slides: [{}] };
+    } else block = { type: 'delivery', app: arg || '한끼배달', store: '', items: [], fee: 0, step: 0 };
+    push(block, cond);
+    return { kind, block, line, slide: block.slides?.[0] };
+  };
+
+  /** 들여쓴 화면 줄 */
+  const addScreenLine = (t, line) => {
+    const { kind, block } = screen;
+    chars += t.length;
+    // [새로고침] (게시판) / [다음 장] (스토리)
+    const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
+    if (refresh) {
+      if (block.type !== 'board') return warn(line, '[새로고침]은 게시판에만 써요.');
+      const page = /** @type {any} */ ({ comments: [] });
+      if (refresh[1]) page.auto = Math.round(Number(refresh[1]) * 1000);
+      block.pages.push(page);
+      return;
+    }
+    if (t === '[다음 장]') {
+      if (block.type !== 'story') return warn(line, '[다음 장]은 스토리에만 써요.');
+      screen.slide = {};
+      block.slides.push(screen.slide);
+      return;
+    }
+    if (t === '하트' || t === '읽음') {
+      if (block.type !== 'dm') return warn(line, `"${t}"는 DM에만 써요.`);
+      if (t === '읽음') block.seen = true;
+      else if (block.messages.length) block.messages[block.messages.length - 1].heart = true;
+      else warn(line, '하트는 말풍선 줄 아래에 써요.');
+      return;
+    }
+    // @이름: 말풍선 (중고거래·DM)
+    const at = t.match(/^@\s*([^:：]{1,20})[:：]\s?(.*)$/);
+    if (at) {
+      if (block.type !== 'market' && block.type !== 'dm') return warn(line, '@말풍선은 중고거래·DM 화면에만 써요.');
+      const from = characterId(at[1].trim());
+      const photo = at[2].match(/^\[사진(?:\s*:\s*([^\]]*))?\]$/);
+      block.messages.push(photo ? { from, photo: (photo[1] ?? '').trim() || '사진' } : { from, text: at[2] });
+      return;
+    }
+    const kv = t.match(/^([^:：]{1,24})[:：]\s?(.*)$/);
+    if (!kv) return warn(line, '화면 줄은 "제목: 내용"처럼 써 주세요.');
+    const key = kv[1].trim();
+    const value = kv[2].trim();
+    if (block.type === 'board') {
+      if (key === '제목') block.title = value;
+      else if (key === '본문') block.body = block.body ? `${block.body}\n${value}` : value;
+      else if (key === '작성자') block.author = value;
+      else if (key === '공감') block.likes = won(value);
+      else if (key === '조회') block.views = won(value);
+      else {
+        const reply = /^ㄴ\s*/.test(key);
+        const name = key.replace(/^ㄴ\s*/, '');
+        /** @type {any} */
+        const c = { name, text: value };
+        if (reply) c.reply = true;
+        if (name === '글쓴이' || name === '작성자') c.op = true;
+        if (name === '나') c.me = true;
+        if (/^[（(]\s*삭제된 댓글입니다\.?\s*[)）]$/.test(value)) { c.deleted = true; c.text = ''; }
+        block.pages[block.pages.length - 1].comments.push(c);
+      }
+    } else if (block.type === 'postit') {
+      const color = POSTIT_COLOR_WORDS[/** @type {keyof typeof POSTIT_COLOR_WORDS} */ (key)];
+      if (!color) warn(line, `포스트잇 색은 노랑·분홍·하늘·연두·보라 중에 써요. ("${key}"는 노랑으로)`);
+      block.notes.push({ color: color ?? 'yellow', text: color ? value : t });
+    } else if (block.type === 'market') {
+      if (key === '물건') {
+        const [name = '', price = '', place = ''] = value.split('|').map((s) => s.trim());
+        Object.assign(block.item, { name, price, place });
+      } else if (key === '상태') {
+        const status = MARKET_STATUS_WORDS[/** @type {keyof typeof MARKET_STATUS_WORDS} */ (value.replace(/\s/g, ''))];
+        if (status) block.item.status = status;
+        else warn(line, '상태는 판매중·예약중·거래완료 중에 써요.');
+      } else if (key === '매너') block.manner = value;
+      else if (key === '약속') block.meet = value;
+      else warn(line, `중고거래 화면에 "${key}:"는 없어요. (물건·상태·매너·약속, 말풍선은 @이름:)`);
+    } else if (block.type === 'story') {
+      const slide = screen.slide;
+      if (key === '사진') {
+        slide.alt = value;
+        if (!slide.backdrop) slide.backdrop = Object.entries(STORY_BACKDROP_WORDS).find(([w]) => value.includes(w))?.[1] ?? 'night';
+      } else if (key === '배경') {
+        const b = STORY_BACKDROP_WORDS[/** @type {keyof typeof STORY_BACKDROP_WORDS} */ (value)];
+        if (b) slide.backdrop = b;
+        else warn(line, '배경은 비·밤·노을·바다·눈·카페·꽃 중에 써요.');
+      } else if (key === '음악') slide.music = value;
+      else if (key === '위치') slide.location = value;
+      else if (key === '글') slide.text = value;
+      else if (key === '작은 글') slide.small = value;
+      else if (key === '태그') slide.tag = value === '나' || value === '{이름}' || value === '' ? 'me' : value;
+      else if (key === '투표') {
+        const [question, ...answers] = value.split('|').map((s) => s.trim());
+        const texts = answers.filter(Boolean);
+        if (texts.length < 2 || texts.length > 4) return fail(line, '투표는 "질문 | 보기1 | 보기2"처럼 보기를 2~4개 써 주세요.');
+        if (block.poll) return warn(line, '스토리 투표는 하나만 넣을 수 있어요.');
+        block.poll = { question, options: texts.map((text) => {
+          const flag = `c${choices.length + 1}`;
+          variables[flag] = { type: 'flag', initial: false, label: text.slice(0, 40) };
+          choices.push({ text, flag, line });
+          return { text, effects: [{ set: flag, value: true }] };
+        }) };
+        slide.poll = true;
+      } else warn(line, `스토리에 "${key}:"는 없어요. (사진·배경·음악·위치·글·작은 글·태그·투표)`);
+    } else if (block.type === 'delivery') {
+      if (key === '가게') block.store = value;
+      else if (key === '메뉴') {
+        const [name = '', qty = '1', price = ''] = value.split('|').map((s) => s.trim());
+        block.items.push({ name, qty: Math.max(1, won(qty) || 1), price: won(price) });
+      } else if (key === '배달팁') block.fee = won(value);
+      else if (key === '요청') block.request = value;
+      else if (key === '라이더') block.rider = value;
+      else if (key === '도착') block.eta = value;
+      else warn(line, `배달 화면에 "${key}:"는 없어요. (가게·메뉴·배달팁·요청·라이더·도착)`);
+    } else warn(line, `"${key}:"는 이 화면에 쓸 수 없어요.`);
+  };
+
+  /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
+  const finishScreen = () => {
+    const { block, line } = screen;
+    const empty = block.type === 'board' ? !block.title && !block.body
+      : block.type === 'postit' ? !block.notes.length
+        : block.type === 'market' || block.type === 'dm' ? !block.messages.length && !block.item?.name
+          : block.type === 'story' ? !block.slides.some((s) => s.text || s.alt || s.poll)
+            : !block.items.length && !block.store;
+    if (empty) warn(line, '화면 아래에 2칸 들여쓴 줄로 내용을 써 주세요. (「추가 도구」 버튼으로 예시를 넣을 수 있어요)');
+    if (block.type === 'board') block.pages = block.pages.filter((p, i) => i === 0 || p.comments.length);
+  };
+
   lines.forEach((raw, i) => {
     const line = i + 1;
     const indented = /^( {2,}|\t)/.test(raw);
@@ -486,6 +660,7 @@ export function parseStory(source, options = {}) {
     ensureScene(line);
 
     if (indented && phone) return addPhoneLine(t, line);
+    if (indented && screen) return addScreenLine(t, line);
     if (indented && lastOption) {
       if (t.startsWith('?')) {
         warn(line, '선택지 안에 선택지를 또 넣을 수는 없어요. 들여쓰기를 빼 주세요.');
@@ -497,9 +672,11 @@ export function parseStory(source, options = {}) {
       }
       return handle(t, line, { flag: lastOption.flag });
     }
-    if (indented) warn(line, '들여쓰기는 선택지 반응이나 휴대폰 앱에만 써요. 그냥 지문으로 넣었어요.');
+    if (indented) warn(line, '들여쓰기는 선택지 반응·휴대폰 앱·화면 블록(게시판 등) 안에만 써요. 그냥 지문으로 넣었어요.');
 
     phone = null;
+    if (screen) finishScreen();
+    screen = null;
     if (t.startsWith('?')) {
       narr = null;
       chat = null;
@@ -511,6 +688,7 @@ export function parseStory(source, options = {}) {
     handle(t, line, null);
   });
 
+  if (screen) finishScreen();
   if (!scenes.length) newScene('', 1);
 
   // 장면 이름 → id 연결

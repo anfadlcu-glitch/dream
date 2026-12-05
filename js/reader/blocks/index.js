@@ -37,6 +37,8 @@ import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js';
+import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery } from './screens.js';
+import { drawStory } from './story.js';
 
 export const DRAWERS = {
   narration: drawNarration,
@@ -78,5 +80,12 @@ export const DRAWERS = {
   timeline: drawTimeline,
   poll: drawPoll,
   quote: drawQuote,
+  // 10버전: 게시판·포스트잇·앱 화면
+  board: drawBoard,
+  postit: drawPostit,
+  market: drawMarket,
+  dm: drawDm,
+  story: drawStory,
+  delivery: drawDelivery,
   phone: drawPhone,
 };

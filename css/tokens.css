@@ -730,3 +730,73 @@
 .b-messenger.mb-gray  { --color-chat-area: #E9E9EC; --color-chat-head: #DCDCE0; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); --color-unread: #6B4A00; }
 .b-messenger.mb-white { --color-chat-area: #FFFFFF; --color-chat-head: #F4F4F5; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); --color-bubble-other: #EFEFF2; --color-bubble-other-text: #1B1B1F; --color-unread: #6B4A00; }
 .b-messenger.mb-dark  { --color-chat-area: #1C1C21; --color-chat-head: #26262C; --color-chat-text: #F4F4F5; --color-chat-muted: rgb(255 255 255 / 0.62); --color-bubble-other: #2E2E35; --color-bubble-other-text: #F4F4F5; --color-unread: #FEE24A; }
+
+/* =========================================================
+   화면 블록 (게시판·포스트잇·중고거래·DM·스토리·배달)
+   실제 앱 화면처럼 밝은/어두운 화면과 상관없이 같은 색. 가상의 앱이라 실제 서비스의 상표 색은 쓰지 않아요
+   ========================================================= */
+:root {
+  --color-app-bg: #FFFFFF;
+  --color-app-text: #18181B;
+  --color-app-muted: #5F5F68;
+  --color-app-soft: #F4F4F6;
+  --color-app-line: rgb(0 0 0 / 0.10);
+  --color-app-shadow: rgb(0 0 0 / 0.10);
+  /* 게시판 */
+  --color-board-anon-head: #EFEFF1;
+  --color-board-accent: #5141CF;
+  --color-board-school-head: #1F3A5F;
+  --color-board-school-head-text: #FFFFFF;
+  --color-board-new: #FFF3C4;
+  /* 포스트잇 */
+  --color-postit-board: #C8A27A;
+  --color-postit-frame: #8B6A4B;
+  --color-postit-text: #2A2A2A;
+  --color-postit-pin: #C0392B;
+  --color-postit-shadow: rgb(0 0 0 / 0.20);
+  --color-postit-yellow: #FFF3A3;
+  --color-postit-pink: #FFD1DC;
+  --color-postit-sky: #C9E8FF;
+  --color-postit-green: #D8F5C3;
+  --color-postit-purple: #E5D9FF;
+  /* 중고거래 */
+  --color-market-accent: #2E7D4F;
+  --color-market-reserved: #A15C07;
+  --color-market-thumb: #C9D3DD;
+  --color-market-bubble-other: #F1F1F3;
+  --color-market-text-on-accent: #FFFFFF;
+  /* DM */
+  --color-dm-mine: #3B5BDB;
+  --color-dm-mine-text: #FFFFFF;
+  --color-dm-other: #EFEFF1;
+  --color-dm-heart: #D92D20;
+  --color-dm-photo-text: #FFFFFF;
+  --gradient-dm-ring: linear-gradient(45deg, #F59F00, #D6336C, #7048E8);
+  --gradient-dm-photo: linear-gradient(180deg, #5C6F82, #2B3540);
+  /* 스토리 (화면 전체, 검은 바탕) */
+  --color-story-bg: #000000;
+  --color-story-text: #FFFFFF;
+  --color-story-dim: rgb(255 255 255 / 0.35);
+  --color-story-line: rgb(255 255 255 / 0.6);
+  --color-story-shade: rgb(0 0 0 / 0.55);
+  --color-story-text-shadow: rgb(0 0 0 / 0.6);
+  --color-story-sticker: #FFFFFF;
+  --color-story-sticker-text: #111111;
+  --color-story-location: #6741D9;
+  --color-story-like: #FF3B5C;
+  --color-story-picked: #E9E3FF;
+  --color-story-rain: rgb(215 228 238 / 0.45);
+  --color-story-avatar: #D9D2C5;
+  --color-story-avatar-text: #3A3226;
+  --story-sb-night: radial-gradient(circle at 25% 40%, rgb(255 196 110 / 0.45), transparent 22%), radial-gradient(circle at 80% 48%, rgb(255 120 120 / 0.35), transparent 18%), linear-gradient(180deg, #0B1622 0%, #173247 50%, #0E1A22 100%);
+  --story-sb-rain: radial-gradient(circle at 20% 45%, rgb(255 196 110 / 0.5), transparent 20%), radial-gradient(circle at 70% 38%, rgb(150 210 255 / 0.45), transparent 16%), linear-gradient(180deg, #1A2733 0%, #2C4252 55%, #111A21 100%);
+  --story-sb-dusk: radial-gradient(circle at 50% 70%, rgb(255 214 150 / 0.7), transparent 30%), linear-gradient(180deg, #2E2A5C 0%, #B3527A 50%, #F2A766 78%, #3A2A3E 100%);
+  --story-sb-sea: radial-gradient(circle at 70% 25%, rgb(255 255 255 / 0.6), transparent 10%), linear-gradient(180deg, #8EC9F0 0%, #CFE9F7 45%, #2B7BB5 46%, #144A75 100%);
+  --story-sb-snow: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.5), transparent 25%), linear-gradient(180deg, #A8B4C4 0%, #DDE3EA 60%, #F5F7FA 100%);
+  --story-sb-cafe: radial-gradient(circle at 30% 30%, rgb(255 210 150 / 0.55), transparent 22%), radial-gradient(circle at 75% 60%, rgb(255 230 190 / 0.35), transparent 18%), linear-gradient(180deg, #3B2A20 0%, #6B4A35 55%, #2A1D16 100%);
+  --story-sb-bloom: radial-gradient(circle at 25% 25%, rgb(255 220 235 / 0.9), transparent 22%), radial-gradient(circle at 75% 40%, rgb(255 200 220 / 0.8), transparent 20%), linear-gradient(180deg, #F7C6D9 0%, #FBE3EC 50%, #9CC8A2 100%);
+  /* 배달 */
+  --color-delivery-accent: #C2410C;
+  --color-delivery-soft: #FFF4ED;
+  --color-delivery-text-on-accent: #FFFFFF;
+}

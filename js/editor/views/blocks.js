@@ -127,6 +127,8 @@ function resolveNewCharacter(ctx, value) {
 }
 
 /** 블록 종류 → 카드 배지 색 묶음 (모양만 정함) */
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery'];
+
 const BADGE_KIND = {
   narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration', phone: 'messenger',
   messenger: 'messenger', sns: 'messenger', call: 'messenger', notify: 'messenger', email: 'messenger', voice: 'messenger',
@@ -166,6 +168,7 @@ export function blockCard(ctx, scene, index) {
     random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
+  else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
   const card = el('article', { class: `blk blk-${block.type} kind-${BADGE_KIND[block.type] ?? 'other'}`, 'data-block': index },

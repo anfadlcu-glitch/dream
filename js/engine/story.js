@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 9;
+export const CURRENT_SCHEMA_VERSION = 10;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -23,7 +23,21 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 8버전: 텍스트 에디터의 [멈춤]
   'pause',
   // 9버전: 아날로그 종이 기믹 — 접힌 쪽지 / 구겨진 종이 / 비밀 잉크
-  'note', 'crumple', 'ink'];
+  'note', 'crumple', 'ink',
+  // 10버전: 게시판·포스트잇·앱 화면 — 게시판(익명/학교), 포스트잇, 중고거래, DM, 스토리, 배달
+  'board', 'postit', 'market', 'dm', 'story', 'delivery'];
+/** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
+export const BOARD_STYLES = ['anon', 'school'];
+/** 포스트잇 색 */
+export const POSTIT_COLORS = ['yellow', 'pink', 'sky', 'green', 'purple'];
+/** 스토리 배경 그림 (사진을 올리는 대신 정해진 그림) */
+export const STORY_BACKDROPS = ['night', 'rain', 'dusk', 'sea', 'snow', 'cafe', 'bloom'];
+/** 중고거래 상태 */
+export const MARKET_STATUSES = ['selling', 'reserved', 'sold'];
+/** 배달 단계 (독자가 새로고침할 때마다 한 칸씩) */
+export const DELIVERY_STEPS = ['주문 접수', '조리 중', '배달 출발', '도착'];
+/** 화면 블록에 넣을 수 있는 개수 */
+export const SCREEN_LIMITS = { comments: 60, pages: 10, notes: 12, messages: 60, slides: 6, items: 12, autoMs: [1000, 30000] };
 /** 접힌 쪽지를 펼치는 방향 (독자가 그쪽으로 끌어야 열림) */
 export const NOTE_DIRECTIONS = ['up', 'down', 'left', 'right'];
 /** 비밀 잉크 도구: UV 라이트 / 특수 시약 */
@@ -141,6 +155,8 @@ const MIGRATIONS = {
   7: (story) => story,
   // 8 → 9: 종이 기믹 블록 — 접힌 쪽지(note), 구겨진 종이(crumple), 비밀 잉크(ink). 예전 작품은 그대로.
   8: (story) => story,
+  // 9 → 10: 게시판·포스트잇·중고거래·DM·스토리·배달 화면 블록. 예전 작품은 그대로.
+  9: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -241,6 +257,7 @@ export function prepareStory(raw) {
       if (b.type === 'pause') b.ms = clampInt(b.ms, 100, 3000, 800);
       if (b.type === 'note' && !NOTE_DIRECTIONS.includes(b.direction)) b.direction = 'right';
       if (b.type === 'ink' && !INK_TOOLS.includes(b.tool)) b.tool = 'uv';
+      if (SCREEN_TYPES.includes(b.type)) normalizeScreen(b);
       if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
         if (b.type === 'messenger') normalizeMessengerLook(b);
@@ -290,6 +307,12 @@ export function prepareStory(raw) {
       }
       if (block.type === 'ending' && !story.endings[block.endingId]) {
         warnings.push(`${where}: 엔딩 "${block.endingId}"이(가) endings에 없어요.`);
+      }
+      if (block.type === 'story' && block.poll) {
+        for (const opt of block.poll.options) for (const eff of opt.effects ?? []) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where} 투표: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
       }
       if (block.type === 'choice' || block.type === 'random' || block.type === 'system') {
         (Array.isArray(block.type === 'system' ? block.buttons : block.options) ? (block.type === 'system' ? block.buttons : block.options) : []).forEach((opt, j) => {
@@ -350,6 +373,78 @@ export function prepareStory(raw) {
   }
 
   return { story: errors.length ? null : story, errors, warnings };
+}
+
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery'];
+/** 글 칸: 문자열로, 길이 제한 */
+const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
+/** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
+function normalizeScreen(b) {
+  const L = SCREEN_LIMITS;
+  const list = (v, max) => (Array.isArray(v) ? v.filter(isObject).slice(0, max) : []);
+  if (b.type === 'board') {
+    if (!BOARD_STYLES.includes(b.style)) b.style = 'anon';
+    for (const k of ['name', 'title', 'author']) b[k] = str(b[k], 200);
+    b.body = str(b.body);
+    for (const k of ['likes', 'views']) if (b[k] !== undefined) b[k] = clampInt(b[k], 0, 9999999, 0);
+    b.pages = list(b.pages, L.pages).map((p, i) => {
+      const page = { comments: list(p.comments, L.comments).map((c) => {
+        const out = { name: str(c.name, 40), text: str(c.text, 1000) };
+        for (const k of ['reply', 'op', 'me', 'deleted']) if (c[k] === true) out[k] = true;
+        return out;
+      }) };
+      if (i > 0 && p.auto !== undefined) page.auto = clampInt(p.auto, ...L.autoMs, 5000);
+      return page;
+    });
+    if (!b.pages.length) b.pages = [{ comments: [] }];
+  }
+  if (b.type === 'postit') {
+    b.name = str(b.name, 100);
+    b.notes = list(b.notes, L.notes).map((n) => ({ color: POSTIT_COLORS.includes(n.color) ? n.color : 'yellow', text: str(n.text, 200) }));
+  }
+  if (b.type === 'market' || b.type === 'dm') {
+    b.messages = list(b.messages, L.messages).map((m) => {
+      const out = { from: m.from === 'me' ? 'me' : str(m.from, 40) };
+      if (m.photo !== undefined) out.photo = str(m.photo, 100);
+      else out.text = str(m.text, 1000);
+      if (b.type === 'dm' && m.heart === true) out.heart = true;
+      return out;
+    });
+  }
+  if (b.type === 'market') {
+    b.app = str(b.app, 30);
+    const item = isObject(b.item) ? b.item : {};
+    b.item = { name: str(item.name, 100), price: str(item.price, 30), place: str(item.place, 30), status: MARKET_STATUSES.includes(item.status) ? item.status : 'selling' };
+    for (const k of ['manner', 'meet']) if (b[k] !== undefined) b[k] = str(b[k], 100);
+  }
+  if (b.type === 'dm') {
+    b.account = str(b.account, 40);
+    if (b.seen !== true) delete b.seen;
+  }
+  if (b.type === 'story') {
+    b.account = str(b.account, 40);
+    b.ago = str(b.ago, 20);
+    b.slides = list(b.slides, L.slides).map((s) => {
+      const out = { backdrop: STORY_BACKDROPS.includes(s.backdrop) ? s.backdrop : 'night' };
+      for (const k of ['alt', 'music', 'location', 'text', 'small', 'tag']) if (s[k]) out[k] = str(s[k], 120);
+      if (s.poll === true) out.poll = true;
+      return out;
+    });
+    if (!b.slides.length) b.slides = [{ backdrop: 'night' }];
+    if (b.poll !== undefined) {
+      const poll = isObject(b.poll) ? b.poll : {};
+      const options = list(poll.options, 4).map((o) => ({ ...o, text: str(o.text, 60) }));
+      if (options.length >= 2) b.poll = { question: str(poll.question, 120), options };
+      else delete b.poll;
+    }
+    if (b.poll && !b.slides.some((s) => s.poll)) b.slides[b.slides.length - 1].poll = true;
+  }
+  if (b.type === 'delivery') {
+    for (const k of ['app', 'store', 'request', 'rider', 'eta']) b[k] = str(b[k], 200);
+    b.items = list(b.items, L.items).map((it) => ({ name: str(it.name, 60), qty: clampInt(it.qty, 1, 99, 1), price: clampInt(it.price, 0, 10000000, 0) }));
+    b.fee = clampInt(b.fee, 0, 1000000, 0);
+    b.step = clampInt(b.step, 0, DELIVERY_STEPS.length - 1, 0);
+  }
 }
 
 /** 메신저 방 꾸미기·메시지별 '몇 초 뒤 읽음'을 정해진 값만 남김 */

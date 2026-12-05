@@ -37,6 +37,9 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
 .w-toolbar::-webkit-scrollbar { display: none; }
 .w-tool { flex: none; min-height: 34px; padding: 0 10px; }
+.w-extra { display: flex; flex-direction: column; gap: 4px; padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+.w-extra-label { font-size: var(--text-meta); font-weight: 700; color: var(--color-text-muted); }
+.w-tool-icon { margin-right: 4px; }
 .w-tool-sep { flex: none; width: 1px; margin: 4px 2px; background: var(--color-border); }
 .w-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .w-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 60%; }

@@ -48,6 +48,12 @@ export const BLOCK_LABELS = {
   poll: { icon: '🗳', label: '투표' },
   quote: { icon: '❝', label: '인용구' },
   phone: { icon: '📱', label: '가상 휴대폰' },
+  board: { icon: '📋', label: '게시판' },
+  postit: { icon: '🗒', label: '포스트잇' },
+  market: { icon: '🥕', label: '중고거래' },
+  dm: { icon: '✈', label: 'DM' },
+  story: { icon: '⭕', label: '스토리' },
+  delivery: { icon: '🛵', label: '배달' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -195,6 +201,13 @@ export function newBlock(type, story) {
       lock: { code: '', hint: '' },
       apps: [{ app: 'messages', badge: 1, text: '' }, { app: 'notes', text: '', memory: '' }],
     };
+    // 화면 블록: 내용은 글쓰기 에디터의 「추가 도구」에서 고쳐요
+    case 'board': return { type, style: 'anon', title: '', body: '', pages: [{ comments: [{ name: '익명1', text: '' }] }] };
+    case 'postit': return { type, notes: [{ color: 'yellow', text: '' }] };
+    case 'market': return { type, item: { name: '', price: '', status: 'selling' }, messages: [{ from: firstChar || 'me', text: '' }] };
+    case 'dm': return { type, account: '', messages: [{ from: firstChar || 'me', text: '' }] };
+    case 'story': return { type, account: '', slides: [{ backdrop: 'night' }] };
+    case 'delivery': return { type, store: '', items: [{ name: '', qty: 1, price: 0 }], fee: 0, step: 0 };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }
 }

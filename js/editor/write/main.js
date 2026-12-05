@@ -29,7 +29,8 @@ import { publishView } from '../views/publish.js';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
+import { SCREEN_TEMPLATES } from './screen-templates.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -226,6 +227,19 @@ function writePane() {
     tool('비밀잉크', 'ink', '[비밀잉크: uv 또는 시약] 겉글 | 비밀 글'),
   );
 
+  // 추가 도구: 누르면 커서 줄에 화면 블록 예시가 통째로 들어가요 (글자만 바꾸면 끝)
+  const screenTools = el('div', { class: 'w-extra', role: 'group', 'aria-label': '추가 도구 (화면 블록 예시 넣기)' },
+    el('span', { class: 'w-extra-label', text: '추가 도구' }),
+    el('div', { class: 'w-toolbar' }, SCREEN_TEMPLATES.map((t) => el('button', {
+      class: 'line-btn w-tool', type: 'button', title: `${t.label} 예시 넣기 · ${t.help}`,
+      onpointerdown: (e) => e.preventDefault(),
+      onclick: () => {
+        edit((text, start) => insertScreenTemplate(text, start, t.text));
+        toast(`${t.label} 예시를 넣었어요. ${t.help}`);
+      },
+    }, el('span', { class: 'w-tool-icon', 'aria-hidden': 'true', text: t.icon }), t.label))),
+  );
+
   refs.chips = el('div', { class: 'w-chips', role: 'group', 'aria-label': '인물 (누르면 그 인물의 말풍선 줄)' });
   refs.cond = el('select', { class: 'w-cond', 'aria-label': '이전 선택 조건 넣기' });
   refs.cond.addEventListener('change', () => {
@@ -261,7 +275,7 @@ function writePane() {
   refs.info = el('p', { class: 'w-count', 'aria-live': 'polite' });
   refs.issues = el('ul', { class: 'w-issues' });
   const pane = el('section', { class: 'w-pane w-write' },
-    el('div', { class: 'w-tools' }, toolbar, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+    el('div', { class: 'w-tools' }, toolbar, screenTools, el('div', { class: 'w-row' }, refs.chips, refs.cond)),
     refs.suggestBar,
     text,
     refs.suggest,
@@ -573,6 +587,12 @@ const SYNTAX = [
   ['[구겨진종이] 편지 내용', '탭·문지르기로 펴는 종이'],
   ['[비밀잉크: uv] 겉글 | 비밀 글', 'UV 빛(uv)이나 시약으로 비춰야 보이는 글. 오래 본 독자는 기억의 조각'],
   ['[봤다면: 비밀 글] 글', '비밀 잉크를 본 독자에게만'],
+  ['[익명게시판: 이름] / [학교게시판: 이름]', '게시판 화면. 아래 2칸 들여쓴 줄: 제목: · 본문: · 공감: · 익명1: 댓글 · ㄴ글쓴이: 대댓글. [새로고침] 아래 댓글은 독자가 새로고침을 누르면 올라와요 ([새로고침: 자동 5초]는 저절로)'],
+  ['[포스트잇: 이름]', '코르크판 포스트잇. 노랑: · 분홍: · 하늘: · 연두: · 보라: 메모'],
+  ['[중고거래: 앱 이름]', '중고거래 채팅. 물건: 이름 | 가격 | 동네 · 상태: 판매중/예약중/거래완료 · @은우: 대화 · 약속: 시간·장소'],
+  ['[DM: 계정]', 'DM 화면. @은우: 대화 · [사진: 설명] · 하트 · 읽음'],
+  ['[스토리: 계정 · 2시간]', '화면 전체 스토리. 사진: · 배경: 비/밤/노을/바다/눈/카페/꽃 · 음악: · 위치: · 글: · 태그: 나 · [다음 장] · 투표: 질문 | 보기1 | 보기2 (투표는 선택지처럼 [선택했다면: 보기1])'],
+  ['[배달: 앱 이름]', '배달 현황. 가게: · 메뉴: 이름 | 개수 | 가격 · 배달팁: · 요청: · 라이더: · 도착: (독자가 새로고침을 누르면 단계가 넘어가요)'],
   ['[엔딩: 제목]', '엔딩'],
   ['// 메모', '작가만 보는 메모'],
   ['ㅇㅇ는 / {이름:는}', '독자 이름 + 조사 자동'],

@@ -205,3 +205,29 @@ export function applyRoom(text, start, end, spec, speaker = '나') {
   const caret = from + inserted.length;
   return { text: text.slice(0, from) + inserted + text.slice(to), start: caret, end: caret };
 }
+
+/**
+ * 「추가 도구」: 화면 블록 예시를 통째로 넣기.
+ * 커서 줄이 비어 있으면 그 자리에, 글이 있으면 그 줄 다음에 넣어요. 앞뒤 글과 붙지 않게 빈 줄을 둬요
+ * @param {string} text @param {number} at @param {string[]} lines
+ */
+export function insertScreenTemplate(text, at, lines) {
+  const from = text.lastIndexOf('\n', at - 1) + 1;
+  const lineEnd = text.indexOf('\n', from) < 0 ? text.length : text.indexOf('\n', from);
+  const current = text.slice(from, lineEnd);
+  const block = lines.join('\n');
+  let before;
+  let after;
+  if (!current.trim()) {
+    before = text.slice(0, from);
+    after = text.slice(lineEnd);
+  } else {
+    before = `${text.slice(0, lineEnd)}\n`;
+    after = text.slice(lineEnd);
+  }
+  if (before.trim() && !before.endsWith('\n\n')) before += before.endsWith('\n') ? '\n' : '\n\n';
+  const tail = after.replace(/^\n*/, '');
+  const next = `${before}${block}\n${tail ? `\n${tail}` : ''}`;
+  const caret = before.length + block.length;
+  return { text: next, start: caret, end: caret };
+}

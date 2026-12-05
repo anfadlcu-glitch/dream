@@ -76,9 +76,12 @@ export function step(story, game) {
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
 export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink'];
 
+/** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
+const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
+
 /** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
 export function isPausing(block) {
-  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'system' && block.display === 'popup');
+  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'system' && block.display === 'popup') || Boolean(storyPoll(block));
 }
 
 /** 가상 휴대폰에서 '기억'이 붙은 앱(열면 기억이 저장됨)의 번호 목록 */
@@ -96,6 +99,7 @@ export function phoneMemoryApps(block) {
  */
 export function blockOptions(block) {
   if (block?.type === 'choice' || block?.type === 'random') return Array.isArray(block.options) ? block.options : [];
+  if (block?.type === 'story') return storyPoll(block) ?? [];
   if (block?.type === 'call') {
     const options = [{ text: '받기' }];
     if (block.decline) options.push({ text: '거절', effects: block.decline.effects, goto: block.decline.goto, declined: true });
