@@ -23,7 +23,8 @@ import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
-import { saveWork, listWorks } from '../works.js';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
+import { studioEditKey } from '../studio.js';
 import { infoView } from '../views/info.js';
 import { publishView } from '../views/publish.js';
 import { suggestEffects, applySuggestions } from './suggest.js';
@@ -99,6 +100,17 @@ function openDoc(id) {
   url.searchParams.set('id', id);
   history.replaceState(null, '', url);
   reparse();
+  if (!storage.get(studioEditKey(id))) {
+    const previous = loadWork(storage, id);
+    if (previous) {
+      // 이전 버전에서도 이미 달라진 두 원고가 있으면 자동으로 합치거나 덮지 않아요.
+      const comparable = (work) => JSON.stringify(prepareStory(work).story, (_, value) =>
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+          : value);
+      if (comparable(previous) !== comparable(state.parsed.story)) storage.set(studioEditKey(id), true);
+    }
+  }
   snapshot(); // 열 때 한 칸 (같은 글이면 안 넣음)
   render();
   return true;
@@ -125,10 +137,11 @@ function saveNow(force = false) {
   if (!state.id || (!state.dirty && !force)) return;
   state.dirty = false;
   const ok = storage.set(docKey(state.id), state.doc);
-  const copyOk = saveWork(storage, state.parsed.story); // 발행·고급 연출 모드가 읽는 작품 데이터
+  const preserveStudio = storage.get(studioEditKey(state.id)) === true;
+  const copyOk = preserveStudio || saveWork(storage, state.parsed.story); // 고급 편집본은 명시적으로만 교체해요.
   if (Date.now() - state.lastSnapAt > SNAPSHOT_EVERY_MS) snapshot();
   const persistent = ok && storage.isPersistent();
-  setStatus(!persistent ? '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' : copyOk ? '저장됨 ✓' : '원고 저장됨 · 작품 JSON 사본은 임시 저장');
+  setStatus(!persistent ? '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' : preserveStudio ? '원고 저장됨 · 고급 편집본 유지' : copyOk ? '저장됨 ✓' : '원고 저장됨 · 작품 JSON 사본은 임시 저장');
   return persistent;
 }
 document.addEventListener('visibilitychange', () => document.hidden && saveNow());
@@ -654,10 +667,12 @@ function renderSide() {
   if (!refs.side || side === 'write') return;
   if (side === 'info') refs.side.replaceChildren(infoView(sideCtx));
   else if (side === 'publish') {
-    saveNow(true);
+    saveNow();
     refs.side.replaceChildren(
       el('div', { class: 'w-publish-check' }, reviewButton('w-publish-review'),
-        el('small', { class: 'hint', text: '로그인하기 전에 먼저 확인할 수 있어요.' })),
+        el('small', { class: 'hint', text: storage.get(studioEditKey(state.id)) === true
+          ? '글쓰기 원고만 발행해요. 고급 편집본은 스튜디오에서 발행할 수 있어요.'
+          : '로그인하기 전에 먼저 확인할 수 있어요.' })),
       publishView(sideCtx),
     );
   } else refs.side.replaceChildren(previewPane());
@@ -753,12 +768,31 @@ function openDocList() {
 }
 
 function openAdvanced() {
-  saveNow(true);
-  openSheet('고급 연출 모드', () => [
-    el('p', { text: '블록을 하나씩 만지며 폰 화면·효과·변수까지 세밀하게 고치는 예전 에디터예요.' }),
-    el('p', { class: 'hint', text: '고급 연출 모드에서 고친 내용은 이 텍스트로 돌아오지 않아요. 텍스트에서 다시 고치면 고급 모드에서 고친 부분은 덮어써져요.' }),
-    el('a', { class: 'btn primary', href: 'editor.html', text: '고급 연출 모드 열기' }),
-  ]);
+  const id = state.id;
+  saveNow();
+  if (!loadWork(storage, id)) saveNow(true);
+  const preserved = storage.get(studioEditKey(id)) === true;
+  const href = `editor.html?id=${encodeURIComponent(id)}`;
+  openSheet('고급 연출 스튜디오', (close) => [
+    el('p', { text: '지금 보고 있는 작품을 장면과 블록 단위로 편집할 수 있어요.' }),
+    el('p', { class: 'hint', text: preserved
+      ? '글쓰기 원고와 고급 편집본을 따로 보관 중이에요. 어느 쪽을 열어도 다른 원고를 자동으로 덮어쓰지 않아요.'
+      : '스튜디오에서 편집을 시작하면 고급 편집본과 글쓰기 원고를 구분해 저장해요.' }),
+    el('a', { class: 'btn primary', href, text: '이 작품의 스튜디오 열기' }),
+    preserved ? confirmButton({
+      label: '글쓰기 원고로 고급 편집본 교체', confirmLabel: '이전 편집본을 백업하고 교체',
+      className: 'btn ghost', onConfirm: () => {
+        if (state.id !== id) return;
+        reparse();
+        saveNow();
+        const result = replaceWork(storage, loadWork(storage, id), state.parsed.story);
+        if (!result.story) return toast(result.errors[0] ?? '고급 편집본을 바꾸지 못했어요.');
+        storage.remove(studioEditKey(id));
+        close();
+        toast('고급 편집본을 교체했어요. 스튜디오의 백업·교체에서 이전 편집본을 복구할 수 있어요.');
+      },
+    }) : null,
+  ].filter(Boolean));
 }
 
 /** [카톡] 설정 창의 고를 거리 (글에 쓰이는 낱말과 같은 이름) */
