@@ -97,6 +97,7 @@ async function profileView(me) {
   } });
 
   const list = el('ul', { class: 'my-works' }, el('li', { class: 'hint', text: '불러오는 중…' }));
+  const inbox = el('div', { class: 'inbox' });
   page(me,
     next ? el('a', { class: 'btn primary big', href: next, text: '← 원래 보던 곳으로' }) : null,
     el('div', { class: 'profile-head' },
@@ -112,6 +113,7 @@ async function profileView(me) {
     ),
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
+    inbox,
     el('a', { class: 'btn', href: 'editor.html', text: '에디터 열기' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
@@ -119,6 +121,7 @@ async function profileView(me) {
   try {
     const works = await api.myWorks(me.user.id);
     list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
+    if (works.length) fillInbox(inbox, works);
   } catch (e) {
     list.replaceChildren(el('li', { class: 'form-error', text: e.message }));
   }
@@ -135,7 +138,7 @@ function myWorkItem(w) {
     el('strong', { class: 'work-title', text: w.title }),
     el('small', { class: 'hint', text: `마지막 수정 ${formatDate(new Date(w.updated_at).getTime())}` }),
     el('div', { class: 'row-tools' },
-      el('a', { class: 'btn small', href: `read.html?id=${w.id}`, text: '읽기' }),
+      el('a', { class: 'btn small', href: `work.html?id=${w.id}`, text: '작품 보기' }),
       el('button', { class: 'btn small', type: 'button', text: '에디터로 가져오기', onclick: async () => {
         try {
           const full = await api.getWork(w.id);
@@ -161,6 +164,56 @@ function myWorkItem(w) {
     ),
   );
   return item;
+}
+
+/**
+ * 응원 보관함 + 막힘 제보 (내 작품에 온 것만. 서버 규칙이 남의 것은 안 줌)
+ * 응원 쪽지는 보낸 사람이 안 보여요 (익명)
+ */
+async function fillInbox(box, works) {
+  const titles = new Map(works.map((w) => [w.id, w.title]));
+  const titleOf = (id) => titles.get(id) ?? '지운 작품';
+  const [notes, stuck] = await Promise.all([api.cheerInbox().catch(() => null), api.stuckReports().catch(() => null)]);
+
+  const noteList = el('ul', { class: 'note-list' });
+  for (const n of notes ?? []) {
+    const item = el('li', { class: 'panel note' },
+      el('p', { class: 'note-meta', text: `${titleOf(n.work_id)} · ${formatDate(new Date(n.created_at).getTime())}` }),
+      el('p', { class: 'note-body', text: n.body }));
+    item.append(confirmButton({ label: '지우기', confirmLabel: '한 번 더 누르면 지워요', className: 'btn small ghost', onConfirm: async () => {
+      try {
+        await api.deleteCheer(n.id);
+        item.remove();
+      } catch (e) {
+        toast(e.message);
+      }
+    } }));
+    noteList.append(item);
+  }
+  const stuckList = el('ul', { class: 'note-list' });
+  for (const s of stuck ?? []) {
+    const item = el('li', { class: 'panel note' },
+      el('p', { class: 'note-meta', text: `${titleOf(s.work_id)} · ${formatDate(new Date(s.last_at).getTime())}` }),
+      el('p', { class: 'note-body', text: `장면 「${s.scene_id}」의 ${s.block_index + 1}번째 블록 근처에서 막혔어요 (${s.reports}번 제보)` }));
+    item.append(el('button', { class: 'btn small ghost', type: 'button', text: '고쳤어요 (지우기)', onclick: async () => {
+      try {
+        await api.deleteStuck(s.work_id, s.scene_id, s.block_index);
+        item.remove();
+      } catch (e) {
+        toast(e.message);
+      }
+    } }));
+    stuckList.append(item);
+  }
+  box.replaceChildren(...[
+    el('h2', { class: 'section-title', text: `응원 보관함 ${notes?.length ?? 0}` }),
+    el('p', { class: 'hint', text: '독자가 엔딩에서 보낸 비공개 쪽지예요. 나만 읽을 수 있고, 보낸 사람은 보이지 않아요.' }),
+    notes === null ? el('p', { class: 'form-error', text: '응원 쪽지를 불러오지 못했어요.' })
+      : notes.length ? noteList : el('p', { class: 'hint', text: '아직 받은 쪽지가 없어요.' }),
+    stuck?.length ? el('h2', { class: 'section-title', text: `막힘 제보 ${stuck.length}` }) : null,
+    stuck?.length ? el('p', { class: 'hint', text: '독자가 "여기서 막혔어요"를 누른 곳이에요. 에디터 검사 탭에서 연결을 확인해 보세요.' }) : null,
+    stuck?.length ? stuckList : null,
+  ].filter(Boolean)); // null이 "null" 글자로 들어가지 않게
 }
 
 async function render() {
