@@ -235,7 +235,7 @@ export function textSettingsSheet({ settings, onChange }) {
   ]);
 }
 
-export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onNotebook = null, onStuck = null }) {
+export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onNotebook = null, onBoard = null, onStuck = null }) {
   return openSheet('메뉴', (close) => [
     el('div', { class: 'menu-grid' },
       tile('저장', () => { close(); onSave(); }),
@@ -243,6 +243,7 @@ export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, o
       tile('엔딩 도감', () => { close(); onCollection(); }),
       tile('읽기 설정', () => { close(); onText(); }),
       onNotebook ? tile('수첩', () => { close(); onNotebook(); }) : null,
+      onBoard ? tile('추리 보드', () => { close(); onBoard(); }) : null,
     ),
     onStuck ? el('button', { class: 'btn', type: 'button', text: '여기서 막혔어요 · 작가에게 알리기', onclick: () => { close(); onStuck(); } }) : null,
     el('p', { class: 'hint', text: '문장을 길게 누르면 인용 카드 이미지를 만들 수 있어요.' }),

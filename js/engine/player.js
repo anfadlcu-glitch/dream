@@ -11,7 +11,8 @@
  *   trail: [{ index: 0 }, { index: 2, option: 1 }],  // 이 장면에서 이미 보여 준 블록 (불러오기 때 다시 그림)
  *   endingId: null,    // 엔딩에 도착하면 엔딩 id
  *   items: [{ kind: 'clue', name: '피 묻은 손수건' }],  // 모은 단서·아이템 (수첩에 보임)
- *   tries: { 'scene1:4': 2 },  // 잠금장치에서 지금까지 틀린 횟수 (새로고침해도 이어짐. 풀면 지움)
+ *   tries: { 'scene1:4': 2 },  // 잠금장치·추리에서 지금까지 틀린 횟수 (새로고침해도 이어짐. 풀면 지움)
+ *   calls: [{ from: 'c1', number, dir: 'in'|'out', result: 'answered'|'declined', scene }],  // 통화 기록 (휴대폰 통화 앱에 보임)
  * }
  */
 import { evaluate } from './conditions.js';
@@ -65,7 +66,10 @@ export function step(story, game) {
       // 단서·아이템 획득: 수첩에 넣고, 붙여 둔 변수 바꾸기도 적용
       const name = String(block.name ?? '').trim();
       const items = Array.isArray(game.items) ? game.items : [];
-      if (name && !items.some((it) => it.name === name)) next.items = [...items, { kind: block.kind ?? 'item', name }];
+      const fresh = name && !items.some((it) => it.name === name);
+      if (fresh) next.items = [...items, { kind: block.kind ?? 'item', name }];
+      // 증거는 처음 모을 때만 기억을 바꿈 (같은 장면을 다시 지나가도 증거수가 두 번 늘지 않게)
+      if (block.kind === 'evidence' && !fresh) return { kind: 'block', block, index: i, game: next };
       const { vars, changes } = applyEffects(story, next.vars, block.effects);
       next.vars = vars;
       return { kind: 'block', block, index: i, game: next, changes };
@@ -81,13 +85,14 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce'];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
 
 /** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
 export function isPausing(block) {
+  if (block?.type === 'call' && block.cont) return false; // 통화 이어지는 줄: 받기/거절 없이 바로 이어서
   return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'system' && block.display === 'popup') || Boolean(storyPoll(block));
 }
 
@@ -113,7 +118,7 @@ export function blockOptions(block) {
   if (block?.type === 'choice' || block?.type === 'random') return Array.isArray(block.options) ? block.options : [];
   if (block?.type === 'story') return storyPoll(block) ?? [];
   if (block?.type === 'call') {
-    const options = [{ text: '받기' }];
+    const options = [{ text: '받기', effects: block.accept?.effects }];
     if (block.decline) options.push({ text: '거절', effects: block.decline.effects, goto: block.decline.goto, declined: true });
     return options;
   }
@@ -123,6 +128,13 @@ export function blockOptions(block) {
     // 잠금장치: 최대 시도를 넘기면 '오답'으로 (wrong을 안 정했어도 그 자리에서 계속)
     if (block.wrong || block.maxTries) options.push({ text: '오답', effects: block.wrong?.effects, goto: block.wrong?.goto, wrong: true });
     return options;
+  }
+  if (block?.type === 'deduce') {
+    // 0번 = 추리 성공, 1번 = 포기·기회를 다 씀 (막히지 않게 늘 있음)
+    return [
+      { text: '추리 성공', effects: block.correct?.effects, goto: block.correct?.goto },
+      { text: '포기', effects: block.wrong?.effects, goto: block.wrong?.goto, wrong: true },
+    ];
   }
   if (block?.type === 'investigate') {
     // 모든 곳을 조사해야 넘어감. 조사한 곳마다 붙인 변수 바꾸기는 이때 한꺼번에 적용
@@ -197,6 +209,19 @@ export function hashAnswer(text) {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/**
+ * 추리 조합 판정: 고른 증거가 필요한 증거와 똑같은 묶음인지 (순서는 상관없음)
+ * @returns {'correct' | 'partial' | 'wrong'}  partial = 고른 건 다 맞는데 아직 모자람
+ */
+export function judgeDeduction(block, picked) {
+  const need = new Set(Array.isArray(block?.need) ? block.need : []);
+  const got = new Set((Array.isArray(picked) ? picked : []).map((n) => String(n).trim()));
+  if (!need.size) return 'wrong';
+  const allIn = [...got].every((n) => need.has(n));
+  if (allIn && got.size === need.size) return 'correct';
+  return allIn && got.size > 0 ? 'partial' : 'wrong';
 }
 
 export function isCorrectAnswer(block, text) {
@@ -275,6 +300,24 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
 
   let effects = Array.isArray(option.effects) ? option.effects : [];
   let tries = game.tries;
+  let calls = game.calls;
+  if (block.type === 'call') {
+    // 통화 기록: 휴대폰 통화 앱에 보임 (최근 50개)
+    const entry = { from: block.from, dir: block.outgoing ? 'out' : 'in', result: option.declined ? 'declined' : 'answered', scene: game.sceneId };
+    if (block.number) entry.number = block.number;
+    calls = [...(Array.isArray(calls) ? calls : []), entry].slice(-50);
+  }
+  if (block.type === 'deduce') {
+    if (tries && tryKey(game, blockIndex) in tries) {
+      tries = { ...tries };
+      delete tries[tryKey(game, blockIndex)];
+    }
+    // 추리 성공: 결론을 수첩·추리 보드에 (어떤 증거를 이었는지도)
+    const name = String(block.conclusion || block.name || '').trim();
+    if (optionIndex === 0 && name && !(items ?? []).some((it) => it.name === name)) {
+      items = [...(Array.isArray(items) ? items : []), { kind: 'deduction', name, from: [...(block.need ?? [])] }];
+    }
+  }
   if (block.type === 'input') {
     // 잠금장치: 틀린 횟수를 변수에 적고, 풀었으면 얻는 물건을 수첩에
     const wrongCount = triesOf(game, blockIndex);
@@ -293,6 +336,7 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     vars,
     items,
     tries,
+    calls,
     index: blockIndex + 1,
     trail: [...game.trail, entry],
   };

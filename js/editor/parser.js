@@ -158,7 +158,11 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
-export const SCREEN_WORDS = { 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+/** 증거 분류 낱말 */
+export const EVIDENCE_WORDS = { 사진: 'photo', 문서: 'document', 서류: 'document', 쪽지: 'document', 메모: 'document', 물건: 'object', 물품: 'object', 기록: 'record', 증언: 'testimony', 진술: 'testimony' };
+/** 이름 → 기억 이름에 쓸 수 있는 글자만 (띄어쓰기는 _) */
+const safeName = (s) => String(s).trim().replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 24);
 /** 포스트잇 색 낱말 */
 export const POSTIT_COLOR_WORDS = { 노랑: 'yellow', 분홍: 'pink', 하늘: 'sky', 연두: 'green', 보라: 'purple' };
 /** 스토리 배경 그림: 사진 설명에 이 낱말이 있으면 그 배경 (배경: 낱말 로 직접 골라도 됨) */
@@ -232,6 +236,12 @@ export function parseStory(source, options = {}) {
   /** @type {string[]} 침묵 플래그 (s1, s2…) */
   const silences = [];
   let lockCount = 0;
+  let deduceCount = 0;
+  /** @type {Array<{ name: string, line: number }>} 추리 조합에 쓴 증거 (끝에서 모으는 곳이 있는지 검사) */
+  const evidenceUses = [];
+  /** @type {any} [전화: 해원] ~ [전화종료] 사이 (통화 중) */
+  let call = null;
+  let callCount = 0;
   /** @type {{ delay?: number, hesitate?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
@@ -317,6 +327,115 @@ export function parseStory(source, options = {}) {
     delete pending.divider;
   };
 
+  // ── 전화 ──
+  /** 통화 안의 줄은 '전화를 받았을 때만' 보임 */
+  const callCond = (cond) => {
+    if (!call?.acc) return cond;
+    const acc = { flag: call.acc };
+    if (cond && condKey(cond).includes(`"flag":"${call.acc}"`)) return cond;
+    return cond ? { all: [acc, cond] } : acc;
+  };
+  /** 통화 끝 표시 (cut: 뚝 끊김) */
+  const hangup = (cond, cut = false) => push(cut ? { type: 'callend', cut: true } : { type: 'callend' }, cond);
+  const endCall = (cut = false) => {
+    if (!call) return;
+    hangup(callCond(call.cond), cut);
+    call = null;
+    optionsHost = null;
+  };
+  /** [전화: 해원] / [전화: 해원, 발신] / [전화: 해원, 이어서] */
+  const startCall = (arg, line, cond) => {
+    endCall();
+    narr = chat = optionsHost = lastOption = null;
+    const parts = arg.split(/\s*[,，]\s*/).filter(Boolean);
+    const mode = (w) => /^(수신|발신|이어서|계속)$/.test(w);
+    const name = parts.find((p) => !mode(p)) ?? '';
+    if (!name) return fail(line, '누구의 전화인지 써 주세요. 예: [전화: 해원]');
+    const from = characterId(name);
+    if (from === 'me') return fail(line, '[전화: 나]는 쓸 수 없어요. 전화 건(받는) 상대 이름을 써 주세요.');
+    if (parts.some((p) => p === '이어서' || p === '계속')) {
+      // 다른 장면에서 통화를 이어 갈 때: 받기/거절 없이 통화 화면만
+      call = { from, name, acc: null, cond, cur: null, settings: false };
+      return;
+    }
+    callCount += 1;
+    const acc = `l${callCount}`;
+    variables[acc] = { type: 'flag', initial: false, label: `전화 받음: ${name}`, hidden: true };
+    const base = `전화_${safeName(name)}`;
+    /** @type {any} */
+    const block = { type: 'call', from, lines: [], open: true, accept: { effects: [{ set: acc, value: true }] }, decline: { effects: [] } };
+    if (declareVar(`${base}_받음`, 'flag', line, `${name} 전화 받음`)) block.accept.effects.push({ set: `${base}_받음`, value: true });
+    if (declareVar(`${base}_거절`, 'flag', line, `${name} 전화 거절`)) block.decline.effects.push({ set: `${base}_거절`, value: true });
+    if (parts.includes('발신')) {
+      block.outgoing = true;
+      delete block.decline;
+    }
+    push(block, cond);
+    call = { from, name, acc, cond, block, cur: { block, key: '' }, settings: true, line };
+  };
+  /** 통화 중 대사가 붙을 블록 (조건이 바뀌거나 선택지 뒤면 이어지는 통화 블록을 새로) */
+  const callTarget = (cond) => {
+    const key = condKey(cond);
+    if (call.cur && call.cur.key === key) return call.cur.block;
+    const block = push({ type: 'call', from: call.from, cont: true, open: true, lines: [] }, callCond(cond));
+    call.cur = { block, key };
+    return block;
+  };
+  /**
+   * 통화 중인 줄이면 처리하고 true
+   *   번호: · 상태: 발신 · 거절: #장면 / 불가 · 기억: · 거절기억:   (머리 줄 바로 아래)
+   *   @해원: 대사 / [잡음] / [끊김] / [정적: 3초] / [망설임] / 그냥 글 = 통화 속 지문
+   */
+  const callLine = (t, line, cond) => {
+    if (call.settings) {
+      const kv = t.match(/^(번호|상태|거절|거절하면|기억|받으면|거절기억)\s*[:：]\s*(.*)$/);
+      if (kv) {
+        const [, key, value] = kv;
+        const block = call.block;
+        if (key === '번호') block.number = value.trim().slice(0, 20);
+        else if (key === '상태') {
+          if (/발신/.test(value)) { block.outgoing = true; delete block.decline; }
+          else if (!/수신/.test(value)) warn(line, '상태는 수신(걸려 온 전화) 또는 발신(내가 건 전화)으로 써 주세요.');
+        } else if (key === '거절' || key === '거절하면') {
+          if (/^(불가|안\s*됨|없음|아니오)$/.test(value.trim())) delete block.decline;
+          else if (block.decline) sceneRef(block.decline, 'goto', value.trim(), line, '거절');
+          else warn(line, '내가 건 전화(발신)는 거절할 수 없어요.');
+        } else if (key === '기억' || key === '받으면') block.accept.effects.push(...parseMemory(value, line));
+        else if (block.decline) block.decline.effects.push(...parseMemory(value, line));
+        return true;
+      }
+      call.settings = false;
+    }
+    const said = t.match(/^@\s*([^:：]{1,20})[:：]\s?(.*)$/);
+    if (said) {
+      const from = characterId(said[1].trim());
+      const text = said[2];
+      if (!text.trim()) warn(line, '통화 대사가 비어 있어요.');
+      callTarget(cond).lines.push(from === call.from ? { text } : { from, text });
+      chars += text.length;
+      narr = null;
+      return true;
+    }
+    const fx = t.match(/^\[(잡음|노이즈|끊김|정적|망설임)(?:\s*:\s*([^\]]*))?\]$/);
+    if (fx) {
+      const lines = callTarget(cond).lines;
+      if (fx[1] === '잡음' || fx[1] === '노이즈') lines.push({ fx: 'noise' });
+      else if (fx[1] === '끊김') lines.push({ fx: 'cut' });
+      else {
+        const sec = Number((fx[2] ?? '').match(/(\d+(?:\.\d+)?)/)?.[1] ?? 2);
+        lines.push({ pause: Math.round(Math.min(10, Math.max(0.3, sec)) * 1000) });
+      }
+      return true;
+    }
+    if (!/^(\[|\?|->|\/\/|#)/.test(t)) {
+      callTarget(cond).lines.push({ note: t }); // (숨을 고르는 소리) 같은 통화 속 지문
+      chars += t.length;
+      return true;
+    }
+    call.cur = null; // 다른 블록이 끼면, 다음 대사는 새 통화 블록에 (순서 유지)
+    return false;
+  };
+
   /**
    * 한 줄 처리
    * @param {string} t 들여쓰기를 뺀 글
@@ -324,6 +443,19 @@ export function parseStory(source, options = {}) {
    * @param {Condition | null} cond 이 줄에 붙는 조건
    */
   const handle = (t, line, cond) => {
+    // [전화종료] / [전화끊김] / [전화종료: 끊김]
+    const hang = t.match(/^\[(?:전화|통화)\s*(종료|끝|끊김)(?:\s*:\s*([^\]]*))?\]$/);
+    if (hang) {
+      if (!call) return warn(line, `${t} 위에 [전화: 이름]이 없어요.`);
+      endCall(hang[1] === '끊김' || /끊김/.test(hang[2] ?? ''));
+      return;
+    }
+    const callHead = t.match(/^\[(?:전화|통화)(?:\s*:\s*([^\]]*))?\]$/);
+    if (callHead) return startCall(callHead[1] ?? '', line, cond);
+    if (call) {
+      if (callLine(t, line, cond)) return;
+      cond = callCond(cond);
+    }
     // [기억: 해원을_믿음, 신뢰 +1] → 화면에는 안 보이고 기억만 저장
     const mem = t.match(/^\[기억\s*:\s*([^\]]*)\]\s*(.*)$/);
     if (mem) {
@@ -486,7 +618,7 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
-    const scr = t.match(/^\[(잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -559,6 +691,7 @@ export function parseStory(source, options = {}) {
       narr = null;
       const id = `e${Object.keys(endings).length + 1}`;
       endings[id] = { title: (end[1] ?? '').trim() || '엔딩' };
+      if (call) hangup(cond); // 통화 중에 엔딩이면 전화도 끊고
       push({ type: 'ending', endingId: id }, cond);
       return;
     }
@@ -593,7 +726,14 @@ export function parseStory(source, options = {}) {
       fail(line, '선택지 문장이 비어 있어요.');
       return;
     }
-    if (!optionsHost) optionsHost = { block: push({ type: 'choice', options: [] }, null), list: 'options' };
+    if (!optionsHost) {
+      // 통화 중 선택지는 통화 화면 안에 (전화를 받았을 때만)
+      optionsHost = { block: push(call ? { type: 'choice', style: 'call', options: [] } : { type: 'choice', options: [] }, call ? callCond(null) : null), list: 'options' };
+    }
+    if (call) {
+      call.cur = null;
+      call.settings = false;
+    }
     const host = optionsHost.block;
     host[optionsHost.list] ??= [];
     const flag = `c${choices.length + 1}`;
@@ -606,7 +746,7 @@ export function parseStory(source, options = {}) {
     if (optionsHost.list === 'buttons' && host.buttons.length > 4) fail(line, '시스템창 버튼은 4개까지예요.');
     choices.push({ text, flag, line });
     chars += text.length;
-    lastOption = { flag, goes: Boolean(m?.[2]), line };
+    lastOption = { flag, goes: Boolean(m?.[2]), line, option };
   };
 
   /** 들여쓴 휴대폰 줄: "메모: 내용" / "기억: …" / "힌트: …" / "알림: …" */
@@ -648,6 +788,20 @@ export function parseStory(source, options = {}) {
   const startScreen = (kind, arg, line, cond, word = '') => {
     /** @type {any} */
     let block;
+    if (kind === 'evidence') {
+      // [증거수집: 해원의 사진] → 수첩·추리 보드에 들어가는 증거 카드
+      if (!arg) fail(line, '증거 이름을 써 주세요. 예: [증거수집: 해원의 사진]');
+      block = { type: 'item', kind: 'evidence', name: arg, text: '', effects: [] };
+      if (scene.title) block.place = scene.title;
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
+    if (kind === 'deduce') {
+      deduceCount += 1;
+      block = { type: 'deduce', name: arg, need: [], conclusion: '', correct: { effects: [] } };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
     if (kind === 'lock') {
       lockCount += 1;
       block = { type: 'input', style: 'lock', name: arg || '잠금장치', prompt: '', answerHashes: [], correct: { effects: [] } };
@@ -669,6 +823,7 @@ export function parseStory(source, options = {}) {
       effects.push({ add: '침묵횟수', value: 1 });
       if (who && declareVar(`침묵_${who}`, 'number', line)) effects.push({ add: `침묵_${who}`, value: 1 });
       block = { type: 'choice', options: [], silence: { ms: Math.round(Number(sec?.[1] ?? 10) * 1000), effects } };
+      if (call) block.style = 'call'; // 통화 중 침묵
       push(block, cond);
       optionsHost = { block, list: 'options' };
       return { kind, block, line, loose: true };
@@ -743,6 +898,37 @@ export function parseStory(source, options = {}) {
     const key = kv[1].trim().replace(/\s+/g, '');
     const value = kv[2].trim();
     const yes = /^(예|네|응|켬|true)$/i.test(value);
+    if (kind === 'evidence') {
+      if (key === '설명' || key === '내용') block.text = block.text ? `${block.text}\n${value}` : value;
+      else if (key === '이미지' || key === '사진') block.image = value;
+      else if (key === '분류' || key === '종류') {
+        if (EVIDENCE_WORDS[value]) block.category = EVIDENCE_WORDS[value];
+        else warn(line, '증거 분류는 사진·문서·물건·기록·증언 중에 써 주세요.');
+      } else if (key === '위치' || key === '발견' || key === '발견장소' || key === '장소') block.place = value;
+      else if (key === '기억') block.effects.push(...parseMemory(value, line));
+      else warn(line, `증거에 "${key}:"는 없어요. (설명·이미지·분류·위치·기억)`);
+      return;
+    }
+    if (kind === 'deduce') {
+      const names = () => value.split(/\s*[,，|+]\s*/).map((s) => s.trim()).filter(Boolean);
+      if (key === '필요한증거' || key === '증거' || key === '연결' || key === '조합') {
+        for (const n of names()) {
+          block.need.push(n);
+          evidenceUses.push({ name: n, line });
+        }
+      } else if (key === '결론' || key === '추론' || key === '결과') block.conclusion = value;
+      else if (key === '성공') sceneRef(block.correct, 'goto', value, line, '성공');
+      else if (key === '실패') {
+        if (value.startsWith('#')) sceneRef(block.wrong ??= { effects: [] }, 'goto', value, line, '실패');
+        else block.failText = value; // 글이면 틀렸을 때 보이는 말 (다시 해 볼 수 있음)
+      } else if (key === '실패문구' || key === '틀리면') block.failText = value;
+      else if (key === '힌트') block.hint = value;
+      else if (key === '최대시도' || key === '시도') block.maxTries = Number(value.replace(/[^\d]/g, '')) || undefined;
+      else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
+      else if (key === '실패기억') (block.wrong ??= { effects: [] }).effects.push(...parseMemory(value, line));
+      else warn(line, `추리 조합에 "${key}:"는 없어요. (필요한증거·결론·성공·실패·힌트·최대시도·기억·실패기억)`);
+      return;
+    }
     if (kind === 'lock') {
       if (key === '설명') block.prompt = block.prompt ? `${block.prompt}\n${value}` : value;
       else if (key === '자리수' || key === '자릿수') block.digits = Number(value) || undefined;
@@ -773,6 +959,27 @@ export function parseStory(source, options = {}) {
     else warn(line, `침묵에 "${key}:"는 없어요. (시간초과·재촉·기억·버튼·자동)`);
   };
 
+  /** 증거 마무리: 자동 기억 증거_이름(예/아니오), 증거수(+1) */
+  const finishEvidence = () => {
+    const { block, line } = screen;
+    if (!block.name) return;
+    const flag = `증거_${safeName(block.name)}`;
+    const auto = [];
+    if (declareVar(flag, 'flag', line, `증거: ${block.name}`)) auto.push({ set: flag, value: true });
+    if (declareVar('증거수', 'number', line, '모은 증거 수')) auto.push({ add: '증거수', value: 1 });
+    block.effects.unshift(...auto);
+  };
+  /** 추리 마무리: 증거 2개 이상, 자동 기억 추리_이름 */
+  const finishDeduce = () => {
+    const { block, line } = screen;
+    if (block.need.length < 2) fail(line, '추리 조합에는 "필요한증거: 증거1, 증거2"처럼 증거를 2개 이상 써 주세요.');
+    if (!block.conclusion) warn(line, '"결론:"을 쓰면 추리에 성공했을 때 보이고, 추리 보드에 남아요.');
+    if (block.wrong && !block.maxTries) block.maxTries = 3;
+    const flag = `추리_${safeName(block.name || block.conclusion || String(deduceCount))}`;
+    if (declareVar(flag, 'flag', line, `추리 성공: ${block.name || block.conclusion}`)) block.correct.effects.unshift({ set: flag, value: true });
+    if (!block.name) delete block.name;
+  };
+
   /** 잠금장치 마무리: 정답은 해시로만, 자동 기억(…_열림, …_오답) */
   const finishLock = () => {
     const { block, line, answers } = screen;
@@ -801,7 +1008,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
-    if (kind === 'lock' || kind === 'silence') return addSettingLine(t, line);
+    if (kind === 'lock' || kind === 'silence' || kind === 'evidence' || kind === 'deduce') return addSettingLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
@@ -910,6 +1117,8 @@ export function parseStory(source, options = {}) {
     const { block, line } = screen;
     if (screen.kind === 'lock') return finishLock();
     if (screen.kind === 'silence') return;
+    if (screen.kind === 'evidence') return finishEvidence();
+    if (screen.kind === 'deduce') return finishDeduce();
     const empty = block.type === 'board' ? !block.title && !block.body
       : block.type === 'postit' ? !block.notes.length
         : block.type === 'poster' ? !block.lines.length && !block.title
@@ -920,6 +1129,7 @@ export function parseStory(source, options = {}) {
     if (block.type === 'board') block.pages = block.pages.filter((p, i) => i === 0 || p.comments.length);
   };
 
+  let lastLine = 0; // 바로 앞 (빈 줄·메모가 아닌) 줄 번호
   lines.forEach((raw, i) => {
     const line = i + 1;
     const indented = /^( {2,}|\t)/.test(raw);
@@ -931,6 +1141,8 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (t.startsWith('//')) return;
+    const prevLine = lastLine;
+    lastLine = line;
 
     if (t.startsWith('#') && !indented) {
       const title = t.replace(/^#+\s*/, '').trim();
@@ -938,6 +1150,7 @@ export function parseStory(source, options = {}) {
       else if (scenes.some((s) => s.title === title)) fail(line, `"${title}" 장면이 이미 있어요. 이름을 다르게 해 주세요.`);
       if (screen) finishScreen(); // 화면 블록 바로 뒤에 장면이 와도 마무리 (잠금장치 정답 해시 등)
       screen = null;
+      endCall(); // 장면이 바뀌면 통화도 끝
       newScene(title, line);
       return;
     }
@@ -958,6 +1171,14 @@ export function parseStory(source, options = {}) {
       return handle(t, line, { flag: lastOption.flag });
     }
     if (indented) warn(line, '들여쓰기는 선택지 반응·휴대폰 앱·화면 블록(게시판 등) 안에만 써요. 그냥 지문으로 넣었어요.');
+    // ? 선택지 바로 다음 줄의 "-> #장면" = 그 선택지를 고르면 가는 곳
+    const optGo = !indented && lastOption && !lastOption.goes && lastOption.line === prevLine ? t.match(/^->\s*#\s*(.+)$/) : null;
+    if (optGo) {
+      gotoRefs.push({ target: lastOption.option, key: 'goto', title: optGo[1].trim(), line });
+      lastOption.goes = true;
+      lastOption.line = line;
+      return;
+    }
 
     phone = null;
     if (screen) finishScreen();
@@ -975,6 +1196,7 @@ export function parseStory(source, options = {}) {
   });
 
   if (screen) finishScreen();
+  endCall();
   if (!scenes.length) newScene('', 1);
 
   // 조건에 쓴 기억이 어디에서도 저장되지 않으면 알려 줌 (그래도 '꺼짐/0'으로 동작)
@@ -984,6 +1206,12 @@ export function parseStory(source, options = {}) {
       warn(use.line, `"${use.name}" 기억은 어디에서도 저장하지 않아요. [기억: ${use.name}]을 먼저 써 주세요. (지금은 항상 ${use.number ? '0' : '꺼짐'}으로 봐요)`);
       if (VAR_NAME.test(use.name) && !reservedName(use.name)) variables[use.name] = use.number ? { type: 'number', initial: 0, label: use.name, hidden: true } : { type: 'flag', initial: false, label: use.name, hidden: true };
     } else if (use.number && def.type === 'flag') warn(use.line, `"${use.name}"는 예/아니오 기억이라 숫자와 비교할 수 없어요.`);
+  }
+
+  // 추리 조합에 쓴 증거를 모으는 곳이 있는지
+  const evidenceNames = new Set(scenes.flatMap((s) => s.blocks).filter((b) => b.type === 'item' && b.kind === 'evidence').map((b) => b.name));
+  for (const use of evidenceUses) {
+    if (!evidenceNames.has(use.name)) warn(use.line, `"${use.name}" 증거를 모으는 곳이 없어요. [증거수집: ${use.name}]을 써 주세요. (이름을 똑같이)`);
   }
 
   // 장면 이름 → id 연결

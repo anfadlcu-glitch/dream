@@ -860,3 +860,32 @@
   --color-lock-open: #2F9E6A;
   --color-lock-jam: #C0392B;
 }
+
+/* =========================================================
+   통화 2.0 · 추리 보드 (밝은/어두운 화면 같은 색: 어두운 통화 화면·수사 보드 위)
+   ========================================================= */
+:root {
+  --color-call-live: #2fb36b;
+  --color-call-noise: rgba(255, 255, 255, 0.14);
+  --color-call-cut: #ff6b6b;
+  --color-call-option-bg: rgba(255, 255, 255, 0.1);
+  --color-call-option-line: rgba(255, 255, 255, 0.28);
+  --color-call-option-text: #f1f1f6;
+  --color-board-bg: #1d1a17;
+  --color-board-bg-2: #2a241f;
+  --color-board-text: #efe7dc;
+  --color-board-muted: #a99d8f;
+  --color-board-card: #f4ecdf;
+  --color-board-card-text: #2b241d;
+  --color-board-card-line: #d9ccb8;
+  --color-board-unknown: rgba(255, 255, 255, 0.06);
+  --color-board-unknown-line: rgba(255, 255, 255, 0.22);
+  --color-board-pin: #c0392b;
+  --color-board-string: #d64541;
+  --color-board-string-ok: #f2c14e;
+  --color-board-selected: #f2c14e;
+  --color-board-ok-bg: rgba(242, 193, 78, 0.14);
+  --color-board-wrong: #ff8a80;
+  --color-board-shadow: rgba(0, 0, 0, 0.38);
+  --color-board-panel: rgba(255, 255, 255, 0.06);
+}

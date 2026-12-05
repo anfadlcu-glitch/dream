@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 13;
+export const CURRENT_SCHEMA_VERSION = 14;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -25,7 +25,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 9버전: 아날로그 종이 기믹 — 접힌 쪽지 / 구겨진 종이 / 비밀 잉크
   'note', 'crumple', 'ink',
   // 10버전: 게시판·포스트잇·앱 화면 — 게시판(익명/학교), 포스트잇, 중고거래, DM, 스토리, 배달
-  'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'memory'];
+  'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'memory',
+  // 14버전: 통화 끝(callend), 추리 조합(deduce)
+  'callend', 'deduce'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -60,7 +62,7 @@ export const MESSENGER_LOOK = {
 /** 내 메시지의 '1'이 사라지기까지 최대 기다림 (10분) */
 export const READ_AFTER_MAX = 600000;
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
-export const CHOICE_STYLES = ['list', 'grid', 'card'];
+export const CHOICE_STYLES = ['list', 'grid', 'card', 'call'];
 /** 정답 입력 모양: 글자 / 숫자 키패드 */
 export const INPUT_STYLES = ['text', 'keypad', 'lock'];
 /** 잠금장치(input style 'lock')·침묵(choice.silence)에 넣을 수 있는 범위 */
@@ -75,7 +77,13 @@ export const RECEIPT_STYLES = ['receipt', 'ticket'];
 /** 작품 장르: 에디터의 '블록 추가' 메뉴에 장르에 맞는 블록이 먼저 떠요 */
 export const GENRES = ['free', 'romance', 'thriller', 'horror', 'fantasy', 'daily'];
 /** 수집 블록 종류: 단서 / 아이템 / 추억 / 업적 */
-export const ITEM_KINDS = ['clue', 'item', 'memory', 'achievement'];
+export const ITEM_KINDS = ['clue', 'item', 'memory', 'achievement', 'evidence', 'deduction'];
+/** 증거 분류 (아이콘이 달라요) */
+export const EVIDENCE_CATEGORIES = ['photo', 'document', 'object', 'record', 'testimony'];
+/** 통화 줄 연출: 잡음 / 끊김 */
+export const CALL_FX = ['noise', 'cut'];
+/** 추리 조합 범위 */
+export const DEDUCE_LIMITS = { need: [2, 6], tries: [1, 20] };
 /** 문서 블록 모양: 뉴스 기사 / 수사 보고서 / 진술서 / 공고문 */
 export const DOCUMENT_STYLES = ['news', 'report', 'testimony', 'notice'];
 /** 게이지 모양: 하트 / 막대 / 위험 */
@@ -173,8 +181,10 @@ const MIGRATIONS = {
   10: (story) => story,
   // 11 → 12: 글자 연출 [암전]·[흔들림]·[크게]·[작게]·[글자바뀜], 안내문·벽보(poster) 블록. 예전 작품은 그대로.
   11: (story) => story,
+  // 13 → 14: 통화 안 선택지·잡음·끊김(call open/cont, callend), 증거(item kind evidence), 추리 조합(deduce). 예전 작품은 그대로.
   // 12 → 13: 기억(memory) 블록, 잠금장치(input style lock: 해시 정답·시도 횟수·단계 힌트), 침묵(choice.silence). 예전 작품은 그대로.
   12: (story) => story,
+  13: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -275,6 +285,10 @@ export function prepareStory(raw) {
       if (b.type === 'input') normalizeLock(b);
       if (b.type === 'choice' && b.silence !== undefined) normalizeSilence(b);
       if (b.type === 'memory' && !Array.isArray(b.effects)) b.effects = [];
+      if (b.type === 'call') normalizeCall(b);
+      if (b.type === 'callend') { if (b.cut !== true) delete b.cut; }
+      if (b.type === 'item') normalizeItem(b);
+      if (b.type === 'deduce') normalizeDeduce(b);
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
@@ -382,6 +396,18 @@ export function prepareStory(raw) {
           if (!story.variables[name]) warnings.push(`${where} 기억: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
+      if (block.type === 'deduce') {
+        const all = evidenceList(story).map((e) => e.name);
+        for (const n of block.need) if (!all.includes(n)) warnings.push(`${where} 추리: 증거 "${n}"을(를) 모으는 곳이 없어요.`);
+        if (block.need.length < DEDUCE_LIMITS.need[0]) warnings.push(`${where} 추리: 필요한 증거를 2개 이상 정해 주세요.`);
+        for (const k of ['correct', 'wrong']) {
+          if (block[k]?.goto && !story.scenes[block[k].goto]) warnings.push(`${where} 추리: 가는 곳 "${block[k].goto}"이(가) 없는 장면이에요.`);
+          for (const eff of block[k]?.effects ?? []) {
+            const name = eff?.set ?? eff?.add;
+            if (!story.variables[name]) warnings.push(`${where} 추리: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+          }
+        }
+      }
       if (block.type === 'input' && block.triesVar && !story.variables[block.triesVar]) warnings.push(`${where}: 오답 횟수를 적을 변수 "${block.triesVar}"이(가) variables에 없어요.`);
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
@@ -436,6 +462,61 @@ function normalizeLock(b) {
   if (b.name !== undefined) b.name = String(b.name).slice(0, 40);
   if (b.triesVar !== undefined && typeof b.triesVar !== 'string') delete b.triesVar;
   if (isObject(b.correct) && b.correct.item !== undefined) b.correct.item = String(b.correct.item).slice(0, 60);
+}
+
+/**
+ * 작품에 나오는 모든 증거 (추리 보드의 '미확인' 칸도 이걸로 셈)
+ * @returns {Array<{ name: string, text: string, category?: string, place?: string, image?: string }>}
+ */
+export function evidenceList(story) {
+  const seen = new Map();
+  for (const scene of Object.values(story?.scenes ?? {})) {
+    for (const b of Array.isArray(scene?.blocks) ? scene.blocks : []) {
+      if (b?.type !== 'item' || b.kind !== 'evidence') continue;
+      const name = String(b.name ?? '').trim();
+      if (!name || seen.has(name)) continue;
+      seen.set(name, { name, text: String(b.text ?? ''), category: b.category, place: b.place, image: b.image });
+    }
+  }
+  return [...seen.values()];
+}
+
+/** 전화: 켜기 값·번호·통화 줄 모양만 */
+function normalizeCall(b) {
+  for (const k of ['open', 'cont', 'outgoing']) if (b[k] !== undefined && b[k] !== true) delete b[k];
+  if (b.number !== undefined) b.number = str(b.number, 20);
+  if (b.accept !== undefined) b.accept = isObject(b.accept) ? { effects: Array.isArray(b.accept.effects) ? b.accept.effects.filter(isObject) : [] } : undefined;
+  if (b.accept === undefined) delete b.accept;
+  b.lines = (Array.isArray(b.lines) ? b.lines : []).filter(isObject).slice(0, 200).map((l) => {
+    if (l.fx !== undefined) return CALL_FX.includes(l.fx) ? { fx: l.fx } : null;
+    if (l.pause !== undefined) return { pause: clampInt(l.pause, 300, 10000, 2000) };
+    if (l.note !== undefined) return { note: str(l.note, 500) };
+    const out = { text: str(l.text, 1000) };
+    if (typeof l.from === 'string') out.from = l.from.slice(0, 40);
+    return out;
+  }).filter(Boolean);
+}
+
+/** 단서·증거: 정해진 칸만 (증거 분류·발견 장소·사진 설명은 글자로만) */
+function normalizeItem(b) {
+  if (b.kind !== 'evidence') {
+    for (const k of ['category', 'place', 'image']) delete b[k];
+    return;
+  }
+  if (b.category !== undefined && !EVIDENCE_CATEGORIES.includes(b.category)) delete b.category;
+  for (const k of ['place', 'image']) if (b[k] !== undefined) b[k] = str(b[k], 120);
+}
+
+/** 추리 조합: 필요한 증거 이름 2~6개, 결론·실패 글·힌트, 최대 시도 */
+function normalizeDeduce(b) {
+  b.need = [...new Set((Array.isArray(b.need) ? b.need : []).filter((n) => typeof n === 'string' && n.trim()).map((n) => n.trim().slice(0, 60)))].slice(0, DEDUCE_LIMITS.need[1]);
+  for (const k of ['name', 'conclusion', 'failText', 'hint']) if (b[k] !== undefined) b[k] = str(b[k], 500);
+  if (b.maxTries !== undefined) b.maxTries = clampInt(b.maxTries, ...DEDUCE_LIMITS.tries, 3);
+  for (const k of ['correct', 'wrong']) {
+    if (b[k] === undefined) continue;
+    if (!isObject(b[k])) { delete b[k]; continue; }
+    b[k] = { effects: Array.isArray(b[k].effects) ? b[k].effects.filter(isObject) : [], ...(typeof b[k].goto === 'string' && b[k].goto ? { goto: b[k].goto } : {}) };
+  }
 }
 
 /** 침묵: 시간·재촉 대사·효과만 */

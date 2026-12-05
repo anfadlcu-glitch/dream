@@ -56,6 +56,8 @@ export const BLOCK_LABELS = {
   delivery: { icon: '🛵', label: '배달' },
   poster: { icon: '📄', label: '안내문·벽보' },
   memory: { icon: '🧠', label: '기억 저장' },
+  callend: { icon: '📴', label: '통화 끝' },
+  deduce: { icon: '🧩', label: '추리 조합' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -211,6 +213,8 @@ export function newBlock(type, story) {
     case 'story': return { type, account: '', slides: [{ backdrop: 'night' }] };
     case 'delivery': return { type, store: '', items: [{ name: '', qty: 1, price: 0 }], fee: 0, step: 0 };
     case 'memory': return { type, effects: [] };
+    case 'callend': return { type };
+    case 'deduce': return { type, name: '', need: [], conclusion: '', correct: { effects: [] } };
     case 'poster': return { type, label: '안내문', style: 'clean', title: '', lines: ['1. '] };
     default: throw new Error(`모르는 블록 종류: ${type}`);
   }

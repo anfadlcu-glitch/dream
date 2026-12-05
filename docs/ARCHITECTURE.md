@@ -126,6 +126,13 @@ tests/                node --test
 - 침묵: `choice.silence = {ms, effects, goto, nudges, button, auto}`. blockOptions 끝에 보이지 않는 `silent` 선택지가 붙고, timeoutOption도 그걸 고름. 화면은 `blocks/choice.js` silence() — 보이는 동안만 시간 계산
 - 이어 읽기: renderer `onProgress(game)` → saves.js `autoSave`. 장면이 사라졌거나 형식이 틀리면 `loadAuto`가 null
 
+### 인터랙티브 엔진 2.0 — 2단계 (schema 14)
+- 전화: parser가 `[전화: 이름]`~`[전화종료]`를 '통화 구역'으로 읽음. 첫 블록 `call {open, accept.effects, decline}`, 대사는 `call {cont}`(멈추지 않음), 질문은 `choice {style:'call'}`, 끝은 `callend {cut?}`. 구역 안 모든 블록에 숨은 플래그 `l{n}`(받음) 조건이 붙어서 거절하면 통째로 건너뜀
+- 통화 화면은 `.b-call.open` 하나를 계속 씀(call.js `openCallCard`). 선택지도 그 안에 그림. 장면이 바뀌면 renderer가 닫음
+- 통화 기록: `choose`가 `game.calls`에 추가 → 휴대폰 통화 앱(phone.js `callLog`)
+- 증거: `item {kind:'evidence', category, place, image}`. 처음 모을 때만 effects 적용. `evidenceList(story)`가 보드의 전체 칸(미확인 포함)
+- 추리: `deduce {need[], conclusion, failText, hint, maxTries, correct, wrong}` 멈추는 블록, 0번 성공 / 1번 포기(늘 있음). `judgeDeduction`은 집합 비교. 성공하면 `items`에 `{kind:'deduction', name, from}`. 화면은 `reader/board.js`(시트 + SVG 실)
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).

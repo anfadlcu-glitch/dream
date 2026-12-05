@@ -2,6 +2,7 @@
 import { el } from '../dom.js';
 import { visibleOptions, timeoutOption, silenceIndex } from '../../engine/player.js';
 import { CHOICE_STYLES } from '../../engine/story.js';
+import { openCallCard } from './call.js';
 
 /** @returns {number} 보이는 선택지 수 (0이면 막다른 길) */
 export function drawChoice(block, ctx) {
@@ -15,18 +16,25 @@ export function drawChoice(block, ctx) {
   ];
   const special = (option) => (option?.if ? ' special' : '');
   if (block.prompt) wrap.append(el('p', { class: 'c-prompt', text: ctx.text(block.prompt) }));
+  // 통화 중 선택지: 열린 통화 화면 안에 (질문하거나 대답하는 느낌)
+  const card = style === 'call' ? openCallCard(ctx) : null;
+  const put = (node) => {
+    if (!card) return ctx.append(node);
+    card.append(node);
+    ctx.scroll();
+  };
 
   const silent = silenceIndex(block);
   // 불러오기로 다시 그릴 때: 고른 선택지만 표시
   if (ctx.chosen !== undefined) {
     if (ctx.chosen === silent && silent >= 0) {
       wrap.append(el('p', { class: 'c-silent-done', text: '— 아무 말도 하지 않았다 —' }));
-      ctx.append(wrap);
+      put(wrap);
       return 1;
     }
     const option = block.options?.[ctx.chosen];
     wrap.append(el('button', { class: `c-option chosen${special(option)}`, type: 'button', disabled: true }, label(option ?? {})));
-    ctx.append(wrap);
+    put(wrap);
     return 1;
   }
 
@@ -49,7 +57,7 @@ export function drawChoice(block, ctx) {
   }
   if (silent >= 0) {
     silence(block, ctx, wrap, silent);
-    ctx.append(wrap);
+    put(wrap);
     if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
     return Math.max(options.length, 1); // 선택지가 없어도 '침묵'은 할 수 있음
   }
@@ -79,7 +87,7 @@ export function drawChoice(block, ctx) {
     wrap.addEventListener('click', () => { if (wrap.querySelector('.chosen')) { clearTimeout(timer); clearInterval(tick); bar.classList.add('done'); } });
   }
 
-  ctx.append(wrap);
+  put(wrap);
   // 선택지는 화면 가운데에 오도록 스크롤
   if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   wrap.querySelector('button')?.focus({ preventScroll: true });

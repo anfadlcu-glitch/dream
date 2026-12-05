@@ -9,12 +9,13 @@
  */
 import { el } from './dom.js';
 import { DRAWERS } from './blocks/index.js';
+import { closeCallCard } from './blocks/call.js';
 import { step, choose, isPausing, recordTry, triesOf } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
 
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
-const SILENT_BLOCKS = ['mood', 'pause'];
+const SILENT_BLOCKS = ['mood', 'pause', 'callend'];
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
@@ -244,6 +245,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
       sound: () => (settings.sfxMuted ? null : sfx), // 효과음 (독자가 끄면 null)
       lastChoice: () => lastChoice,
+      calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
+      items: () => (Array.isArray(state.items) ? state.items : []), // 모은 증거·단서 (추리 보드)
       endingExtras, // 엔딩 아래에 붙일 것 (엔딩 카드·여운 키워드·응원 쪽지 등, main.js가 줌)
       vibrate: (pattern) => { // 짧은 진동 (독자가 끄면 조용, 지원 안 하는 휴대폰은 무시)
         if (settings.vibrateOff) return;
@@ -255,6 +258,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function drawSceneTitle() {
     delete root.dataset.mood; // 장면이 바뀌면 분위기는 원래대로
+    for (const card of root.querySelectorAll('.b-call.open')) closeCallCard(card); // 장면이 바뀌면 통화도 끝
     const title = story.scenes[state.sceneId]?.title;
     topTitle.textContent = title ? fillText(title, { names, vars: state.vars }) : story.meta.title;
     if (title) log.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }));

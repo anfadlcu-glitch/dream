@@ -10,10 +10,11 @@
  *   &ep=장면ID   그 회차(장면)부터 시작 (일반 연재)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js';
+import { prepareStory, evidenceList } from '../engine/story.js';
 import { newGame } from '../engine/player.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
+import { openBoard } from './board.js';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
 import { createReader } from './renderer.js';
 import { el } from './dom.js';
@@ -210,6 +211,7 @@ function openMenu() {
     onMotion: setReduceMotion,
     onText: openText,
     onNotebook: hasItemBlocks() ? openNotebook : null,
+    onBoard: evidenceList(story).length ? openEvidenceBoard : null,
     onStuck: work ? reportStuck : null,
   });
 }
@@ -253,6 +255,12 @@ function openNotebook() {
     return { ...it, name: fill(it.name), text: fill(texts.get(it.name) ?? '') };
   });
   screens.notebookSheet({ items, labels: ITEM_LABELS });
+}
+
+// ── 추리 보드 (증거가 있는 작품에서만 메뉴에 보임). 여기서는 보기만, 잇기는 이야기 속 🧩 추리 카드에서 ──
+function openEvidenceBoard() {
+  const game = reader?.getGame();
+  openBoard({ story, items: game?.items ?? [], text: (s) => fillText(s, { names, vars: game?.vars ?? {} }) });
 }
 
 function openSaves(mode) {

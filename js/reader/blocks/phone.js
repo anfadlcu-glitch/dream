@@ -211,10 +211,37 @@ export function drawPhone(block, ctx) {
   return 1;
 }
 
+/**
+ * 통화 앱: 독자가 실제로 받거나 거절한 통화(최근 것부터) + 작가가 써 둔 기록
+ * 작가 줄: "이름 · 시간 · 부재중"
+ */
+function callLog(rows, ctx) {
+  const mine = [...(ctx.calls?.() ?? [])].reverse().map((c) => {
+    const who = ctx.character(c.from)?.name ?? '알 수 없음';
+    const declined = c.result === 'declined';
+    const label = c.dir === 'out' ? '발신' : declined ? '거절함' : '수신';
+    return el('li', { class: `vp-mine${declined ? ' missed' : ''}` },
+      el('span', { class: 'vp-li-icon', 'aria-hidden': 'true', text: c.dir === 'out' ? '↗' : declined ? '✕' : '↙' }),
+      el('span', { class: 'vp-li-main', text: who }),
+      el('small', { text: [c.number ? ctx.text(c.number) : '', label, '방금'].filter(Boolean).join(' · ') }));
+  });
+  const written = rows.map((r) => {
+    const [name, when = '', note = ''] = r.split(/\s*[·|]\s*/);
+    const missed = /부재/.test(note);
+    return el('li', { class: missed ? 'missed' : '' },
+      el('span', { class: 'vp-li-icon', 'aria-hidden': 'true', text: missed ? '↙' : '↗' }),
+      el('span', { class: 'vp-li-main', text: name }),
+      el('small', { text: [when, note].filter(Boolean).join(' · ') }));
+  });
+  if (!mine.length && !written.length) return null;
+  return el('ul', { class: 'vp-list' }, ...mine, ...written);
+}
+
 /** 앱 종류별 내용 */
 function appContent(app, ctx) {
   const rows = lines(ctx.text(app.text));
   const empty = el('p', { class: 'vp-empty', text: '내용이 없어요' });
+  if (app.app === 'call') return callLog(rows, ctx) ?? empty;
   if (!rows.length) return empty;
   switch (app.app) {
     case 'messages': {
@@ -224,15 +251,6 @@ function appContent(app, ctx) {
         other ? el('p', { class: 'vp-chat-with', text: other }) : null,
         parsed.map((p) => el('p', { class: `vp-bubble${p.who === '나' ? ' mine' : ''}`, text: p.text })));
     }
-    case 'call':
-      return el('ul', { class: 'vp-list' }, rows.map((r) => {
-        const [name, when = '', note = ''] = r.split(/\s*[·|]\s*/);
-        const missed = /부재/.test(note);
-        return el('li', { class: missed ? 'missed' : '' },
-          el('span', { class: 'vp-li-icon', 'aria-hidden': 'true', text: missed ? '↙' : '↗' }),
-          el('span', { class: 'vp-li-main', text: name }),
-          el('small', { text: [when, note].filter(Boolean).join(' · ') }));
-      }));
     case 'notes': {
       const [title, ...rest] = rows;
       return el('article', { class: 'vp-note' },

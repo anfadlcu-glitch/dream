@@ -11,6 +11,8 @@ export const ITEM_LABELS = {
   item: { icon: '🎁', label: '아이템 획득', group: '아이템' },
   memory: { icon: '📷', label: '추억 저장', group: '추억' },
   achievement: { icon: '🏆', label: '업적 달성', group: '업적' },
+  evidence: { icon: '🧷', label: '증거 획득', group: '증거' },
+  deduction: { icon: '💡', label: '추론', group: '추론' },
 };
 
 export function drawItem(block, ctx) {
@@ -22,6 +24,7 @@ export function drawItem(block, ctx) {
       el('small', { class: 'it-label', text: label }),
       el('strong', { class: 'it-name', text: ctx.text(block.name ?? '') }),
       block.text ? el('p', { class: 'it-text', text: ctx.text(block.text) }) : null,
+      kind === 'evidence' ? el('small', { class: 'it-more', text: '추리 보드에 붙였다 · 메뉴 → 추리 보드' }) : null,
     ),
   ));
 }

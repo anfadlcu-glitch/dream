@@ -6,7 +6,7 @@ import { drawMessenger } from './messenger.js';
 import { drawSystem } from './system.js';
 import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';
-import { drawCall } from './call.js';
+import { drawCall, drawCallEnd } from './call.js';
 import { drawLetter } from './letter.js';
 import { drawEffect } from './effect.js';
 import { drawMood } from './mood.js';
@@ -16,6 +16,7 @@ import { drawNotify } from './notify.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
 import { drawItem } from './item.js';
+import { drawDeduce } from './deduce.js';
 import { drawInvestigate } from './investigate.js';
 import { drawDocument } from './document.js';
 import { drawCctv } from './cctv.js';
@@ -49,6 +50,7 @@ export const DRAWERS = {
   ending: drawEnding,
   sns: drawSns,
   call: drawCall,
+  callend: drawCallEnd,
   letter: drawLetter,
   effect: drawEffect,
   mood: drawMood,
@@ -60,6 +62,7 @@ export const DRAWERS = {
   break: drawBreak,
   input: drawInput,
   item: drawItem,
+  deduce: drawDeduce,
   investigate: drawInvestigate,
   document: drawDocument,
   cctv: drawCctv,
