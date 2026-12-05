@@ -219,3 +219,21 @@ test('목록 숫자는 짧게 (만 단위)', async () => {
   const { compactCount } = await import('../js/engine/summary.js');
   assert.deepEqual([0, 999, 1234, 12345, 99999, 1230000, -5, 'x'].map(compactCount), ['0', '999', '1,234', '1.2만', '9.9만', '123만', '0', '0']);
 });
+
+test('회차 목록·엔딩 수집률', async () => {
+  const { episodeList, endingProgress, endingCounter, sceneChars } = await import('../js/engine/summary.js');
+  const story = {
+    start: 'b',
+    scenes: { a: { title: '두 번째', blocks: [{ type: 'narration', text: '가나다' }] }, b: { blocks: [{ type: 'narration', text: '{이름}아' }] } },
+    endings: { e1: { title: '1' }, e2: { title: '2' }, e3: { title: '3' } },
+  };
+  assert.deepEqual(episodeList(story), [
+    { id: 'b', no: 1, title: '1화', chars: 3 },
+    { id: 'a', no: 2, title: '두 번째', chars: 3 },
+  ]);
+  assert.equal(sceneChars(undefined), 0);
+  const p = endingProgress(story, ['e2', 'old', 'e3']);
+  assert.deepEqual(p, { got: 2, total: 3, rate: 2 / 3 });
+  assert.equal(endingCounter(p), '02 / 03');
+  assert.deepEqual(endingProgress({ endings: {} }, []), { got: 0, total: 0, rate: 0 });
+});

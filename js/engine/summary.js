@@ -16,6 +16,16 @@ const TEXT_KEYS = ['text', 'prompt', 'caption', 'question', 'body'];
  */
 export function storyChars(story) {
   let n = 0;
+  for (const scene of Object.values(story?.scenes ?? {})) n += sceneChars(scene);
+  return n;
+}
+
+/**
+ * 장면 하나의 글자 수
+ * @param {import('../types.ts').Scene | undefined} scene
+ */
+export function sceneChars(scene) {
+  let n = 0;
   const visit = (node, depth) => {
     if (depth > 4 || !node || typeof node !== 'object') return;
     if (Array.isArray(node)) {
@@ -27,8 +37,43 @@ export function storyChars(story) {
       else if (typeof value === 'object') visit(value, depth + 1);
     }
   };
-  for (const scene of Object.values(story?.scenes ?? {})) visit(scene?.blocks, 0);
+  visit(scene?.blocks, 0);
   return n;
+}
+
+/**
+ * 일반 연재 작품의 회차 목록 = 장면 순서 그대로 (첫 장면부터)
+ * 제목이 없으면 "1화"처럼 번호로
+ * @param {Story} story
+ * @returns {Array<{ id: string, no: number, title: string, chars: number }>}
+ */
+export function episodeList(story) {
+  const ids = Object.keys(story?.scenes ?? {});
+  // 시작 장면이 맨 앞이 아니면 앞으로
+  if (story?.start && ids.includes(story.start)) ids.splice(0, 0, ...ids.splice(ids.indexOf(story.start), 1));
+  return ids.map((id, i) => ({
+    id,
+    no: i + 1,
+    title: String(story.scenes[id]?.title ?? '').trim() || `${i + 1}화`,
+    chars: sceneChars(story.scenes[id]),
+  }));
+}
+
+/**
+ * 엔딩 수집률: 이 브라우저에서 본 엔딩 / 전체
+ * @param {Story} story
+ * @param {string[]} seen
+ */
+export function endingProgress(story, seen) {
+  const ids = Object.keys(story?.endings ?? {});
+  const got = ids.filter((id) => seen.includes(id)).length;
+  return { got, total: ids.length, rate: ids.length ? got / ids.length : 0 };
+}
+
+/** "02 / 05" */
+export function endingCounter({ got, total }) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(got)} / ${pad(total)}`;
 }
 
 /**
