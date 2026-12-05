@@ -180,23 +180,41 @@ body.reduce-motion .topbar { transition: none; }
 @media (min-width: 600px) { .page { padding-left: 32px; padding-right: 32px; } }
 .log > * { margin: 0 0 18px; animation: fade-in 0.35s ease both; }
 
-.tap-hint {
-  position: fixed;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 4px 14px;
-  border-radius: 999px;
+.reader-next {
+  display: block;
+  width: fit-content;
+  margin: 4px 0 0 auto;
+  min-width: 76px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  pointer-events: none;
-  animation: pulse 2s ease-in-out infinite;
+  color: var(--color-text);
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.tap-hint[hidden] { display: none; }
-
+.reader-next:hover, .topbar-notebook:hover { background: var(--color-surface-muted); }
+.reader-next[hidden], .topbar-notebook[hidden] { display: none; }
+body.no-scroll .reader-next, .reader.clock-active .reader-next { visibility: hidden; }
+.reader.bars-hidden .topbar:focus-within { transform: none; opacity: 1; pointer-events: auto; }
+.topbar-notebook {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.77rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 .scene-title {
   font-size: 0.95rem;
   color: var(--color-text-muted);
@@ -2620,7 +2638,6 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 /* 폰 시계: 다른 본문을 가리지 않도록 도크 높이만큼 독서 영역 아래에 공간을 둡니다. */
 .reader.clock-active { --clock-height: min(240px, 58dvh); }
 .reader.clock-active .page { padding-bottom: max(45vh, var(--clock-height)); }
-.reader.clock-active .tap-hint { visibility: hidden; }
 
 .clock-dock {
   position: fixed;
@@ -3100,7 +3117,6 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
 /* Optional one-cut view. Previous blocks remain mounted in a native disclosure. */
 .reader.onecut .page { padding-block: clamp(16px, 6dvh, 48px) 96px; }
 .reader.onecut.clock-active .page { padding-bottom: max(45vh, var(--clock-height)); }
-.reader.onecut .tap-hint { animation: none; }
 .onecut-history { margin-block: 0 14px; border-bottom: 1px solid var(--color-border); }
 .onecut-history[hidden], .m-cut-toggle[hidden], .m-list > .m-cut-record[hidden] { display: none; }
 .onecut-history summary {

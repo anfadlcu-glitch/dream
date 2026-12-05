@@ -14,12 +14,12 @@ import { createStorage } from '../engine/storage.js';
 import { CATEGORIES, FORMATS, GENRES, TRIGGER_PRESETS, APPEARANCES, AFTERGLOW_KEYWORDS } from './catalog.js';
 import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js';
 import { siteHeader, gnbIcon, inAppNotice } from './header.js';
-import { workRow, rowSkeletons, tagLine, coverArt, workTeaser, readingInfo } from './work-row.js';
-import { markCover, rememberCard } from './transition.js';
+import { workRow, rowSkeletons, tagLine, coverArt, workTeaser, readingInfo, workThumb } from './work-row.js';
+import { markCover, rememberCard, workHref } from './transition.js';
 import { forgetRecent } from './recent.js';
 import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
+import { availableGenres, meaningfulRanking, splitFirstLines, DISCOVERY_PAGE } from './discovery.js';
 import * as api from './api.js';
-import { workHref } from './transition.js';
 
 // 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면
 const params = new URLSearchParams(location.search);
@@ -207,19 +207,44 @@ let list = null;
 let status = null;
 let more = null;
 let frontUI = null;
+let genresBar = null;
+let listHint = null;
 
 function activeBar() {
   const items = [
-    filters.q && ['q', `검색: ${filters.q}`],
-    filters.fandom && ['fandom', `원작: ${filters.fandom}`],
+    filters.q && ['q', '검색: ' + filters.q, ''],
+    filters.fandom && ['fandom', '원작: ' + filters.fandom, ''],
+    filters.genre && ['genre', filters.genre, ''],
+    filters.format && ['format', FORMATS[filters.format], ''],
+    filters.appearance && ['appearance', APPEARANCES[filters.appearance], ''],
+    filters.hideAi && ['hideAi', 'AI 표지 숨김', false],
+    ...filters.excludeTags.map((tag) => ['excludeTags', tag + ' 제외', filters.excludeTags.filter((t) => t !== tag)]),
   ].filter(Boolean);
   if (!items.length) return null;
-  return el('div', { class: 'active-bar' },
-    items.map(([key, label]) => el('button', { class: 'line-chip', type: 'button', 'aria-label': `${label} 풀기`, onclick: () => {
-      if (key === 'q') searchInput.value = '';
-      update({ [key]: '' });
-    } }, el('span', { text: label }), el('span', { 'aria-hidden': 'true', text: ' ✕' }))),
+  return el('div', { class: 'active-bar', role: 'group', 'aria-label': '현재 적용된 조건' },
+    items.map(([key, label, value]) => el('button', {
+      class: 'line-chip', type: 'button', 'aria-label': label + ' 풀기', onclick: () => {
+        if (key === 'q') searchInput.value = '';
+        update({ [key]: value });
+        (main.querySelector('.active-bar button') ?? filterBtn).focus({ preventScroll: true });
+      },
+    }, el('span', { text: label }), el('span', { 'aria-hidden': 'true', text: '×' }))),
   );
+}
+
+function populateGenreShortcuts(bar, rows) {
+  if (!bar || filters.genre) return;
+  const genres = availableGenres(rows);
+  if (!genres.length) return;
+  bar.replaceChildren(el('span', { class: 'genre-label', text: '장르로 보기' }),
+    ...genres.map((genre) => el('button', { class: 'line-chip', type: 'button',
+      'aria-label': genre + ' 작품만 보기', text: genre,
+      onclick: () => {
+        update({ genre });
+        main.querySelector('.active-bar button[aria-label="' + genre + ' 풀기"]')?.focus({ preventScroll: true });
+      },
+    })));
+  bar.hidden = false;
 }
 
 function sortLine(options, value, onPick) {
@@ -249,6 +274,8 @@ async function loadPage() {
   const currentList = list;
   const currentFront = frontUI;
   const firstPage = page === 0;
+  const currentGenres = genresBar;
+  const currentListHint = listHint;
   more.hidden = true;
   status.textContent = '';
   const loading = rowSkeletons(firstPage ? 4 : 2);
@@ -258,14 +285,23 @@ async function loadPage() {
     if (currentList !== list || tab === 'explore') return;
     if (currentFront && firstPage) {
       updateFeature(currentFront, rows);
-      if (!filterCount() && rows.length >= 3) currentFront.shelf.append(shelf(currentFront.featuredId));
+      if (!filterCount() && meaningfulRanking(rows, 'popular')) currentFront.shelf.append(shelf(currentFront.featuredId));
     }
     await loadMine(rows);
     if (currentList !== list || tab === 'explore') return; // 늦은 검색 응답이 이미 바뀐 탭을 덮지 않게
     loading.forEach((n) => n.remove());
+    if (firstPage) {
+      populateGenreShortcuts(currentGenres, rows);
+      if (tab === 'ranking') {
+        const hasComparison = meaningfulRanking(rows, filters.rankBy);
+        currentList.classList.toggle('ranked', hasComparison);
+        currentListHint.hidden = !rows.length || hasComparison;
+      }
+    }
     const listed = currentFront?.featuredId ? rows.filter((row) => row.id !== currentFront.featuredId) : rows;
     const start = list.childElementCount;
-    list.append(...listed.map((w, i) => workRow(w, rowOptions(tab === 'ranking' ? start + i + 1 : null))));
+    const ranked = currentList.classList.contains('ranked');
+    list.append(...listed.map((w, i) => workRow(w, rowOptions(ranked ? start + i + 1 : null))));
     page += 1;
     more.hidden = rows.length < PAGE_SIZE;
     more.textContent = '더 보기';
@@ -290,7 +326,7 @@ const LIST_TITLES = { home: '모든 작품', original: '1차 창작', fanfic: '2
 
 function listView() {
   page = 0;
-  list = el('ul', { class: `row-list${tab === 'ranking' ? ' ranked' : ''}` });
+  list = el('ul', { class: 'row-list' });
   status = el('p', { class: 'empty-state', 'aria-live': 'polite' });
   more = el('button', { class: 'line-btn wide', type: 'button', text: '더 보기', hidden: true, onclick: () => loadPage() });
   const sorter = tab === 'ranking'
@@ -299,7 +335,10 @@ function listView() {
   // 검색할 때는 검색 결과를 가장 먼저 보여 줘요.
   const front = tab === 'home' && !filters.q && !filters.fandom;
   const listTitle = el('h2', { class: 'list-title', text: LIST_TITLES[tab] ?? '작품' });
-  const catalog = el('section', { class: 'home-catalog' }, el('div', { class: 'list-head' }, listTitle, sorter), list, status, more);
+  listHint = el('p', { class: 'hint catalog-rank-hint', text: '비교할 수 있는 작품과 기록이 아직 적어 순위 없이 보여 줘요.', hidden: true });
+  genresBar = tab !== 'ranking' && !filters.q && !filters.fandom
+    ? el('nav', { class: 'genre-shortcuts', 'aria-label': '공개 작품 장르', hidden: true }) : null;
+  const catalog = el('section', { class: 'home-catalog' }, el('div', { class: 'list-head' }, listTitle, sorter), listHint, list, status, more);
   const featureSlot = front ? el('div', { class: 'home-feature-slot', 'aria-busy': 'true' }) : null;
   const shelfSlot = front ? el('div', { class: 'home-shelf-slot' }) : null;
   const sampleLink = front ? el('a', { class: 'home-howto sample-link', href: SAMPLE_ENTRY.href, text: '샘플 체험 · ' + SAMPLE_ENTRY.title }) : null;
@@ -312,7 +351,7 @@ function listView() {
       el('p', { class: 'feature-title', text: '작품을 불러오는 중' })));
   }
   main.replaceChildren(...[
-    activeBar(), featureSlot, catalog,
+    activeBar(), featureSlot, genresBar, catalog,
     front ? resumeShelf() : null,
     shelfSlot,
     sampleLink,
@@ -338,18 +377,30 @@ function featureStory(entry) {
   const publicWork = entry.kind === 'public';
   const eyebrow = returning ? '읽던 이야기' : publicWork ? '공개 작품' : '인터랙티브 소설 · ' + entry.genre;
   const tagline = returning ? '읽던 자리에서 다시 시작해요.' : publicWork ? workTeaser(entry.work) : entry.hook;
-  const action = returning ? '이어 읽기' : publicWork ? '작품 보기' : '짧게 체험하기';
-  const readLink = el('a', { class: 'feature-read', href: entry.href }, action, el('span', { 'aria-hidden': 'true', text: '→' }));
-  if (publicWork) readLink.addEventListener('click', () => {
-    const work = entry.work;
+  const action = returning ? '이어 읽기' : publicWork ? '읽기 시작' : '짧게 체험하기';
+  const work = entry.work;
+  const warnings = publicWork && Array.isArray(work.warnings) ? work.warnings.filter((x) => typeof x === 'string' && x.trim()) : [];
+  const mainLink = el('a', {
+    class: 'feature-read', href: entry.startHref ?? entry.href,
+    'aria-describedby': warnings.length ? 'feature-warning' : null,
+  }, action, el('span', { 'aria-hidden': 'true', text: '→' }));
+  const infoLink = publicWork ? el('a', { class: 'feature-info-link', href: entry.href, text: '작품 정보' }) : null;
+  if (infoLink) infoLink.addEventListener('click', () => {
+    markCover(infoLink.closest('.home-feature')?.querySelector('.feature-art .row-thumb'));
     rememberCard(filters.hideAi && work.cover_source === 'ai' ? { ...work, cover_path: null } : work);
   });
-  return el('section', { class: 'home-feature', 'aria-labelledby': 'feature-title' },
-    el('p', { class: 'feature-eyebrow', text: eyebrow }),
-    el('h1', { class: 'feature-title', id: 'feature-title', text: entry.title }),
-    publicWork ? readingInfo(entry.work, 'feature-reading-info') : null,
-    tagline ? el('p', { class: 'feature-summary', text: tagline }) : null,
-    el('div', { class: 'feature-actions' }, readLink),
+  const visual = publicWork
+    ? el('div', { class: 'feature-art', 'aria-hidden': 'true' }, workThumb(work, { hideAi: filters.hideAi })) : null;
+  return el('section', { class: 'home-feature' + (visual ? ' feature-with-art' : ''), 'aria-labelledby': 'feature-title' },
+    el('div', { class: 'feature-copy' },
+      el('p', { class: 'feature-eyebrow', text: eyebrow }),
+      el('h1', { class: 'feature-title', id: 'feature-title', text: entry.title }),
+      publicWork ? readingInfo(work, 'feature-reading-info') : null,
+      tagline ? el('p', { class: 'feature-summary', text: tagline }) : null,
+      warnings.length ? el('p', { class: 'feature-warning', id: 'feature-warning' },
+        el('strong', { text: '읽기 전에' }), ' ', warnings.join(' · ')) : null,
+      el('div', { class: 'feature-actions' }, mainLink, infoLink)),
+    visual,
   );
 }
 
@@ -428,7 +479,7 @@ function shelf(featuredId) {
 // ── 탐색 탭 ──
 function blindCard(w) {
   const reveal = el('div', { class: 'blind-reveal', hidden: true },
-    el('h3', { class: 'row-title', text: w.title }),
+    el('h2', { class: 'row-title', text: w.title }),
     el('p', { class: 'row-tags', text: `${w.author?.nickname ?? '알 수 없음'} · ${tagLine(w)}` }),
     el('a', { class: 'line-btn', href: workHref(w.id), text: '작품 보러 가기' }),
   );
@@ -446,28 +497,43 @@ function blindCard(w) {
   );
 }
 
-async function fillBlind(box, status) {
+async function fillBlind(box, status, reshuffle, ranking, exists = () => true) {
   box.replaceChildren(...rowSkeletons(2));
   status.textContent = '';
+  reshuffle.disabled = true;
   try {
-    const rows = await api.blindHooks(query(), 8);
-    box.replaceChildren(...rows.map(blindCard));
-    if (!rows.length) status.textContent = '아직 첫 문장이 등록된 작품이 없어요.';
+    const rows = await api.blindHooks(query(), DISCOVERY_PAGE + 1);
+    if (!exists()) return;
+    const { cards, hasMore } = splitFirstLines(rows);
+    box.replaceChildren(...cards.map(blindCard));
+    box.dataset.size = String(cards.length);
+    reshuffle.hidden = !hasMore;
+    ranking.hidden = !meaningfulRanking(rows) && !meaningfulRanking(rows, 'popular');
+    if (!cards.length) status.textContent = filterCount() || filters.fandom
+      ? '지금 조건에서 볼 수 있는 첫 문장이 없어요. 거르기 설정을 풀어 보세요.'
+      : '아직 등록된 첫 문장이 없어요.';
   } catch (e) {
+    if (!exists()) return;
     box.replaceChildren();
-    status.textContent = e.message;
+    status.textContent = '첫 문장을 불러오지 못했어요. 작품 목록에서 계속 찾을 수 있어요.';
+    reshuffle.hidden = true;
+    ranking.hidden = true;
+  } finally {
+    reshuffle.disabled = false;
   }
 }
 
-async function fillKeyword(keyword, box, status) {
+async function fillKeyword(keyword, box, status, valid = () => true) {
   box.replaceChildren(...rowSkeletons(3));
   status.textContent = '';
   try {
     const rows = await api.afterglowWorks(keyword, query());
     await loadMine(rows);
+    if (!valid() || !box.isConnected) return;
     box.replaceChildren(...rows.map((w) => workRow(w, rowOptions(null))));
     if (!rows.length) status.textContent = `아직 #${keyword} 키워드를 받은 작품이 없어요.`;
   } catch (e) {
+    if (!valid() || !box.isConnected) return;
     box.replaceChildren();
     status.textContent = e.message;
   }
@@ -476,54 +542,56 @@ async function fillKeyword(keyword, box, status) {
 function exploreView() {
   const blindList = el('ul', { class: 'blind-list' });
   const blindStatus = el('p', { class: 'empty-state', 'aria-live': 'polite' });
-  const reshuffle = el('button', { class: 'line-btn', type: 'button', text: '다른 문장 뽑기', onclick: () => fillBlind(blindList, blindStatus) });
-
+  const reshuffle = el('button', { class: 'line-btn', type: 'button', text: '다른 문장 뽑기', hidden: true });
   const keywordList = el('ul', { class: 'row-list' });
-  const keywordStatus = el('p', { class: 'empty-state', 'aria-live': 'polite', text: '키워드를 고르면 그 여운을 남긴 작품이 나와요.' });
-  const counts = new Map();
-  let picked = '';
+  const keywordStatus = el('p', { class: 'empty-state', 'aria-live': 'polite' });
   const chips = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '여운 키워드' });
-  const drawChips = () => chips.replaceChildren(...AFTERGLOW_KEYWORDS.map((k) => el('button', {
+  let picked = '';
+  let pickRequest = 0;
+  const counts = new Map();
+  const drawChips = () => chips.replaceChildren(...AFTERGLOW_KEYWORDS.filter((k) => counts.has(k)).map((k) => el('button', {
     class: 'line-chip', type: 'button', 'aria-pressed': String(picked === k),
     onclick: () => {
       picked = picked === k ? '' : k;
+      const request = ++pickRequest;
       drawChips();
-      if (picked) fillKeyword(picked, keywordList, keywordStatus);
-      else {
+      chips.querySelectorAll('button')[AFTERGLOW_KEYWORDS.filter((x) => counts.has(x)).indexOf(k)]?.focus({ preventScroll: true });
+      if (picked) {
+        fillKeyword(picked, keywordList, keywordStatus, () => request === pickRequest);
+      } else {
         keywordList.replaceChildren();
-        keywordStatus.textContent = '키워드를 고르면 그 여운을 남긴 작품이 나와요.';
+        keywordStatus.textContent = '';
       }
     },
-  }, `#${k}`, counts.get(k) ? el('span', { class: 'chip-count', text: String(counts.get(k)) }) : null)));
-  drawChips();
+  }, '#' + k, el('span', { class: 'chip-count', text: String(counts.get(k)) }))));
+  const keywords = el('section', { class: 'explore-section explore-voted', 'aria-labelledby': 'afterglow-title', hidden: true },
+    el('h2', { class: 'section-label', id: 'afterglow-title', text: '여운 키워드로 찾기' }),
+    el('p', { class: 'hint', text: '엔딩을 본 독자들이 남긴 키워드예요.' }),
+    chips, keywordList, keywordStatus);
   api.afterglowKeywords().then((rows) => {
-    for (const r of rows) counts.set(r.keyword, r.votes);
+    if (!keywords.isConnected) return;
+    for (const r of rows) if (AFTERGLOW_KEYWORDS.includes(r.keyword) && r.votes > 0) counts.set(r.keyword, r.votes);
     drawChips();
+    keywords.hidden = !counts.size;
   }).catch(() => {});
-
-  main.replaceChildren(
-    el('section', { class: 'explore-section', 'aria-labelledby': 'blind-title' },
-      el('div', { class: 'section-head' },
-        el('h2', { class: 'section-label', id: 'blind-title', text: '첫 문장 블라인드 뽑기' }),
-        reshuffle,
-      ),
-      el('p', { class: 'hint', text: '제목도 작가도 가리고, 첫 두 줄만 보고 골라 보세요.' }),
-      blindList,
-      blindStatus,
-    ),
-    el('section', { class: 'explore-section', 'aria-labelledby': 'afterglow-title' },
-      el('h2', { class: 'section-label', id: 'afterglow-title', text: '여운 키워드로 찾기' }),
-      el('p', { class: 'hint', text: '엔딩을 본 독자들이 남긴 감상 키워드예요.' }),
-      chips,
-      keywordList,
-      keywordStatus,
-    ),
-    el('section', { class: 'explore-section explore-archive', 'aria-labelledby': 'explore-more' },
-      el('h2', { class: 'section-label', id: 'explore-more', text: '더 둘러보기' }),
-      el('a', { class: 'archive-link', href: '?tab=ranking', onclick: (event) => changeTab(event, 'ranking'), text: '작품 랭킹 보기 →' }),
-    ),
-  );
-  fillBlind(blindList, blindStatus);
+  const ranking = el('a', { class: 'archive-link', href: '?tab=ranking',
+    onclick: (e) => changeTab(e, 'ranking'), text: '작품 랭킹 보기 →', hidden: true });
+  const source = el('section', { class: 'explore-section explore-first-lines', 'aria-labelledby': 'blind-title' },
+    el('div', { class: 'section-head' },
+      el('h1', { class: 'section-label', id: 'blind-title', text: '첫 문장으로 고르기' }),
+      reshuffle),
+    el('p', { class: 'hint', text: '제목 대신 이야기의 첫인상을 읽고, 마음에 들면 작품을 열어 보세요.' }),
+    blindList, blindStatus);
+  main.replaceChildren(...[
+    activeBar(), source, keywords,
+    el('div', { class: 'explore-archive' },
+      el('a', { class: 'archive-link', href: './', onclick: (e) => changeTab(e, 'home'), text: '작품 목록 보기 →' }),
+      el('a', { class: 'archive-link', href: SAMPLE_ENTRY.href, text: '샘플 체험' }),
+      ranking),
+  ].filter(Boolean));
+  const refresh = () => fillBlind(blindList, blindStatus, reshuffle, ranking, () => source.isConnected);
+  reshuffle.addEventListener('click', refresh);
+  refresh();
 }
 
 // ── 그리기 ──

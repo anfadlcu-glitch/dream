@@ -6,7 +6,6 @@
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=20261206-1';
-import { newGame } from '../engine/player.js';
 import { resolveNames } from '../engine/names.js';
 import { createReader } from '../reader/renderer.js';
 import { el } from '../reader/dom.js';
@@ -16,7 +15,7 @@ import { createEmptyStory, randomWorkId } from './model.js';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=20261206-1';
 import { homeView } from './views/home.js';
-import { scenesView } from './views/scenes.js';
+import { scenesView } from './views/scenes.js?v=studio1';
 import { charactersView } from './views/characters.js';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
@@ -24,31 +23,44 @@ import { variablesView } from './views/variables.js';
 import { checkView } from './views/check.js';
 import { backupView } from './views/backup.js?v=20261206-1';
 import { publishView } from './views/publish.js?v=20261206-1';
-import { openPreviewSheet } from './views/preview.js';
+import { openPreviewSheet } from './views/preview.js?v=studio1';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },
   { id: 'characters', label: '캐릭터', view: charactersView },
   { id: 'endings', label: '엔딩', view: endingsView },
   { id: 'info', label: '작품 정보', view: infoView },
-  { id: 'variables', label: '변수 (고급)', view: variablesView },
-  { id: 'check', label: '검사', view: checkView },
+  { id: 'variables', label: '변수·기억', view: variablesView },
+  { id: 'check', label: '흐름 점검', view: checkView },
   { id: 'publish', label: '발행', view: publishView },
-  { id: 'backup', label: '백업', view: backupView },
+  { id: 'backup', label: '백업·교체', view: backupView },
 ];
 
 const app = document.getElementById('app');
 const storage = createStorage();
-const state = { story: null, tab: 'scenes', sceneId: null };
+const state = { story: null, tab: 'scenes', sceneId: null, blockIndex: -1, sceneSearch: '' };
 let saveTimer = null;
 let previewReader = null;
 let statusEl = null;
 let titleEl = null;
 let contentEl = null;
+let previewReturn = null;
 
 // ── 자동 저장 ──
 function changed() {
+  const protection = studioEditKey(state.story.meta.id);
+  if (!storage.get(protection)) storage.set(protection, true);
   if (titleEl) titleEl.textContent = state.story.meta.title || '제목 없음';
+  const current = contentEl?.querySelector('.studio-block-row.is-current .studio-block-excerpt');
+  const block = state.story.scenes[state.sceneId]?.blocks[state.blockIndex];
+  if (current && block) {
+    const summary = blockSummary(block, state.story);
+    current.textContent = summary.excerpt || summary.meta || '내용 없음';
+  }
+  const sceneName = [...(contentEl?.querySelectorAll('[data-scene-choice]') ?? [])]
+    .find((button) => button.dataset.sceneChoice === state.sceneId)?.querySelector('strong');
+  if (sceneName) sceneName.textContent = state.story.scenes[state.sceneId]?.title || '제목 없음';
   setStatus('저장 중…');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 400);
@@ -58,6 +70,7 @@ function saveNow() {
   saveTimer = null;
   if (!state.story) return;
   const ok = saveWork(storage, state.story);
+  storage.set(studioEditKey(state.story.meta.id), true);
   setStatus(ok ? '저장됨 ✓' : '⚠ 임시 저장 (백업 필요)');
 }
 function setStatus(text) {
@@ -80,23 +93,38 @@ const ctx = {
     saveTimer = null;
     state.story = result.story;
     state.sceneId = result.story.start;
+    state.blockIndex = -1;
+    storage.set(studioEditKey(state.story.meta.id), true);
     ctx.go('backup');
     return result;
   },
-  /** 지금 탭을 다시 그림. focus: 다시 그린 뒤 커서를 둘 곳 */
+  focusStudio(selector, { scroll = false } = {}) {
+    const target = contentEl?.querySelector(selector);
+    target?.focus({ preventScroll: true });
+    if (scroll) revealInViewport(target);
+  },
+  /** 인라인 입력이 붙는 블록만 다시 그림. 나머지 원고의 스크롤은 유지해요. */
   refresh({ focus } = {}) {
     const y = window.scrollY;
     renderTab();
     window.scrollTo(0, y);
-    if (focus) {
-      const target = contentEl.querySelector(focus);
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: 'center' });
+    if (focus) ctx.focusStudio(focus, { scroll: true });
+  },
+  selectBlock(index, { outline = index, edit = false } = {}) {
+    state.blockIndex = index;
+    rememberPosition();
+    ctx.refresh();
+    if (edit) {
+      const selector = `[data-block="${index}"] :is(textarea, input:not([type=checkbox]), select)`;
+      if (contentEl.querySelector(selector)) return ctx.focusStudio(selector, { scroll: true });
     }
+    ctx.focusStudio(`[data-outline="${outline}"] .studio-block-toggle`, { scroll: true });
   },
   go(tab, sceneId) {
     state.tab = tab;
-    if (sceneId) state.sceneId = sceneId;
+    if (sceneId && sceneId !== state.sceneId) { state.sceneId = sceneId; state.blockIndex = -1; }
+    Object.assign(state, keepStudioPosition(state.story, state));
+    rememberPosition();
     renderEditor();
     window.scrollTo(0, 0);
   },
@@ -104,10 +132,32 @@ const ctx = {
   startPreview,
 };
 
+function rememberPosition() {
+  if (!state.story) return;
+  const { tab, sceneId, blockIndex } = state;
+  storage.set(studioPositionKey(state.story.meta.id), { tab, sceneId, blockIndex });
+}
+
+function revealInViewport(node) {
+  if (!node) return;
+  const bounds = node.getBoundingClientRect();
+  const floor = document.querySelector('.studio-header')?.getBoundingClientRect().bottom ?? 0;
+  if (bounds.top < floor + 8 || bounds.bottom > window.innerHeight - 16) node.scrollIntoView({ block: 'center' });
+}
+
+function draftUrl(id) {
+  const url = new URL(location.href);
+  if (id) url.searchParams.set('id', id);
+  else url.searchParams.delete('id');
+  history.replaceState(null, '', url);
+}
+
 // ── 화면 ──
 function showHome() {
   if (saveTimer) saveNow();
   state.story = null;
+  app.classList.remove('studio-app');
+  draftUrl(null);
   statusEl = titleEl = contentEl = null;
   app.replaceChildren(homeView({
     storage,
@@ -164,31 +214,63 @@ function openWork(id) {
     return;
   }
   state.story = result.story;
-  state.tab = 'scenes';
-  state.sceneId = result.story.start;
+  state.sceneSearch = '';
+  Object.assign(state, keepStudioPosition(result.story, storage.get(studioPositionKey(id), {})));
+  draftUrl(id);
   renderEditor();
   window.scrollTo(0, 0);
 }
 
 function renderEditor() {
   document.body.dataset.theme = 'default';
-  titleEl = el('span', { class: 'ed-title', text: state.story.meta.title || '제목 없음' });
-  statusEl = el('span', { class: 'ed-status', 'aria-live': 'polite', text: storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (백업 필요)' });
-  const top = el('header', { class: 'ed-top' },
-    el('button', { class: 'icon-btn', type: 'button', 'aria-label': '내 작품 목록으로', text: '←', onclick: showHome }),
-    el('div', { class: 'ed-titles' }, titleEl, statusEl),
-    el('button', { class: 'btn small primary', type: 'button', text: '▶ 미리보기', onclick: () => openPreviewSheet(ctx) }),
+  app.classList.add('studio-app');
+  const activeStep = stepFor(state.tab);
+  const title = state.story.meta.title || '제목 없음';
+  titleEl = el('span', { class: 'ed-title', text: title });
+  statusEl = el('span', { class: 'ed-status', 'aria-live': 'polite', text: storage.isPersistent() ? '이 기기에 저장됨' : '임시 저장 · 백업 필요' });
+  const top = el('div', { class: 'studio-top' },
+    el('button', { class: 'btn small ghost studio-library-back', type: 'button', 'aria-label': '내 작품 목록으로', text: '‹ 내 작품', onclick: showHome }),
+    el('div', { class: 'ed-titles' },
+      el('span', { class: 'studio-brand', text: 'DREAM 작가 스튜디오' }), titleEl, statusEl),
+    el('button', { class: 'btn small primary studio-preview-primary', type: 'button', text: '미리보기', 'aria-label': '현재 편집 위치부터 미리보기',
+      onclick: () => startPreview({ sceneId: state.sceneId, blockIndex: state.tab === 'scenes' ? state.blockIndex : -1, forceBlock: true }) }),
   );
-  const tabs = el('nav', { class: 'ed-tabs', 'aria-label': '편집 메뉴' },
-    TABS.map((t) => el('button', {
-      class: `tab${t.id === state.tab ? ' active' : ''}`, type: 'button', 'aria-current': t.id === state.tab ? 'page' : null,
-      text: t.label, onclick: () => ctx.go(t.id),
-    })),
+  const mobileSteps = el('nav', { class: 'studio-steps-mobile', 'aria-label': '편집 단계' },
+    STUDIO_STEPS.map((step, index) => el('button', {
+      type: 'button', class: 'studio-mobile-step', 'aria-current': activeStep.id === step.id ? 'step' : null,
+      onclick: () => { if (activeStep.id !== step.id) ctx.go(step.tabs[0]); },
+    }, el('span', { 'aria-hidden': 'true', text: index + 1 }), step.label)));
+  const mobileTabs = el('nav', { class: 'studio-tabs-mobile', 'aria-label': '현재 단계의 도구' },
+    activeStep.tabs.map((id) => tabButton(id)));
+  const nav = el('aside', { class: 'studio-workflow' },
+    el('p', { class: 'studio-kicker', text: '편집 순서' }),
+    el('nav', { 'aria-label': '작가 스튜디오 메뉴' }, STUDIO_STEPS.map((step, index) => el('section', { class: 'studio-step' },
+      el('h2', {}, el('small', { text: `0${index + 1}` }), step.label),
+      step.tabs.map((id) => tabButton(id))))),
+    el('button', { class: 'btn small ghost', type: 'button', text: '미리보기 설정', onclick: () => openPreviewSheet(ctx, { sceneId: state.sceneId, blockIndex: state.blockIndex }) }),
+    el('p', { class: 'hint', text: '원고를 고쳐도 발행을 다시 하기 전에는 독자 화면이 그대로예요.' }),
   );
-  contentEl = el('main', { class: 'ed-content' });
-  app.replaceChildren(el('div', { class: 'editor' }, top, tabs, contentEl));
+  function tabButton(id) {
+    const tab = TABS.find((entry) => entry.id === id);
+    return el('button', {
+      class: 'studio-tab', type: 'button', 'aria-current': id === state.tab ? 'page' : null,
+      text: tab.label, onclick: () => ctx.go(id),
+    });
+  }
+  contentEl = el('div', { class: 'ed-content studio-content' });
+  const current = TABS.find((tab) => tab.id === state.tab) ?? TABS[0];
+  const canvas = el('main', { class: 'studio-canvas' },
+    el('div', { class: 'studio-canvas-heading' },
+      el('div', {}, el('p', { class: 'studio-kicker', text: activeStep.label }),
+        el('h1', { text: current.label }), el('p', { class: 'hint', text: activeStep.intro })),
+      el('button', { class: 'btn ghost small studio-preview-settings-mobile', type: 'button', text: '미리보기 설정',
+        onclick: () => openPreviewSheet(ctx, { sceneId: state.sceneId, blockIndex: state.blockIndex }) }),
+    ),
+    contentEl);
+  app.replaceChildren(el('div', { class: 'editor editor-studio' },
+    el('header', { class: 'studio-header' }, top, mobileSteps, mobileTabs),
+    el('div', { class: 'studio-grid' }, nav, canvas)));
   renderTab();
-  tabs.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 
 function renderTab() {
@@ -197,48 +279,53 @@ function renderTab() {
 }
 
 // ── 미리보기 ──
-function startPreview({ sceneId, vars }) {
+function startPreview(options = {}) {
   if (saveTimer) saveNow();
-  const { story, errors } = prepareStory(state.story);
-  if (!story) {
-    toast(`미리보기를 열 수 없어요: ${errors[0]}`);
+  const prepared = prepareStory(state.story);
+  if (!prepared.story) {
+    toast(`미리보기를 열 수 없어요: ${prepared.errors[0]}`);
     return;
   }
-  const game = newGame(story);
-  if (sceneId && story.scenes[sceneId]) game.sceneId = sceneId;
-  game.vars = { ...game.vars, ...vars };
-
+  if (!previewReturn) previewReturn = { y: window.scrollY, index: state.blockIndex };
+  const { story, game, label } = studioPreview(prepared.story, options);
   const close = () => {
     previewReader?.destroy();
     previewReader = null;
+    const back = previewReturn;
+    previewReturn = null;
     renderEditor();
+    window.scrollTo(0, back?.y ?? 0);
+    if (back && back.index >= 0 && state.tab === 'scenes') {
+      ctx.focusStudio(`[data-outline="${back.index}"] .studio-block-toggle`);
+    } else app.querySelector('.studio-preview-primary')?.focus({ preventScroll: true });
   };
   const restart = () => {
     previewReader?.destroy();
-    startPreview({ sceneId, vars });
+    startPreview(options);
   };
-  const settings = { reduceMotion: Boolean(storage.get('settings', {}).reduceMotion) };
+  const saved = storage.get('settings', {});
+  const settings = {
+    reduceMotion: Boolean(saved.reduceMotion) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sfxMuted: saved.sfxMuted === true,
+    vibrateOff: saved.vibrateOff === true,
+    readAll: saved.readAll === true,
+  };
   previewReader = createReader({
-    story,
-    names: resolveNames(story, {}),
-    game,
-    settings,
+    story, names: resolveNames(story, {}), game, settings,
     onMenu: () => openSheet('미리보기 메뉴', (closeSheet) => [
-      el('button', { class: 'btn', type: 'button', text: '↺ 같은 조건으로 다시', onclick: () => { closeSheet(); restart(); } }),
-      el('button', { class: 'btn primary', type: 'button', text: '✎ 에디터로 돌아가기', onclick: () => { closeSheet(); close(); } }),
+      el('button', { class: 'btn', type: 'button', text: '같은 위치·조건으로 다시', onclick: () => { closeSheet(); restart(); } }),
+      el('button', { class: 'btn primary', type: 'button', text: '편집 위치로 돌아가기', onclick: () => { closeSheet(); close(); } }),
     ]),
     onEnding: () => false,
-    actions: {
-      collection: () => toast('미리보기에서는 엔딩 도감에 기록되지 않아요'),
-      restart,
-      title: close,
-    },
+    actions: { collection: () => toast('미리보기에서는 엔딩 도감에 기록되지 않아요'), restart, title: close },
   });
   document.body.dataset.theme = story.meta.theme;
+  app.classList.remove('studio-app');
   app.replaceChildren(
-    el('div', { class: 'preview-banner' },
-      el('span', { text: '🔍 미리보기 중' }),
-      el('button', { class: 'btn small', type: 'button', text: '✎ 에디터로', onclick: close }),
+    el('div', { class: 'preview-banner studio-preview-banner' },
+      el('div', {}, el('span', { text: `미리보기 · ${label}` }),
+        options.blockIndex >= 0 ? el('small', { text: '이전 장면에서 쌓인 기억은 적용하지 않아요.' }) : null),
+      el('button', { class: 'btn small', type: 'button', text: '편집으로', onclick: close }),
     ),
     previewReader.root,
   );
@@ -246,4 +333,6 @@ function startPreview({ sceneId, vars }) {
   previewReader.begin();
 }
 
-showHome();
+const requested = new URLSearchParams(location.search).get('id');
+if (requested && /^[a-zA-Z0-9_-]{1,60}$/.test(requested)) openWork(requested);
+else showHome();

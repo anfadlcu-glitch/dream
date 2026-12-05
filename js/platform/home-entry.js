@@ -36,5 +36,8 @@ export function homeEntry(storage, publicRows = []) {
   const work = publicRows.find((row) => row && WORK_ID.test(row.id)
     && typeof row.title === 'string' && row.title.trim()
     && (!row.visibility || row.visibility === 'public') && !row.blinded);
-  return work ? { kind: 'public', id: work.id, title: work.title, href: workHref(work.id), work } : SAMPLE_ENTRY;
+  return work ? {
+    kind: 'public', id: work.id, title: work.title, href: workHref(work.id),
+    startHref: `read.html?id=${encodeURIComponent(work.id)}&start=1`, work,
+  } : SAMPLE_ENTRY;
 }

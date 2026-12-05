@@ -10,6 +10,7 @@
 import { el } from './dom.js';
 import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
+import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js';
 import { DRAWERS } from './blocks/index.js';
 import { closeCallCard } from './blocks/call.js';
@@ -25,7 +26,7 @@ const SILENT_BLOCKS = ['mood', 'pause', 'callend'];
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
   // onProgress(game): 진행이 바뀔 때마다 (자동 저장 → 새로고침해도 이어 읽기)
   // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
   const scrollBox = scroller ?? window;
@@ -54,7 +55,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const cutLog = createCutLog(log);
   const page = el('main', { class: 'page' }, cutLog.disclosure, log);
   const oneCut = () => settings.oneCut === true && !settings.readAll;
-  const hint = el('p', { class: 'tap-hint', 'aria-hidden': 'true', text: '화면을 탭하면 계속 ▾' });
+  const hint = el('button', {
+    class: 'reader-next', type: 'button', text: '계속',
+    'aria-label': '계속 읽기', onclick: () => {
+      if (!hint.hidden && !document.querySelector('.sheet-backdrop')) tap();
+    },
+  });
+  page.append(hint);
+  const notebook = el('button', { class: 'topbar-notebook', type: 'button', hidden: true, onclick: () => onNotebook?.() });
   const toasts = el('div', { class: 'toasts', 'aria-live': 'polite' });
   // 위쪽 바: ‹ 타이틀로 · 지금 회차(장면) 제목 · 🔖 저장 · ☰ 메뉴
   const topTitle = el('h1', { class: 'topbar-title', text: story.meta.title });
@@ -82,6 +90,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const p = state.endingId ? 100 : Math.round((Math.min(state.index, total) / total) * 100);
     progressFill.style.setProperty('--p', `${p}%`);
     progressFill.parentElement?.setAttribute('aria-valuenow', String(p));
+    const notes = Array.isArray(state.items) ? state.items.filter((entry) => entry && Object.hasOwn(ITEM_LABELS, entry.kind)).length : 0;
+    notebook.hidden = !onNotebook || notes === 0;
+    if (!notebook.hidden) {
+      notebook.textContent = `수첩 ${notes}`;
+      notebook.setAttribute('aria-label', `수첩 열기, 기록 ${notes}개`);
+    }
   }
   const header = el('header', { class: 'topbar' },
     el('button', { class: 'icon-btn topbar-back', type: 'button', 'aria-label': '타이틀로', text: '‹', onclick: () => actions.title() }),
@@ -90,10 +104,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       // 회차(장면) 진행도: 이 장면에서 몇 번째 블록까지 봤는지
       el('div', { class: 'progress', role: 'progressbar', 'aria-label': '이번 회차 진행도', 'aria-valuemin': '0', 'aria-valuemax': '100' }, progressFill),
     ),
+    notebook,
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
-  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, page, hint, bgm);
+  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, page, bgm);
 
   function refreshOneCut() {
     root.classList.toggle('onecut', oneCut());
@@ -116,6 +131,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     lastY = y;
   }
   scrollBox.addEventListener('scroll', onScroll, { passive: true });
+  header.addEventListener('focusin', () => showBars(2400));
 
   // ── 문장을 길게 누르면(0.55초) 인용 카드 ──
   const QUOTABLE = '.b-narration, .m-bubble, .b-dialogue p, .d-text';
@@ -161,7 +177,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function onKey(event) {
     if (!root.isConnected) return;
     if (document.querySelector('.sheet-backdrop')) return; // 메뉴가 열려 있으면 무시
-    if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button, input, textarea, select, summary, .onecut-history')) {
+    if (!event.defaultPrevented && (event.key === 'Enter' || event.key === ' ') &&
+        !event.target.closest('button, a, input, textarea, select, summary, [contenteditable], .onecut-history')) {
       event.preventDefault();
       awaken(event);
       tap();
@@ -247,7 +264,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     // 마지막 블록의 아래쪽이 '탭하면 계속' 안내에 가리지 않게 스크롤
     const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
     const phone = root.querySelector('.clock-dock');
-    const clearBottom = phone ? phone.offsetHeight : 80;
+    const clearBottom = phone ? phone.offsetHeight : Math.max(66, hint.offsetHeight + 24);
     const overflow = last.getBoundingClientRect().bottom - (bottom - clearBottom);
     if (overflow > 0) scrollBox.scrollBy({ top: overflow, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
   }
@@ -408,6 +425,18 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     }
   }
 
+  const FOCUSABLE = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]';
+  function focusCandidates() {
+    return [...root.querySelectorAll(FOCUSABLE)];
+  }
+
+  function focusNewControl(previousControls) {
+    if (!previousControls || (document.activeElement !== hint && document.activeElement !== document.body)) return;
+    const active = focusCandidates().find((node) =>
+      !previousControls.has(node) && node.getClientRects().length > 0 && !node.closest('[hidden], [aria-hidden="true"]'));
+    (active ?? log).focus({ preventScroll: true });
+  }
+
   function updateHint() {
     hint.hidden = finished || waitingChoice !== null;
   }
@@ -421,6 +450,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const all = Boolean(settings.readAll);
     let sceneJumps = 0;
     let drawn = 0;
+    const previousControls = document.activeElement === hint ? new Set(focusCandidates()) : null;
     try {
       while (true) {
         if (all) fast = true; // 한 번에 다 보기: 타이핑·말풍선 연출은 기다리지 않고 바로
@@ -497,6 +527,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       fast = false;
       quietScroll = false;
       updateHint();
+      if (hint.hidden) focusNewControl(previousControls);
       scheduleAuto();
       updateProgress();
       onProgress?.(state);
@@ -541,6 +572,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   /** 새 게임 시작 또는 불러온 게임 다시 그리기 */
   function begin() {
+    updateProgress();
     drawSceneTitle();
     const scene = story.scenes[state.sceneId];
     for (const entry of state.trail) {

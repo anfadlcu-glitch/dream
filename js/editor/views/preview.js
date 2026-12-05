@@ -6,10 +6,12 @@ import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { selectBox, numberInput, field, fold } from '../ui.js';
 import { sceneLabel } from '../model.js';
+import { blockSummary } from '../studio.js';
 
-export function openPreviewSheet(ctx, { sceneId = '' } = {}) {
+export function openPreviewSheet(ctx, { sceneId = '', blockIndex = -1 } = {}) {
   const story = ctx.story;
-  const options = { sceneId: sceneId || '', vars: {} };
+  const selected = story.scenes[sceneId]?.blocks[blockIndex];
+  const options = { sceneId: sceneId || '', blockIndex: selected ? blockIndex : -1, vars: {} };
   for (const [id, v] of Object.entries(story.variables)) options.vars[id] = v.type === 'flag' ? Boolean(v.initial) : Number(v.initial ?? 0);
 
   const varFields = Object.entries(story.variables).map(([id, v]) => (v.type === 'flag'
@@ -18,17 +20,22 @@ export function openPreviewSheet(ctx, { sceneId = '' } = {}) {
 
   openSheet('미리보기', (close) => [
     field('어디서부터?', selectBox(
-      [{ value: '', label: '🏁 처음부터' }, ...Object.keys(story.scenes).map((id) => ({ value: id, label: sceneLabel(story, id) }))],
-      options.sceneId,
-      (val) => { options.sceneId = val; },
+      [{ value: '', label: '작품 처음부터' },
+        ...(selected ? [{ value: '__current_block', label: `현재 ${blockIndex + 1}번 블록 · ${blockSummary(selected, story).label}` }] : []),
+        ...Object.keys(story.scenes).map((id) => ({ value: id, label: sceneLabel(story, id) }))],
+      selected ? '__current_block' : options.sceneId,
+      (val) => {
+        options.sceneId = val === '__current_block' ? sceneId : val;
+        options.blockIndex = val === '__current_block' ? blockIndex : -1;
+      },
     )),
     varFields.length
-      ? fold('변수 값 정해 두기 (예: 호감도 50인 상태로 테스트)', el('div', { class: 'inline wrap' }, varFields), Boolean(sceneId))
+      ? fold('변수 값 정해 두기 (예: 호감도 50인 상태로 테스트)', el('div', { class: 'inline wrap' }, varFields), false)
       : null,
     el('button', { class: 'btn primary big', type: 'button', text: '▶ 미리보기 시작', onclick: () => {
       close();
-      ctx.startPreview({ sceneId: options.sceneId, vars: { ...options.vars } });
+      ctx.startPreview({ sceneId: options.sceneId, blockIndex: options.blockIndex, vars: { ...options.vars } });
     } }),
     el('p', { class: 'hint', text: '드림주 이름은 기본값으로 나와요. 미리보기는 세이브·엔딩 도감에 기록되지 않아요.' }),
-  ]);
+  ].filter(Boolean));
 }

@@ -137,29 +137,33 @@ const BADGE_KIND = {
   choice: 'choice', goto: 'choice', ending: 'choice', input: 'choice', dice: 'choice', qte: 'choice', random: 'choice', investigate: 'choice',
 };
 
-export function blockCard(ctx, scene, index) {
+export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const block = scene.blocks[index];
   const info = BLOCK_LABELS[block.type] ?? { icon: '?', label: block.type };
   const condText = block.type !== 'goto' ? describeCondition(block.if, ctx.story) : '';
 
+  const bringTo = (next) => {
+    ctx.changed();
+    if (studio) ctx.selectBlock(next, { outline: next });
+    else ctx.refresh();
+  };
+  const tools = el('span', { class: 'blk-tools' },
+    iconButton('↑', '위로 옮기기', () => moveItem(scene.blocks, index, index - 1) && bringTo(index - 1), { disabled: index === 0 }),
+    iconButton('↓', '아래로 옮기기', () => moveItem(scene.blocks, index, index + 1) && bringTo(index + 1), { disabled: index === scene.blocks.length - 1 }),
+    iconButton('⧉', '블록 복제', () => {
+      scene.blocks.splice(index + 1, 0, JSON.parse(JSON.stringify(block)));
+      bringTo(index + 1);
+      toast('블록을 복제했어요');
+    }),
+    confirmButton({ label: '블록 삭제', confirmLabel: '다시 눌러 삭제', className: 'btn small ghost', onConfirm: () => {
+      scene.blocks.splice(index, 1);
+      bringTo(Math.min(index, scene.blocks.length - 1));
+    } }),
+  );
   const head = el('header', { class: 'blk-head' },
     el('span', { class: 'blk-type' }, el('span', { class: 'blk-icon', 'aria-hidden': 'true', text: info.icon }), info.label),
     condText ? el('span', { class: 'badge', text: `조건: ${condText}` }) : null,
-    el('span', { class: 'blk-tools' },
-      iconButton('↑', '위로', () => moveItem(scene.blocks, index, index - 1) && (ctx.changed(), ctx.refresh()), { disabled: index === 0 }),
-      iconButton('↓', '아래로', () => moveItem(scene.blocks, index, index + 1) && (ctx.changed(), ctx.refresh()), { disabled: index === scene.blocks.length - 1 }),
-      iconButton('⧉', '복제 (바로 아래에 똑같은 블록)', () => {
-        scene.blocks.splice(index + 1, 0, JSON.parse(JSON.stringify(block)));
-        ctx.changed();
-        ctx.refresh();
-        toast('블록을 복제했어요');
-      }),
-      confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
-        scene.blocks.splice(index, 1);
-        ctx.changed();
-        ctx.refresh();
-      } }),
-    ),
+    tools,
   );
 
   const body = el('div', { class: 'blk-body' });
@@ -172,14 +176,15 @@ export function blockCard(ctx, scene, index) {
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
-  const card = el('article', { class: `blk blk-${block.type} kind-${BADGE_KIND[block.type] ?? 'other'}`, 'data-block': index },
-    el('span', { class: 'blk-handle', 'aria-hidden': 'true', text: '⋮⋮' }), head, body);
+  const card = el('article', { class: `blk blk-${block.type} kind-${BADGE_KIND[block.type] ?? 'other'}${studio ? ' studio-block-form' : ''}`, 'data-block': index },
+    studio ? null : el('span', { class: 'blk-handle', 'aria-hidden': 'true', text: '⋮⋮' }), studio ? null : head, body);
   if (block.type !== 'goto') {
     card.append(fold(condText ? '보이는 조건 고치기' : '+ 조건 달기', conditionEditor(ctx, {
       get: () => block.if,
       set: (cond) => (cond ? (block.if = cond) : delete block.if),
     })));
   }
+  if (studio) card.append(fold('순서·복제·삭제', tools));
   return card;
 }
 

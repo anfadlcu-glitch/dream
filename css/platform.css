@@ -696,3 +696,105 @@ body.site #app { max-width: 1040px; }
 @media (min-width: 700px) {
   .storefront-home .tab-bar { justify-content: flex-start; padding-inline: 24px; }
 }
+
+/* DREAM 서가: 기기 안의 읽던 자리와 실제 공개 작품을 먼저 보여 줘요. */
+.storefront-home .feature-copy { min-inline-size: 0; }
+.storefront-home .feature-art { display: none; }
+.storefront-home .feature-warning {
+  margin: 12px 0 0;
+  padding-inline-start: 9px;
+  border-inline-start: 2px solid var(--dream-accent);
+  color: var(--dream-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.storefront-home .feature-warning strong { color: var(--dream-accent); }
+.storefront-home .feature-info-link {
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 4px;
+  color: var(--dream-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.storefront-home .genre-shortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block: 5px 6px;
+}
+.storefront-home .genre-label {
+  color: var(--dream-muted);
+  font-size: 13px;
+  font-weight: 700;
+  margin-inline-end: 2px;
+}
+.storefront-home :is(.genre-shortcuts, .active-bar) .line-chip { min-block-size: 40px; max-inline-size: 100%; overflow-wrap: anywhere; }
+.storefront-home .active-bar .line-chip { background: var(--dream-sheet); }
+.storefront-home .catalog-rank-hint { padding: 6px 0 10px; }
+.storefront-home .explore-first-lines .section-label { font: 700 clamp(24px, 4.7vw, 37px)/1.25 var(--font-round); }
+.storefront-home .explore-first-lines > .hint { max-inline-size: 32em; }
+.storefront-home .explore-first-lines { border-bottom: 0; }
+.storefront-home .blind-list { gap: 10px; }
+.storefront-home .blind-card {
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--dream-line);
+  border-radius: 4px;
+  background: var(--dream-sheet);
+}
+.storefront-home .blind-card::before { background: var(--dream-accent); }
+.storefront-home .blind-hook { color: var(--dream-ink); overflow-wrap: anywhere; }
+.storefront-home .blind-card > .line-btn { min-block-size: 44px; color: var(--dream-accent); }
+.storefront-home .blind-reveal { padding-block-start: 11px; }
+.storefront-home .explore-archive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 18px;
+  padding-block: 6px 10px;
+}
+.storefront-home .explore-archive .archive-link { margin-block-start: 0; }
+.storefront-home .explore-voted { border-top: 1px solid var(--dream-line); border-bottom: 0; }
+.storefront-home :is(.feature-read, .feature-info-link, .archive-link, .genre-shortcuts button, .active-bar button):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+@media (min-width: 700px) {
+  .storefront-home .feature-with-art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 19%);
+    align-items: center;
+    gap: clamp(20px, 4vw, 48px);
+  }
+  .storefront-home .feature-art { display: block; }
+  .storefront-home .feature-art .row-thumb {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 3 / 4;
+    box-shadow: 4px 6px 0 var(--dream-line);
+  }
+  .storefront-home .feature-art .cover-art .cover-title {
+    position: relative;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--color-cover-text);
+    font: 700 clamp(14px, 2vw, 21px)/1.45 var(--font-round);
+    padding-inline: 16%;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .storefront-home .feature-art .cover-art .thumb-letter { display: none; }
+  .storefront-home .blind-list:not([data-size='1']) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@media (max-width: 420px) {
+  .storefront-home .feature-summary { -webkit-line-clamp: 5; }
+}
