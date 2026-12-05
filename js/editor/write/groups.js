@@ -28,8 +28,11 @@ const tpl = (id, label = '예시') => {
 /** @type {Group[]} */
 export const TOOL_GROUPS = [
   {
-    id: 'talk', label: '대화', hint: '메신저·전화·DM과 말풍선 속도',
+    id: 'talk', label: '대화', hint: '대면 대사·메신저·전화·DM',
     items: [
+      { id: 'face', label: '마주 보고 말하기', desc: '대화방 없이 상대는 왼쪽, 나는 오른쪽에. 한 탭에 한 대사', forms: [
+        { label: '대면 대사 예시', lines: ['[대화: 은우] 방금 네 목소리가 복도에서 들렸어.', '[대화: 나] 나는 계속 여기 있었는데.'] },
+      ] },
       { id: 'kakao', label: '카톡 대화', desc: '@이름: 대사 줄이 말풍선이 돼요. @나는 오른쪽', action: 'room', forms: [
         { label: '양식1: 일반 대화방', lines: ['@은우: 자?', '@나: 아니 아직', '[느림] @은우: …할 말 있어'] },
         { label: '양식2: 어두운 방', lines: ['[카톡: 은우, 어두운 방]', '@은우: 지금 혼자야?', '@나: 응 왜', '[망설임] @은우: 뒤 돌아보지 마'] },

@@ -14,7 +14,7 @@ import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
 import { createEmptyStory, randomWorkId } from './model.js';
 import { genrePicker } from './views/genre.js';
-import { saveWork, loadWork, importWork } from './works.js';
+import { saveWork, loadWork, importWork, replaceWork } from './works.js';
 import { homeView } from './views/home.js';
 import { scenesView } from './views/scenes.js';
 import { charactersView } from './views/characters.js';
@@ -73,6 +73,16 @@ const ctx = {
   state,
   storage,
   changed,
+  replaceDraft(raw) {
+    const result = replaceWork(storage, state.story, raw);
+    if (!result.story) return result;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    state.story = result.story;
+    state.sceneId = result.story.start;
+    ctx.go('backup');
+    return result;
+  },
   /** 지금 탭을 다시 그림. focus: 다시 그린 뒤 커서를 둘 곳 */
   refresh({ focus } = {}) {
     const y = window.scrollY;

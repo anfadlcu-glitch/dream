@@ -56,3 +56,26 @@ export function importWork(storage, raw, now = Date.now()) {
   saveWork(storage, story, now);
   return { ...result, story, copied };
 }
+
+const previousKey = (id) => `editor:previous-work:${id}`;
+
+export function previousWork(storage, id) {
+  return storage.get(previousKey(id));
+}
+
+/** 같은 브라우저 초안만 교체합니다. 발행 ID와 발행 설정은 건드리지 않아요. */
+export function replaceWork(storage, current, raw, now = Date.now()) {
+  const id = current?.meta?.id;
+  if (!id || raw?.meta?.id !== id) {
+    return { story: null, errors: ['이 작품의 백업 파일만 사용할 수 있어요. 다른 작품은 목록에서 별도로 불러와 주세요.'] };
+  }
+  const result = prepareStory(raw);
+  if (!result.story) return result;
+  if (!storage.isPersistent() || !storage.set(previousKey(id), current)) {
+    return { story: null, errors: ['이전 원고를 이 브라우저에 저장할 수 없어 교체하지 않았어요.'] };
+  }
+  if (!saveWork(storage, result.story, now)) {
+    return { story: null, errors: ['새 원고를 저장할 공간이 부족해요. 공개 작품은 그대로예요.'] };
+  }
+  return result;
+}

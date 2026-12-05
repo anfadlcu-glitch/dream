@@ -294,7 +294,21 @@ export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
   | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
-export type Block = TextBlock | (BlockBase & { type: string; [key: string]: unknown });
+/** In-person dialogue uses a frameless, side-aligned layout; omitted means the original layout. */
+export interface DialogueBlock extends BlockBase {
+  type: 'dialogue';
+  character: CharacterId;
+  text: string;
+  kind?: 'say' | 'thought' | 'shout' | 'whisper' | 'phone' | 'echo' | 'sing';
+  presentation?: 'face';
+  format?: {
+    bold?: boolean; italic?: boolean; size?: 'small' | 'large' | 'xlarge'; align?: 'center' | 'right';
+    tone?: 'red' | 'blue' | 'gold' | 'gray' | 'accent';
+    anim?: 'typewriter' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
+  };
+  sfx?: string;
+}
+export type Block = TextBlock | DialogueBlock | (BlockBase & { type: string; [key: string]: unknown });
 
 // ─────────────────────── 텍스트 에디터 (parser.js) ───────────────────────
 

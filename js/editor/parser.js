@@ -7,6 +7,7 @@
  *   그냥 쓴 줄              지문 (빈 줄로 문단 나눔)
  *   @은우: 대사             카톡 말풍선 (붙어 있는 @줄은 한 대화창)
  *   @나: 대사               내 말풍선 (오른쪽)
+ *   [대화: 은우] 대사       대화방 없는 대면 대사 (상대 왼쪽 / 나는 오른쪽)
  *   [느림] [빠름]           다음 말풍선이 늦게/빨리 도착 (줄 앞에 붙여도 됨: [느림] @은우: …)
  *   [망설임]                다음 말풍선 전에 썼다 지웠다 '...' (1.2초)
  *   [다음 날] [날짜: 3월 2일]  대화창 가운데 날짜 구분선 (대화 밖이면 시간 흐름 구분선)
@@ -635,7 +636,7 @@ export function parseStory(source, options = {}) {
       }
       const start = scene.blocks.length;
       handle(body, line, cond);
-      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system'].includes(b.type));
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
       if (target && !target.sfx) target.sfx = name;
       else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
@@ -744,6 +745,19 @@ export function parseStory(source, options = {}) {
       delete pending.hesitate;
     }
     flushDivider(line, cond);
+
+    // 한 줄이 한 차례. 실제 카톡과 이름이 같다면 같은 인물로 연결합니다.
+    const face = t.match(/^\[대화\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (face) {
+      narr = null;
+      const speaker = face[1].trim();
+      const text = face[2].trim();
+      if (!speaker || speaker.length > 20) return fail(line, '대화의 화자 이름을 1~20자로 써 주세요. 예: [대화: 은우] 괜찮아?');
+      if (!text) return fail(line, '[대화: 이름] 뒤에 말할 내용을 써 주세요.');
+      push({ type: 'dialogue', character: characterId(speaker), presentation: 'face', text }, cond);
+      chars += text.length;
+      return;
+    }
 
     if (t === '[멈춤]') {
       narr = null;

@@ -324,6 +324,7 @@ export function prepareStory(raw) {
       if (b.type === 'choice' && b.style !== undefined && !CHOICE_STYLES.includes(b.style)) delete b.style;
       if (b.type === 'input' && b.style !== undefined && !INPUT_STYLES.includes(b.style)) delete b.style;
       if (b.type === 'input') normalizeLock(b);
+      if (b.type === 'dialogue' && b.presentation !== 'face') delete b.presentation;
       if (b.type === 'choice' && b.silence !== undefined) normalizeSilence(b);
       if (b.type === 'memory' && !Array.isArray(b.effects)) b.effects = [];
       if (b.type === 'call') normalizeCall(b);
