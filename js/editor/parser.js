@@ -14,6 +14,10 @@
  *   [시스템] 내용           화면 정중앙 시스템창 (바로 아래 ? 줄은 창 안의 버튼)
  *   [시스템: 제목] 내용
  *   [경고] 내용 / [경고: 제목] 내용   붉은 경고 시스템창 (휴대폰이 짧게 진동, 독자가 끌 수 있음)
+ *   [접힌쪽지: 오른쪽] 겉면 | 안쪽     정한 방향(위/아래/오른쪽/왼쪽)으로 끌어야 펼쳐지는 쪽지
+ *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
+ *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
+ *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -50,6 +54,8 @@ export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary
 
 export const SPEEDS = { 느림: 2400, 빠름: 300 };
 export const PAUSE_MS = 800;
+export const NOTE_DIRECTION_WORDS = { 오른쪽: 'right', 왼쪽: 'left', 위: 'up', 아래: 'down' };
+export const INK_TOOL_WORDS = { uv: 'uv', 유브이: 'uv', 자외선: 'uv', 시약: 'reagent', 약품: 'reagent', reagent: 'reagent' };
 
 /** @type {Record<string, PhoneAppKind>} */
 export const PHONE_APP_WORDS = { 메시지: 'messages', 문자: 'messages', 통화: 'call', 메모: 'notes', 사진: 'gallery', 갤러리: 'gallery', SNS: 'sns', 녹음: 'voice' };
@@ -138,11 +144,11 @@ export function parseStory(source, options = {}) {
    * @param {Condition | null} cond 이 줄에 붙는 조건
    */
   const handle = (t, line, cond) => {
-    // [선택했다면: 선택지 문장] → 그 선택지를 골랐던 독자에게만
-    const ifMatch = t.match(/^\[선택했다면\s*:\s*([^\]]+)\]\s*(.*)$/);
+    // [선택했다면: 선택지 문장] → 그 선택지를 골랐던 독자에게만 / [봤다면: 비밀 글] → 비밀 잉크를 본 독자에게만
+    const ifMatch = t.match(/^\[(?:선택했다면|봤다면)\s*:\s*([^\]]+)\]\s*(.*)$/);
     if (ifMatch) {
       const picked = findChoice(choices, ifMatch[1]);
-      if (!picked) fail(line, `"${ifMatch[1].trim()}" 선택지를 위쪽에서 찾을 수 없어요. 선택지 문장을 똑같이 써 주세요.`);
+      if (!picked) fail(line, `"${ifMatch[1].trim()}" 선택지(또는 비밀 글)를 위쪽에서 찾을 수 없어요. 문장을 똑같이 써 주세요.`);
       const own = picked ? { flag: picked.flag } : null;
       const both = own && cond ? { all: [cond, own] } : own ?? cond;
       if (ifMatch[2].trim()) handle(ifMatch[2].trim(), line, both);
@@ -232,6 +238,38 @@ export function parseStory(source, options = {}) {
       }
       phone = block;
       lastApp = null;
+      return;
+    }
+
+    // 종이 기믹: [접힌쪽지: 방향] 겉 | 안 / [구겨진종이] 글 / [비밀잉크: uv|시약] 겉 | 비밀
+    const paper = t.match(/^\[(접힌쪽지|구겨진종이|비밀잉크)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/);
+    if (paper) {
+      narr = null;
+      const [, kind, opt = '', rest] = paper;
+      const bar = rest.indexOf('|');
+      const front = (bar < 0 ? rest : rest.slice(0, bar)).trim();
+      const back = bar < 0 ? '' : rest.slice(bar + 1).trim();
+      chars += front.length + back.length;
+      if (kind === '접힌쪽지') {
+        const word = opt.trim();
+        const direction = NOTE_DIRECTION_WORDS[word] ?? 'right';
+        if (word && !NOTE_DIRECTION_WORDS[word]) warn(line, '쪽지 방향은 위/아래/오른쪽/왼쪽 중에 써 주세요. (오른쪽으로 할게요)');
+        if (bar < 0) warn(line, '접힌 쪽지는 "겉면 제목 | 안쪽 내용"처럼 | 로 나눠 써 주세요.');
+        if (!(bar < 0 ? front : back)) warn(line, '쪽지 안쪽 내용이 비어 있어요.');
+        push(bar < 0 ? { type: 'note', direction, title: '', text: front } : { type: 'note', direction, title: front, text: back }, cond);
+      } else if (kind === '구겨진종이') {
+        if (!rest.trim()) warn(line, '구겨진 종이에 펼쳐질 내용을 써 주세요.');
+        push({ type: 'crumple', text: rest.trim() }, cond);
+      } else {
+        const word = opt.trim().toLowerCase();
+        const tool = INK_TOOL_WORDS[word] ?? 'uv';
+        if (word && !INK_TOOL_WORDS[word]) warn(line, '비밀 잉크 도구는 uv 또는 시약으로 써 주세요. (uv로 할게요)');
+        if (!back) fail(line, '비밀 잉크는 "겉 글 | 비밀 글"처럼 | 뒤에 비밀 글을 써 주세요.');
+        const flag = `m${Object.keys(variables).filter((k) => k.startsWith('m')).length + 1}`;
+        variables[flag] = { type: 'flag', initial: false, label: `기억: ${back.slice(0, 30)}` };
+        push({ type: 'ink', tool, text: front, secret: back, memory: `기억의 조각: ${back.slice(0, 24)}`, effects: [{ set: flag, value: true }] }, cond);
+        choices.push({ text: back, flag, line }); // [봤다면: 비밀 글]로 찾을 수 있게
+      }
       return;
     }
 

@@ -20,6 +20,9 @@ export const BLOCK_LABELS = {
   effect: { icon: '✨', label: '화면 연출' },
   mood: { icon: '🌙', label: '분위기' },
   pause: { icon: '⏸', label: '멈춤 (잠깐 쉬기)' },
+  note: { icon: '✉', label: '접힌 쪽지' },
+  crumple: { icon: '◌', label: '구겨진 종이' },
+  ink: { icon: '◐', label: '비밀 잉크' },
   input: { icon: '⌨', label: '정답 입력' },
   notify: { icon: '🔔', label: '휴대폰 알림' },
   break: { icon: '⁂', label: '장면 나눔' },
@@ -184,6 +187,9 @@ export function newBlock(type, story) {
     case 'poll': return { type, question: '', options: [{ text: '', percent: 50 }, { text: '', percent: 50 }], votes: '' };
     case 'quote': return { type, text: '', source: '' };
     case 'pause': return { type, ms: 800 };
+    case 'note': return { type, direction: 'right', title: '', text: '' };
+    case 'crumple': return { type, text: '' };
+    case 'ink': return { type, tool: 'uv', text: '', secret: '' };
     case 'phone': return {
       type, intro: '휴대폰을 발견했다.', time: '01:02', wallpaper: 'night',
       lock: { code: '', hint: '' },

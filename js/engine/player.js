@@ -74,7 +74,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink'];
 
 /** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
 export function isPausing(block) {
@@ -120,6 +120,11 @@ export function blockOptions(block) {
     // 가상 휴대폰: [스토리로 돌아가기] 하나. 기억은 독자가 연 앱 것만 적용 (choose의 opened)
     const apps = Array.isArray(block.apps) ? block.apps : [];
     return [{ text: '스토리로 돌아가기', effects: apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : [])) }];
+  }
+  if (block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
+  if (block?.type === 'ink') {
+    // 비밀 잉크: [계속] 하나. 붙인 변수 바꾸기·기억의 조각은 비밀 글을 충분히 본 독자만 (choose의 revealed)
+    return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
   }
   if (block?.type === 'dice' || block?.type === 'qte') {
     // 0번 = 성공, 1번 = 실패
@@ -206,6 +211,14 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     }
     entry.opened = memoryApps;
   }
+  if (block.type === 'ink') {
+    const revealed = extra.revealed === true;
+    if (!revealed) option = { ...option, effects: [] };
+    const name = String(block.memory ?? '').trim();
+    if (revealed && name && !(items ?? []).some((it) => it.name === name)) items = [...(Array.isArray(items) ? items : []), { kind: 'memory', name }];
+    if (revealed) entry.revealed = true;
+  }
+  if (block.type === 'note' || block.type === 'crumple') entry.opened = extra.opened === true;
 
   const { vars, changes } = applyEffects(story, game.vars, option.effects);
   let next = {

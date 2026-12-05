@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -21,7 +21,13 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 6버전: 가상 휴대폰
   'phone',
   // 8버전: 텍스트 에디터의 [멈춤]
-  'pause'];
+  'pause',
+  // 9버전: 아날로그 종이 기믹 — 접힌 쪽지 / 구겨진 종이 / 비밀 잉크
+  'note', 'crumple', 'ink'];
+/** 접힌 쪽지를 펼치는 방향 (독자가 그쪽으로 끌어야 열림) */
+export const NOTE_DIRECTIONS = ['up', 'down', 'left', 'right'];
+/** 비밀 잉크 도구: UV 라이트 / 특수 시약 */
+export const INK_TOOLS = ['uv', 'reagent'];
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
 export const CHOICE_STYLES = ['list', 'grid', 'card'];
 /** 정답 입력 모양: 글자 / 숫자 키패드 */
@@ -120,6 +126,8 @@ const MIGRATIONS = {
   6: (story) => story,
   // 7 → 8: 텍스트 에디터 문법 — [멈춤](pause 블록), 대화창 날짜 구분선({divider}), [망설임](hesitate), [스포](spoiler). 예전 작품은 그대로.
   7: (story) => story,
+  // 8 → 9: 종이 기믹 블록 — 접힌 쪽지(note), 구겨진 종이(crumple), 비밀 잉크(ink). 예전 작품은 그대로.
+  8: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -218,6 +226,8 @@ export function prepareStory(raw) {
         if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
       }
       if (b.type === 'pause') b.ms = clampInt(b.ms, 100, 3000, 800);
+      if (b.type === 'note' && !NOTE_DIRECTIONS.includes(b.direction)) b.direction = 'right';
+      if (b.type === 'ink' && !INK_TOOLS.includes(b.tool)) b.tool = 'uv';
       if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
         if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
@@ -294,8 +304,8 @@ export function prepareStory(raw) {
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
       const branches = { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
-      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone') {
-        const effects = block.type === 'item' ? block.effects
+      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone' || block.type === 'ink') {
+        const effects = block.type === 'item' || block.type === 'ink' ? block.effects
           : block.type === 'phone' ? block.apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : []))
             : (Array.isArray(block.spots) ? block.spots.flatMap((s) => s?.effects ?? []) : []);
         for (const eff of Array.isArray(effects) ? effects : []) {

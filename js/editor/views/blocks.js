@@ -9,7 +9,7 @@ import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconBut
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, cleanFormat } from '../../engine/story.js';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -163,7 +163,7 @@ export function blockCard(ctx, scene, index) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
@@ -814,6 +814,39 @@ function pause(ctx, block, body) {
       el('span', { class: 'cond-word', text: '초 쉬고 다음 글' }),
     ),
     el('p', { class: 'hint', text: '화면에는 아무것도 안 보이고, 잠깐 숨을 고른 뒤 다음 문단이 나와요. 텍스트 에디터의 [멈춤]과 같아요.' }),
+  );
+}
+
+// ── 종이 기믹 (텍스트 에디터의 [접힌쪽지] [구겨진종이] [비밀잉크]) ──
+const DIRECTION_NAMES = { right: '오른쪽으로 펼침', left: '왼쪽으로 펼침', up: '위로 펼침', down: '아래로 펼침' };
+const INK_NAMES = { uv: 'UV 라이트 (형광 보라)', reagent: '특수 시약 (붉은 잉크)' };
+
+function note(ctx, block, body) {
+  body.append(
+    selectBox(NOTE_DIRECTIONS.map((d) => ({ value: d, label: DIRECTION_NAMES[d] })), block.direction ?? 'right', (v) => { block.direction = v; ctx.changed(); }, { 'aria-label': '펼치는 방향' }),
+    textInput(block.title, (v) => { block.title = v; ctx.changed(); }, { placeholder: '겉면 글 예: 책상 위 쪽지', 'aria-label': '겉면 글' }),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '안쪽 내용 예: 오늘 밤 12시 옥상으로 와.', 'aria-label': '안쪽 내용' }),
+    el('p', { class: 'hint', text: '독자가 정한 방향으로 쪽지를 끌어야 펼쳐져요.' }),
+  );
+}
+
+function crumple(ctx, block, body) {
+  body.append(
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '펼쳐질 편지 내용', 'aria-label': '편지 내용' }),
+    el('p', { class: 'hint', text: '독자가 여러 번 탭하거나 문질러야 구겨진 종이가 펴져요.' }),
+  );
+}
+
+function ink(ctx, block, body) {
+  body.append(
+    selectBox(INK_TOOLS.map((t) => ({ value: t, label: INK_NAMES[t] })), block.tool ?? 'uv', (v) => { block.tool = v; ctx.changed(); }, { 'aria-label': '도구' }),
+    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '겉으로 보이는 평범한 글', 'aria-label': '겉 글' }),
+    textArea(block.secret, (v) => { block.secret = v; ctx.changed(); }, { placeholder: '빛·시약을 비춰야 보이는 비밀 글', 'aria-label': '비밀 글' }),
+    textInput(block.memory, (v) => { block.memory = v || undefined; ctx.changed(); }, { placeholder: '기억의 조각 이름 (선택) — 비밀 글을 충분히 본 독자의 수첩에 들어가요', 'aria-label': '기억의 조각 이름' }),
+    fold('호감도·기억 바꾸기 (비밀 글을 봤을 때)', effectsEditor(ctx, {
+      get: () => block.effects,
+      set: (v) => { if (v?.length) block.effects = v; else delete block.effects; ctx.changed(); },
+    })),
   );
 }
 

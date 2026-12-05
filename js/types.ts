@@ -160,6 +160,30 @@ export interface PauseBlock extends BlockBase {
   ms: number;
 }
 
+/** [접힌쪽지: 방향] 겉 | 안 — 정한 방향으로 끌어야 펼쳐짐 (9버전) */
+export interface NoteBlock extends BlockBase {
+  type: 'note';
+  direction: 'up' | 'down' | 'left' | 'right';
+  title: string;
+  text: string;
+}
+
+/** [구겨진종이] 글 — 탭·문지르기로 단계적으로 펴짐 (9버전) */
+export interface CrumpleBlock extends BlockBase {
+  type: 'crumple';
+  text: string;
+}
+
+/** [비밀잉크: uv|시약] 겉 | 비밀 — 비춘 곳만 비밀 글, 충분히 보면 기억의 조각 (9버전) */
+export interface InkBlock extends BlockBase {
+  type: 'ink';
+  tool: 'uv' | 'reagent';
+  text: string;
+  secret: string;
+  memory?: string;
+  effects?: Effect[];
+}
+
 export interface GotoBlock extends BlockBase {
   type: 'goto';
   scene: SceneId;
@@ -176,7 +200,7 @@ export interface EndingBlock extends BlockBase {
  */
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
-  | PhoneBlock | PauseBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 export type Block = TextBlock | (BlockBase & { type: string; [key: string]: unknown });
 

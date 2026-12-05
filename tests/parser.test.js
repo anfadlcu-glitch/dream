@@ -247,3 +247,42 @@ test('[경고]는 붉은 경고 시스템창 (진동), [시스템]은 보통 알
   assert.equal(info.style, 'alert');
   assert.equal(info.title, undefined);
 });
+
+test('종이 기믹 문법: 접힌쪽지·구겨진종이·비밀잉크', async () => {
+  const { prepareStory } = await import('../js/engine/story.js');
+  const src = [
+    '# 시작',
+    '[접힌쪽지: 위] 책상 위 쪽지 | 오늘 밤 12시 옥상으로 와.',
+    '[접힌쪽지] 그냥 쪽지',
+    '[구겨진종이] 미안해. 다 내 잘못이야.',
+    '[비밀잉크: 시약] 평범한 장보기 목록 | 지하 3층, 금고 번호 0412',
+    '[봤다면: 지하 3층, 금고 번호 0412] 번호를 외웠다.',
+    '[엔딩: 끝]',
+  ].join('\n');
+  const { story, issues } = parseStory(src);
+  const [n1, n2, cr, ink, seen] = story.scenes[story.start].blocks;
+  assert.deepEqual(n1, { type: 'note', direction: 'up', title: '책상 위 쪽지', text: '오늘 밤 12시 옥상으로 와.' });
+  assert.equal(n2.direction, 'right');
+  assert.equal(n2.text, '그냥 쪽지');
+  assert.ok(issues.some((i) => i.line === 3), '| 가 없으면 안내');
+  assert.deepEqual(cr, { type: 'crumple', text: '미안해. 다 내 잘못이야.' });
+  assert.equal(ink.tool, 'reagent');
+  assert.equal(ink.text, '평범한 장보기 목록');
+  assert.equal(ink.secret, '지하 3층, 금고 번호 0412');
+  assert.match(ink.memory, /^기억의 조각/);
+  const flag = ink.effects[0].set;
+  assert.equal(story.variables[flag].type, 'flag');
+  assert.deepEqual(seen.if, { flag });
+  const r = prepareStory(story);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+});
+
+test('비밀잉크: 비밀 글이 없으면 오류, 모르는 방향·도구는 안내 후 기본값', () => {
+  const { story, issues } = parseStory('# 시작\n[비밀잉크: 레이저] 겉만 있음\n[접힌쪽지: 대각선] 겉 | 안\n[엔딩: 끝]');
+  assert.ok(issues.some((i) => i.severity === 'error' && i.line === 2));
+  assert.ok(issues.some((i) => i.severity === 'warning' && i.line === 3));
+  const [ink, note] = story.scenes[story.start].blocks;
+  assert.equal(ink.tool, 'uv');
+  assert.equal(note.direction, 'right');
+});

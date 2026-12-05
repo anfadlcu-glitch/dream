@@ -353,7 +353,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       const block = scene?.blocks[entry.index];
       const draw = block && DRAWERS[block.type];
       if (!draw) continue;
-      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, onEnding: () => false }));
+      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, revealed: entry.revealed, onEnding: () => false }));
       if (block.type === 'music') setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
     }
     if (state.endingId) finish();
