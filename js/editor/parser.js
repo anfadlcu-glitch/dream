@@ -57,6 +57,73 @@ export const PAUSE_MS = 800;
 export const NOTE_DIRECTION_WORDS = { 오른쪽: 'right', 왼쪽: 'left', 위: 'up', 아래: 'down' };
 export const INK_TOOL_WORDS = { uv: 'uv', 유브이: 'uv', 자외선: 'uv', 시약: 'reagent', 약품: 'reagent', reagent: 'reagent' };
 
+/**
+ * [카톡: …] / [메신저: …] 방 꾸미기 낱말 → 설정 (순서 상관없음, 쉼표로 나눔)
+ * @type {Record<string, [string, any]>}
+ */
+export const MESSENGER_LOOK_WORDS = {
+  노랑: ['theme', 'yellow'], 노란색: ['theme', 'yellow'], 초록: ['theme', 'green'], 초록색: ['theme', 'green'],
+  파랑: ['theme', 'blue'], 파란색: ['theme', 'blue'], 보라: ['theme', 'purple'], 보라색: ['theme', 'purple'],
+  분홍: ['theme', 'pink'], 핑크: ['theme', 'pink'], 흑백: ['theme', 'mono'], '어두운 방': ['theme', 'dark'], 다크: ['theme', 'dark'],
+  기본: ['font', 'sans'], 고딕: ['font', 'sans'], 명조: ['font', 'serif'], 둥근: ['font', 'round'], '둥근 글꼴': ['font', 'round'], 손글씨: ['font', 'hand'],
+  '하늘 배경': ['bg', 'sky'], '회색 배경': ['bg', 'gray'], '흰 배경': ['bg', 'white'], '어두운 배경': ['bg', 'dark'],
+  '작은 글씨': ['size', 's'], '보통 글씨': ['size', 'm'], '큰 글씨': ['size', 'l'],
+  '1 숨김': ['read', false], '읽음 숨김': ['read', false], '1 보임': ['read', true],
+  '시간 보임': ['time', true], '시간 표시': ['time', true], '시간 숨김': ['time', false],
+  '프로필 숨김': ['avatar', false], '프로필 보임': ['avatar', true],
+};
+/** 설정 → 글에 쓸 낱말 (에디터의 [카톡] 설정 창이 줄을 만들 때) */
+const LOOK_WORD_OF = { theme: { yellow: '노랑', green: '초록', blue: '파랑', purple: '보라', pink: '분홍', mono: '흑백', dark: '어두운 방' },
+  font: { sans: '고딕', serif: '명조', round: '둥근 글꼴', hand: '손글씨' },
+  bg: { sky: '하늘 배경', gray: '회색 배경', white: '흰 배경', dark: '어두운 배경' },
+  size: { s: '작은 글씨', m: '보통 글씨', l: '큰 글씨' } };
+
+/**
+ * [카톡: 은우, 초록, 손글씨] 의 쉼표 안쪽 → { room, look, unknown }
+ * 알아듣지 못한 첫 낱말은 방 이름, 그다음부터는 unknown
+ * @param {string} inside
+ */
+export function parseMessengerHeader(inside) {
+  /** @type {Record<string, any>} */
+  const look = {};
+  let room = '';
+  const unknown = [];
+  for (const raw of String(inside ?? '').split(/[,，|]/)) {
+    const word = raw.trim().replace(/\s+/g, ' ');
+    if (!word) continue;
+    const named = word.match(/^방\s*(?:이름)?\s*[:=]\s*(.+)$/);
+    const hit = MESSENGER_LOOK_WORDS[word];
+    if (named) room = named[1].trim();
+    else if (hit) {
+      const [key, value] = hit;
+      // 기본값으로 돌리는 낱말(1 보임 등)은 설정에서 빼면 같음
+      if ((key === 'read' || key === 'avatar') && value === true) delete look[key];
+      else if (key === 'time' && value === false) delete look[key];
+      else look[key] = value;
+    } else if (!room) room = word.slice(0, 30);
+    else unknown.push(word);
+  }
+  return { room, look, unknown };
+}
+
+/**
+ * 방 설정 → 글에 넣을 줄. 아무 설정도 없으면 그냥 [카톡]
+ * @param {{ room?: string, look?: Record<string, any> }} spec
+ */
+export function messengerHeader({ room = '', look = {} } = {}) {
+  const words = [];
+  const name = String(room).replace(/[,，|\]\[]/g, ' ').trim();
+  if (name) words.push(MESSENGER_LOOK_WORDS[name] ? `방: ${name}` : name);
+  for (const key of ['theme', 'font', 'bg', 'size']) if (look[key] && LOOK_WORD_OF[key][look[key]]) words.push(LOOK_WORD_OF[key][look[key]]);
+  if (look.read === false) words.push('1 숨김');
+  if (look.time === true) words.push('시간 보임');
+  if (look.avatar === false) words.push('프로필 숨김');
+  return words.length ? `[카톡: ${words.join(', ')}]` : '[카톡]';
+}
+
+/** 말풍선 끝의 (3초 뒤 읽음) */
+const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;
+
 /** @type {Record<string, PhoneAppKind>} */
 export const PHONE_APP_WORDS = { 메시지: 'messages', 문자: 'messages', 통화: 'call', 메모: 'notes', 사진: 'gallery', 갤러리: 'gallery', SNS: 'sns', 녹음: 'voice' };
 
@@ -110,7 +177,7 @@ export function parseStory(source, options = {}) {
   let lastOption = null; // 들여쓴 반응이 붙을 선택지 {flag}
   let phone = null; // 들여쓴 앱이 붙을 휴대폰
   let lastApp = null;
-  /** @type {{ delay?: number, hesitate?: true, divider?: string }} 다음 말풍선에 적용 */
+  /** @type {{ delay?: number, hesitate?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
   const newScene = (title, line) => {
@@ -164,6 +231,17 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // [카톡] / [메신저] / [카톡: 은우, 초록, 손글씨] → 다음 @줄부터 새 대화방 (방마다 꾸미기)
+    const roomHead = t.match(/^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]\s*(.*)$/);
+    if (roomHead) {
+      const { room, look, unknown } = parseMessengerHeader(roomHead[2] ?? '');
+      if (unknown.length) warn(line, `알 수 없는 대화방 설정이에요: ${unknown.join(', ')} (「문법 보기」에서 쓸 수 있는 낱말을 확인하세요)`);
+      chat = null;
+      pending.room = { room, look };
+      if (roomHead[3]) handle(roomHead[3], line, cond);
+      return;
+    }
+
     // @이름: 대사
     if (t.startsWith('@')) {
       const m = t.match(/^@\s*([^:：]{1,20})[:：]\s?(.*)$/);
@@ -173,20 +251,34 @@ export function parseStory(source, options = {}) {
       }
       const name = m[1].trim();
       const from = characterId(name);
-      if (!chat || chat.key !== condKey(cond)) {
+      if (!chat || chat.key !== condKey(cond) || pending.room) {
         narr = null;
-        chat = { key: condKey(cond), block: push({ type: 'messenger', room: '', messages: [], typing: true, sfx: true }, cond) };
+        const head = pending.room;
+        /** @type {any} */
+        const block = { type: 'messenger', room: head?.room ?? '', messages: [], typing: true, sfx: true };
+        if (head && Object.keys(head.look).length) block.look = head.look;
+        chat = { key: condKey(cond), block: push(block, cond) };
+        delete pending.room;
       }
       if (from !== 'me' && !chat.block.room) chat.block.room = name;
       if (pending.divider) chat.block.messages.push({ divider: pending.divider });
       delete pending.divider;
-      const msg = { from, text: m[2] };
+      let said = m[2];
+      /** @type {any} */
+      const msg = { from, text: said };
+      const readAfter = said.match(READ_AFTER);
+      if (readAfter) {
+        said = said.slice(0, readAfter.index);
+        msg.text = said;
+        if (from === 'me') msg.readAfter = Math.round(Number(readAfter[1]) * 1000);
+        else warn(line, '(몇 초 뒤 읽음)은 내가 보낸 말풍선(@나:)에만 쓸 수 있어요. 상대 말풍선에는 \'1\'이 없어요.');
+      }
       if (pending.delay !== undefined) msg.delay = pending.delay;
       if (pending.hesitate) msg.hesitate = true;
       pending = {};
       chat.block.messages.push(msg);
-      chars += m[2].length;
-      if (!m[2].trim()) warn(line, '말풍선 내용이 비어 있어요.');
+      chars += said.length;
+      if (!said.trim()) warn(line, '말풍선 내용이 비어 있어요.');
       return;
     }
 
@@ -202,6 +294,10 @@ export function parseStory(source, options = {}) {
 
     // 대화가 아닌 줄이 나오면 대화창은 끝
     chat = null;
+    if (pending.room) {
+      warn(line, '[카톡] 줄 바로 다음에는 @이름: 줄이 와야 대화방이 생겨요.');
+      delete pending.room;
+    }
     if (pending.delay !== undefined || pending.hesitate) {
       warn(line, '[느림]·[빠름]·[망설임]은 바로 다음 @줄(말풍선)에 적용돼요.');
       delete pending.delay;

@@ -290,7 +290,16 @@ body.reduce-motion .topbar { transition: none; }
 .m-row.mine .m-bubble { border-radius: 16px 4px 16px 16px; background: var(--color-bubble-mine); color: var(--color-bubble-mine-text); }
 .m-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.68rem; line-height: 1.25; flex: none; }
 .m-row.mine .m-meta { align-items: flex-end; }
-.unread { color: var(--color-unread); font-weight: 800; }
+.unread { color: var(--color-unread); font-weight: 800; transition: opacity 0.4s; }
+.unread.read { opacity: 0; }
+/* 방 꾸미기: 글꼴·글씨 크기·프로필 숨김 (색은 tokens.css의 '메신저 테마') */
+.b-messenger.mf-serif .m-list { font-family: var(--font-serif); }
+.b-messenger.mf-round .m-list { font-family: var(--font-round); }
+.b-messenger.mf-hand .m-list { font-family: var(--font-hand); font-size: 1.12rem; }
+.b-messenger.ms-s .m-list { font-size: 0.85rem; }
+.b-messenger.ms-l .m-list { font-size: 1.1rem; }
+.b-messenger.mf-hand.ms-l .m-list { font-size: 1.25rem; }
+.b-messenger.no-avatar .m-row.cont { padding-left: 0; }
 .m-time { color: var(--color-chat-muted); }
 .m-row .avatar { width: 36px; height: 36px; border-radius: 50%; }
 .typing .m-bubble { color: var(--color-chat-muted); font-size: 0.85rem; }

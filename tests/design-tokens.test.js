@@ -121,3 +121,20 @@ test('기본 대화방(노랑) 말풍선 글자가 잘 읽힌다', () => {
   assert.ok(contrast(v('--color-bubble-other-text'), v('--color-bubble-other')) >= 7);
   assert.ok(contrast(v('--color-chat-text'), v('--color-chat-area')) >= 7);
 });
+
+test('메신저 테마·배경: 모든 이름에 색이 있고, 말풍선·방 글자가 잘 읽힌다', async () => {
+  const { MESSENGER_LOOK } = await import('../js/engine/story.js');
+  const rule = (cls) => tokens.match(new RegExp(`\\.b-messenger\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  const v = (css, n) => valueIn(css, n);
+  for (const t of MESSENGER_LOOK.theme) {
+    const css = rule(`mt-${t}`);
+    assert.ok(css, `mt-${t} 없음`);
+    assert.ok(contrast(hex(v(css, '--color-bubble-mine-text')), hex(v(css, '--color-bubble-mine'))) >= 4.5, `${t} 내 말풍선`);
+    assert.ok(contrast(hex(v(css, '--color-bubble-other-text')), hex(v(css, '--color-bubble-other'))) >= 4.5, `${t} 상대 말풍선`);
+  }
+  for (const b of MESSENGER_LOOK.bg) {
+    const css = rule(`mb-${b}`);
+    assert.ok(css, `mb-${b} 없음`);
+    assert.ok(contrast(hex(v(css, '--color-chat-text')), hex(v(css, '--color-chat-area'))) >= 7, `${b} 방 글자`);
+  }
+});

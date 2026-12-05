@@ -76,7 +76,7 @@ export const cssRgb = ([r, g, b]) => `rgb(${r} ${g} ${b})`;
  * 브라우저에서 <img>의 대표색 (못 읽으면 null)
  * 다른 사이트 그림은 crossorigin 허용이 없으면 읽을 수 없어요(보안 규칙) → null
  * @param {HTMLImageElement} img 다 불러온 그림
- * @returns {{ base: RGB, deep: RGB } | null}
+ * @returns {{ base: RGB, deep: RGB, pale: { base: RGB, deep: RGB } } | null}
  */
 export function extractTone(img) {
   try {

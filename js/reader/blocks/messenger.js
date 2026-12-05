@@ -6,14 +6,35 @@
  * - typing: true → 말풍선이 톡 떠오르고 글자가 한 글자씩 써짐
  * - sfx: true → 글자가 써질 때 "토도독" 소리 (독자가 효과음을 끄면 조용)
  * - 메시지마다: delay(ms) = [느림]/[빠름], hesitate = [망설임] → "..."가 1.2초 떴다가 사라진 뒤 도착 (썼다 지웠다)
+ * - readAfter(ms): 내 메시지의 '1'이 그만큼 뒤에 사라짐 ("(3초 뒤 읽음)")
+ * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
 import { el, avatar, typeText } from '../dom.js';
+import { MESSENGER_LOOK } from '../../engine/story.js';
 
 export const HESITATE_MS = 1200;
 
+/** 방 꾸미기 → 클래스 이름들 (엔진이 이미 걸렀지만, 여기서도 정해진 이름만) */
+export function lookClasses(look) {
+  if (!look || typeof look !== 'object') return '';
+  const names = [];
+  for (const [key, short] of /** @type {const} */ ([['theme', 'mt'], ['font', 'mf'], ['bg', 'mb'], ['size', 'ms']])) {
+    if (MESSENGER_LOOK[key].includes(look[key])) names.push(`${short}-${look[key]}`);
+  }
+  if (look.avatar === false) names.push('no-avatar');
+  return names.join(' ');
+}
+
+/** 지금 시각 "오후 3:12" (보낸 시간을 따로 안 쓴 방에서 시간 보이기를 켰을 때) */
+export function clockText(date = new Date()) {
+  const h = date.getHours();
+  return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 export async function drawMessenger(block, ctx) {
   const list = el('div', { class: 'm-list' });
-  const room = el('section', { class: 'b-messenger', 'aria-label': '메신저' },
+  const look = block.look ?? {};
+  const room = el('section', { class: `b-messenger ${lookClasses(look)}`.trim(), 'aria-label': '메신저' },
     el('header', { class: 'm-head', text: ctx.text(block.room ?? '메신저') }),
     list,
   );
@@ -60,17 +81,21 @@ export async function drawMessenger(block, ctx) {
     lastFrom = msg.from;
 
     const bubble = el('span', { class: 'm-bubble', text: block.typing ? '' : text });
+    // 안 읽음 '1': 방에서 숨겼으면 없음. (3초 뒤 읽음)이면 그 시간 뒤 사라짐 (불러오기·빨리감기에서는 이미 읽은 것으로)
+    const readAfter = mine && typeof msg.readAfter === 'number' ? msg.readAfter : null;
+    const unread = mine && look.read !== false && !(readAfter !== null && ctx.instant)
+      ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null;
     const popping = block.typing && !ctx.instant && !ctx.reduceMotion;
     list.append(
       el('div', { class: `m-row${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
-        !mine && !continued ? avatar(who) : null,
+        !mine && !continued && look.avatar !== false ? avatar(who) : null,
         el('div', { class: 'm-col' },
           !mine && !continued ? el('span', { class: 'm-name', text: who.messengerName }) : null,
           el('div', { class: 'm-line' },
             bubble,
             el('span', { class: 'm-meta' },
-              mine ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null,
-              msg.time ? el('span', { class: 'm-time', text: msg.time }) : null,
+              unread,
+              msg.time || look.time ? el('span', { class: 'm-time', text: msg.time || clockText() }) : null,
             ),
           ),
         ),
@@ -81,5 +106,7 @@ export async function drawMessenger(block, ctx) {
       const sound = block.sfx ? ctx.sound?.() : null;
       await typeText(bubble, text, ctx, { onChar: sound ? () => sound.tick() : null, speed: 42 });
     }
+    // 다 보낸 뒤부터 재요 (기다리는 동안 독자는 계속 읽을 수 있음)
+    if (unread && readAfter !== null) setTimeout(() => unread.classList.add('read'), readAfter);
   }
 }

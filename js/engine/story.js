@@ -28,6 +28,19 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
 export const NOTE_DIRECTIONS = ['up', 'down', 'left', 'right'];
 /** 비밀 잉크 도구: UV 라이트 / 특수 시약 */
 export const INK_TOOLS = ['uv', 'reagent'];
+/**
+ * 메신저 대화방 꾸미기 (방마다). 작가는 정해진 이름만 고를 수 있어요 (CSS를 넣을 수 없게)
+ *   theme 말풍선 색 / font 글꼴 / bg 방 배경 / size 글씨 크기
+ *   read:false = 안 읽음 '1' 숨김, time:true = 보낸 시간 보이기, avatar:false = 프로필 동그라미 숨김
+ */
+export const MESSENGER_LOOK = {
+  theme: ['yellow', 'green', 'blue', 'purple', 'pink', 'mono', 'dark'],
+  font: ['sans', 'serif', 'round', 'hand'],
+  bg: ['sky', 'gray', 'white', 'dark'],
+  size: ['s', 'm', 'l'],
+};
+/** 내 메시지의 '1'이 사라지기까지 최대 기다림 (10분) */
+export const READ_AFTER_MAX = 600000;
 /** 선택지 모양: 목록 / 2열 격자 / 큰 카드 */
 export const CHOICE_STYLES = ['list', 'grid', 'card'];
 /** 정답 입력 모양: 글자 / 숫자 키패드 */
@@ -230,6 +243,7 @@ export function prepareStory(raw) {
       if (b.type === 'ink' && !INK_TOOLS.includes(b.tool)) b.tool = 'uv';
       if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
+        if (b.type === 'messenger') normalizeMessengerLook(b);
         if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
       }
       if (b.type === 'phone') {
@@ -336,6 +350,25 @@ export function prepareStory(raw) {
   }
 
   return { story: errors.length ? null : story, errors, warnings };
+}
+
+/** 메신저 방 꾸미기·메시지별 '몇 초 뒤 읽음'을 정해진 값만 남김 */
+function normalizeMessengerLook(b) {
+  if (b.look !== undefined) {
+    const look = isObject(b.look) ? b.look : {};
+    const clean = {};
+    for (const [key, allowed] of Object.entries(MESSENGER_LOOK)) if (allowed.includes(look[key])) clean[key] = look[key];
+    if (look.read === false) clean.read = false;
+    if (look.time === true) clean.time = true;
+    if (look.avatar === false) clean.avatar = false;
+    if (Object.keys(clean).length) b.look = clean;
+    else delete b.look;
+  }
+  for (const m of Array.isArray(b.messages) ? b.messages : []) {
+    if (!isObject(m) || m.readAfter === undefined) continue;
+    if (m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
+    else delete m.readAfter;
+  }
 }
 
 function clampInt(v, min, max, fallback) {

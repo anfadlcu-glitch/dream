@@ -92,6 +92,22 @@ export interface MessengerMessage {
   delay?: number;
   /** [망설임]: 썼다 지웠다 '...'를 1.2초 보여 준 뒤 도착 */
   hesitate?: true;
+  /** 내 메시지만: 이만큼(ms) 뒤 '1'이 사라짐. 글에서는 "(3초 뒤 읽음)" */
+  readAfter?: number;
+}
+
+/** 메신저 방 꾸미기: 정해진 이름만 (engine/story.js MESSENGER_LOOK) */
+export interface MessengerLook {
+  theme?: 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'mono' | 'dark';
+  font?: 'sans' | 'serif' | 'round' | 'hand';
+  bg?: 'sky' | 'gray' | 'white' | 'dark';
+  size?: 's' | 'm' | 'l';
+  /** false = 안 읽음 '1'을 아예 안 보임 */
+  read?: false;
+  /** true = 보낸 시간 보이기 (따로 안 쓰면 독자가 읽는 지금 시각) */
+  time?: true;
+  /** false = 프로필 동그라미 숨김 */
+  avatar?: false;
 }
 
 /** 대화창 가운데 양옆 실선 구분선: [다음 날] / [날짜: 3월 2일] */
@@ -103,6 +119,8 @@ export interface MessengerBlock extends BlockBase {
   type: 'messenger';
   room?: string;
   messages: Array<MessengerMessage | MessengerDivider>;
+  /** 방 꾸미기 (방마다 다르게). 글에서는 [카톡: 은우, 초록, 손글씨, 하늘 배경] */
+  look?: MessengerLook;
   typing?: true;
   sfx?: true;
 }
