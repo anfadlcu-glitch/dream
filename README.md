@@ -926,6 +926,22 @@ dev-server.js         내 컴퓨터용 미니 서버 (npm start)
 5. 6-3의 **Redirect URLs**는 카카오와 같은 주소라 따로 넣을 게 없어요
 6. 동의 화면이 "테스트" 상태면 등록한 테스트 계정만 로그인돼요. 모두 쓰게 하려면 **앱 게시**를 눌러 주세요
 
+**구글 화면에 Supabase 주소 대신 우리 사이트 주소가 뜨게 하기 (권장)**
+
+그냥 두면 구글 화면에 「hfgnbuisjyfpkniythbo.supabase.co(으)로 이동」이 떠서 독자가 해킹처럼 느낄 수 있어요.
+아래처럼 하면 구글이 우리 사이트로 바로 돌아오고, 화면에 `anfadlcu-glitch.github.io`가 떠요.
+
+1. Google Cloud → 사용자 인증 정보 → 내 OAuth 클라이언트 → **승인된 리디렉션 URI**에 두 줄 추가
+   - `https://anfadlcu-glitch.github.io/dream/account.html`
+   - `http://localhost:8080/account.html`
+   - (위의 Supabase Callback URL은 그대로 둬도 돼요)
+2. 같은 화면의 **클라이언트 ID**(…`.apps.googleusercontent.com`)를 `js/platform/config.js`의 `GOOGLE_CLIENT_ID = ''` 따옴표 안에 넣기
+   - 클라이언트 ID는 공개해도 되는 값이에요. **보안 비밀번호(GOCSPX-…)는 절대 넣지 마세요** (`npm test`가 막아요)
+3. Supabase → Google 설정의 **Client IDs**에 같은 클라이언트 ID가 들어 있는지 확인 (보통 이미 들어 있어요)
+   - **Skip nonce checks**는 끈 채로 두세요 (켜면 안전장치 하나가 빠져요)
+
+`GOOGLE_CLIENT_ID`가 비어 있으면 예전 방식(Supabase 주소가 뜨는 방식)으로 그대로 로그인돼요.
+
 > ❓ 카카오톡·인스타그램 같은 앱 안에서 구글 로그인을 누르면 구글이 **403 disallowed_useragent**로 막아요 (구글 정책).
 > 그래서 앱 안에서 열린 로그인 화면에는 "외부 브라우저로 열기" 안내가 먼저 떠요.
 

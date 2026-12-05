@@ -6,7 +6,8 @@
  *
  * 필요한 것: 페이지에 <script src="js/vendor/supabase-2.119.2.js"></script> (window.supabase)
  */
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_CLIENT_ID } from './config.js';
+import { startGoogleLogin } from './google-login.js';
 import { searchTerm } from './validate.js';
 
 let client = null;
@@ -97,8 +98,13 @@ export async function getUser() {
 /** 로그인 수단: 카카오 · 구글 (Supabase 대시보드에서 둘 다 켜 둬야 해요. README 6장) */
 export const LOGIN_PROVIDERS = { kakao: '카카오', google: '구글' };
 
-export async function signInWith(provider, redirectTo) {
+export async function signInWith(provider, redirectTo, { next = '' } = {}) {
   if (!Object.hasOwn(LOGIN_PROVIDERS, provider)) throw new Error('지원하지 않는 로그인 방법이에요.');
+  // 구글: 클라이언트 ID가 있으면 구글에 직접 연결 (구글 화면에 우리 사이트 주소가 뜸). google-login.js
+  if (provider === 'google' && GOOGLE_CLIENT_ID) {
+    const back = new URL(redirectTo);
+    if (await startGoogleLogin({ clientId: GOOGLE_CLIENT_ID, redirectUri: `${back.origin}${back.pathname}`, next })) return;
+  }
   const options = provider === 'google'
     ? { redirectTo, queryParams: { prompt: 'select_account' } } // 구글: 여러 계정 중 고르게
     : { redirectTo };
@@ -106,6 +112,12 @@ export async function signInWith(provider, redirectTo) {
   if (error) throw new Error(friendlyError(error));
 }
 export const signInWithKakao = (redirectTo) => signInWith('kakao', redirectTo);
+
+/** 구글이 준 로그인 증표로 Supabase 로그인 (google-login.js의 finishGoogleLogin이 부름) */
+export async function signInWithGoogleToken(token, nonce) {
+  const { error } = await need().auth.signInWithIdToken({ provider: 'google', token, nonce });
+  if (error) throw new Error(friendlyError(error));
+}
 
 /** 지금 로그인한 수단 이름 (카카오/구글), 모르면 '' */
 export function providerLabel(user) {

@@ -12,13 +12,14 @@ import { CATEGORIES } from './catalog.js';
 import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js';
 import { detectInApp } from './inapp.js';
+import { finishGoogleLogin } from './google-login.js';
 import * as api from './api.js';
 import { darkToggle } from '../reader/screens.js';
 import { setDark } from '../reader/mode.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const next = safeNext(params.get('next'));
+let next = safeNext(params.get('next')); // 구글에서 돌아오면 그때 저장해 둔 값으로 바뀜
 
 function page(me, ...content) {
   const store = createStorage();
@@ -35,7 +36,7 @@ function loginView(me) {
     const button = el('button', { class: `btn big login-btn login-${provider}`, type: 'button', onclick: async () => {
       buttons.forEach((b) => { b.disabled = true; });
       try {
-        await api.signInWith(provider, redirect);
+        await api.signInWith(provider, redirect, { next: next ?? '' });
       } catch (e) {
         toast(e.message);
         buttons.forEach((b) => { b.disabled = false; });
@@ -239,8 +240,17 @@ async function render() {
     page(null, el('p', { class: 'form-error', text: '서버에 연결할 수 없어요. 인터넷 연결을 확인하고 새로고침해 주세요.' }));
     return;
   }
+  // 구글에 직접 연결해서 돌아온 직후면 (#id_token=…) Supabase에 로그인
+  const google = await finishGoogleLogin(api.signInWithGoogleToken);
+  if (google && 'error' in google) toast(google.error);
+  const back = google && 'next' in google ? safeNext(google.next) : null;
   // 카카오 로그인에서 돌아온 직후면 주소의 ?code= 를 처리 (라이브러리가 자동으로 함)
   const me = await api.getMe();
+  if (back && me.profile) {
+    location.href = back; // 원래 보던 곳으로
+    return;
+  }
+  if (back) next = back; // 처음 가입이면 닉네임을 정한 뒤 돌아가게
   if (params.has('code')) {
     const clean = new URL(location.href);
     clean.searchParams.delete('code');

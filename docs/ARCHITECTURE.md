@@ -167,6 +167,10 @@ tests/                node --test
 - 앱 안 브라우저에서는 구글이 로그인을 막아서(disallowed_useragent) 로그인 화면에 안내를 먼저 보여 줌
 - 엔딩 블록: 라벨은 한국어(트루/해피/배드 엔딩). `createReader({ seenCount })`로 남은 엔딩 수를 알면 [다른 엔딩 찾기 (N개 남음)]이 큰 단추
 
+### 구글 직접 연결 (google-login.js)
+- `GOOGLE_CLIENT_ID`가 있으면 구글 로그인은 Supabase를 거치지 않고 구글 → account.html#id_token 으로 돌아와 `signInWithIdToken`. 구글 화면에 우리 사이트 주소가 뜸
+- state(요청 확인)·nonce(구글엔 SHA-256, Supabase엔 원래 값)를 sessionStorage에 10분. 증표는 주소창에서 바로 지움. sessionStorage가 막히면 예전 Supabase 경유 방식으로
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).
