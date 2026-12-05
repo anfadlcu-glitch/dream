@@ -44,3 +44,16 @@ test('비밀 잉크: 비밀 글을 충분히 본 독자만 기억의 조각과 �
   assert.deepEqual(seen.items, [{ kind: 'memory', name: '기억의 조각: 비밀' }]);
   assert.equal(seen.trail.at(-1).revealed, true);
 });
+
+test('접힌 쪽지: 끈 거리를 정한 방향 기준으로 잰다', async () => {
+  const { dragAlong } = await import('../js/reader/blocks/paper.js');
+  assert.deepEqual(dragAlong('right', 80, 10), { along: 80, cross: 10 });
+  assert.deepEqual(dragAlong('left', 80, 0), { along: -80, cross: 0 }); // 반대로 끌면 음수 → 흔들림
+  assert.deepEqual(dragAlong('up', 5, -90), { along: 90, cross: 5 });
+  assert.deepEqual(dragAlong('down', -40, 20), { along: 20, cross: 40 });
+});
+
+test('비밀 잉크: 마스크는 그 자리의 둥근 구멍 하나', async () => {
+  const { spot } = await import('../js/reader/blocks/paper.js');
+  assert.equal(spot(10.4, 20.6, 30), 'radial-gradient(circle 30px at 10px 21px, black 0, black 45%, transparent 100%)');
+});

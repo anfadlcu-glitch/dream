@@ -113,7 +113,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       swallowClick = false;
       return;
     }
-    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
+    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea, .paper-zone')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
     tap();
   });
 

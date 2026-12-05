@@ -11,6 +11,7 @@ import { drawLetter } from './letter.js';
 import { drawEffect } from './effect.js';
 import { drawMood } from './mood.js';
 import { drawPause } from './pause.js';
+import { drawNote, drawCrumple, drawInk } from './paper.js';
 import { drawNotify } from './notify.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
@@ -50,6 +51,9 @@ export const DRAWERS = {
   effect: drawEffect,
   mood: drawMood,
   pause: drawPause,
+  note: drawNote,
+  crumple: drawCrumple,
+  ink: drawInk,
   notify: drawNotify,
   break: drawBreak,
   input: drawInput,

@@ -101,3 +101,34 @@ export function voicePitch(id) {
   for (const ch of String(id ?? '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return 200 + (h % 160); // 200~360hz
 }
+
+/**
+ * 종이 "바스락": 짧은 잡음을 좁은 소리 대역으로 걸러서 (접힌 쪽지·구겨진 종이)
+ * @param {number} [ms] 길이
+ */
+export function rustle(ms = 140) {
+  const a = context();
+  if (!a || a.state !== 'running') return;
+  try {
+    const t = a.currentTime;
+    const length = Math.floor(a.sampleRate * (ms / 1000));
+    const buffer = a.createBuffer(1, length, a.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      // 바스락거리는 느낌: 잡음을 띄엄띄엄 세게
+      data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.25) * (1 - i / length);
+    }
+    const src = a.createBufferSource();
+    src.buffer = buffer;
+    const band = a.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 2600 + Math.random() * 1400;
+    band.Q.value = 0.9;
+    const vol = a.createGain();
+    vol.gain.value = 0.16;
+    src.connect(band);
+    band.connect(vol);
+    vol.connect(a.destination);
+    src.start(t);
+  } catch { /* 소리를 못 내는 기기 */ }
+}

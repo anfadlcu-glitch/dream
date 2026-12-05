@@ -119,6 +119,29 @@
   --shadow-raised: 0 12px 40px rgb(0 0 0 / 0.5);
   --shadow-system: 0 10px 34px rgb(108 95 224 / 0.25), 0 0 28px rgb(255 160 220 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.12);
 
+  /* ── 아날로그 종이 기믹 (접힌 쪽지·구겨진 종이·비밀 잉크) ── */
+  --color-paper: #EDE6D6;
+  --color-paper-back: #E2D9C4;
+  --color-paper-edge: #CFC4AC;
+  --color-paper-ink: #2B2620;
+  --color-paper-ink-soft: #6A6155;
+  --color-paper-shadow: rgb(0 0 0 / 0.45);
+  --color-paper-crease-dark: rgb(70 55 30 / 0.22);
+  --color-paper-crease-light: rgb(255 255 255 / 0.45);
+  --color-ink-uv: #9D6BFF;
+  --color-ink-uv-glow: rgb(157 107 255 / 0.65);
+  --color-uv-light: rgb(120 80 255 / 0.28);
+  --color-ink-reagent: #B3261E;
+  --color-ink-reagent-glow: rgb(179 38 30 / 0.35);
+  --color-reagent-wet: rgb(150 110 60 / 0.22);
+  --gradient-paper-grain: repeating-linear-gradient(0deg, rgb(120 100 60 / 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.35), transparent 60%);
+  --gradient-paper-creases: linear-gradient(115deg, transparent 30%, rgb(70 55 30 / 0.18) 31%, rgb(255 255 255 / 0.4) 32%, transparent 34%),
+    linear-gradient(35deg, transparent 52%, rgb(70 55 30 / 0.16) 53%, rgb(255 255 255 / 0.35) 54%, transparent 56%),
+    linear-gradient(170deg, transparent 62%, rgb(70 55 30 / 0.14) 63%, rgb(255 255 255 / 0.3) 64%, transparent 66%),
+    linear-gradient(80deg, transparent 18%, rgb(70 55 30 / 0.12) 19%, transparent 21%);
+  --mask-none: none;
+
   /* ── 크기 ── */
   --tap-min: 52px;        /* 엄지로 누르기 편한 높이 */
   --reader-width: 720px;

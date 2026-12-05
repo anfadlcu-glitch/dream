@@ -215,7 +215,7 @@ function reportStuck() {
 
 // ── 수첩 (단서·아이템 블록이 있는 작품에서만 메뉴에 보임) ──
 function hasItemBlocks() {
-  return Object.values(story.scenes).some((s) => s.blocks.some((b) => b.type === 'item' || (b.type === 'phone' && (b.apps ?? []).some((a) => a.memory))));
+  return Object.values(story.scenes).some((s) => s.blocks.some((b) => b.type === 'item' || (b.type === 'ink' && String(b.memory ?? '').trim()) || (b.type === 'phone' && (b.apps ?? []).some((a) => a.memory))));
 }
 function openNotebook() {
   // 카드에 적힌 설명을 함께 보여 주기 (이름이 같은 첫 단서 블록의 설명)
