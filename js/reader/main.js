@@ -21,6 +21,7 @@ import * as screens from './screens.js';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
+import { endingExtras } from '../platform/ending-extras.js';
 import { SITE_NAME } from '../platform/config.js';
 
 const app = document.getElementById('app');
@@ -30,6 +31,7 @@ let names = {};
 let reader = null;
 let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
 let me = null; // 로그인 정보 (신고 버튼용)
+let meReady = Promise.resolve({ user: null, profile: null }); // 엔딩 화면용 (늦게 도착할 수 있음)
 
 // ── 설정 (연출 효과 끄기) ──
 const systemPrefersReduce = (() => {
@@ -158,6 +160,7 @@ function startReading(game) {
     endingRate: work ? (endingId, isNew) => online.endingRateText(work.id, endingId, isNew) : null,
     picked: pickedStore(story.meta.id),
     onQuote: openQuote,
+    endingExtras: (info) => endingExtras({ ...info, story, work, names, me: () => meReady }),
     actions: {
       collection: openCollection,
       restart: () => startReading(newGame(story)),
@@ -273,7 +276,8 @@ async function loadRaw(params) {
   if (id !== null) {
     if (!online.isWorkId(id)) throw new Error('작품 주소가 올바르지 않아요');
     work = await online.fetchWork(app, id);
-    getMe().then((m) => { me = m; }).catch(() => {});
+    meReady = getMe().catch(() => ({ user: null, profile: null }));
+    meReady.then((m) => { me = m; });
     return work.story;
   }
   const file = params.get('story') ?? 'sample';

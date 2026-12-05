@@ -594,6 +594,13 @@ body.reduce-motion .m-row.hesitate .m-bubble { animation: none; }
 .e-desc { margin: 0 0 12px; color: var(--color-text-muted); white-space: pre-line; }
 .e-new { margin: 0 0 16px; color: var(--color-gold); font-weight: 700; font-size: 0.9rem; }
 .e-actions { display: flex; flex-direction: column; gap: 8px; }
+/* 엔딩 아래: 카드 이미지 · 여운 키워드 · 작가 링크 · 응원 쪽지 */
+.e-extra { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border); text-align: left; }
+.e-extra .btn, .e-extra.btn { width: 100%; }
+a.btn.e-extra { margin-top: 12px; }
+p.e-extra { margin: 18px 0 0; padding-top: 14px; }
+.e-extra-title { margin: 0; font-size: var(--text-ui); font-weight: 600; }
+.e-extra textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-size: 16px; resize: vertical; }
 
 /* 호감도 변화 표시 (♥ +5) */
 .toasts {

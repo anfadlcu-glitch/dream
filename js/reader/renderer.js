@@ -18,7 +18,7 @@ const SILENT_BLOCKS = ['mood', 'pause'];
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null, onQuote = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onEnding, actions, endingRate = null, picked = null, onQuote = null, endingExtras = null }) {
   let state = game;
   let busy = false;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
@@ -216,6 +216,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
       sound: () => (settings.sfxMuted ? null : sfx), // 효과음 (독자가 끄면 null)
+      lastChoice: () => lastChoice,
+      endingExtras, // 엔딩 아래에 붙일 것 (엔딩 카드·여운 키워드·응원 쪽지 등, main.js가 줌)
       vibrate: (pattern) => { // 짧은 진동 (독자가 끄면 조용, 지원 안 하는 휴대폰은 무시)
         if (settings.vibrateOff) return;
         try { navigator.vibrate?.(pattern); } catch { /* 무시 */ }
@@ -311,7 +313,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     }
   }
 
+  let lastChoice = null; // 마지막으로 고른 선택지 글 (엔딩 카드용)
   function pick(blockIndex, optionIndex, extra) {
+    const block = story.scenes[state.sceneId]?.blocks[blockIndex];
+    const option = (block?.options ?? block?.buttons)?.[optionIndex];
+    if (option?.text) lastChoice = fillText(option.text, { names, vars: state.vars });
     picked?.add(`${state.sceneId}|${blockIndex}|${optionIndex}`); // 다음에 다시 읽을 때 '전에 골랐어요' 표시
     const result = choose(story, state, blockIndex, optionIndex, extra);
     state = result.game;
