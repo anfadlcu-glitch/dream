@@ -81,7 +81,7 @@
   --color-bubble-other-text: #1B1B1F;
   --color-bubble-mine: #FEE24A;      /* 내 말풍선 */
   --color-bubble-mine-text: #1B1B1F;
-  --color-unread: #C99700;           /* 안 읽음 '1' */
+  --color-unread: #6B4A00;           /* 안 읽음 '1' */
 
   /* ── 에디터 블록 배지 (밝은 바탕 위 옅은 색) ── */
   --color-badge-narration: rgb(234 179 8 / 0.16);
@@ -716,17 +716,17 @@
    메신저 테마 (방마다: [카톡: 초록, 하늘 배경 …]) — 작가는 이름만 고름
    mt-… 말풍선 색 / mb-… 방 배경. 둘 다 안 고른 방은 위의 기본값(밝은 화면=노랑+하늘빛, 어두운 화면=누아르)
    ========================================================= */
-.b-messenger.mt-yellow { --color-bubble-mine: #FEE24A; --color-bubble-mine-text: #1B1B1F; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; --color-unread: #C99700; }
-.b-messenger.mt-green  { --color-bubble-mine: #A3E88F; --color-bubble-mine-text: #0F2A0B; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; --color-unread: #2E9E3E; }
-.b-messenger.mt-blue   { --color-bubble-mine: #2563EB; --color-bubble-mine-text: #FFFFFF; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; --color-unread: #2563EB; }
-.b-messenger.mt-purple { --color-bubble-mine: #6D4FD8; --color-bubble-mine-text: #FFFFFF; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; --color-unread: #6D4FD8; }
-.b-messenger.mt-pink   { --color-bubble-mine: #FFC2D9; --color-bubble-mine-text: #3A0F22; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; --color-unread: #D63384; }
-.b-messenger.mt-mono   { --color-bubble-mine: #27272A; --color-bubble-mine-text: #FFFFFF; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; --color-unread: #52525B; }
+.b-messenger.mt-yellow { --color-bubble-mine: #FEE24A; --color-bubble-mine-text: #1B1B1F; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; }
+.b-messenger.mt-green  { --color-bubble-mine: #A3E88F; --color-bubble-mine-text: #0F2A0B; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; }
+.b-messenger.mt-blue   { --color-bubble-mine: #2563EB; --color-bubble-mine-text: #FFFFFF; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; }
+.b-messenger.mt-purple { --color-bubble-mine: #6D4FD8; --color-bubble-mine-text: #FFFFFF; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; }
+.b-messenger.mt-pink   { --color-bubble-mine: #FFC2D9; --color-bubble-mine-text: #3A0F22; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; }
+.b-messenger.mt-mono   { --color-bubble-mine: #27272A; --color-bubble-mine-text: #FFFFFF; --color-bubble-other: #FFFFFF; --color-bubble-other-text: #1B1B1F; }
 .b-messenger.mt-dark   {
   --color-bubble-mine: #FEE24A; --color-bubble-mine-text: #1B1B1F; --color-bubble-other: #2E2E35; --color-bubble-other-text: #F4F4F5; --color-unread: #FEE24A;
   --color-chat-area: #1C1C21; --color-chat-head: #26262C; --color-chat-text: #F4F4F5; --color-chat-muted: rgb(255 255 255 / 0.62);
 }
-.b-messenger.mb-sky   { --color-chat-area: #B9CCDD; --color-chat-head: #AEC2D4; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); }
-.b-messenger.mb-gray  { --color-chat-area: #E9E9EC; --color-chat-head: #DCDCE0; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); }
-.b-messenger.mb-white { --color-chat-area: #FFFFFF; --color-chat-head: #F4F4F5; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); --color-bubble-other: #EFEFF2; --color-bubble-other-text: #1B1B1F; }
-.b-messenger.mb-dark  { --color-chat-area: #1C1C21; --color-chat-head: #26262C; --color-chat-text: #F4F4F5; --color-chat-muted: rgb(255 255 255 / 0.62); --color-bubble-other: #2E2E35; --color-bubble-other-text: #F4F4F5; }
+.b-messenger.mb-sky   { --color-chat-area: #B9CCDD; --color-chat-head: #AEC2D4; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); --color-unread: #6B4A00; }
+.b-messenger.mb-gray  { --color-chat-area: #E9E9EC; --color-chat-head: #DCDCE0; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); --color-unread: #6B4A00; }
+.b-messenger.mb-white { --color-chat-area: #FFFFFF; --color-chat-head: #F4F4F5; --color-chat-text: #1B1B1F; --color-chat-muted: rgb(0 0 0 / 0.55); --color-bubble-other: #EFEFF2; --color-bubble-other-text: #1B1B1F; --color-unread: #6B4A00; }
+.b-messenger.mb-dark  { --color-chat-area: #1C1C21; --color-chat-head: #26262C; --color-chat-text: #F4F4F5; --color-chat-muted: rgb(255 255 255 / 0.62); --color-bubble-other: #2E2E35; --color-bubble-other-text: #F4F4F5; --color-unread: #FEE24A; }

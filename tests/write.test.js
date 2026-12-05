@@ -76,3 +76,26 @@ test('제목: 직접 바꾸기 전에는 첫 장면 이름을 따라간다', () 
   doc.text = '# 새 이야기\n시작';
   assert.equal(buildStory(doc, 'w2').story.meta.title, '새 이야기');
 });
+
+test('[카톡] 설정 창: 방 밖이면 방 줄을 넣고 고른 줄을 말풍선으로', async () => {
+  const { applyRoom } = await import('../js/editor/write/doc.js');
+  const r = applyRoom('지문\n안녕\n잘 자', 3, 9, { room: '은우', look: { theme: 'green' } }, '은우');
+  assert.equal(r.text, '지문\n[카톡: 은우, 초록]\n@은우: 안녕\n@은우: 잘 자');
+  const empty = applyRoom('지문\n', 3, 3, {}, '나');
+  assert.equal(empty.text, '지문\n[카톡]\n@나: ');
+  assert.equal(empty.start, empty.text.length);
+});
+
+test('[카톡] 설정 창: 방 안이면 그 방의 줄만 바꾸고 말풍선은 그대로', async () => {
+  const { applyRoom, findRoom } = await import('../js/editor/write/doc.js');
+  const text = '지문\n[카톡: 은우]\n@은우: 안녕\n[느림] @나: 응\n\n@은우: 자?(3초 뒤 읽음)\n끝';
+  const at = text.indexOf('응');
+  assert.deepEqual(findRoom(text, at)?.room, '은우');
+  assert.equal(findRoom(text, text.indexOf('끝')), null);
+  assert.equal(findRoom(text, 1), null);
+  const r = applyRoom(text, at, at, { room: '은우', look: { font: 'hand', read: false } });
+  assert.equal(r.text, text.replace('[카톡: 은우]', '[카톡: 은우, 손글씨, 1 숨김]'));
+  assert.equal(r.text.slice(r.start, r.start + 1), '응');
+  // 그냥 [카톡]도 찾음
+  assert.equal(findRoom('[카톡]\n@나: 하이', 8)?.room, '');
+});

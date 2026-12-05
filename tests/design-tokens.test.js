@@ -136,5 +136,12 @@ test('메신저 테마·배경: 모든 이름에 색이 있고, 말풍선·방 �
     const css = rule(`mb-${b}`);
     assert.ok(css, `mb-${b} 없음`);
     assert.ok(contrast(hex(v(css, '--color-chat-text')), hex(v(css, '--color-chat-area'))) >= 7, `${b} 방 글자`);
+    assert.ok(contrast(hex(v(css, '--color-unread')), hex(v(css, '--color-chat-area'))) >= 4.5, `${b} 안 읽음 1`);
+  }
+  // 말풍선 색 테마는 1 색을 정하지 않음(배경이 정함). 어두운 방만 예외로 자기 배경과 함께
+  for (const t of MESSENGER_LOOK.theme.filter((x) => x !== 'dark')) assert.ok(!/--color-unread/.test(rule(`mt-${t}`)), `mt-${t}는 1 색을 정하지 않아요`);
+  {
+    const css = rule('mt-dark');
+    assert.ok(contrast(hex(v(css, '--color-unread')), hex(v(css, '--color-chat-area'))) >= 4.5);
   }
 });

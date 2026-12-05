@@ -16,10 +16,11 @@ import { newGame } from '../../engine/player.js';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
 import { createReader } from '../../reader/renderer.js';
-import { el, confirmButton } from '../../reader/dom.js';
+import { el, confirmButton, avatar } from '../../reader/dom.js';
+import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT } from '../parser.js';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks } from '../works.js';
@@ -28,7 +29,7 @@ import { publishView } from '../views/publish.js';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, conditionOptions, pushSnapshot, SNAPSHOT_EVERY_MS } from './doc.js';
+import { buildStory, applyTool, insertAtLineStart, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -211,7 +212,8 @@ function writePane() {
     onclick: () => runTool(name),
   });
   const toolbar = el('div', { class: 'w-toolbar', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용)' },
-    tool('카톡', 'kakao', '고른 줄을 말풍선으로 (아래에서 고른 인물)'),
+    el('button', { class: 'line-btn w-tool', type: 'button', text: '카톡', title: '대화방 만들기·꾸미기 (테마, 글꼴, 배경…)',
+      onpointerdown: (e) => e.preventDefault(), onclick: openRoomSheet }),
     tool('시스템', 'system', '[시스템] 시스템창'),
     tool('경고', 'warning', '[경고] 붉은 경고창'),
     tool('스포', 'spoiler', '[스포] 눌러야 보이는 글'),
@@ -474,10 +476,93 @@ function openAdvanced() {
   ]);
 }
 
+/** [카톡] 설정 창의 고를 거리 (글에 쓰이는 낱말과 같은 이름) */
+const ROOM_CHOICES = [
+  ['theme', '말풍선 색', [['', '기본'], ['yellow', '노랑'], ['green', '초록'], ['blue', '파랑'], ['purple', '보라'], ['pink', '분홍'], ['mono', '흑백'], ['dark', '어두운 방']]],
+  ['font', '글꼴', [['', '기본'], ['serif', '명조'], ['round', '둥근 글꼴'], ['hand', '손글씨']]],
+  ['bg', '방 배경', [['', '기본'], ['sky', '하늘'], ['gray', '회색'], ['white', '흰색'], ['dark', '어두운']]],
+  ['size', '글씨 크기', [['s', '작게'], ['', '보통'], ['l', '크게']]],
+];
+const ROOM_SWITCHES = [
+  ['read', false, '숫자 1 숨기기', '내 말풍선 옆 1을 아예 안 보여요'],
+  ['time', true, '보낸 시간 보이기', '말풍선 옆에 오후 3:12 같은 시간'],
+  ['avatar', false, '프로필 사진 숨기기', '상대 말풍선 왼쪽 동그라미를 빼요'],
+];
+
+/**
+ * [카톡] 버튼: 커서가 대화방 안이면 그 방 꾸미기, 아니면 새 대화방
+ * 고른 값은 글에 '[카톡: 은우, 초록, 손글씨]' 한 줄로만 들어가요 (작가가 CSS를 쓰는 일은 없음)
+ */
+function openRoomSheet() {
+  const t = refs.text;
+  const at = t.selectionStart;
+  const found = findRoom(t.value, at);
+  const spec = { room: found?.room ?? '', look: { ...(found?.look ?? {}) } };
+  const speaker = state.speaker;
+
+  const preview = el('div', { class: 'w-room-preview', 'aria-hidden': 'true' });
+  const drawPreview = () => {
+    const look = spec.look;
+    const other = { name: speaker === '나' ? '은우' : speaker, color: '#4C7BE5' };
+    const row = (mine, text, extra) => el('div', { class: `m-row${mine ? ' mine' : ''}`, vars: mine ? undefined : { '--c': other.color } },
+      !mine && look.avatar !== false ? avatar(other) : null,
+      el('div', { class: 'm-col' },
+        !mine ? el('span', { class: 'm-name', text: other.name }) : null,
+        el('div', { class: 'm-line' }, el('span', { class: 'm-bubble', text }),
+          el('span', { class: 'm-meta' }, ...[extra, look.time ? el('span', { class: 'm-time', text: '오후 3:12' }) : null].filter(Boolean)))));
+    preview.replaceChildren(el('section', { class: `b-messenger ${lookClasses(look)}`.trim() },
+      el('header', { class: 'm-head', text: spec.room || '메신저' }),
+      el('div', { class: 'm-list' },
+        row(false, '자?', null),
+        row(true, '아니 아직', look.read === false ? null : el('span', { class: 'unread', text: '1' }))),
+    ));
+    line.textContent = messengerHeader(spec);
+  };
+
+  const line = el('code', { class: 'w-room-line' });
+  const name = el('input', { class: 'w-room-name', type: 'text', maxlength: '30', value: spec.room, placeholder: '예: 은우 / 단톡방 (비우면 메신저)', 'aria-label': '방 이름' });
+  name.addEventListener('input', () => { spec.room = name.value; drawPreview(); });
+
+  const groups = ROOM_CHOICES.map(([key, label, options]) => {
+    const buttons = options.map(([value, text]) => el('button', {
+      class: 'line-chip', type: 'button', text, 'aria-pressed': String((spec.look[key] ?? '') === value),
+      onclick: (e) => {
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+        if (value) spec.look[key] = value; else delete spec.look[key];
+        drawPreview();
+      },
+    }));
+    return el('div', { class: 'w-room-group', role: 'group', 'aria-label': label }, el('span', { class: 'seg-label', text: label }), el('div', { class: 'w-room-chips' }, buttons));
+  });
+  const switches = ROOM_SWITCHES.map(([key, on, title, desc]) => {
+    const input = el('input', { type: 'checkbox', role: 'switch' });
+    input.checked = spec.look[key] === on;
+    input.addEventListener('change', () => { if (input.checked) spec.look[key] = on; else delete spec.look[key]; drawPreview(); });
+    return el('label', { class: 'toggle' }, el('span', {}, el('strong', { text: title }), el('small', { text: desc })), input);
+  });
+
+  openSheet(found ? '이 대화방 꾸미기' : '새 대화방', (close) => [
+    preview,
+    el('label', { class: 'w-room-field' }, el('span', { class: 'seg-label', text: '방 이름' }), name),
+    ...groups,
+    ...switches,
+    el('p', { class: 'hint', text: '말풍선마다 1이 사라지는 시간은 글에 직접: @나: 자?(3초 뒤 읽음)' }),
+    el('p', { class: 'w-room-out' }, el('span', { class: 'hint', text: '글에 들어갈 줄 ' }), line),
+    el('button', { class: 'btn primary', type: 'button', text: found ? '이 방에 적용' : `대화방 넣기 (${speaker === '나' ? '나' : speaker} 말풍선)`, onclick: () => {
+      close();
+      edit((text, s, e) => applyRoom(text, s, e, spec, speaker));
+    } }),
+  ]);
+  drawPreview();
+}
+
 const SYNTAX = [
   ['# 장면이름', '새 장면'],
   ['그냥 쓴 줄', '지문 (빈 줄로 문단 나눔)'],
-  ['@은우: 대사 / @나: 대사', '카톡 말풍선 (나는 오른쪽)'],
+  ['@은우: 대사 / @나: 대사', '카톡 말풍선 (나는 오른쪽). 붙어 있는 @줄은 한 대화방'],
+  ['[카톡] 또는 [메신저]', '새 대화방 (기본 모양). 같은 글에서 방을 여러 개 만들 때'],
+  ['[카톡: 은우, 초록, 손글씨, 하늘 배경]', '방 이름 + 꾸미기. 말풍선 색: 노랑·초록·파랑·보라·분홍·흑백·어두운 방 / 글꼴: 고딕·명조·둥근 글꼴·손글씨 / 배경: 하늘·회색·흰·어두운 배경 / 작은·큰 글씨 / 1 숨김 · 시간 보임 · 프로필 숨김. [카톡] 버튼으로 골라도 돼요'],
+  ['@나: 자?(3초 뒤 읽음)', '이 말풍선 옆 1이 3초 뒤 사라짐 (내 말풍선만)'],
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
   ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],
   ['[스포] 내용', '눌러야 보이는 글'],

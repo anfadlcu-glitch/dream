@@ -6,8 +6,9 @@
  *   applyTool      툴바 버튼: 고른 줄 앞에 문법 붙이기 / 고른 글을 문법으로 감싸기
  *   conditionTag   [이전 선택 조건 넣기] 드롭다운에 쓸 목록과 넣을 글
  *   pushSnapshot   타임머신 (최근 5개만)
+ *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory } from '../parser.js';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js';
 
 /** 타임머신에 남기는 개수 */
 export const SNAPSHOT_MAX = 5;
@@ -146,4 +147,61 @@ export function pushSnapshot(list, text, now) {
   const valid = Array.isArray(list) ? list.filter((s) => s && typeof s.text === 'string' && typeof s.at === 'number') : [];
   if (valid[0]?.text === text) return valid;
   return [{ at: now, text }, ...valid].slice(0, SNAPSHOT_MAX);
+}
+
+/** [카톡] / [메신저: …] 로 시작하는 줄 */
+const ROOM_HEAD = /^(\s*)\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]/;
+/** 대화방 안에 있어도 되는 줄: @말풍선, [느림]·[빠름]·[망설임], [다음 날]·[날짜: …], 빈 줄, // 메모 */
+const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|다음 날|날짜\s*:)[^\]]*\])/;
+
+/**
+ * 커서가 있는 대화방의 [카톡…] 줄 찾기 (커서 줄에서 위로, 대화방 줄만 따라 올라감)
+ * @param {string} text @param {number} at
+ * @returns {{ from: number, to: number, room: string, look: Record<string, any> } | null} from~to = 줄에서 [카톡…] 부분
+ */
+export function findRoom(text, at) {
+  let lineStart = text.lastIndexOf('\n', at - 1) + 1;
+  for (;;) {
+    let lineEnd = text.indexOf('\n', lineStart);
+    if (lineEnd < 0) lineEnd = text.length;
+    const line = text.slice(lineStart, lineEnd);
+    const head = line.match(ROOM_HEAD);
+    if (head) {
+      const { room, look } = parseMessengerHeader(head[3] ?? '');
+      return { from: lineStart + head[1].length, to: lineStart + head[0].length, room, look };
+    }
+    if (!IN_CHAT.test(line) || lineStart === 0) return null;
+    lineStart = text.lastIndexOf('\n', lineStart - 2) + 1;
+  }
+}
+
+/**
+ * [카톡] 설정 창의 [적용]
+ * - 커서가 대화방 안이면: 그 방의 [카톡…] 줄만 바꿈
+ * - 아니면: 커서 줄(고른 줄들) 위에 [카톡…] 줄을 넣고, 그 줄들을 말풍선으로 (빈 줄이면 '@이름: '을 넣고 이어 쓰기)
+ * @param {string} text @param {number} start @param {number} end
+ * @param {{ room?: string, look?: Record<string, any> }} spec
+ * @param {string} [speaker]
+ */
+export function applyRoom(text, start, end, spec, speaker = '나') {
+  const head = messengerHeader(spec);
+  const found = findRoom(text, start);
+  if (found) {
+    const next = text.slice(0, found.from) + head + text.slice(found.to);
+    const shift = head.length - (found.to - found.from);
+    return { text: next, start: start + shift, end: end + shift };
+  }
+  const [from, to] = lineRange(text, start, end);
+  const picked = text.slice(from, to);
+  const who = speaker.trim() || '나';
+  if (!picked.trim()) {
+    const inserted = `${head}\n@${who}: `;
+    const next = text.slice(0, from) + inserted + text.slice(to);
+    const caret = from + inserted.length;
+    return { text: next, start: caret, end: caret };
+  }
+  const bubbles = applyTool(picked, 0, picked.length, 'kakao', { speaker: who }).text;
+  const inserted = `${head}\n${bubbles}`;
+  const caret = from + inserted.length;
+  return { text: text.slice(0, from) + inserted + text.slice(to), start: caret, end: caret };
 }
