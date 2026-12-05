@@ -262,6 +262,82 @@ body.reduce-motion .skeleton { animation: none; }
 .seg-line button:first-child { border-left: 0; }
 .seg-line button[aria-checked='true'] { background: var(--color-text); color: var(--color-bg); font-weight: 600; }
 
+/* =========================================================
+   작품 상세 (work.html) — 표지 대표색을 아주 어둡게 깐 그라데이션 위에
+   ========================================================= */
+.work-page {
+  --work-tone: var(--color-surface);
+  --work-tone-deep: var(--color-bg);
+  min-height: 100dvh;
+  padding: max(6px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 14px;
+  background: linear-gradient(180deg, var(--work-tone) 0, var(--work-tone-deep) 380px, var(--color-bg) 640px);
+  transition: background-color 0.4s;
+}
+.work-page.tone-dream { --work-tone: var(--color-thumb-dream); }
+.work-page.tone-fanfic { --work-tone: var(--color-thumb-fanfic); }
+.work-page.tone-original { --work-tone: var(--color-thumb-original); }
+@media (min-width: 640px) { .work-page { max-width: 640px; margin: 0 auto; } }
+
+.detail-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.detail-top .link-back { color: var(--color-text-soft); text-decoration: none; font-size: var(--text-ui); padding: 10px 10px 10px 0; }
+
+.detail-hero { display: flex; gap: 16px; align-items: flex-end; }
+.detail-cover {
+  width: calc(var(--thumb-w) * 2); height: calc(var(--thumb-h) * 2); flex: none; object-fit: cover;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-muted);
+}
+.detail-cover.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--color-text-faint); font: inherit; }
+.detail-cover.empty .thumb-letter { font-size: 40px; }
+.detail-cover.cat-dream { background: linear-gradient(160deg, var(--color-thumb-dream), var(--color-surface)); }
+.detail-cover.cat-fanfic { background: linear-gradient(160deg, var(--color-thumb-fanfic), var(--color-surface)); }
+.detail-cover.cat-original { background: linear-gradient(160deg, var(--color-thumb-original), var(--color-surface)); }
+.detail-cover.hidden-ai { cursor: pointer; }
+.detail-head { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-bottom: 2px; }
+.detail-eyebrow { margin: 0; font-size: var(--text-meta); color: var(--color-text-muted); letter-spacing: 0.02em; }
+.detail-title {
+  margin: 0; font-family: var(--font-serif); font-size: var(--text-detail-title); font-weight: 600; line-height: 1.35;
+  color: var(--color-text); word-break: keep-all; overflow-wrap: anywhere;
+}
+.detail-author { margin: 0; font-size: var(--text-small); color: var(--color-text-soft); }
+.detail-stats { margin: 0; font: 500 var(--text-meta)/1.4 var(--font-mono); color: var(--color-text-faint); }
+.detail-summary { margin: 0; font-size: var(--text-small); line-height: 1.75; color: var(--color-text-soft); white-space: pre-line; }
+.detail-tags { margin: 0; font-size: var(--text-meta); color: var(--color-text-faint); }
+.detail-warn { margin-top: -6px; }
+.detail-meta { border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.detail-meta .meta-bar { margin-left: 0; }
+.detail-actions { display: flex; flex-direction: column; gap: 8px; }
+.detail-note { margin: 0; font-size: var(--text-meta); color: var(--color-text-faint); }
+
+/* ENDING 02 / 05 */
+.ending-bar { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.ending-bar-label { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); }
+.ending-word { font-size: var(--text-meta); letter-spacing: 0.2em; color: var(--color-text-muted); }
+.ending-count { font-size: 15px; font-weight: 600; color: var(--color-text); letter-spacing: 0.05em; }
+.ending-track { height: 2px; background: var(--color-border); }
+.ending-track span { display: block; height: 100%; width: var(--rate, 0%); background: var(--color-text); }
+.ending-hint { margin: 0; font-size: var(--text-meta); color: var(--color-text-faint); }
+
+/* 회차 목록 */
+.ep-section { display: flex; flex-direction: column; gap: 6px; }
+.ep-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+.ep-row {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 2px;
+  border-bottom: 1px solid var(--color-border); color: var(--color-text); text-decoration: none;
+}
+.ep-row:hover { background: var(--color-surface-muted); }
+.ep-no { flex: none; font: 500 var(--text-meta)/1 var(--font-mono); color: var(--color-text-faint); }
+.ep-title { flex: 1; min-width: 0; font-size: var(--text-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-chars { flex: none; font: 500 var(--text-meta)/1 var(--font-mono); color: var(--color-text-faint); }
+
+/* 목록 썸네일 → 상세 표지로 커지는 페이지 전환 (지원하는 브라우저에서만) */
+@view-transition { navigation: auto; }
+::view-transition-group(work-cover) { animation-duration: 0.3s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
 /* 내 작품 */
 .my-works { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 

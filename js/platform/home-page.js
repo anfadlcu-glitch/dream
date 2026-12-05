@@ -16,10 +16,12 @@ import { parseTags, searchTerm, normalizeFandom } from './validate.js';
 import { siteHeader, gnbIcon, inAppNotice } from './header.js';
 import { workRow, rowSkeletons, tagLine } from './work-row.js';
 import * as api from './api.js';
+import { workHref } from './transition.js';
 
-// 예전 주소(index.html?story=...)로 들어오면 독자 화면으로 보냄
+// 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면
 const params = new URLSearchParams(location.search);
-if (params.has('story') || params.has('id')) location.replace(`read.html${location.search}`);
+if (params.has('id')) location.replace(`work.html${location.search}`);
+else if (params.has('story')) location.replace(`read.html${location.search}`);
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -281,7 +283,7 @@ function blindCard(w) {
   const reveal = el('div', { class: 'blind-reveal', hidden: true },
     el('h3', { class: 'row-title', text: w.title }),
     el('p', { class: 'row-tags', text: `${w.author?.nickname ?? '알 수 없음'} · ${tagLine(w)}` }),
-    el('a', { class: 'line-btn', href: `read.html?id=${encodeURIComponent(w.id)}`, text: '읽으러 가기' }),
+    el('a', { class: 'line-btn', href: workHref(w.id), text: '작품 보러 가기' }),
   );
   const open = el('button', { class: 'line-btn', type: 'button', text: '이 문장의 작품 보기' });
   open.addEventListener('click', () => {

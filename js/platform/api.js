@@ -304,6 +304,12 @@ export async function getEndingStats(workId) {
   return { plays: Number(check(plays)?.plays ?? 0), endings: map };
 }
 
+/** 작품 하나의 숫자: { plays, likes, reposts, bookmarks } */
+export async function workCounts(workId) {
+  const row = check(await need().from('work_stats').select('plays, likes, reposts, bookmarks').eq('work_id', workId).maybeSingle());
+  return { plays: Number(row?.plays ?? 0), likes: Number(row?.likes ?? 0), reposts: Number(row?.reposts ?? 0), bookmarks: Number(row?.bookmarks ?? 0) };
+}
+
 /** 달성률 글자: "이 엔딩을 본 독자 12%" */
 export function formatRate(stats, endingId) {
   const reaches = stats?.endings?.[endingId] ?? 0;

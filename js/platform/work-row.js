@@ -12,6 +12,7 @@ import { el } from '../reader/dom.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES } from './catalog.js';
 import { compactCount, formatStats, textStats } from '../engine/summary.js';
 import * as api from './api.js';
+import { markCover, rememberCard, workHref } from './transition.js';
 
 /** 표지 없을 때: 제목 첫 글자 (분류마다 다른 어두운 면) */
 function placeholder(w, note) {
@@ -99,12 +100,17 @@ export function metaBar(w, mine, onNeedLogin) {
  * @param opts { mine, onNeedLogin, hideAi, rank }
  */
 export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false, rank = null } = {}) {
-  const href = `read.html?id=${encodeURIComponent(w.id)}`;
   const aiNote = w.cover_source === 'ai' && w.cover_path && !hideAi ? `표지 ${COVER_SOURCES.ai}` : null;
-  return el('li', { class: 'work-row' },
-    el('a', { class: 'row-link', href },
+  const thumb = workThumb(w, { hideAi });
+  const link = el('a', { class: 'row-link', href: workHref(w.id) });
+  // 누르면 이 썸네일이 상세 화면 표지로 커지며 이어짐
+  link.addEventListener('click', () => {
+    markCover(link.querySelector('.row-thumb'));
+    rememberCard(hideAi && w.cover_source === 'ai' ? { ...w, cover_path: null } : w);
+  });
+  link.append(
       rank ? el('span', { class: 'row-rank', text: String(rank) }) : null,
-      workThumb(w, { hideAi }),
+      thumb,
       el('div', { class: 'row-body' },
         el('h3', { class: 'row-title', text: w.title }),
         w.summary ? el('p', { class: 'row-summary', text: w.summary }) : null,
@@ -115,9 +121,8 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
         ),
         w.warnings?.length ? el('p', { class: 'row-warn', text: `지뢰 ${w.warnings.join(', ')}` }) : null,
       ),
-    ),
-    metaBar(w, mine, onNeedLogin),
   );
+  return el('li', { class: 'work-row' }, link, metaBar(w, mine, onNeedLogin));
 }
 
 export function rowSkeletons(n = 5) {

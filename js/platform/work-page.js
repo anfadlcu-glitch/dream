@@ -1,0 +1,205 @@
+/**
+ * 작품 상세 (work.html?id=작품번호)
+ *
+ *   ┌ ← 목록 ─────────────────────────┐
+ *   │ [표지]  드림 · #원작 · 인터랙티브  │  ← 배경: 표지 대표색을 아주 어둡게 깐 그라데이션
+ *   │         제목 (명조 21px)           │
+ *   │         작가 · 2,400자 · 약 4분    │
+ *   │ 소개 / 장르 / 지뢰                  │
+ *   │ 조회 · ♡ · 리포스트 · 북마크        │
+ *   │ 인터랙티브: [첫 화부터 읽기] + ENDING 02 / 05 막대
+ *   │ 일반:       [읽기] + EP 목록
+ *   └────────────────────────────────────┘
+ * 작가 글은 전부 textContent로만 넣어요.
+ */
+import { el } from '../reader/dom.js';
+import { createStorage } from '../engine/storage.js';
+import { prepareStory } from '../engine/story.js';
+import { seenEndings, listSlots } from '../engine/saves.js';
+import { formatStats, textStats, episodeList, endingProgress, endingCounter } from '../engine/summary.js';
+import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
+import { metaBar } from './work-row.js';
+import { siteHeader } from './header.js';
+import { extractTone, applyTone } from './color.js';
+import { markCover, readCard } from './transition.js';
+import * as online from './reader-online.js';
+import * as api from './api.js';
+
+const app = document.getElementById('app');
+const storage = createStorage();
+const id = new URLSearchParams(location.search).get('id') ?? '';
+const hideAi = Boolean(storage.get('filters', {})?.hideAi);
+const readHref = (extra = '') => `read.html?id=${encodeURIComponent(id)}${extra}`;
+
+// ── 표지 ──
+function placeholder(work) {
+  return el('div', { class: `detail-cover empty cat-${work.category ?? 'original'}` },
+    el('span', { class: 'thumb-letter', text: Array.from(work.title ?? '?')[0] ?? '?' }));
+}
+
+/** 표지 그림. 다 불러오면 대표색을 뽑아 배경에 깔아 줌 */
+function coverImage(src, page) {
+  const img = el('img', { class: 'detail-cover', src, alt: '작품 표지', decoding: 'async', referrerpolicy: 'no-referrer' });
+  // 그림의 색을 읽으려면 crossorigin이 필요해요. 서버가 허락 안 하면 한 번만 그냥 다시 불러옴(색 없이)
+  img.crossOrigin = 'anonymous';
+  img.addEventListener('load', () => applyTone(page, extractTone(img)), { once: true });
+  img.addEventListener('error', () => {
+    if (img.crossOrigin) {
+      img.removeAttribute('crossorigin');
+      img.src = src;
+    } else {
+      img.replaceWith(el('div', { class: 'detail-cover empty' }));
+    }
+  });
+  return img;
+}
+
+function cover(work, page) {
+  const src = api.coverUrl(work.cover_path);
+  let node;
+  if (!src) node = placeholder(work);
+  else if (hideAi && work.cover_source === 'ai') {
+    node = el('button', { class: 'detail-cover empty hidden-ai', type: 'button', 'aria-label': 'AI 표지 이번만 보기' },
+      el('span', { class: 'thumb-note', text: 'AI 표지 숨김' }), el('span', { class: 'thumb-note', text: '눌러서 보기' }));
+    node.addEventListener('click', () => {
+      const img = coverImage(src, page);
+      markCover(img);
+      node.replaceWith(img);
+    }, { once: true });
+  } else node = coverImage(src, page);
+  markCover(node);
+  return node;
+}
+
+// ── 화면 조각 ──
+function hero(work, page, { stats = null } = {}) {
+  const eyebrow = [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null, FORMATS[work.format]].filter(Boolean).join(' · ');
+  return el('section', { class: 'detail-hero' },
+    cover(work, page),
+    el('div', { class: 'detail-head' },
+      eyebrow ? el('p', { class: 'detail-eyebrow', text: eyebrow }) : null,
+      el('h1', { class: 'detail-title', text: work.title }),
+      el('p', { class: 'detail-author', text: work.author?.nickname ?? '' }),
+      stats ? el('p', { class: 'detail-stats', text: stats }) : null,
+    ),
+  );
+}
+
+function endingBar(story) {
+  const p = endingProgress(story, seenEndings(storage, `w-${id}`));
+  if (!p.total) return null;
+  return el('div', { class: 'ending-bar', role: 'img', 'aria-label': `엔딩 ${p.total}개 중 ${p.got}개를 봤어요` },
+    el('div', { class: 'ending-bar-label' },
+      el('span', { class: 'ending-word', text: 'ENDING' }),
+      el('span', { class: 'ending-count', text: endingCounter(p) })),
+    el('div', { class: 'ending-track', vars: { '--rate': `${Math.round(p.rate * 100)}%` } }, el('span')),
+    el('p', { class: 'ending-hint', text: p.got ? '이 브라우저에서 모은 엔딩이에요.' : '선택에 따라 결말이 달라져요. 엔딩을 모아 보세요.' }),
+  );
+}
+
+function interactiveActions(story) {
+  const hasSaves = listSlots(storage, `w-${id}`).some(Boolean);
+  return [
+    el('div', { class: 'detail-actions' },
+      el('a', { class: 'btn primary big', href: readHref('&start=1'), text: '첫 화부터 읽기' }),
+      hasSaves ? el('a', { class: 'btn', href: readHref(), text: '저장한 곳에서 이어 읽기' }) : null,
+    ),
+    endingBar(story),
+  ];
+}
+
+function generalActions(story) {
+  const eps = episodeList(story);
+  return [
+    el('div', { class: 'detail-actions' },
+      el('a', { class: 'btn primary big', href: readHref('&start=1'), text: '읽기' })),
+    eps.length > 1
+      ? el('section', { class: 'ep-section', 'aria-label': '회차 목록' },
+        el('h2', { class: 'section-label', text: `회차 ${eps.length}` }),
+        el('ol', { class: 'ep-list' }, eps.map((ep) => el('li', {},
+          el('a', { class: 'ep-row', href: readHref(`&ep=${encodeURIComponent(ep.id)}`) },
+            el('span', { class: 'ep-no', text: `EP.${String(ep.no).padStart(2, '0')}` }),
+            el('span', { class: 'ep-title', text: ep.title }),
+            el('span', { class: 'ep-chars', text: `${ep.chars.toLocaleString('ko-KR')}자` }),
+          ))),
+        ))
+      : null,
+  ];
+}
+
+function needLogin(what, message) {
+  document.querySelectorAll('.app-toast').forEach((n) => n.remove());
+  const next = encodeURIComponent(location.pathname + location.search);
+  const t = message
+    ? el('div', { class: 'app-toast', role: 'status', text: message })
+    : el('div', { class: 'app-toast', role: 'status' }, `${what}는 로그인하면 누를 수 있어요. `, el('a', { href: `account.html?next=${next}`, text: '로그인 →' }));
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+function errorPage(message) {
+  app.replaceChildren(siteHeader(null), el('main', { class: 'site-main' },
+    el('p', { class: 'empty-state', text: message }),
+    el('a', { class: 'line-btn', href: './', text: '작품 목록으로' })));
+}
+
+// ── 시작 ──
+async function boot() {
+  if (!online.isWorkId(id)) return errorPage('작품 주소가 올바르지 않아요.');
+
+  // 1) 목록에서 눌러서 왔다면, 서버 응답 전에 표지·제목부터 그려 둠 (썸네일 전환이 이어지도록)
+  const page = el('div', { class: 'work-page' });
+  const card = readCard(id);
+  if (card) {
+    page.replaceChildren(el('div', { class: 'detail-top' }, el('a', { class: 'link-back', href: './', text: '← 목록' })), hero(card, page));
+    app.replaceChildren(page);
+  }
+
+  // 2) 서버에서 작품 (비공개면 비밀번호 화면)
+  let work;
+  try {
+    work = await online.fetchWork(app, id);
+  } catch (e) {
+    return errorPage(e.message || '작품을 불러오지 못했어요.');
+  }
+  const [counts, me] = await Promise.all([
+    api.workCounts(id).catch(() => null),
+    api.getMe().catch(() => ({ user: null, profile: null })),
+  ]);
+  Object.assign(work, counts ?? { plays: 0, likes: 0, reposts: 0, bookmarks: 0 });
+  const mine = me?.user ? await api.myReactions([id]).catch(() => null) : null;
+
+  const story = prepareStory(work.story).story;
+  const total = story ? Object.keys(story.endings).length : 0;
+  const statsText = [
+    work.chars ? formatStats(textStats(work.chars)) : null,
+    work.format === 'general' ? null : total ? `엔딩 ${total}개` : null,
+  ].filter(Boolean).join(' · ');
+  document.title = work.title;
+  page.classList.add(`tone-${work.category}`); // 표지 색을 못 뽑으면 분류별 기본 톤
+
+  const tags = [
+    ...(work.genres ?? []),
+    work.category === 'dream' ? APPEARANCES[work.appearance] : null, // 드림이면 외모 묘사 여부를 알려 줌
+  ].filter(Boolean);
+  const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
+
+  page.replaceChildren(...[
+    el('div', { class: 'detail-top' },
+      el('a', { class: 'link-back', href: './', text: '← 목록' }),
+      work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null),
+    hero(work, page, { stats: statsText }),
+    work.summary ? el('p', { class: 'detail-summary', text: work.summary }) : null,
+    tags.length ? el('p', { class: 'detail-tags', text: tags.join(' · ') }) : null,
+    work.warnings?.length ? el('p', { class: 'row-warn detail-warn', text: `지뢰 ${work.warnings.join(', ')}` }) : null,
+    el('div', { class: 'detail-meta' }, metaBar(work, mine, needLogin)),
+    ...(story ? (work.format === 'general' ? generalActions(story) : interactiveActions(story)) : [
+      el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }),
+    ]),
+    coverNote ? el('p', { class: 'detail-note', text: coverNote }) : null,
+    online.titleBottom(work, me),
+  ].filter(Boolean)); // replaceChildren는 null을 "null" 글자로 넣어 버려서 걸러 냄
+  app.replaceChildren(page);
+}
+
+boot();
