@@ -72,6 +72,7 @@ export function friendlyError(error) {
   const msg = String(error?.message ?? error ?? '');
   const code = error?.code;
   if (code === '23505' || /duplicate key/.test(msg)) return '이미 있는 값이에요.';
+  if (code === 'PGRST201') return '작품 정보를 불러오는 데 문제가 생겼어요. 잠시 뒤 다시 열어 주세요.';
   // 표가 없음 = Supabase에 supabase/schema.sql을 아직 안 돌림 (README 6-1)
   if (code === 'PGRST205' || code === '42P01' || /schema cache|does not exist/.test(msg)) return '사이트 서버가 아직 준비 중이에요. 잠시 뒤 다시 시도해 주세요. (관리자: README 6-1의 schema.sql 실행 필요)';
   if (code === '42501' || /permission denied|row-level security/.test(msg)) return '권한이 없어요. 로그인 상태를 확인해 주세요.';
@@ -252,7 +253,8 @@ export async function popularTags(limit = 12) {
 
 /** 작품 하나. 비공개(또는 없음)면 null */
 export async function getWork(id) {
-  return check(await need().from('works').select(`*, author:profiles(nickname)`).eq('id', id).maybeSingle());
+  // 작품과 프로필 사이에는 좋아요·북마크 등 관계도 있으므로 작가 FK를 명시해요.
+  return check(await need().from('works').select('*, author:profiles!works_author_id_fkey(nickname)').eq('id', id).maybeSingle());
 }
 
 /** 비공개 작품을 비밀번호로 열기. 틀리면 null */
@@ -355,7 +357,7 @@ export async function setAfterglow(workId, keyword, on) {
 }
 
 // ── 댓글 ──
-const COMMENT_COLUMNS = 'id, body, created_at, user_id, author:profiles(nickname)';
+const COMMENT_COLUMNS = 'id, body, created_at, user_id, author:profiles!comments_user_id_fkey(nickname)';
 export const COMMENTS_PAGE = 30;
 export async function listComments(workId, page = 0) {
   return check(await need().from('comments').select(COMMENT_COLUMNS).eq('work_id', workId)
