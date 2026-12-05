@@ -128,8 +128,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         add('error', 'noChoice', `「${sceneName(game.sceneId)}」: 조건 때문에 고를 수 있는 선택지가 하나도 없는 경우가 있어요.`, game.sceneId);
       }
       for (const { index } of opts) stack.push(choose(story, r.game, r.index, index).game);
-      // 보이지 않는 선택지(침묵·시간 초과)도 일어날 수 있는 길
-      blockOptions(r.block).forEach((o, index) => { if (o?.silent || o?.timeout) stack.push(choose(story, r.game, r.index, index).game); });
+      // 보이지 않는 선택지(침묵·시간 초과·손전등 금기)도 일어날 수 있는 길
+      blockOptions(r.block).forEach((o, index) => { if (o?.silent || o?.timeout || o?.taboo) stack.push(choose(story, r.game, r.index, index).game); });
     } else if (r.block.type === 'ending') {
       if (r.block.endingId) reachedEndings.add(r.block.endingId);
     } else {

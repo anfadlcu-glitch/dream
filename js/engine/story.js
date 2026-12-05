@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 15;
+export const CURRENT_SCHEMA_VERSION = 16;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -29,7 +29,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
   'callend', 'deduce',
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
-  'rewrite', 'rename'];
+  'rewrite', 'rename',
+  // 16버전: 호러·방탈출 기믹 — 검열 긁기(redact), 주파수(tune), 손전등(flashlight), 조각 퍼즐(jigsaw), 과호흡(breath)
+  'redact', 'tune', 'flashlight', 'jigsaw', 'breath'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -142,6 +144,10 @@ export const TIMER_MODES = ['real', 'pause'];
 export const TIMER_STARTS = ['auto', 'manual'];
 /** 글리치 세기 */
 export const GLITCH_STRENGTHS = ['weak', 'normal', 'strong'];
+/** 주파수: 범위(MHz)·허용 오차 */
+export const TUNE_LIMITS = { freq: [1, 2000], tolerance: [0.05, 2] };
+/** 과호흡 세기 */
+export const BREATH_STRENGTHS = ['normal', 'strong'];
 
 export const TEXT_FORMAT = {
   size: ['small', 'large', 'xlarge'],
@@ -195,6 +201,8 @@ const MIGRATIONS = {
   12: (story) => story,
   13: (story) => story,
   14: (story) => story,
+  // 15 → 16: 호러·방탈출 기믹 redact·tune·flashlight·jigsaw·breath. 예전 작품은 그대로.
+  15: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -304,6 +312,7 @@ export function prepareStory(raw) {
         if (b.strength !== undefined && !GLITCH_STRENGTHS.includes(b.strength)) delete b.strength;
         if (b.ms !== undefined) b.ms = clampInt(b.ms, 300, 5000, 1000); // 너무 오래 깜빡이지 않게 5초까지
       }
+      if (['redact', 'tune', 'flashlight', 'jigsaw', 'breath'].includes(b.type)) normalizeHorror(b);
       if (b.type === 'rewrite') { b.from = str(b.from, 1000); b.to = str(b.to, 1000); }
       if (b.type === 'rename') { b.from = str(b.from, 40); b.to = str(b.to, 40); b.ms = clampInt(b.ms, 800, 6000, 2500); }
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
@@ -413,6 +422,15 @@ export function prepareStory(raw) {
         for (const eff of block.silence.effects) {
           const name = eff?.set ?? eff?.add;
           if (!story.variables[name]) warnings.push(`${where} 침묵: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      for (const [k, label] of [['correct', '성공'], ['tabooGo', '금기'], ['redact', '']]) {
+        const br = k === 'redact' ? (block.type === 'redact' ? { effects: block.effects } : null) : (['tune', 'flashlight', 'jigsaw'].includes(block.type) ? block[k] : null);
+        if (!br) continue;
+        if (br.goto && !story.scenes[br.goto]) warnings.push(`${where} ${label}: 가는 곳 "${br.goto}"이(가) 없는 장면이에요.`);
+        for (const eff of br.effects ?? []) {
+          const name = eff?.set ?? eff?.add;
+          if (!story.variables[name]) warnings.push(`${where}: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
       if (block.type === 'memory') {
@@ -541,6 +559,60 @@ function normalizeDeduce(b) {
     if (b[k] === undefined) continue;
     if (!isObject(b[k])) { delete b[k]; continue; }
     b[k] = { effects: Array.isArray(b[k].effects) ? b[k].effects.filter(isObject) : [], ...(typeof b[k].goto === 'string' && b[k].goto ? { goto: b[k].goto } : {}) };
+  }
+}
+
+/** 갈 곳·기억 묶음 { effects, goto } */
+function branch(v) {
+  const out = { effects: Array.isArray(v?.effects) ? v.effects.filter(isObject) : [] };
+  if (typeof v?.goto === 'string' && v.goto) out.goto = v.goto;
+  return out;
+}
+const num = (v, min, max, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+
+/** 호러·방탈출 기믹 5종: 글자는 문자열로만, 숫자는 범위 안으로 */
+function normalizeHorror(b) {
+  if (b.type === 'redact') {
+    b.parts = (Array.isArray(b.parts) ? b.parts : []).filter(isObject).slice(0, 20)
+      .map((p) => (p.secret !== undefined ? { secret: str(p.secret, 500) } : { text: str(p.text, 2000) }))
+      .filter((p) => (p.secret ?? p.text) !== '');
+    b.effects = Array.isArray(b.effects) ? b.effects.filter(isObject) : [];
+    if (b.name !== undefined) b.name = str(b.name, 40);
+  }
+  if (b.type === 'tune') {
+    let min = num(b.min, ...TUNE_LIMITS.freq, 88);
+    let max = num(b.max, ...TUNE_LIMITS.freq, 108);
+    if (max - min < 1) { min = 88; max = 108; }
+    b.min = min;
+    b.max = max;
+    b.target = num(b.target, min, max, (min + max) / 2);
+    b.tolerance = num(b.tolerance, ...TUNE_LIMITS.tolerance, 0.3);
+    b.line = str(b.line, 300);
+    b.correct = branch(b.correct);
+  }
+  if (b.type === 'flashlight') {
+    b.text = str(b.text, 500);
+    b.clue = str(b.clue, 200);
+    b.correct = branch(b.correct);
+    if (b.taboo !== undefined && str(b.taboo, 200)) {
+      b.taboo = str(b.taboo, 200);
+      b.tabooGo = branch(b.tabooGo);
+    } else {
+      delete b.taboo;
+      delete b.tabooGo;
+    }
+  }
+  if (b.type === 'jigsaw') {
+    b.title = str(b.title, 60);
+    b.text = str(b.text, 600);
+    b.correct = branch(b.correct);
+  }
+  if (b.type === 'breath') {
+    b.text = str(b.text, 1000);
+    if (!BREATH_STRENGTHS.includes(b.strength)) b.strength = 'normal';
   }
 }
 

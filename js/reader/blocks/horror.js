@@ -1,0 +1,663 @@
+/**
+ * 호러·방탈출 기믹 (16버전) — 외부 라이브러리 없이 Canvas·CSS·포인터 이벤트만
+ *
+ *   검열 긁기 (redact)     검은 매직 줄(Canvas)을 손가락으로 문질러 60% 넘게 지우면 비밀 글
+ *   주파수 (tune)          아날로그 다이얼. 가까울수록 잡음이 걷히고, ±오차 안에서 1초 버티면 성공
+ *                          성공 대사는 꼬질한 손글씨로 한 글자씩 느리게 (140~280ms)
+ *   손전등 (flashlight)    어둠 속을 손가락 불빛으로 비춰 단서 찾기. 금기를 0.8초 비추면 경고 + 강제 이동
+ *   조각 퍼즐 (jigsaw)     돌아간 종이 4조각을 탭해서 바로 세우면 한 장으로 합쳐짐
+ *   과호흡 (breath)        가장자리가 어두워지고 본문이 아주 조금 숨 쉬듯 커졌다 작아짐 (점점 빠르게)
+ *                          [길게 눌러 숨 고르기] 1.5초 → 진정 → 계속. 문단을 좌우로 흔들지 않음
+ *
+ * 모두 엔진에서는 멈춤 블록(0번 = 해냄)이라 저장·이어 읽기·이야기 검사가 그대로 돼요.
+ * 손가락으로 다루는 곳은 touch-action: none (만지는 동안 화면이 스크롤되지 않게).
+ * '연출 줄이기'(기기 설정 또는 읽기 설정)면 번쩍임·떨림·확대 축소를 빼요.
+ * 작가 글은 전부 textContent로만 넣어요.
+ */
+import { el } from '../dom.js';
+import { radio } from '../sfx.js';
+
+/** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
+export const REDACT_CLEAR = 0.6;
+/** 주파수: 맞춘 채로 이만큼(ms) 버티면 성공 */
+export const TUNE_HOLD_MS = 1000;
+/** 손전등: 금기를 이만큼(ms) 비추면 경고 / 단서를 이만큼 비추면 찾음 */
+export const TABOO_MS = 800;
+export const CLUE_MS = 600;
+/** 과호흡: 이만큼(ms) 꾹 누르면 진정 */
+export const BREATH_HOLD_MS = 1500;
+/** 과호흡: 숨 주기(초)가 이렇게 빨라짐 */
+export const BREATH_PERIODS = [2.5, 1.2, 0.6];
+
+const NOISE = '█▓▒░';
+
+/** 계속 읽기 단추 */
+function nextButton(ctx, getExtra = () => ({}), hidden = true) {
+  const button = el('button', { class: 'btn primary hr-next', type: 'button', text: '계속 읽기', hidden });
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    const extra = getExtra();
+    // 지나간 블록에는 단추·도움 단추를 남기지 않음
+    const box = button.closest('section');
+    for (const n of box?.querySelectorAll('.hr-next, .hr-actions') ?? []) n.remove();
+    ctx.onChoose(0, extra);
+  });
+  return button;
+}
+
+/** 손으로 하기 어려운 독자를 위한 대신 버튼 (조금 기다리면 나타남) */
+function laterButton(label, ms, onclick) {
+  const button = el('button', { class: 'btn ghost small hr-fallback', type: 'button', text: label, hidden: true, onclick });
+  setTimeout(() => { if (button.isConnected && !button.dataset.done) button.hidden = false; }, ms);
+  return button;
+}
+
+/** 글자 하나하나를 span으로 (손글씨 삐뚤빼뚤용) */
+export function jitter(random = Math.random) {
+  return { r: (random() * 4 - 2).toFixed(2), y: (random() * 2 - 1).toFixed(2) };
+}
+
+/** 문자열 → 0~1 사이 고정 숫자 (같은 글이면 같은 자리) */
+function seed(text) {
+  let h = 2166136261;
+  for (const ch of String(text)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+// ───────────────────────── 검열 긁기 ─────────────────────────
+export function drawRedact(block, ctx) {
+  const parts = Array.isArray(block.parts) ? block.parts : [];
+  const line = el('p', { class: 'rd-text' });
+  const bars = [];
+  for (const part of parts) {
+    if (part.secret === undefined) {
+      line.append(ctx.text(part.text ?? ''));
+      continue;
+    }
+    const words = el('span', { class: 'rd-words', text: ctx.text(part.secret) });
+    const bar = el('span', { class: 'rd-secret' }, words);
+    line.append(bar);
+    bars.push({ bar, words, canvas: null, done: false });
+  }
+  const zone = el('div', { class: 'rd-zone' }, el('p', { class: 'rd-head', text: '기밀 · 열람 제한' }), line);
+  const box = el('section', { class: 'b-redact' }, zone);
+
+  if (ctx.chosen !== undefined) {
+    for (const b of bars) {
+      if (ctx.revealed) b.bar.classList.add('open');
+      else b.words.setAttribute('aria-hidden', 'true');
+    }
+    if (!ctx.revealed) box.classList.add('sealed');
+    ctx.append(box);
+    return 1;
+  }
+
+  let revealed = false;
+  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '검은 줄을 손가락으로 문질러 지워 보세요.' });
+  const next = nextButton(ctx, () => ({ revealed }), false);
+  const all = laterButton('잘 안 되면 한 번에 지우기', 7000, () => {
+    all.dataset.done = '1';
+    all.hidden = true;
+    for (const b of bars) open(b);
+  });
+  box.append(status, el('div', { class: 'hr-actions' }, all), next);
+
+  const finish = () => {
+    if (revealed || !bars.every((b) => b.done)) return;
+    revealed = true;
+    all.dataset.done = '1';
+    all.hidden = true;
+    status.textContent = '지워진 글자가 드러났다.';
+    ctx.vibrate?.([20, 40, 20]);
+  };
+  function open(b) {
+    if (b.done) return;
+    b.done = true;
+    b.words.removeAttribute('aria-hidden');
+    b.bar.classList.add('open');
+    if (b.canvas) {
+      b.canvas.classList.add('gone');
+      setTimeout(() => b.canvas?.remove(), ctx.reduceMotion ? 0 : 500);
+    }
+    finish();
+  }
+
+  /** 매직으로 굵게 여러 번 칠한 검은 줄 */
+  const paintBar = (b) => {
+    const r = b.bar.getBoundingClientRect();
+    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const canvas = el('canvas', { class: 'rd-ink', 'aria-hidden': 'true' });
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    const g = canvas.getContext('2d');
+    if (!g) return open(b);
+    const ink = getComputedStyle(box).getPropertyValue('--color-redact-bar').trim() || 'black';
+    g.scale(dpr, dpr);
+    g.fillStyle = ink;
+    g.fillRect(0, 0, r.width, r.height);
+    g.strokeStyle = ink;
+    g.lineCap = 'round';
+    g.lineWidth = r.height * 0.7;
+    for (let i = 0; i < 3; i++) { // 매직 자국: 위아래로 살짝 넘침
+      g.beginPath();
+      g.moveTo(-4, r.height * (0.3 + i * 0.2));
+      g.lineTo(r.width + 4, r.height * (0.25 + i * 0.22) + (seed(i + b.words.textContent) - 0.5) * 3);
+      g.stroke();
+    }
+    b.canvas = canvas;
+    b.ctx2d = g;
+    b.w = r.width;
+    b.h = r.height;
+    b.bar.append(canvas);
+    b.words.setAttribute('aria-hidden', 'true'); // 지우기 전에는 화면 읽기 프로그램에도 숨김
+  };
+
+  /** 지운 비율 (픽셀을 듬성듬성 세기) */
+  const cleared = (b) => {
+    try {
+      const { data, width, height } = b.ctx2d.getImageData(0, 0, b.canvas.width, b.canvas.height);
+      let empty = 0;
+      let total = 0;
+      for (let y = 1; y < height; y += 4) {
+        for (let x = 1; x < width; x += 4) {
+          total++;
+          if (data[(y * width + x) * 4 + 3] < 40) empty++;
+        }
+      }
+      return total ? empty / total : 1;
+    } catch {
+      return 1; // 캔버스를 못 읽는 기기: 그냥 열어 줌
+    }
+  };
+
+  let down = false;
+  let last = null;
+  let checkAt = 0;
+  const scratch = (e) => {
+    for (const b of bars) {
+      if (b.done || !b.canvas) continue;
+      const r = b.canvas.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (x < -20 || y < -20 || x > r.width + 20 || y > r.height + 20) continue;
+      const g = b.ctx2d;
+      g.globalCompositeOperation = 'destination-out';
+      g.lineCap = 'round';
+      g.lineWidth = 26;
+      g.beginPath();
+      const from = last && last.b === b ? last : { x, y };
+      g.moveTo(from.x, from.y);
+      g.lineTo(x, y);
+      g.stroke();
+      last = { b, x, y };
+      const now = performance.now();
+      if (now - checkAt > 120) {
+        checkAt = now;
+        if (cleared(b) >= REDACT_CLEAR) open(b);
+      }
+      ctx.sound?.()?.rustle?.(50);
+    }
+  };
+  zone.addEventListener('pointerdown', (e) => {
+    down = true;
+    last = null;
+    zone.setPointerCapture?.(e.pointerId);
+    scratch(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (down) scratch(e); });
+  const lift = () => {
+    down = false;
+    last = null;
+    for (const b of bars) if (!b.done && b.canvas && cleared(b) >= REDACT_CLEAR) open(b);
+  };
+  zone.addEventListener('pointerup', lift);
+  zone.addEventListener('pointercancel', lift);
+
+  ctx.append(box);
+  requestAnimationFrame(() => {
+    for (const b of bars) paintBar(b);
+    if (!bars.length) {
+      revealed = true;
+      status.textContent = '';
+    }
+  });
+  return 1;
+}
+
+// ───────────────────────── 주파수 ─────────────────────────
+/** 주파수에서 얼마나 가까운지 0(멀다) ~ 1(맞음) */
+export function tuneCloseness(block, value) {
+  const d = Math.abs(value - block.target);
+  if (d <= block.tolerance) return 1;
+  const span = Math.max(2, (block.max - block.min) / 8);
+  return Math.max(0, 1 - (d - block.tolerance) / span);
+}
+
+/** 가까운 정도만큼 글자가 보이고 나머지는 █▓▒░ */
+export function noisy(text, closeness, random = Math.random) {
+  return Array.from(text).map((ch) => (ch === ' ' || random() < closeness * closeness ? ch : NOISE[Math.floor(random() * NOISE.length)])).join('');
+}
+
+const fmt = (v) => v.toFixed(1);
+
+/** 꼬질한 손글씨 메모: 글자마다 다른 기울기·높이, 140~280ms 간격으로 한 글자씩 */
+async function handwrite(target, text, ctx, instant) {
+  const chars = Array.from(text);
+  for (const ch of chars) {
+    const { r, y } = jitter();
+    target.append(el('span', { class: 'hw-ch', text: ch, vars: { '--r': `${r}deg`, '--y': `${y}px` } }));
+    if (instant || ch === ' ') continue;
+    await new Promise((done) => setTimeout(done, 140 + Math.random() * 140));
+    if (!target.isConnected) return;
+  }
+}
+
+export function drawTune(block, ctx) {
+  const { min, max, target } = block;
+  const text = ctx.text(block.line || '……');
+  const digits = el('strong', { class: 'tn-digits', text: fmt(min) });
+  const needle = el('span', { class: 'tn-needle', 'aria-hidden': 'true' });
+  const scale = el('div', { class: 'tn-scale', 'aria-hidden': 'true' },
+    el('span', { class: 'tn-ticks' }),
+    el('small', { class: 'tn-mark left', text: fmt(min) }),
+    el('small', { class: 'tn-mark mid', text: fmt((min + max) / 2) }),
+    el('small', { class: 'tn-mark right', text: fmt(max) }),
+    needle);
+  const range = el('input', { class: 'tn-range', type: 'range', min: String(min), max: String(max), step: '0.1', value: String(min), 'aria-label': '라디오 주파수' });
+  const voice = el('p', { class: 'tn-voice', 'aria-hidden': 'true' });
+  const zone = el('div', { class: 'tn-zone' }, scale, range);
+  const minus = el('button', { class: 'btn ghost small tn-step', type: 'button', text: '− 0.1', 'aria-label': '주파수 0.1 내리기' });
+  const plus = el('button', { class: 'btn ghost small tn-step', type: 'button', text: '+ 0.1', 'aria-label': '주파수 0.1 올리기' });
+  const panel = el('div', { class: 'tn-panel' },
+    el('div', { class: 'tn-head' }, el('span', { class: 'tn-label', text: 'FM' }), digits, el('span', { class: 'tn-unit', text: 'MHz' })),
+    zone,
+    el('div', { class: 'tn-steps' }, minus, plus),
+    voice);
+  const box = el('section', { class: 'b-tune' }, panel);
+  const memo = el('div', { class: 'hw-memo' }, el('p', { class: 'hw-text', 'aria-label': text }));
+
+  const setValue = (v) => {
+    const value = Math.min(max, Math.max(min, Math.round(v * 10) / 10));
+    range.value = String(value);
+    digits.textContent = fmt(value);
+    needle.style.setProperty('--at', String((value - min) / (max - min)));
+    return value;
+  };
+
+  if (ctx.chosen !== undefined) {
+    setValue(target);
+    range.disabled = true;
+    minus.disabled = true;
+    plus.disabled = true;
+    box.classList.add('tuned');
+    box.append(memo);
+    handwrite(memo.firstElementChild, text, ctx, true);
+    ctx.append(box);
+    return 1;
+  }
+
+  let value = setValue(min);
+  let holdFrom = 0;
+  let done = false;
+  let noise = null;
+  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '다이얼을 천천히 움직여 목소리가 들리는 곳을 찾아보세요.' });
+  const next = nextButton(ctx);
+  box.append(status, memo, next);
+  memo.hidden = true;
+
+  const startNoise = () => {
+    if (noise || done) return;
+    noise = ctx.sound?.() ? radio() : null;
+  };
+  const update = () => {
+    const c = tuneCloseness(block, value);
+    voice.textContent = noisy(text, c);
+    voice.style.setProperty('--c', c.toFixed(2));
+    box.classList.toggle('near', c > 0.6);
+    box.classList.toggle('locked', c >= 1);
+    noise?.set(1 - c);
+    return c;
+  };
+
+  const success = async () => {
+    done = true;
+    clearInterval(tick);
+    noise?.stop();
+    range.disabled = true;
+    minus.disabled = true;
+    plus.disabled = true;
+    box.classList.add('tuned');
+    status.textContent = `${fmt(target)} MHz. 목소리가 또렷하게 들린다.`;
+    ctx.vibrate?.([30, 60, 30]);
+    memo.hidden = false;
+    ctx.scroll();
+    await handwrite(memo.firstElementChild, text, ctx, ctx.skipping?.() === true);
+    if (!box.isConnected) return;
+    next.hidden = false;
+    ctx.scroll();
+  };
+
+  const tick = setInterval(() => {
+    if (!box.isConnected) {
+      clearInterval(tick);
+      noise?.stop();
+      return;
+    }
+    if (done) return;
+    const c = update();
+    if (c >= 1) {
+      holdFrom ||= performance.now();
+      if (performance.now() - holdFrom >= TUNE_HOLD_MS) success();
+    } else holdFrom = 0;
+  }, ctx.reduceMotion ? 250 : 110);
+
+  range.addEventListener('input', () => {
+    startNoise();
+    value = setValue(Number(range.value));
+  });
+  for (const [button, d] of [[minus, -0.1], [plus, 0.1]]) {
+    button.addEventListener('click', () => {
+      startNoise();
+      value = setValue(value + d);
+    });
+  }
+  update();
+  ctx.append(box);
+  return 1;
+}
+
+// ───────────────────────── 손전등 ─────────────────────────
+/** 단서·금기가 놓일 자리 (%) */
+const SPOTS = [[24, 74], [72, 26], [26, 30], [72, 72], [50, 52]];
+
+export function flashSpots(block) {
+  const a = Math.floor(seed(block.clue) * SPOTS.length);
+  const b = (a + 1 + Math.floor(seed(block.taboo ?? '') * (SPOTS.length - 1))) % SPOTS.length;
+  return { clue: SPOTS[a], taboo: SPOTS[b] };
+}
+
+export function drawFlashlight(block, ctx) {
+  const spots = flashSpots(block);
+  const clue = el('p', { class: 'fl-item fl-clue', text: ctx.text(block.clue ?? ''), vars: { '--x': `${spots.clue[0]}%`, '--y': `${spots.clue[1]}%` } });
+  const taboo = block.taboo ? el('p', { class: 'fl-item fl-taboo', text: ctx.text(block.taboo), vars: { '--x': `${spots.taboo[0]}%`, '--y': `${spots.taboo[1]}%` } }) : null;
+  const dark = el('div', { class: 'fl-dark', 'aria-hidden': 'true' });
+  const room = el('div', { class: 'fl-room', tabindex: '0', role: 'application', 'aria-label': '어두운 방. 손가락(또는 방향키)으로 불빛을 움직여 비춰 보세요.' }, clue, taboo, dark);
+  const box = el('section', { class: 'b-flash' },
+    block.text ? el('p', { class: 'fl-caption', text: ctx.text(block.text) }) : null,
+    room);
+
+  if (ctx.chosen !== undefined) {
+    room.removeAttribute('tabindex');
+    box.classList.add(ctx.chosen === 1 ? 'saw-taboo' : 'found');
+    if (ctx.chosen === 1) box.append(el('p', { class: 'fl-warn', text: '보면 안 되는 것을 비췄다.' }));
+    ctx.append(box);
+    return 1;
+  }
+
+  let found = false;
+  let over = false;
+  let clueMs = 0;
+  let tabooMs = 0;
+  let lastAt = 0;
+  let pos = [50, 50];
+  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '어둠 속을 손가락으로 천천히 비춰 보세요.' });
+  const next = nextButton(ctx);
+  const help = laterButton('잘 안 보이면 단서만 비추기', 12000, () => {
+    help.dataset.done = '1';
+    help.hidden = true;
+    find();
+  });
+  box.append(status, el('div', { class: 'hr-actions' }, help), next);
+  clue.setAttribute('aria-hidden', 'true');
+  taboo?.setAttribute('aria-hidden', 'true');
+
+  function find() {
+    if (found || over) return;
+    found = true;
+    clue.classList.add('seen');
+    clue.removeAttribute('aria-hidden');
+    status.textContent = `단서를 찾았다: ${ctx.text(block.clue ?? '')}`;
+    help.dataset.done = '1';
+    help.hidden = true;
+    next.hidden = false;
+    ctx.vibrate?.(30);
+  }
+
+  const trip = () => {
+    if (over) return;
+    over = true;
+    next.hidden = true;
+    help.hidden = true;
+    taboo?.removeAttribute('aria-hidden');
+    box.classList.add('tripped');
+    if (!ctx.reduceMotion) box.classList.add('flash'); // 한 번만 번쩍 (반복 없음)
+    status.textContent = '보면 안 되는 것을 비췄다.';
+    box.append(el('p', { class: 'fl-warn', role: 'alert', text: '보면 안 되는 것을 비췄다.' }));
+    ctx.vibrate?.([120, 60, 120]);
+    setTimeout(() => { if (box.isConnected) ctx.onChoose(1); }, ctx.reduceMotion ? 900 : 1400);
+  };
+
+  /** 불빛 가운데가 글 위에 있는지 (조금 넉넉하게) */
+  const hits = (node, x, y) => {
+    if (!node) return false;
+    const r = node.getBoundingClientRect();
+    return x > r.left - 16 && x < r.right + 16 && y > r.top - 16 && y < r.bottom + 16;
+  };
+  const shine = (clientX, clientY) => {
+    if (over) return;
+    const r = room.getBoundingClientRect();
+    pos = [((clientX - r.left) / r.width) * 100, ((clientY - r.top) / r.height) * 100];
+    room.style.setProperty('--lx', `${clientX - r.left}px`);
+    room.style.setProperty('--ly', `${clientY - r.top}px`);
+    room.classList.add('lit');
+    const now = performance.now();
+    const dt = lastAt ? Math.min(now - lastAt, 120) : 0;
+    lastAt = now;
+    const onTaboo = hits(taboo, clientX, clientY);
+    room.classList.toggle('danger', onTaboo);
+    tabooMs = onTaboo ? tabooMs + dt : 0; // 0.8초 '계속' 비출 때만
+    if (tabooMs >= TABOO_MS) return trip();
+    if (!found && hits(clue, clientX, clientY)) {
+      clueMs += dt;
+      if (clueMs >= CLUE_MS) find();
+    }
+  };
+  const off = () => {
+    lastAt = 0;
+    tabooMs = 0;
+    room.classList.remove('lit', 'danger');
+  };
+  let down = false;
+  room.addEventListener('pointerdown', (e) => {
+    down = true;
+    lastAt = 0;
+    room.setPointerCapture?.(e.pointerId);
+    shine(e.clientX, e.clientY);
+  });
+  room.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') shine(e.clientX, e.clientY); });
+  room.addEventListener('pointerup', (e) => { down = false; if (e.pointerType !== 'mouse') off(); });
+  room.addEventListener('pointercancel', () => { down = false; off(); });
+  room.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') off(); });
+  // 방향키로도 불빛을 움직일 수 있게 (꾹 누르면 계속 비춤)
+  room.addEventListener('keydown', (e) => {
+    const d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    pos = [Math.min(100, Math.max(0, pos[0] + d[0])), Math.min(100, Math.max(0, pos[1] + d[1]))];
+    const r = room.getBoundingClientRect();
+    shine(r.left + (pos[0] / 100) * r.width, r.top + (pos[1] / 100) * r.height);
+  });
+  room.addEventListener('blur', off);
+
+  ctx.append(box);
+  return 1;
+}
+
+// ───────────────────────── 조각 퍼즐 ─────────────────────────
+/** 처음 각도: 4조각 중 적어도 3개는 돌아가 있게 */
+export function scrambleTurns(random = Math.random) {
+  const turns = [0, 1, 2, 3].map(() => 1 + Math.floor(random() * 3)); // 90·180·270도
+  if (random() < 0.5) turns[Math.floor(random() * 4)] = 0;
+  return turns;
+}
+export const isSolved = (turns) => turns.every((t) => t % 4 === 0);
+
+export function drawJigsaw(block, ctx) {
+  const doc = () => el('div', { class: 'jg-doc' },
+    block.title ? el('p', { class: 'jg-title', text: ctx.text(block.title) }) : null,
+    el('p', { class: 'jg-text', text: ctx.text(block.text ?? '') }));
+  const board = el('div', { class: 'jg-board' });
+  const full = el('div', { class: 'jg-full', 'aria-hidden': 'true' }, doc());
+  const box = el('section', { class: 'b-jigsaw' }, el('div', { class: 'jg-zone' }, board, full));
+
+  if (ctx.chosen !== undefined) {
+    box.classList.add('solved');
+    full.removeAttribute('aria-hidden');
+    ctx.append(box);
+    return 1;
+  }
+
+  const turns = scrambleTurns();
+  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '조각을 눌러 돌려서 찢어진 종이를 맞춰 보세요.' });
+  const next = nextButton(ctx);
+  box.append(status, next);
+
+  const pieces = [0, 1, 2, 3].map((i) => {
+    const piece = el('button', { class: `jg-piece q${i}`, type: 'button' }, el('span', { class: 'jg-face' }, doc()));
+    const show = () => {
+      piece.style.setProperty('--rot', `${turns[i] * 90}deg`);
+      piece.setAttribute('aria-label', `${i + 1}번 조각, ${turns[i] % 4 ? `${(turns[i] % 4) * 90}도 돌아가 있음` : '바로 놓임'}. 누르면 90도 돌아가요`);
+      piece.classList.toggle('upright', turns[i] % 4 === 0);
+    };
+    piece.addEventListener('click', () => {
+      if (box.classList.contains('solved')) return;
+      turns[i] += 1; // 늘 같은 방향(시계 방향)으로 돌게 각도를 계속 더함
+      show();
+      ctx.sound?.()?.rustle?.(90);
+      if (isSolved(turns)) solve();
+    });
+    show();
+    board.append(piece);
+    return piece;
+  });
+
+  const solve = () => {
+    box.classList.add('solved');
+    for (const p of pieces) p.disabled = true;
+    full.removeAttribute('aria-hidden');
+    status.textContent = `맞춰졌다. ${ctx.text(block.text ?? '')}`;
+    ctx.vibrate?.([20, 40, 20]);
+    next.hidden = false;
+    ctx.scroll();
+  };
+
+  ctx.append(box);
+  return 1;
+}
+
+// ───────────────────────── 과호흡 ─────────────────────────
+/** *별표* 낱말은 떨리는 낱말로 */
+function breathText(text) {
+  return text.split(/(\*[^*]+\*)/).filter(Boolean)
+    .map((s) => (s.startsWith('*') && s.endsWith('*') && s.length > 2 ? el('span', { class: 'br-word', text: s.slice(1, -1) }) : s));
+}
+
+export function drawBreath(block, ctx) {
+  const strong = block.strength === 'strong';
+  const para = el('p', { class: 'br-text' }, ...breathText(ctx.text(block.text ?? '')));
+  const box = el('section', { class: `b-breath${strong ? ' strong' : ''}` }, para);
+
+  if (ctx.chosen !== undefined) {
+    box.classList.add('calm');
+    ctx.append(box);
+    return 1;
+  }
+
+  const stage = ctx.stage ?? document.body;
+  const vignette = el('div', { class: `br-vignette${strong ? ' strong' : ''}`, 'aria-hidden': 'true' });
+  document.body.append(vignette);
+  const setPeriod = (s) => {
+    vignette.style.setProperty('--br-period', `${s}s`);
+    stage.style?.setProperty?.('--br-period', `${s}s`);
+  };
+  setPeriod(BREATH_PERIODS[0]);
+  stage.classList?.add('breathing');
+  if (strong) stage.classList?.add('breathing-strong');
+
+  // 숨이 점점 가빠짐: 2.5초 → 1.2초 → 0.6초 (강함이면 더 빨리)
+  let level = 0;
+  let calming = false;
+  const speedUp = setInterval(() => {
+    if (calming || level >= BREATH_PERIODS.length - 1) return;
+    level += 1;
+    setPeriod(BREATH_PERIODS[level]);
+  }, strong ? 3500 : 5000);
+
+  const fill = el('span', { class: 'br-fill', 'aria-hidden': 'true' });
+  const hold = el('button', { class: 'btn br-hold', type: 'button' }, fill, el('span', { class: 'br-label', text: '길게 눌러 숨 고르기' }));
+  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '단추를 1.5초 동안 꾹 누르고 있어 보세요.' });
+  box.append(hold, status);
+
+  let held = 0;
+  let pressing = false;
+  let lastAt = 0;
+  let frame = 0;
+  const cleanup = () => {
+    clearInterval(speedUp);
+    cancelAnimationFrame(frame);
+    vignette.remove();
+    stage.classList?.remove('breathing', 'breathing-strong', 'calming');
+    stage.style?.removeProperty?.('--br-period');
+  };
+  const loop = (now) => {
+    if (!box.isConnected) return cleanup();
+    const dt = lastAt ? Math.min(now - lastAt, 60) : 0;
+    lastAt = now;
+    held = pressing ? held + dt : Math.max(0, held - dt * 1.5); // 손을 떼면 천천히 줄어듦
+    fill.style.setProperty('--p', String(Math.min(1, held / BREATH_HOLD_MS)));
+    if (pressing) setPeriod(Math.max(BREATH_PERIODS[level], 2.5 + (held / BREATH_HOLD_MS) * 1.5)); // 누르는 동안 숨이 느려짐
+    else if (!calming) setPeriod(BREATH_PERIODS[level]);
+    if (held >= BREATH_HOLD_MS) return calm();
+    frame = requestAnimationFrame(loop);
+  };
+  frame = requestAnimationFrame(loop);
+
+  const calm = () => {
+    calming = true;
+    pressing = false;
+    hold.disabled = true;
+    setPeriod(4);
+    stage.classList?.add('calming');
+    vignette.classList.add('fade');
+    box.classList.add('calm');
+    status.textContent = '숨이 조금씩 가라앉는다.';
+    setTimeout(() => {
+      cleanup();
+      if (box.isConnected) ctx.onChoose(0);
+    }, ctx.reduceMotion ? 300 : 1500);
+  };
+
+  const press = (e) => {
+    if (calming) return;
+    e?.preventDefault?.();
+    pressing = true;
+    hold.classList.add('pressing');
+  };
+  const release = () => {
+    pressing = false;
+    hold.classList.remove('pressing');
+  };
+  hold.addEventListener('pointerdown', (e) => {
+    hold.setPointerCapture?.(e.pointerId);
+    press(e);
+  });
+  hold.addEventListener('pointerup', release);
+  hold.addEventListener('pointercancel', release);
+  hold.addEventListener('contextmenu', (e) => e.preventDefault()); // 길게 누를 때 휴대폰 메뉴가 뜨지 않게
+  hold.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') press(e); });
+  hold.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(); });
+  hold.addEventListener('click', (e) => e.preventDefault());
+
+  ctx.append(box);
+  return 1;
+}

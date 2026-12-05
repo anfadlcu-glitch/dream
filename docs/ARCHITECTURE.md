@@ -141,6 +141,13 @@ tests/                node --test
 - 화면변조 `rewrite {from, to}`: 이미 그린 글에서 `from`을 찾아 바꿈(trick.js). 이름바뀜 `rename {from, to, ms}`: 잠깐 바꿨다가 되돌림
 - 독자호명 `narration {fx:'address'}`, 실제 정보 `{지금시각}{요일}{읽은시간}{엔딩수}`: renderer `readerFacts()` → names.js `fillText(…, {facts})` (이름 다음 순서)
 
+### 호러·방탈출 기믹 (schema 16) — `reader/blocks/horror.js`
+- 모두 멈춤 블록, 0번 = 해냄. `redact {parts:[{text}|{secret}], effects, name?}`: 효과는 `choose(..., {revealed:true})`일 때만 (비밀 잉크와 같음). 화면은 Canvas 검은 줄을 destination-out으로 지우고 듬성듬성 픽셀을 세어 60%면 열림
+- `tune {target, min, max, tolerance, line, correct}`: `tuneCloseness`·`noisy`가 잡음 글자, sfx.js `radio()`가 잡음 소리. 성공 대사는 글자마다 `--r`·`--y` 변수로 기울기·높이
+- `flashlight {text?, clue, correct, taboo?, tabooGo?}`: 1번 선택지 `{taboo:true}`는 단추로 안 보이고(visibleOptions), check.js는 침묵·시간 초과처럼 따라감. 자리는 `flashSpots`(글자로 정해지는 고정 자리)
+- `jigsaw {title, text, correct}`: 각도는 화면에서만 (`scrambleTurns`, 저장 안 함)
+- `breath {text, strength}`: 무대(.reader)에 `breathing` 클래스 + `--br-period`, 고정 `.br-vignette`. 블록이 사라지면 interval·클래스를 정리
+
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).

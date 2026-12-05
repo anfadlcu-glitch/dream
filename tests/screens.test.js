@@ -14,7 +14,7 @@ const first = (src) => {
 test('스키마 10버전 이상', () => assert.ok(CURRENT_SCHEMA_VERSION >= 10));
 
 test('추가 도구 예시는 모두 경고 없이 화면 블록이 된다', () => {
-  const types = { anon: 'board', school: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration' };
+  const types = { anon: 'board', school: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
   for (const t of SCREEN_TEMPLATES) {
     const { r, block } = first(t.text.join('\n'));
     assert.deepEqual(r.issues, [], t.label);

@@ -60,6 +60,11 @@ export const BLOCK_LABELS = {
   deduce: { icon: '🧩', label: '추리 조합' },
   rewrite: { icon: '🪞', label: '화면 변조' },
   rename: { icon: '🎭', label: '이름 바뀜' },
+  redact: { icon: '▬', label: '검열 긁기' },
+  tune: { icon: '〰', label: '주파수' },
+  flashlight: { icon: '◐', label: '손전등' },
+  jigsaw: { icon: '▦', label: '조각 퍼즐' },
+  breath: { icon: '◌', label: '과호흡' },
 };
 
 /** 어느 장르에서나 늘 맨 위에 보이는 기본 블록 */
@@ -218,6 +223,11 @@ export function newBlock(type, story) {
     case 'callend': return { type };
     case 'rewrite': return { type, from: '', to: '' };
     case 'rename': return { type, from: '', to: '', ms: 2500 };
+    case 'redact': return { type, parts: [{ text: '보고서 내용: ' }, { secret: '비밀' }], effects: [] };
+    case 'tune': return { type, target: 98.5, min: 88, max: 108, tolerance: 0.3, line: '', correct: { effects: [] } };
+    case 'flashlight': return { type, text: '', clue: '', correct: { effects: [] } };
+    case 'jigsaw': return { type, title: '', text: '', correct: { effects: [] } };
+    case 'breath': return { type, text: '', strength: 'normal' };
     case 'deduce': return { type, name: '', need: [], conclusion: '', correct: { effects: [] } };
     case 'poster': return { type, label: '안내문', style: 'clean', title: '', lines: ['1. '] };
     default: throw new Error(`모르는 블록 종류: ${type}`);

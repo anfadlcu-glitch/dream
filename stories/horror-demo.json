@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 16,
+  "meta": {
+    "id": "horror-demo",
+    "title": "폐교의 밤 (호러 기믹 예제)",
+    "author": ""
+  },
+  "reader": {
+    "fields": {
+      "이름": {
+        "label": "이름",
+        "default": "서윤"
+      }
+    }
+  },
+  "characters": {},
+  "variables": {
+    "검열_사건보고서": {
+      "type": "flag",
+      "initial": false,
+      "label": "검열 복원: 사건보고서",
+      "hidden": true
+    },
+    "주파수_98_5": {
+      "type": "flag",
+      "initial": false,
+      "label": "주파수 98.5 맞춤",
+      "hidden": true
+    },
+    "단서_책상_아래_떨어진_열쇠": {
+      "type": "flag",
+      "initial": false,
+      "label": "손전등 단서: 책상 아래 떨어진 열쇠",
+      "hidden": true
+    },
+    "금기_거울_속_붉은_눈": {
+      "type": "flag",
+      "initial": false,
+      "label": "금기를 비춤: 거울 속 붉은 눈",
+      "hidden": true
+    },
+    "퍼즐_찢어진_약도": {
+      "type": "flag",
+      "initial": false,
+      "label": "조각퍼즐 완성: 찢어진 약도",
+      "hidden": true
+    }
+  },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "title": "기밀 서류",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "새벽 2시, 폐교 교무실. 서랍 속 서류철에 검은 줄이 가득하다."
+        },
+        {
+          "type": "redact",
+          "parts": [
+            {
+              "text": "사건 당일 마지막 목격자는 "
+            },
+            {
+              "secret": "3학년 2반 담임이었다"
+            }
+          ],
+          "effects": [
+            {
+              "set": "검열_사건보고서",
+              "value": true
+            }
+          ],
+          "name": "사건보고서"
+        },
+        {
+          "type": "redact",
+          "parts": [
+            {
+              "text": "보고서에는 "
+            },
+            {
+              "secret": "지하 2층"
+            },
+            {
+              "text": "에서 학생 "
+            },
+            {
+              "secret": "세 명"
+            },
+            {
+              "text": "이 사라졌다고 적혀 있다."
+            }
+          ],
+          "effects": []
+        },
+        {
+          "type": "narration",
+          "text": "책상 위 낡은 라디오에서 치지직 소리가 새어 나온다."
+        },
+        {
+          "type": "tune",
+          "target": 98.5,
+          "min": 88,
+          "max": 108,
+          "tolerance": 0.3,
+          "line": "도망쳐. 3층 계단은 막혔어.",
+          "correct": {
+            "effects": [
+              {
+                "set": "주파수_98_5",
+                "value": true
+              }
+            ],
+            "goto": "s2"
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s2"
+        }
+      ]
+    },
+    "s2": {
+      "title": "어두운 교실",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "불이 나갔다. 휴대폰 불빛 하나뿐이다."
+        },
+        {
+          "type": "flashlight",
+          "text": "교실 안을 비춰 열쇠를 찾아야 한다. 창가 쪽은 보지 마.",
+          "clue": "책상 아래 떨어진 열쇠",
+          "correct": {
+            "effects": [
+              {
+                "set": "단서_책상_아래_떨어진_열쇠",
+                "value": true
+              }
+            ]
+          },
+          "taboo": "거울 속 붉은 눈",
+          "tabooGo": {
+            "effects": [
+              {
+                "set": "금기_거울_속_붉은_눈",
+                "value": true
+              }
+            ],
+            "goto": "s3"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "열쇠고리에 찢어진 종이가 감겨 있다."
+        },
+        {
+          "type": "jigsaw",
+          "title": "찢어진 약도",
+          "text": "비상구는 2층 구관 왼쪽 끝에 있다.",
+          "correct": {
+            "effects": [
+              {
+                "set": "퍼즐_찢어진_약도",
+                "value": true
+              }
+            ],
+            "goto": "s4"
+          }
+        },
+        {
+          "type": "goto",
+          "scene": "s3"
+        }
+      ]
+    },
+    "s3": {
+      "title": "거울",
+      "blocks": [
+        {
+          "type": "breath",
+          "text": "거울 속 눈이 *깜빡였다*. 숨이 *막힌다*.",
+          "strength": "strong"
+        },
+        {
+          "type": "ending",
+          "endingId": "e1"
+        }
+      ]
+    },
+    "s4": {
+      "title": "복도",
+      "blocks": [
+        {
+          "type": "narration",
+          "text": "2층 구관 복도. 등 뒤에서 발소리가 따라온다."
+        },
+        {
+          "type": "breath",
+          "text": "숨을 *참는다*. 발소리가 바로 뒤에서 멈췄다.",
+          "strength": "normal"
+        },
+        {
+          "type": "narration",
+          "text": "담임 선생님의 목소리가 들린다. 이제야 알 것 같다.",
+          "if": {
+            "flag": "검열_사건보고서"
+          }
+        },
+        {
+          "type": "narration",
+          "text": "비상구 문이 열렸다."
+        },
+        {
+          "type": "ending",
+          "endingId": "e2"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "e1": {
+      "title": "거울 속"
+    },
+    "e2": {
+      "title": "비상구"
+    }
+  }
+}

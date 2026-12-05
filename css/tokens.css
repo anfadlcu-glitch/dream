@@ -908,3 +908,42 @@
   --color-address-text: #b91c1c;
   --color-rewrite-line: rgba(185, 28, 28, 0.55);
 }
+
+/* =========================================================
+   호러·방탈출 기믹 (검열 긁기 · 주파수 · 손전등 · 조각 퍼즐 · 과호흡)
+   밝은 에디토리얼 화면 위에 '종이' 질감으로. 손전등 방만 어두움
+   ========================================================= */
+:root {
+  --color-redact-paper: #F7F5EF;
+  --color-redact-line: #D6D3CB;
+  --color-redact-bar: #111113;
+  --color-redact-secret: #7F1D1D;
+  --color-redact-stamp: #991B1B;
+  --color-tune-paper: #F4F1EA;
+  --color-tune-tick: #27272A;
+  --color-tune-tick-soft: #A1A1AA;
+  --color-tune-needle: #B91C1C;
+  --color-tune-noise: #71717A;
+  --color-tune-voice: #27272A;
+  --color-hand-paper: #CFC6B3;
+  --color-hand-paper-2: #B9AE97;
+  --color-hand-crease: rgba(63, 63, 70, 0.14);
+  --color-hand-crease-light: rgba(255, 255, 255, 0.22);
+  --color-hand-ink: #7F1D1D;
+  --color-hand-ink-2: #3F3F46;
+  --color-hand-bleed: rgba(63, 63, 70, 0.38);
+  --color-hand-stain: rgba(90, 70, 40, 0.16);
+  --color-dark-room: #09090B;
+  --color-dark-room-edge: rgba(9, 9, 11, 0.78);
+  --color-flash-clue: #E7E5E4;
+  --color-flash-taboo: #DC2626;
+  --color-flash-warn: rgba(220, 38, 38, 0.38);
+  --color-flash-white: rgba(255, 255, 255, 0.85);
+  --color-jigsaw-paper: #F3EFE4;
+  --color-jigsaw-ink: #27272A;
+  --color-jigsaw-tear: rgba(39, 39, 42, 0.22);
+  --color-jigsaw-shadow: rgba(0, 0, 0, 0.16);
+  --color-breath-vignette: rgba(9, 9, 11, 0.5);
+  --color-breath-vignette-strong: rgba(40, 6, 6, 0.68);
+  --color-breath-fill: rgba(127, 29, 29, 0.16);
+}

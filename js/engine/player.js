@@ -86,7 +86,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath'];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -161,6 +161,14 @@ function baseOptions(block) {
     return [{ text: '스토리로 돌아가기', effects: apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : [])) }];
   }
   if (block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
+  // 호러·방탈출 기믹: 0번 = 해냄(계속). 손전등 금기는 1번 (독자에게 단추로 보이지 않음)
+  if (block?.type === 'redact') return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
+  if (block?.type === 'tune' || block?.type === 'jigsaw') return [{ text: block.type === 'tune' ? '주파수 맞춤' : '퍼즐 완성', effects: block.correct?.effects ?? [], goto: block.correct?.goto }];
+  if (block?.type === 'flashlight') {
+    const found = { text: '계속', effects: block.correct?.effects ?? [], goto: block.correct?.goto };
+    return block.taboo ? [found, { text: '(금기)', taboo: true, effects: block.tabooGo?.effects ?? [], goto: block.tabooGo?.goto }] : [found];
+  }
+  if (block?.type === 'breath') return [{ text: '숨 고르기' }];
   if (block?.type === 'ink') {
     // 비밀 잉크: [계속] 하나. 붙인 변수 바꾸기·기억의 조각은 비밀 글을 충분히 본 독자만 (choose의 revealed)
     return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
@@ -256,7 +264,7 @@ export function timeoutOption(block, vars) {
 export function visibleOptions(block, vars) {
   return blockOptions(block)
     .map((option, index) => ({ option, index }))
-    .filter(({ option }) => !option.silent && !option.timeout && evaluate(option.if, vars));
+    .filter(({ option }) => !option.silent && !option.timeout && !option.taboo && evaluate(option.if, vars));
 }
 
 /** '시간 초과' 선택지 번호 (타이머가 없으면 -1) */
@@ -333,6 +341,11 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     if (revealed) entry.revealed = true;
   }
   if (block.type === 'note' || block.type === 'crumple') entry.opened = extra.opened === true;
+  if (block.type === 'redact') {
+    // 검열선: 충분히 긁어서 비밀 글을 본 독자만 기억이 저장돼요
+    if (extra.revealed === true) entry.revealed = true;
+    else option = { ...option, effects: [] };
+  }
 
   let effects = Array.isArray(option.effects) ? option.effects : [];
   let tries = game.tries;

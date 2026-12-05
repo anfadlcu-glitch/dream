@@ -158,7 +158,7 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
-export const SCREEN_WORDS = { 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -631,7 +631,7 @@ export function parseStory(source, options = {}) {
     }
 
     // 화면 블록: [익명게시판: 이름] [포스트잇] [중고거래] [DM: 계정] [스토리: 계정 · 2시간] [배달]
-    const scr = t.match(/^\[(타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -668,6 +668,44 @@ export function parseStory(source, options = {}) {
         push({ type: 'ink', tool, text: front, secret: back, memory: `기억의 조각: ${back.slice(0, 24)}`, effects: [{ set: flag, value: true }] }, cond);
         choices.push({ text: back, flag, line }); // [봤다면: 비밀 글]로 찾을 수 있게
       }
+      return;
+    }
+
+    // [검열삭제(: 이름)] 겉 글 | 긁어야 보이는 비밀 글
+    const red = t.match(/^\[검열\s?삭제\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
+    if (red) {
+      narr = null;
+      const bar = red[2].indexOf('|');
+      const front = (bar < 0 ? '' : red[2].slice(0, bar)).trim();
+      const secret = (bar < 0 ? red[2] : red[2].slice(bar + 1)).trim();
+      if (!secret) return warn(line, '[검열삭제] 겉 글 | 비밀 글 처럼 | 뒤에 긁어서 보일 글을 써 주세요.');
+      addRedact([...(front ? [{ text: `${front} ` }] : []), { secret }], (red[1] ?? '').trim(), line, cond);
+      return;
+    }
+    // 문장 속 [[검열: 비밀]] → 그 부분만 검은 줄
+    if (/\[\[검열\s*[:：]/.test(t) && !t.startsWith('@')) {
+      narr = null;
+      const parts = [];
+      let at = 0;
+      for (const m of t.matchAll(/\[\[검열\s*[:：]\s*(.*?)\]\]/g)) {
+        if (m.index > at) parts.push({ text: t.slice(at, m.index) });
+        if (m[1].trim()) parts.push({ secret: m[1].trim() });
+        at = m.index + m[0].length;
+      }
+      if (at < t.length) parts.push({ text: t.slice(at) });
+      if (!parts.some((p) => p.secret)) return warn(line, '[[검열: 비밀 글]]처럼 닫는 ]]까지 써 주세요.');
+      addRedact(parts, '', line, cond);
+      return;
+    }
+    // [과호흡] 글 / [과호흡: 강함] 글 → 숨 막히는 연출, [길게 눌러 숨 고르기]로 진정
+    const br = t.match(/^\[과호흡\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
+    if (br) {
+      narr = null;
+      if (!br[2].trim()) return warn(line, '[과호흡] 다음에 글을 써 주세요.');
+      const strong = /강|세/.test(br[1] ?? '');
+      if (br[1] && !strong && !/보통|약/.test(br[1])) warn(line, '과호흡 세기는 보통 또는 강함으로 써 주세요.');
+      push({ type: 'breath', text: br[2].trim(), strength: strong ? 'strong' : 'normal' }, cond);
+      chars += br[2].length;
       return;
     }
 
@@ -742,6 +780,19 @@ export function parseStory(source, options = {}) {
     const unknownTag = t.match(/^\[([^\]]{1,20})\]/);
     if (unknownTag) warn(line, `[${unknownTag[1]}]는 모르는 태그라서 글로 보여요.`);
     addNarration(t, line, cond);
+  };
+
+  /** 검열선 블록: 이름이 있으면 다 긁었을 때 「검열_이름」 기억 */
+  const addRedact = (parts, name, line, cond) => {
+    /** @type {any} */
+    const block = { type: 'redact', parts, effects: [] };
+    if (name) {
+      block.name = name;
+      const flag = `검열_${safeName(name)}`;
+      if (declareVar(flag, 'flag', line, `검열 복원: ${name}`)) block.effects.push({ set: flag, value: true });
+    }
+    chars += parts.reduce((n, p) => n + String(p.text ?? p.secret).length, 0);
+    push(block, cond);
   };
 
   const addNarration = (text, line, cond) => {
@@ -834,6 +885,26 @@ export function parseStory(source, options = {}) {
       optionsHost = { block, list: 'options' };
       timers.push({ block, line });
       return { kind, block, line, loose: true, hasTime: sec !== undefined };
+    }
+    if (kind === 'tune') {
+      // [주파수: 98.5] → 라디오 다이얼을 그 주파수에 맞춰야 넘어감
+      const target = Number(arg.replace(/[^\d.]/g, ''));
+      if (!arg || !Number.isFinite(target) || target <= 0) fail(line, '맞출 주파수를 써 주세요. 예: [주파수: 98.5]');
+      block = { type: 'tune', target: Number.isFinite(target) ? target : 98.5, min: 88, max: 108, tolerance: 0.3, line: '', correct: { effects: [] } };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
+    if (kind === 'flashlight') {
+      // [손전등] → 어둠 속을 손가락 불빛으로 비춰 단서 찾기 (금기 구역은 비추면 안 됨)
+      block = { type: 'flashlight', text: arg, clue: '', correct: { effects: [] } };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
+    if (kind === 'jigsaw') {
+      // [조각퍼즐: 찢어진 약도] → 돌아간 종이 4조각을 탭해서 바로 세우기
+      block = { type: 'jigsaw', title: arg, text: '', correct: { effects: [] } };
+      push(block, cond);
+      return { kind, block, line, loose: true };
     }
     if (kind === 'glitch') {
       // [글리치] / [글리치: 강함, 2초] → 화면 전체가 깨지는 연출 (아래 강도:·시간:)
@@ -975,7 +1046,7 @@ export function parseStory(source, options = {}) {
   const addSettingLine = (t, line) => {
     const { kind, block } = screen;
     const kv = t.match(/^([^:：]{1,8})[:：]\s*(.*)$/);
-    const label = { lock: '잠금장치', silence: '침묵', timer: '타이머', glitch: '글리치', rewrite: '화면변조' }[kind] ?? '설정';
+    const label = { tune: '주파수', flashlight: '손전등', jigsaw: '조각퍼즐', lock: '잠금장치', silence: '침묵', timer: '타이머', glitch: '글리치', rewrite: '화면변조' }[kind] ?? '설정';
     if (!kv) return warn(line, `${label} 아래 줄은 "이름: 값"처럼 써 주세요.`);
     const key = kv[1].trim().replace(/\s+/g, '');
     const value = kv[2].trim();
@@ -1001,6 +1072,37 @@ export function parseStory(source, options = {}) {
       } else if (key === '기억' || key === '완료기억') tm.doneEffects.push(...parseMemory(value, line));
       else if (key === '초과기억' || key === '실패기억') tm.effects.push(...parseMemory(value, line));
       else warn(line, `타이머에 "${key}:"는 없어요. (시간·시간초과·완료·진행·시작·경고·기억·초과기억)`);
+      return;
+    }
+    if (kind === 'tune') {
+      if (key === '범위') {
+        const m = value.match(/^(\d+(?:\.\d+)?)\s*(?:~|-|–|부터)\s*(\d+(?:\.\d+)?)/);
+        if (m && Number(m[2]) > Number(m[1])) { block.min = Number(m[1]); block.max = Number(m[2]); } else warn(line, '범위는 "88.0 ~ 108.0"처럼 써 주세요.');
+      } else if (key === '성공대사' || key === '대사' || key === '목소리') block.line = value;
+      else if (key === '성공') sceneRef(block.correct, 'goto', value, line, '성공');
+      else if (key === '오차') {
+        const n = Number(value.replace(/[^\d.]/g, ''));
+        if (n > 0) block.tolerance = n; else warn(line, '오차는 "0.3"처럼 써 주세요.');
+      } else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
+      else warn(line, `주파수에 "${key}:"는 없어요. (범위·성공대사·성공·오차·기억)`);
+      return;
+    }
+    if (kind === 'flashlight') {
+      if (key === '단서') block.clue = value;
+      else if (key === '설명') block.text = block.text ? `${block.text}\n${value}` : value;
+      else if (key === '금기') block.taboo = value.replace(/\s*\([^)]*\)\s*$/, ''); // 뒤의 (괄호 설명)은 작가용 메모
+      else if (key === '금기이동') sceneRef(block.tabooGo ??= { effects: [] }, 'goto', value, line, '금기이동');
+      else if (key === '성공' || key === '발견') sceneRef(block.correct, 'goto', value, line, '성공');
+      else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
+      else if (key === '금기기억') (block.tabooGo ??= { effects: [] }).effects.push(...parseMemory(value, line));
+      else warn(line, `손전등에 "${key}:"는 없어요. (설명·단서·금기·금기이동·성공·기억·금기기억)`);
+      return;
+    }
+    if (kind === 'jigsaw') {
+      if (key === '내용') block.text = block.text ? `${block.text}\n${value}` : value;
+      else if (key === '성공') sceneRef(block.correct, 'goto', value, line, '성공');
+      else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
+      else warn(line, `조각퍼즐에 "${key}:"는 없어요. (내용·성공·기억)`);
       return;
     }
     if (kind === 'glitch') {
@@ -1143,7 +1245,7 @@ export function parseStory(source, options = {}) {
       block.text = block.text ? `${block.text}\n${t}` : t;
       return;
     }
-    if (['lock', 'silence', 'evidence', 'deduce', 'timer', 'glitch', 'rewrite'].includes(kind)) return addSettingLine(t, line);
+    if (['lock', 'silence', 'evidence', 'deduce', 'timer', 'glitch', 'rewrite', 'tune', 'flashlight', 'jigsaw'].includes(kind)) return addSettingLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
@@ -1255,6 +1357,34 @@ export function parseStory(source, options = {}) {
     if (screen.kind === 'evidence') return finishEvidence();
     if (screen.kind === 'timer') return finishTimer();
     if (screen.kind === 'glitch') return;
+    if (screen.kind === 'tune') {
+      if (!block.line) warn(line, '"성공대사:"를 쓰면 주파수를 맞췄을 때 들리는 목소리가 돼요.');
+      if (block.target < block.min || block.target > block.max) fail(line, `주파수 ${block.target}이(가) 범위(${block.min} ~ ${block.max}) 밖이에요.`);
+      const flag = `주파수_${String(block.target).replace('.', '_')}`;
+      if (declareVar(flag, 'flag', line, `주파수 ${block.target} 맞춤`)) block.correct.effects.unshift({ set: flag, value: true });
+      return;
+    }
+    if (screen.kind === 'flashlight') {
+      if (!block.clue) fail(line, '[손전등] 아래에 "단서: 어둠 속에서 찾을 것"을 써 주세요.');
+      else {
+        const flag = `단서_${safeName(block.clue).slice(0, 16)}`;
+        if (declareVar(flag, 'flag', line, `손전등 단서: ${block.clue}`)) block.correct.effects.unshift({ set: flag, value: true });
+      }
+      if (block.tabooGo && !block.taboo) warn(line, '"금기:"가 없어서 금기이동은 쓰이지 않아요.');
+      if (block.taboo) {
+        block.tabooGo ??= { effects: [] };
+        const flag = `금기_${safeName(block.taboo).slice(0, 16)}`;
+        if (declareVar(flag, 'flag', line, `금기를 비춤: ${block.taboo}`)) block.tabooGo.effects.unshift({ set: flag, value: true });
+      }
+      if (!block.text) delete block.text;
+      return;
+    }
+    if (screen.kind === 'jigsaw') {
+      if (!block.text) fail(line, '[조각퍼즐] 아래에 "내용: 맞추면 읽히는 글"을 써 주세요.');
+      const flag = `퍼즐_${safeName(block.title || '조각퍼즐')}`;
+      if (declareVar(flag, 'flag', line, `조각퍼즐 완성: ${block.title}`)) block.correct.effects.unshift({ set: flag, value: true });
+      return;
+    }
     if (screen.kind === 'rewrite') {
       if (!block.from || !block.to) fail(line, '[화면변조] 아래에 "기존: 이미 나온 문장"과 "변경: 바뀔 문장"을 써 주세요.');
       return;

@@ -132,3 +132,49 @@ export function rustle(ms = 140) {
     src.start(t);
   } catch { /* 소리를 못 내는 기기 */ }
 }
+
+/**
+ * 라디오 잡음 "치지직": 계속 흐르는 잡음. 주파수에 가까워질수록 작아짐
+ * @returns {{ set: (level: number) => void, stop: () => void } | null}  level 0(조용) ~ 1(시끄러움)
+ */
+export function radio() {
+  const a = context();
+  if (!a || a.state !== 'running') return null;
+  try {
+    const length = a.sampleRate * 2;
+    const buffer = a.createBuffer(1, length, a.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.08 ? 1 : 0.45); // 가끔 '틱' 튀는 잡음
+    const src = a.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const band = a.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1800;
+    band.Q.value = 0.6;
+    const vol = a.createGain();
+    vol.gain.value = 0.0001;
+    src.connect(band);
+    band.connect(vol);
+    vol.connect(a.destination);
+    src.start();
+    let stopped = false;
+    return {
+      set(level) {
+        if (stopped) return;
+        const v = Math.max(0.0001, Math.min(1, level) * 0.09);
+        vol.gain.setTargetAtTime(v, a.currentTime, 0.05);
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        try {
+          vol.gain.setTargetAtTime(0.0001, a.currentTime, 0.08);
+          src.stop(a.currentTime + 0.4);
+        } catch { /* 이미 멈춤 */ }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
