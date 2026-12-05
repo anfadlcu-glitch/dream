@@ -179,6 +179,19 @@ function timerToggle(settings, onChange) {
   );
 }
 
+function sfxToggle(settings, onChange) {
+  const input = el('input', { type: 'checkbox', role: 'switch' });
+  input.checked = settings.sfxMuted === true;
+  input.addEventListener('change', () => onChange({ sfxMuted: input.checked }));
+  return el('label', { class: 'toggle' },
+    el('span', {},
+      el('strong', { text: '효과음 끄기' }),
+      el('small', { text: '메신저 "토도독", 전화 목소리 소리를 꺼요' }),
+    ),
+    input,
+  );
+}
+
 export function textSettingsSheet({ settings, onChange }) {
   return openSheet('읽기 설정', () => [
     el('p', { class: 'text-sample', text: '비가 그치자 골목에 고인 물웅덩이마다 하늘이 하나씩 담겼다. "같이 가자." 그 애가 말했다.' }),
@@ -187,6 +200,7 @@ export function textSettingsSheet({ settings, onChange }) {
     segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
     segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
     timerToggle(settings, onChange),
+    sfxToggle(settings, onChange),
     el('p', { class: 'hint', text: '이 브라우저의 모든 작품에 똑같이 적용돼요.' }),
   ]);
 }

@@ -41,6 +41,7 @@ const settings = {
   leading: savedSettings.leading ?? 'normal',
   font: savedSettings.font ?? 'sans',
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
+  sfxMuted: savedSettings.sfxMuted === true, // 메신저·전화 효과음 끄기
   auto: ['slow', 'normal', 'fast'].includes(savedSettings.auto) ? savedSettings.auto : 'off', // 자동 진행
 };
 applySettings();

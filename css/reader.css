@@ -820,8 +820,10 @@ body[data-font='serif'] { --read-font: 'Noto Serif KR', var(--font-serif); }
 .call-btn:active { transform: scale(0.94); }
 .call-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; text-align: left; }
 .call-lines:empty { display: none; }
-.call-line { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--color-screen-phone-call-line-bg); white-space: pre-line; font-size: 0.95em; animation: fade-in 0.3s ease both; }
-.call-line.mine { background: var(--color-screen-phone-mine-bg); }
+/* 통화 대사: 상대는 왼쪽, 나는 오른쪽 말풍선 */
+.call-line { margin: 0; padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: var(--color-screen-phone-call-line-bg); white-space: pre-line; font-size: 0.95em; animation: fade-in 0.3s ease both;
+  align-self: flex-start; max-width: 82%; }
+.call-line.mine { background: var(--color-screen-phone-mine-bg); align-self: flex-end; border-radius: 14px 4px 14px 14px; text-align: right; }
 .call-speaker { display: block; font-size: 0.75rem; font-weight: 700; color: color-mix(in srgb, var(--c) 60%, var(--color-screen-phone-call-btn-text)); }
 .b-call.declined, .b-call.ended { background: linear-gradient(160deg, var(--color-screen-phone-ended-bg), var(--color-screen-phone-ended-bg-2)); }
 .b-call.declined .call-top { opacity: 0.75; }
@@ -1654,3 +1656,22 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .vp-memory small { color: var(--color-text-muted); }
 .vp-memory-ok { margin-top: 6px; min-height: 40px; min-width: 120px; border: 0; border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-text-on-primary); font-weight: 700; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .phone-sheet, .vp-in, .vp-banner, .vp-memory, .vp-dots.shake, .sys-overlay { animation: none; } }
+
+/* ── 7버전: 타이핑 효과 (메신저·전화) ── */
+/* 말풍선이 "톡" 하고 아래에서 떠오름 */
+.m-row.pop, .call-line.pop { animation: talk-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.m-row.pop { transform-origin: left bottom; }
+.m-row.mine.pop { transform-origin: right bottom; }
+.call-line.pop { transform-origin: left top; }
+.call-line.mine.pop { transform-origin: right top; }
+@keyframes talk-pop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+/* 쓰는 중인 글 끝에 깜빡이는 막대 */
+.typing-on::after { content: '▍'; margin-left: 1px; animation: blink-caret 0.8s steps(1) infinite; opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  .m-row.pop, .call-line.pop { animation: none; }
+}
+.reduce-motion .m-row.pop, .reduce-motion .call-line.pop { animation: none; }

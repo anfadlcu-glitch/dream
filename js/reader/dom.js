@@ -103,3 +103,26 @@ export function setMarkedText(node, text) {
     ? el('span', { class: 'name-fill', text: part.slice(1, -1) })
     : document.createTextNode(part.replace(/[\uE000\uE001]/g, '')))));
 }
+
+/**
+ * 말하듯이 한 글자씩 (메신저·전화 '타이핑 효과')
+ * - 글자마다 onChar(글자)를 불러요 → 효과음
+ * - 탭(빨리감기)·연출 끄기·불러오기 중이면 바로 전부, 소리 없이
+ * - 다 쓰면 드림주 이름 밑줄까지 넣어 마무리
+ */
+export async function typeText(node, text, ctx, { onChar = null, speed = 45 } = {}) {
+  const plain = Array.from(String(text).replace(/[]/g, ''));
+  if (!ctx.instant && !ctx.reduceMotion) {
+    node.classList.add('typing-on');
+    node.textContent = '';
+    for (let i = 0; i < plain.length; i++) {
+      if (ctx.skipping?.()) break;
+      node.textContent += plain[i];
+      onChar?.(plain[i]);
+      if (i % 4 === 0) ctx.scroll();
+      await ctx.wait(/[.,!?…~\n]/.test(plain[i]) ? speed * 4 : speed);
+    }
+    node.classList.remove('typing-on');
+  }
+  setMarkedText(node, text);
+}

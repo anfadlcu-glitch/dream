@@ -10,6 +10,7 @@ import { el } from './dom.js';
 import { DRAWERS } from './blocks/index.js';
 import { step, choose, isPausing } from '../engine/player.js';
 import { fillText } from '../engine/names.js';
+import * as sfx from './sfx.js';
 
 /** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
 const SILENT_BLOCKS = ['mood'];
@@ -67,6 +68,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   );
   const root = el('div', { class: 'reader' }, header, toasts, el('main', { class: 'page' }, log), hint, bgm);
 
+  // 브라우저는 독자가 화면을 누른 뒤에만 소리를 허락해요 → 누를 때마다 소리 장치 깨우기
+  root.addEventListener('pointerdown', () => sfx.unlockAudio());
   root.addEventListener('click', (event) => {
     if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
     tap();
@@ -168,6 +171,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       endingRate,
       stage: root,
       animate,
+      skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
+      sound: () => (settings.sfxMuted ? null : sfx), // 효과음 (독자가 끄면 null)
       ...extra,
     };
   }

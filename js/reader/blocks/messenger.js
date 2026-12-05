@@ -3,8 +3,10 @@
  * - 상대 메시지: "입력 중..." 표시 후 시간차로 도착
  * - 내 메시지: 옆에 노란 "1"(안 읽음). 상대가 답장하면 "1"이 사라짐(읽음)
  * - 화면을 탭하면 남은 메시지가 한 번에 나옴 (renderer의 빨리감기)
+ * - typing: true → 말풍선이 톡 떠오르고 글자가 한 글자씩 써짐
+ * - sfx: true → 글자가 써질 때 "토도독" 소리 (독자가 효과음을 끄면 조용)
  */
-import { el, avatar } from '../dom.js';
+import { el, avatar, typeText } from '../dom.js';
 
 export async function drawMessenger(block, ctx) {
   const list = el('div', { class: 'm-list' });
@@ -39,13 +41,15 @@ export async function drawMessenger(block, ctx) {
     const continued = lastFrom === msg.from; // 같은 사람이 연달아 보내면 이름 생략
     lastFrom = msg.from;
 
+    const bubble = el('span', { class: 'm-bubble', text: block.typing ? '' : text });
+    const popping = block.typing && !ctx.instant && !ctx.reduceMotion;
     list.append(
-      el('div', { class: `m-row${mine ? ' mine' : ''}${continued ? ' cont' : ''}`, vars: who ? { '--c': who.color } : undefined },
+      el('div', { class: `m-row${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
         !mine && !continued ? avatar(who) : null,
         el('div', { class: 'm-col' },
           !mine && !continued ? el('span', { class: 'm-name', text: who.messengerName }) : null,
           el('div', { class: 'm-line' },
-            el('span', { class: 'm-bubble', text }),
+            bubble,
             el('span', { class: 'm-meta' },
               mine ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null,
               msg.time ? el('span', { class: 'm-time', text: msg.time }) : null,
@@ -55,5 +59,9 @@ export async function drawMessenger(block, ctx) {
       ),
     );
     ctx.scroll();
+    if (block.typing) {
+      const sound = block.sfx ? ctx.sound?.() : null;
+      await typeText(bubble, text, ctx, { onChar: sound ? () => sound.tick() : null, speed: 42 });
+    }
   }
 }

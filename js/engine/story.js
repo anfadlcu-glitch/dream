@@ -10,7 +10,7 @@
  */
 import { variablesInCondition } from './conditions.js';
 
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -114,6 +114,8 @@ const MIGRATIONS = {
   4: (story) => story,
   // 5 → 6: 가상 휴대폰 블록, 화면 가운데 팝업 시스템창(버튼), 시스템창 모양·색. 예전 작품은 그대로.
   5: (story) => story,
+  // 6 → 7: 메신저·전화의 타이핑 효과(typing)와 효과음(sfx). 예전 작품은 그대로(효과 없음).
+  6: (story) => story,
 };
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -210,6 +212,10 @@ export function prepareStory(raw) {
         if (b.tint !== undefined && !SYSTEM_TINTS.includes(b.tint)) delete b.tint;
         if (b.display !== undefined && !SYSTEM_DISPLAYS.includes(b.display)) delete b.display;
         if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
+      }
+      if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
+        for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
+        if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
       }
       if (b.type === 'phone') {
         if (b.wallpaper !== undefined && !PHONE_WALLPAPERS.includes(b.wallpaper)) delete b.wallpaper;

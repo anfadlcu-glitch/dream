@@ -19,8 +19,8 @@ const base = (blocks, extra = {}) => prepareStory({
   ...extra,
 });
 
-test('6버전으로 올라감', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 6);
+test('6버전 이상으로 올라감', () => {
+  assert.ok(CURRENT_SCHEMA_VERSION >= 6);
 });
 
 test('팝업 시스템창: 버튼을 누르기 전까지 멈추고, 누르면 그 버튼의 효과·이동이 적용', () => {
