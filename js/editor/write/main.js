@@ -11,34 +11,36 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js';
+import { prepareStory } from '../../engine/story.js?v=cinema1';
 import { newGame } from '../../engine/player.js';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=flow1';
-import { previewSettings } from '../preview-effects.js';
+import { createReader } from '../../reader/renderer.js?v=cinema1';
+import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=pair1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=cinema1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
-import { studioEditKey } from '../studio.js';
+import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
 import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=pair1';
-import { openEffectLibrary, wrapCutLine } from './effect-library.js?v=puzzlecopy1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=cinema1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=cinema1';
 import { insertSound } from './sound-edit.js';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=pair1';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
+import { authorEntryView, importWriterJSON, recentWriting } from './author-entry.js';
+import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -247,12 +249,16 @@ function writePane() {
     onpointerdown: (e) => e.preventDefault(),
     onclick: () => openLibrary('sound'),
   });
+  const selectedTextStyles = el('button', {
+    class: 'w-selected-sound-btn', type: 'button', text: '글 꾸미기', 'aria-haspopup': 'dialog',
+    onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles,
+  });
   const selectedPreview = el('button', {
     class: 'w-selected-preview-btn', type: 'button', text: '여기서부터 미리보기',
     onpointerdown: (e) => e.preventDefault(),
     onclick: previewAtCaret,
   });
-  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedEffects, selectedSound, selectedPreview);
+  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedEffects, selectedSound, selectedTextStyles, selectedPreview);
   const showSelectionTools = () => {
     const selection = text.value.slice(text.selectionStart, text.selectionEnd);
     selectionTools.hidden = !selection.trim();
@@ -324,7 +330,9 @@ function writePane() {
   refs.issueCount = el('summary', { text: '문법 확인' });
   refs.issuePanel = el('details', { class: 'w-write-issues', hidden: true }, refs.issueCount, refs.issues);
   const pane = el('section', { class: 'w-pane w-write' },
-    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, refs.undo = el('button', {
+    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo,
+      el('button', { class: 'line-btn', type: 'button', 'aria-haspopup': 'dialog', text: '글 꾸미기',
+        onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles }), refs.undo = el('button', {
       class: 'line-btn', type: 'button', text: '연출 삽입 취소', hidden: true, onclick: undoEffect,
     })), el('details', { class: 'w-inline-setup' }, el('summary', { text: '인물·이전 선택 조건' }),
     el('div', { class: 'w-row' }, refs.chips, refs.cond))),
@@ -411,6 +419,7 @@ function openLibrary(category = 'home') {
         if (mode === 'sound') return insertSound(text, start, end, item.label);
         if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
         if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
+        if (mode === 'cinematic') return wrapScreenLine(text, start, end, item.cinematic);
         return insertScreenTemplate(text, start, lines);
       };
       if (!edit(apply, range)) return toast('이미 적용되어 있거나 이 줄에는 넣을 수 없어요.');
@@ -443,6 +452,23 @@ function openPhotoPicker() {
       return true;
     },
   });
+}
+
+function editTextStyles() {
+  const range = selectionRange();
+  reparse();
+  const lines = editableStyleLines(state.parsed, range.original, range.start, range.end);
+  const scoped = range.start < range.end;
+  const ranges = scoped ? selectedInlineText(state.parsed, range.original, range.start, range.end) : [];
+  if (scoped ? !ranges.length : !lines.size) return toast('꾸밀 지문이나 대면 대사에 커서를 두거나 문구를 골라 주세요.');
+  openTextStyles({ source: range.original, lines, ranges, onApply(changes, options) {
+    if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 꾸밀 줄을 다시 골라 주세요.');
+    if (!edit((text, start, end) => scoped
+      ? styleInlineSelection(text, start, end, ranges, changes, options)
+      : styleSelectedLines(text, start, end, lines, changes, options), range)) return;
+    lastEffect = { ...range, id: state.id, after: refs.text.value };
+    updateUndo();
+  } });
 }
 
 function selectionRange() {
@@ -576,7 +602,7 @@ function openSuggestions() {
 const sideCtx = {
   get story() { return state.parsed.story; },
   storage,
-  returnTo: 'write.html',
+  get returnTo() { return `write.html?id=${encodeURIComponent(state.id)}`; },
   changed() {
     // 작품 정보 탭에서 고친 값은 state.doc.meta·reader에 그대로 들어 있어요
     changed();
@@ -888,8 +914,19 @@ function openSyntaxHelp() {
 }
 
 // ───────── 시작 ─────────
-const wanted = new URLSearchParams(location.search).get('id') || storage.get('write:last');
-if (!(wanted && openDoc(wanted))) {
-  const first = myDocs()[0];
-  if (!(first && openDoc(first.id))) newDoc();
+function showWritingEntry(missing = false) {
+  const recent = recentWriting(storage.get('write:last'), myDocs(), (id) => Boolean(loadDoc(id)));
+  app.replaceChildren(authorEntryView({
+    recent,
+    missing,
+    onNew: () => newDoc(''),
+    onExample: () => newDoc(),
+    onContinue: (id) => { if (!openDoc(id)) showWritingEntry(true); },
+    onImport: (source) => importWriterJSON(storage, source),
+    onImported: (id) => { location.assign(`editor.html?id=${encodeURIComponent(id)}`); },
+  }));
+  window.scrollTo(0, 0);
 }
+
+const wanted = new URLSearchParams(location.search).get('id');
+if (!(wanted && /^[a-zA-Z0-9_-]{1,60}$/.test(wanted) && openDoc(wanted))) showWritingEntry(Boolean(wanted));

@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=flow1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=cinema1';
 import { newGame } from '../engine/player.js';
 import { restoreReplayCheckpoint } from '../engine/replay.js';
 import { notebookEntries } from './notebook.js';
@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
-import { createReader } from './renderer.js?v=flow1';
+import { createReader } from './renderer.js?v=cinema1';
 import { el } from './dom.js';
 import * as screens from './screens.js';
 import * as online from '../platform/reader-online.js';

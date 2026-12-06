@@ -37,7 +37,7 @@ test('검사기 자체 확인: 색 값을 직접 쓰면 잡아낸다', () => {
 test('모든 페이지가 tokens.css를 다른 CSS보다 먼저 불러온다', () => {
   for (const file of HTML_FILES) {
     const html = read(file);
-    const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
+    const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1].split('?')[0]);
     const at = sheets.indexOf('css/tokens.css');
     assert.ok(at >= 0, `${file}: tokens.css 없음`);
     for (const other of ['css/reader.css', 'css/platform.css', 'css/editor.css']) {

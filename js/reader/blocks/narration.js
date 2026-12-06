@@ -2,8 +2,8 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
-import { el, formatClass, writeText, setMarkedText } from '../dom.js';
-import { drawEffect } from './effect.js?v=flow1';
+import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText } from '../dom.js?v=cinema1';
+import { drawEffect } from './effect.js?v=cinema1';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
@@ -28,10 +28,16 @@ async function drawKnocks(block, ctx, beats) {
   p.append(line);
   ctx.append(p);
   const log = p.parentElement;
+  const boundaries = block.textSpans?.length ? [...block.text.matchAll(/[\p{L}]{1,6}\./gu)] : null;
   for (let i = 0; i < beats.length; i++) {
     const skip = ctx.skipping?.();
     if (i) line.append(' ');
-    line.append(beats[i]);
+    if (boundaries?.[i]) {
+      const { index } = boundaries[i];
+      const item = el('span');
+      setStyledText(item, styledTextParts(block,ctx,index,index+beats[i].length));
+      line.append(...item.childNodes);
+    } else line.append(beats[i]);
     if (!skip) {
       if (i === 0) ctx.thrillerSound?.('knock', { spacing: 0.5 });
       log?.classList.remove('knock-jolt');
@@ -52,12 +58,14 @@ export async function drawNarration(block, ctx) {
   if (block.spoiler) return drawSpoiler(p, block, ctx);
 
   const text = (ctx.markedText ?? ctx.text)(block.text);
-  const lines = text.split('\n');
+  const parts = block.textSpans?.length ? styledTextParts(block,ctx) : null;
+  const lines = parts ? splitStyledLines(parts) : text.split('\n');
   // 한 줄씩: 첫 줄만 보여 주고, 나머지 줄은 독자가 탭할 때마다 하나씩
   if (ctx.later && !ctx.instant && lines.length > 1 && block.format?.anim !== 'typewriter') {
     const line = (s, enter) => {
       const span = el('span', { class: `n-line${enter ? ' enter' : ''}` });
-      setMarkedText(span, s);
+      if (parts) setStyledText(span,s);
+      else setMarkedText(span, s);
       return span;
     };
     p.append(line(lines[0], false));
@@ -77,11 +85,12 @@ export async function drawNarration(block, ctx) {
     return;
   }
   ctx.append(p);
-  await writeText(p, text, block.format, ctx);
+  await writeText(p, text, block.format, ctx, parts);
 }
 
 function drawSpoiler(p, block, ctx) {
-  setMarkedText(p, (ctx.markedText ?? ctx.text)(block.text));
+  if (block.textSpans?.length) setStyledText(p,styledTextParts(block,ctx));
+  else setMarkedText(p, (ctx.markedText ?? ctx.text)(block.text));
   p.setAttribute('aria-hidden', 'true');
   const cover = el('button', { class: 'spoiler-cover', type: 'button', text: '스포일러 · 눌러서 보기' });
   const box = el('div', { class: 'b-spoiler' }, p, cover);
@@ -115,15 +124,20 @@ async function drawSceneFx(block, ctx) {
   const p = el('p', { class: `b-narration tx-${fx} ${formatClass(block.format)}`.trim() });
   const text = (ctx.markedText ?? ctx.text)(block.text);
   const quiet = ctx.instant || ctx.reduceMotion;
+  const paint = () => {
+    if (block.textSpans?.length) setStyledText(p,styledTextParts(block,ctx));
+    else setMarkedText(p,text);
+  };
 
   if (fx === 'swap') {
     const after = (ctx.markedText ?? ctx.text)(block.after ?? '');
     if (ctx.instant || !after) {
-      setMarkedText(p, after || text);
+      if (after) setMarkedText(p,after);
+      else paint();
       ctx.append(p);
       return;
     }
-    setMarkedText(p, text);
+    paint();
     ctx.append(p);
     await ctx.wait(SWAP_MS);
     if (!quiet) {
@@ -140,12 +154,28 @@ async function drawSceneFx(block, ctx) {
     // [글리치] 문장: 글자가 어긋났다가 돌아옴. *별표* 낱말은 천천히 몇 번 깜빡임
     const strength = ['weak', 'normal', 'strong'].includes(block.strength) ? block.strength : 'normal';
     p.classList.add(`g-${strength}`);
+    if (block.textSpans?.length) {
+      const range = (from,to,flick) => {
+        if (from === to) return;
+        const span = el('span', {class:flick ? 'tx-flick' : ''});
+        setStyledText(span,styledTextParts(block,ctx,from,to));
+        p.append(span);
+      };
+      let at = 0;
+      for (const match of block.text.matchAll(/\*([^*]+)\*/g)) {
+        range(at,match.index,false);
+        at = match.index + match[0].length;
+        range(match.index+1,at-1,true);
+      }
+      range(at,block.text.length,false);
+    } else {
     text.split(/\*([^*]+)\*/).forEach((part, i) => {
       if (!part) return;
       const span = el('span', { class: i % 2 ? 'tx-flick' : '' });
       setMarkedText(span, part);
       p.append(span);
     });
+    }
     ctx.append(p);
     if (quiet) return;
     p.classList.add('glitching');
@@ -157,7 +187,7 @@ async function drawSceneFx(block, ctx) {
 
   if (fx === 'address') {
     // [독자호명]: 이야기 밖에서 화면이 독자에게 직접 말을 거는 문장. 잠깐 다른 글이 어두워짐
-    setMarkedText(p, text);
+    paint();
     if (quiet) {
       ctx.append(p);
       return;
@@ -173,12 +203,12 @@ async function drawSceneFx(block, ctx) {
   if (fx === 'blackout' && !quiet) {
     const dark = drawEffect({ effect: 'blackout' }, ctx); // 1.4초짜리 암전
     await ctx.wait(700); // 가장 어두울 때 글을 넣고, 밝아지며 보이게
-    setMarkedText(p, text);
+    paint();
     ctx.append(p);
     await dark;
     return;
   }
-  setMarkedText(p, text);
+  paint();
   ctx.append(p);
   if (fx === 'shake' && !quiet) {
     ctx.vibrate?.([60, 40, 60]);
@@ -188,7 +218,10 @@ async function drawSceneFx(block, ctx) {
 
 async function drawFx(block, ctx) {
   const fx = block.fx;
-  const chars = Array.from(ctx.text(block.text));
+  const characters = block.textSpans?.length
+    ? styledTextParts(block,ctx,0,block.text.length,false).flatMap(({text,format}) => Array.from(text,(ch) => ({ch,format})))
+    : Array.from(ctx.text(block.text),(ch) => ({ch}));
+  const chars = characters.map(({ch}) => ch);
   const line = el('span', { class: 'fx-text' });
   const p = el('p', { class: `b-narration fx-${fx} ${formatClass(block.format)}`.trim(), 'aria-label': chars.join('') }, line);
   const caret = fx === 'type' ? el('span', { class: 'fx-caret', 'aria-hidden': 'true' }) : null;
@@ -198,28 +231,28 @@ async function drawFx(block, ctx) {
 
   const still = ctx.instant || ctx.reduceMotion;
   let count = 0;
-  const add = (ch, animate) => {
+  const add = ({ch,format}, animate) => {
     if (ch === '\n' || ch === ' ') {
-      line.append(ch);
+      line.append(format && ch !== '\n' ? el('span', {class: `fmt-inline ${formatClass(format)}`,text:ch}) : ch);
       return;
     }
     count += 1;
     // 핏방울은 글자 몇 개에만 (늘 같은 자리: 다시 읽어도 같은 모양)
     const drip = fx === 'blood' && count % 3 === 2 ? ' drip' : '';
-    line.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}`, 'aria-hidden': 'true', text: ch }));
+    line.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}${format ? ' fmt-inline ' + formatClass(format) : ''}`, 'aria-hidden': 'true', text: ch }));
   };
   if (still) {
-    for (const ch of chars) add(ch, false);
+    for (const ch of characters) add(ch, false);
     p.classList.add('done');
     return;
   }
   p.classList.add('typing');
   for (let i = 0; i < chars.length; i++) {
     if (ctx.skipping()) {
-      for (const ch of chars.slice(i)) add(ch, false);
+      for (const ch of characters.slice(i)) add(ch, false);
       break;
     }
-    add(chars[i], true);
+    add(characters[i], true);
     if (fx === 'type' && chars[i].trim()) ctx.sound()?.tick();
     if (i % 4 === 0) ctx.scroll();
     await ctx.wait(chars[i] === '\n' ? FX_SPEED[fx] * 4 : FX_SPEED[fx]);

@@ -1,0 +1,45 @@
+/* Author formatting, independent of timing and readable in both color modes. */
+.fmt-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: .07em;
+  text-underline-offset: .2em;
+  text-decoration-skip-ink: auto;
+}
+.fmt-strike { text-decoration-line: line-through; text-decoration-thickness: .07em; }
+.fmt-underline.fmt-strike { text-decoration-line: underline line-through; }
+.fmt-highlight-yellow { --fmt-highlight: var(--color-text-style-marker-yellow); }
+.fmt-highlight-mint { --fmt-highlight: var(--color-text-style-marker-mint); }
+.fmt-highlight-lavender { --fmt-highlight: var(--color-text-style-marker-lavender); }
+:is(.fmt-highlight-yellow, .fmt-highlight-mint, .fmt-highlight-lavender) {
+  background-color: var(--fmt-highlight);
+  border-radius: .18em;
+}
+.fmt-face-diary { font-family: var(--font-round); line-height: 1.78; }
+.fmt-face-archive {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+}
+:is(.b-narration, .d-text, .face-copy).fmt-layout-quote {
+  border-inline-start: 2px solid var(--color-accent-strong);
+  padding-inline-start: .7em;
+}
+:is(.b-narration, .d-text, .face-copy).fmt-layout-heading {
+  font-weight: 800;
+  letter-spacing: .045em;
+  padding-block-end: .25em;
+  border-bottom: 1px solid var(--color-border);
+}
+.fmt-chip { max-width: 100%; white-space: normal; }
+.text-style-sheet { display: grid; gap: 12px; }
+.text-style-sheet .fmt-title { width: 3.4em; }
+.text-style-sheet .fmt-chip { min-height: 40px; }
+.text-style-sheet .fmt-layout-quote { border-inline-start-width: 2px; }
+.text-style-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.text-style-sheet .hint { margin: 0; }
+.inline-style-edit { display: grid; gap: 6px; }
+.inline-style-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.inline-style-controls button { min-height: 40px; }
+.inline-style-controls .hint { margin: 0; }
+.fmt-inline { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.fmt-inline.fmt-face-diary { line-height: inherit; }

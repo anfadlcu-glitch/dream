@@ -1,0 +1,57 @@
+/* Non-blocking visual accents. One restrained pass, no flicker or input capture. */
+.cine-overlay { position: fixed; inset: 0; z-index: 10; overflow: hidden; isolation: isolate; pointer-events: none; }
+.cine-overlay.cine-preview { position: absolute; inset-block: var(--cine-top, 0px) auto; height: var(--cine-height, 100%); }
+.cine-shape, .cine-cctv-frame { position: absolute; display: block; }
+.cine-door-gap .cine-shape {
+  inset-inline: 12%; bottom: clamp(22px, 7vh, 75px); height: 3px; border-radius: 50%;
+  background: linear-gradient(90deg, transparent, var(--color-cine-gap), transparent);
+  box-shadow: 0 6px 24px 3px var(--color-cine-lamp); animation: cine-gap var(--cine-duration) ease-in-out both;
+}
+.cine-door-gap .cine-shape::after {
+  content: ''; position: absolute; inset: -7px auto -7px 0; width: 30%;
+  background: linear-gradient(90deg, transparent, var(--color-cine-shadow), transparent);
+  animation: cine-gap-walk var(--cine-duration) ease-in-out both;
+}
+.cine-cctv-skip { animation: cine-cctv var(--cine-duration) both; }
+.cine-cctv-frame { inset: clamp(16px, 4vw, 38px); border: 1px solid var(--color-cine-camera-line); }
+.cine-cctv-frame::before {
+  content: ''; position:absolute; inset: 20% 0 0;
+  background: linear-gradient(180deg, transparent 44%, var(--color-cine-rec-strip) 45% 54%, transparent 57%);
+  animation: cine-gap var(--cine-duration) both;
+}
+.cine-camera, .cine-time { position:absolute; top: clamp(22px, 6vh, 55px); color: var(--color-cine-gap);
+  background: var(--color-cine-shadow); padding: 4px 8px; font: 600 var(--text-meta)/1.3 var(--font-mono); }
+.cine-camera { left: clamp(24px, 8vw, 52px); }
+.cine-time { right: clamp(24px, 8vw, 52px); }
+.cine-time span:first-child { animation: cine-old-time var(--cine-duration) step-end both; }
+.cine-time span:last-child { position: absolute; inset: 4px 8px; animation: cine-new-time var(--cine-duration) step-end both; }
+.cine-emergency-sweep .cine-shape {
+  inset: 0 auto 0 -65%; width: 65%;
+  background: linear-gradient(100deg, transparent, var(--color-cine-alert), transparent);
+  animation: cine-alert-pass var(--cine-duration) ease-in-out both;
+}
+.cine-lamp-afterglow .cine-shape {
+  inset: 0; background: radial-gradient(ellipse at 50% 0%, var(--color-cine-lamp), transparent 50%),
+    linear-gradient(180deg, transparent 61%, var(--color-cine-dim));
+  animation: cine-lamp var(--cine-duration) ease-out both;
+}
+.cine-film-leak .cine-shape {
+  inset: 0; background: radial-gradient(ellipse at -12% 70%, var(--color-cine-film), transparent 55%),
+    radial-gradient(ellipse at 100% -15%, var(--color-cine-lamp), transparent 54%);
+  animation: cine-film var(--cine-duration) ease-in-out both;
+}
+.cine-passing-shadow .cine-shape {
+  inset: -8% auto -8% -26%; width: clamp(64px, 23vw, 220px);
+  background: radial-gradient(ellipse at left, var(--color-cine-shadow), transparent 73%);
+  animation: cine-peripheral var(--cine-duration) ease-in-out both;
+}
+@keyframes cine-gap { 0%, 100% {opacity: 0} 18%, 66% {opacity: .93} }
+@keyframes cine-gap-walk { 0%, 22% {transform: translateX(-120%); opacity: 0} 40%, 62% {opacity: .98} 85%, 100% {transform: translateX(345%); opacity: 0} }
+@keyframes cine-cctv { 0%, 100% {opacity: 0} 12%, 78% {opacity: .93} }
+@keyframes cine-old-time { 0% {visibility: visible} 57%, 100% {visibility: hidden} }
+@keyframes cine-new-time { 0% {visibility: hidden} 57%, 100% {visibility: visible} }
+@keyframes cine-alert-pass { 0% {transform: translateX(0); opacity: 0} 18%, 80% {opacity: .8} 100% {transform: translateX(255%); opacity: 0} }
+@keyframes cine-lamp { 0%, 100% {opacity: 0} 15% {opacity: .86} 58% {opacity: .34} }
+@keyframes cine-film { 0%, 100% {opacity: 0} 27%, 53% {opacity: .84} }
+@keyframes cine-peripheral { 0%, 100% {opacity: 0; transform: translateX(0)} 35%, 62% {opacity: .92; transform: translateX(136%)} }
+@media (prefers-reduced-motion: reduce) { .cine-overlay { display:none; } }

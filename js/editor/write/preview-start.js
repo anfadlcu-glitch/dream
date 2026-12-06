@@ -1,6 +1,8 @@
+import { decodeInlineText } from '../../engine/inline-text.js';
+import { sliceTextSpans } from '../../engine/text-spans.js';
 /** 작가용 미리보기 시작점. 원본 원고나 발행용 Story는 변경하지 않아요. */
 import { normalizeDreamTokens } from '../dream.js';
-import { previewBeat } from '../preview-effects.js?v=pair1';
+import { previewBeat } from '../preview-effects.js?v=cinema1';
 import { choose } from '../../engine/player.js';
 
 const sentences = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko', { granularity: 'sentence' }) : null;
@@ -28,7 +30,14 @@ export function previewLocation({ sourceAnchors }, text, start) {
   const column = normalizeDreamTokens(rows.at(-1)).length;
   const anchor = sourceAnchors.find((x) => x.line >= line)
     ?? sourceAnchors.at(-1);
-  return anchor ? { ...anchor, selectedColumn: anchor.line === line ? column : 0 } : null;
+  if (!anchor) return null;
+  let selectedColumn = anchor.line === line ? column : 0;
+  if (anchor.line === line && anchor.sourceLength !== undefined) {
+    const row = normalizeDreamTokens(text.split(/\r\n?|\n/)[line - 1] ?? '');
+    const parsed = decodeInlineText(row.slice(anchor.column, anchor.column + anchor.sourceLength));
+    selectedColumn = anchor.column + parsed.plainAt(Math.max(0, column - anchor.column));
+  }
+  return { ...anchor, selectedColumn };
 }
 
 /** 미리보기용 복사본에만 첫 줄/말풍선을 맞춥니다. 조건부 원고도 바로 볼 수 있게 첫 블록만 엽니다. */
@@ -41,7 +50,10 @@ export function applyPreviewLocation(story, game, location) {
   if (block.type === 'narration' && textAt !== undefined && !block.fx && !block.sfx && !block.spoiler) {
     const row = block.text.slice(textAt, textAt + length);
     const offset = Math.max(0, Math.min(row.length - 1, selectedColumn - column));
-    block.text = block.text.slice(textAt + sentenceStart(row, offset)).trimStart();
+    const start = textAt + sentenceStart(row, offset);
+    const rest = block.text.slice(start);
+    block.text = rest.trimStart();
+    if (block.textSpans) block.textSpans = sliceTextSpans(block.textSpans, start + rest.length - block.text.length);
   }
   if (block.type === 'messenger' && messageAt !== undefined) block.messages = block.messages.slice(messageAt);
   const selected = previewBeat(story.scenes[sceneId].blocks, index, block, true);

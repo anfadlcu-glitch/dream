@@ -1,5 +1,6 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
+import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js';
 import { TOOL_GROUPS } from './groups.js';
@@ -14,6 +15,10 @@ export const EFFECT_CATEGORIES = [
 
 export const EFFECTS = [
   ...soundOptions(true).map(({ id, ...sound }) => ({ ...sound, id: `sound:${id}`, audio: id, category: 'sound' })),
+  ...CINEMATIC_EFFECTS.map(({ id, label, desc, example }) => ({
+    id: `screen:${id}`, label, desc, fresh: true, category: 'screen', cinematic: label,
+    forms: [{ label: '예시 넣기', lines: [`[화면: ${label}] ${example}`] }],
+  })),
   ...CUT_PRESETS.map(({ id, label, desc, example, fresh }) => ({
     id: `cut:${id}`, label, desc, fresh, category: 'screen', cut: id === 'date' ? null : label,
     forms: [{ label: '예시 넣기', lines: [`[전환: ${label}] ${example}`] }],
@@ -33,7 +38,7 @@ const SYNONYMS = {
   'cut:eyelids': '장면 전환 잠 눈 뜨기 기절',
   'cut:dissolve': '장면 전환 회상 꿈 페이드 디졸브',
 };
-const RECOMMENDED = ['fx:type', 'talk:face', 'cut:eyelids', 'sound:knock', 'paper:crumple', 'flow:choice'];
+const RECOMMENDED = ['fx:type', 'talk:face', 'cut:eyelids', 'screen:door-gap', 'sound:knock', 'paper:crumple', 'flow:choice'];
 const fold = (value) => String(value ?? '').normalize('NFKC').toLocaleLowerCase('ko-KR').replace(/[^\p{L}\p{N}]/gu, '');
 export function effectResults(category, query, recent = []) {
   const words = String(query ?? '').trim().split(/\s+/).map(fold).filter(Boolean);
@@ -55,6 +60,20 @@ export function wrapCutLine(text, start, end, label) {
   if (!content || /^(?:#|\?|\/\/|\[전환\s*[:：])/.test(content)) return { text, start, end };
   const tag = `${indent}[전환: ${label}]\n`;
   return { text: text.slice(0, from) + tag + text.slice(from), start: start + tag.length, end: end + tag.length };
+}
+
+export function wrapScreenLine(text, start, end, label) {
+  const effect = readCinematicEffect(label);
+  const from = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
+  const line = text.slice(from).split('\n', 1)[0];
+  const indent = /^[\t ]*/.exec(line)[0];
+  const content = line.slice(indent.length);
+  if (!effect || !content || /^(?:#|\?|\/\/|@|->)/.test(content)) return { text, start, end };
+  const old = /^\[화면\s*[:：][^\]]*\]\s*/.exec(content)?.[0] ?? '';
+  const prefix = `[화면: ${effect.label}] `;
+  const at = from + indent.length;
+  const next = (index) => index < at ? index : Math.max(at + prefix.length, index + prefix.length - old.length);
+  return { text: text.slice(0, at) + prefix + text.slice(at + old.length), start: next(start), end: next(end) };
 }
 
 export function openEffectLibrary({ category = 'home', picked, hasLine, recent, onUse }) {
@@ -84,6 +103,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         acts.push(action('넣기', () => select(item, 'sound'), true, `${item.label} 넣기`));
       }
       if (item.tool && picked) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
+      if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'cinematic'), true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '대화방 꾸미기', () => select(item, item.action), true));
       if (hasPuzzleCopy(item.id)) acts.push(action('문구 직접 쓰기', () => {

@@ -6,6 +6,8 @@
  *
  * 사용 예: el('button', { class: 'btn', text: '시작', onclick: start })
  */
+import { sliceTextSpans, textSpanChunks } from '../engine/text-spans.js';
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -61,9 +63,8 @@ export function confirmButton({ label, confirmLabel, className = 'btn', onConfir
 export function formatClass(format) {
   if (!format) return '';
   const out = [];
-  if (format.bold) out.push('fmt-bold');
-  if (format.italic) out.push('fmt-italic');
-  for (const key of ['size', 'align', 'tone', 'anim']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
+  for (const key of ['bold', 'italic', 'underline', 'strike']) if (format[key]) out.push(`fmt-${key}`);
+  for (const key of ['size', 'align', 'tone', 'anim', 'highlight', 'face', 'layout']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
   return out.join(' ');
 }
 
@@ -71,9 +72,10 @@ export function formatClass(format) {
  * 글 넣기. 글자 움직임이 '타자기'면 한 글자씩 (탭하면 빨리감기로 한 번에)
  * 연출 끄기·불러오기 중에는 바로 전부 보여 줌
  */
-export async function writeText(node, text, format, ctx) {
+export async function writeText(node, text, format, ctx, parts = null) {
   if (format?.anim !== 'typewriter' || ctx.instant || ctx.reduceMotion) {
-    setMarkedText(node, text);
+    if (parts) setStyledText(node, parts);
+    else setMarkedText(node, text);
     return;
   }
   const marked = text;
@@ -81,12 +83,15 @@ export async function writeText(node, text, format, ctx) {
   const chars = Array.from(text);
   node.classList.add('typing');
   for (let i = 1; i <= chars.length; i++) {
-    node.textContent = chars.slice(0, i).join('');
+    if (ctx.skipping?.()) break;
+    if (parts) setStyledText(node, parts, i);
+    else node.textContent = chars.slice(0, i).join('');
     if (i % 2 === 0) ctx.scroll();
     await ctx.wait(chars[i - 1] === '\n' ? 220 : 38);
   }
   node.classList.remove('typing');
-  setMarkedText(node, marked);
+  if (parts) setStyledText(node, parts);
+  else setMarkedText(node, marked);
 }
 
 /**
@@ -102,6 +107,42 @@ export function setMarkedText(node, text) {
   node.replaceChildren(...parts.filter(Boolean).map((part) => (part.startsWith('\uE000')
     ? el('span', { class: 'name-fill', text: part.slice(1, -1) })
     : document.createTextNode(part.replace(/[\uE000\uE001]/g, '')))));
+}
+
+/** Map raw ranges to resolved text without splitting name/variable placeholders. */
+export function styledTextParts(block, ctx, start = 0, end = block.text.length, mark = true) {
+  const spans = sliceTextSpans(block.textSpans,start,end);
+  const resolve = mark ? ctx.markedText ?? ctx.text : ctx.text;
+  return textSpanChunks(block.text.slice(start,end),spans).map((part) => ({ ...part, text: resolve(part.text) }));
+}
+
+export function splitStyledLines(parts) {
+  const lines = [[]];
+  for (const part of parts) {
+    part.text.split('\n').forEach((text,i) => {
+      if (i) lines.push([]);
+      if (text) lines.at(-1).push({...part,text});
+    });
+  }
+  return lines;
+}
+
+export function setStyledText(node, parts, limit = Infinity) {
+  const result = document.createDocumentFragment();
+  let remaining = limit;
+  for (const {format,text} of parts) {
+    if (remaining <= 0) break;
+    let written = text;
+    if (remaining !== Infinity) {
+      const plain = Array.from(text.replace(/[\uE000\uE001]/g,''));
+      if (plain.length > remaining) written = plain.slice(0,remaining).join('');
+      remaining -= plain.length;
+    }
+    const span = el('span', { class: format ? `fmt-inline ${formatClass(format)}` : undefined });
+    setMarkedText(span,written);
+    result.append(...(format ? [span] : span.childNodes));
+  }
+  node.replaceChildren(result);
 }
 
 /**

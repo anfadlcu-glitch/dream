@@ -12,16 +12,18 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js?v=flow1';
+import { DRAWERS } from './blocks/index.js?v=cinema1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { closeCallCard } from './blocks/call.js';
 import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js';
-import { pairedWithPrevious } from '../engine/block-pair.js?v=flow1';
+import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
-import { knockBeats } from './blocks/narration.js?v=flow1';
-import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=flow1';
+import { knockBeats } from './blocks/narration.js?v=cinema1';
+import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=cinema1';
+import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
+import { drawCinematic, clearCinematic } from './cinematic.js';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
@@ -192,6 +194,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function tap() {
     clearEcho();
     clearCuts(root);
+    clearCinematic(root);
     if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
     if (busy) {
@@ -374,6 +377,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       seenCount,
       stage: root,
       insideScroller: Boolean(scroller),
+      cinematicScroller: scroller,
       thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options, extra.layerSound); },
       playOnce,
       animate,
@@ -572,6 +576,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function drawerFor(block) {
     if (soundOnlyNarration(block)) return DRAWERS.sound;
     const draw = DRAWERS[block.type];
+    const cinematic = CINEMATIC_BLOCKS.includes(block.type) && cinematicEffect(block.screenFx);
+    if (cinematic) return (line, ctx) => {
+      const result = draw(line, ctx);
+      drawCinematic(cinematic, { ...ctx, playOnce: undefined });
+      return result;
+    };
     if (block.type !== 'narration' || !INLINE_SCREEN_EFFECTS.includes(block.screenFx)) return draw;
     return async (line, ctx) => {
       if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
@@ -723,7 +733,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     getGame: () => state,
     refreshSound: () => {
       if (settings.sfxMuted || settings.reduceMotion) stopThriller();
-      if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); }
+      if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
     },
     refreshOneCut,
@@ -734,6 +744,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       for (const dispose of disposals) dispose();
       disposals.clear();
       clearCuts(root);
+      clearCinematic(root);
       stopThriller();
       setRain('cut');
       clearEcho();

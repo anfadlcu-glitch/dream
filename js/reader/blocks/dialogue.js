@@ -2,7 +2,7 @@
  * 대사: 캐릭터 이름 + 말풍선. character가 "me"면 드림주(독자)의 대사
  * kind: say(보통) / thought(속마음: 점선 구름) / shout(외침: 크고 굵게) / whisper(속삭임: 작고 흐리게)
  */
-import { el, avatar, formatClass, writeText } from '../dom.js';
+import { el, avatar, formatClass, writeText, styledTextParts } from '../dom.js?v=cinema1';
 import { DIALOGUE_KINDS } from '../../engine/story.js';
 
 const KIND_NAMES = { thought: '속마음', shout: '', whisper: '속삭임', phone: '📞 전화 너머', echo: '메아리', sing: '♪' };
@@ -21,7 +21,7 @@ export async function drawDialogue(block, ctx) {
         text,
       ),
     ));
-    await writeText(text, (ctx.markedText ?? ctx.text)(block.text), block.format, ctx);
+    await writeText(text, (ctx.markedText ?? ctx.text)(block.text), block.format, ctx, block.textSpans?.length ? styledTextParts(block, ctx) : null);
     return;
   }
   const text = el('p', { class: `d-text ${formatClass(block.format)}`.trim() });
@@ -34,5 +34,5 @@ export async function drawDialogue(block, ctx) {
       ),
     ),
   );
-  await writeText(text, (ctx.markedText ?? ctx.text)(block.text), block.format, ctx);
+  await writeText(text, (ctx.markedText ?? ctx.text)(block.text), block.format, ctx, block.textSpans?.length ? styledTextParts(block, ctx) : null);
 }
