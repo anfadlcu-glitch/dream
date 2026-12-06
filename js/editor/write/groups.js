@@ -193,7 +193,10 @@ export const TOOL_GROUPS = [
         { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },
         { label: '양식2: 제목 있는 경고', lines: ['[경고: 위험] 뒤를 돌아보지 마십시오.'] },
       ] },
-      { id: 'type', label: '타자', desc: '한 글자씩 탁탁 찍히는 글 + 깜빡이는 커서', tool: 'type', forms: [{ label: '예시', lines: ['[타자] 너를 보고 있어.'] }] },
+      { id: 'type', tool: 'type', label: '타자', desc: '한 글자씩 등장해요. 무음과 토도독 소리 중 고를 수 있어요.', forms: [
+        { label: '무음 타자', lines: ['[타자] 너를 보고 있어.'] },
+        { label: '소리 나는 타자', lines: ['[타자: 소리] 너를 보고 있어.'] },
+      ] },
       { id: 'blood', label: '피 흐르는 글씨', desc: '붉게 찍히며 핏방울이 흘러내리는 글', tool: 'blood', forms: [{ label: '예시', lines: ['[피] 나가'] }] },
       { id: 'window', label: '창문 글씨', desc: '김 서린 유리창에 손가락으로 쓴 글씨', tool: 'window', forms: [{ label: '예시', lines: ['[창문] 도와줘'] }] },
       { id: 'blackout', label: '암전', desc: '화면이 잠깐 깜깜해졌다가 문장이 나와요', tool: 'blackout', forms: [{ label: '예시', lines: ['[암전] 불이 나갔다.'] }] },

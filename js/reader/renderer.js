@@ -14,7 +14,7 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatprofile1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=chatprofile1';
+import { DRAWERS } from './blocks/index.js?v=typingtone1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -22,8 +22,8 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=real1';
-import { knockBeats } from './blocks/narration.js?v=hold1';
+import * as sfx from './sfx.js?v=typingtone1';
+import { knockBeats } from './blocks/narration.js?v=typingtone1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=vault1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
@@ -476,6 +476,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       startCheerCrowd: () => extra.instant ? null : startCrowd(),
       startRadio: () => extra.instant ? null : startRadio(),
       isSoundMuted: () => settings.sfxMuted === true,
+      typingTick: () => {
+        if (!extra.instant && !destroyed && !finished && hasReaderGesture && !document.hidden && !fast &&
+            !settings.sfxMuted && !settings.reduceMotion && !settings.readAll &&
+            !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) sfx.tick({ fallbackIfLoading: true });
+      },
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
       setPlace,

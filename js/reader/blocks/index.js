@@ -1,5 +1,5 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=hold1';
+import { drawNarration } from './narration.js?v=typingtone1';
 import { drawEcho } from './echo.js';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
@@ -7,7 +7,7 @@ import { drawTactile } from './tactile.js';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=lockerlight1';
-import { drawDialogue } from './dialogue.js?v=hold1';
+import { drawDialogue } from './dialogue.js?v=typingtone1';
 import { drawChoice } from './choice.js?v=place1';
 import { drawMessenger } from './messenger.js?v=chatprofile1';
 import { drawSystem } from './system.js';
@@ -19,7 +19,7 @@ import { drawEffect } from './effect.js?v=hold1';
 import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js';
-import { drawNotify } from './notify.js';
+import { drawNotify } from './notify.js?v=typingtone1';
 import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';

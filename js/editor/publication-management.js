@@ -1,4 +1,4 @@
-import { prepareStory } from '../engine/story.js?v=paperfont1';
+import { prepareStory } from '../engine/story.js?v=typingtone1';
 import { randomWorkId } from './model.js';
 import { listWorks, loadWork, saveWork } from './works.js?v=paperfont1';
 import { studioEditKey } from './studio.js';
