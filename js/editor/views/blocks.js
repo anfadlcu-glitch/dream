@@ -21,6 +21,7 @@ import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, 
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=insects1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
+import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
 import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=mono1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
@@ -738,18 +739,38 @@ function imageSceneBlock(ctx, block, body) {
   if (photos.length === 1) body.append(el('p', { class:'hint', text:'사진은 글쓰기의 [사진 넣기] 또는 사진이 포함된 JSON을 사용하세요.' }));
 }
 
+function blackoutField(ctx, block) {
+  const current = blackoutHold(block.blackoutHoldMs);
+  return field('암전 유지 시간 (초)', numberInput(current === null ? '' : current / 1000, (value) => {
+    const hold = value === '' ? null : blackoutHold(value * 1000);
+    if (hold === null) delete block.blackoutHoldMs;
+    else block.blackoutHoldMs = hold;
+    ctx.changed();
+  }, { inputmode: 'decimal', min: 0, max: BLACKOUT_MAX_SECONDS, step: 'any', placeholder: '기본 0.42초', 'aria-label': '암전 유지 시간 (초)' }),
+  '완전히 검게 된 뒤 유지할 시간이에요. 0~10초. 비우면 기존 기본값으로 재생해요.');
+}
+
 function screenEffectField(ctx, block) {
   const nameFor = (value) => (EFFECT_NAMES[value] ?? value).split(' (')[0];
-  const label = () => block.screenFx ? `화면 연출: ${nameFor(block.screenFx)}` : '+ 화면 연출 추가하기';
+  const selected = () => block.screenFx ?? (block.fx === 'blackout' ? 'blackout' : '');
+  const label = () => selected() ? `화면 연출: ${nameFor(selected())}` : '+ 화면 연출 추가하기';
   const newIds = CINEMATIC_EFFECTS.map(({ id }) => id);
   const ids = block.type === 'narration' ? [...newIds, ...INLINE_SCREEN_EFFECTS.filter((id) => !newIds.includes(id))] : newIds;
   const styles = [{ value: '', label: '없음' }, ...ids.map((value) => ({ value, label: EFFECT_NAMES[value] ?? value }))];
-  const screen = fold(label(), field('화면 연출', selectBox(styles, block.screenFx, (value) => {
-    if (value) block.screenFx = value;
+  const hold = blackoutField(ctx, block);
+  hold.hidden = selected() !== 'blackout';
+  const screen = fold(label(), [field('화면 연출', selectBox(styles, selected(), (value) => {
+    if (block.fx === 'blackout' && selected() === 'blackout' && !block.screenFx) {
+      if (value !== 'blackout') {
+        delete block.fx;
+        if (value) block.screenFx = value;
+      }
+    } else if (value) block.screenFx = value;
     else delete block.screenFx;
+    hold.hidden = selected() !== 'blackout';
     screen.querySelector('summary').textContent = label();
     ctx.changed();
-  }, { 'aria-label': block.type === 'narration' ? '지문에 넣을 화면 연출' : '이 블록에 넣을 화면 연출' }), '이 블록이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'));
+  }, { 'aria-label': block.type === 'narration' ? '지문에 넣을 화면 연출' : '이 블록에 넣을 화면 연출' }), '이 블록이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'), hold]);
   return screen;
 }
 
@@ -921,13 +942,16 @@ function letter(ctx, block, body) {
 function effect(ctx, block, body) {
   const textBox = textInput(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '크게 보여 줄 한 줄 (예: 쾅!)', 'aria-label': '큰 글씨' });
   textBox.hidden = block.effect !== 'bigtext';
+  const hold = blackoutField(ctx, block);
+  hold.hidden = block.effect !== 'blackout';
   body.append(
     selectBox(effectOptions(ctx.story.meta.genre), block.effect ?? 'shake', (v) => {
       block.effect = v;
+      hold.hidden = v !== 'blackout';
       textBox.hidden = v !== 'bigtext';
       ctx.changed();
     }, { 'aria-label': '연출 종류' }),
-    textBox,
+    textBox, hold,
     el('p', { class: 'hint', text: '독자가 「연출 효과 끄기」를 켜면 큰 글씨만 조용히 보이고 나머지 연출은 나오지 않아요. 번쩍임·지직·두근은 지뢰 태그에 적어 두면 좋아요.' }),
   );
 }

@@ -8,6 +8,7 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { blackoutHold } from './blackout.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
@@ -336,6 +337,12 @@ export function prepareStory(raw) {
       if (b.screenFx !== undefined && !(b.type === 'narration'
         ? INLINE_SCREEN_EFFECTS.includes(b.screenFx)
         : CINEMATIC_BLOCKS.includes(b.type) && cinematicEffect(b.screenFx))) delete b.screenFx;
+      if (b.blackoutHoldMs !== undefined) {
+        const hold = blackoutHold(b.blackoutHoldMs);
+        if (hold !== null && ((b.type === 'effect' && b.effect === 'blackout') ||
+            (b.type === 'narration' && (b.fx === 'blackout' || b.screenFx === 'blackout')))) b.blackoutHoldMs = hold;
+        else delete b.blackoutHoldMs;
+      }
       if (b.type === 'choice' && b.timeLimit !== undefined) {
         const t = Number(b.timeLimit);
         if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));

@@ -3,7 +3,8 @@
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=mono1';
-import { drawEffect } from './effect.js?v=cinema1';
+import { drawEffect } from './effect.js?v=hold1';
+import { blackoutTiming } from '../../engine/blackout.js';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
@@ -17,8 +18,8 @@ export function knockBeats(text) {
 async function drawKnocks(block, ctx, beats) {
   let dark;
   if (block.fx === 'blackout') {
-    dark = drawEffect({ effect: 'blackout' }, ctx);
-    await ctx.wait(700);
+    dark = drawEffect({ effect: 'blackout', blackoutHoldMs: block.blackoutHoldMs }, ctx);
+    await ctx.wait(blackoutTiming(block.blackoutHoldMs).reveal);
   }
   const p = el('p', {
     class: `b-narration knock-line ${formatClass(block.format)}${block.fx ? ` tx-${block.fx}` : ''}`.trim(),
@@ -201,8 +202,8 @@ async function drawSceneFx(block, ctx) {
   }
 
   if (fx === 'blackout' && !quiet) {
-    const dark = drawEffect({ effect: 'blackout' }, ctx); // 1.4초짜리 암전
-    await ctx.wait(700); // 가장 어두울 때 글을 넣고, 밝아지며 보이게
+    const dark = drawEffect({ effect: 'blackout', blackoutHoldMs: block.blackoutHoldMs }, ctx);
+    await ctx.wait(blackoutTiming(block.blackoutHoldMs).reveal); // 가장 어두울 때 글을 넣고, 밝아지며 보이게
     paint();
     ctx.append(p);
     await dark;

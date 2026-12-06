@@ -90,6 +90,7 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { parseBlackoutHold } from '../engine/blackout.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
@@ -822,7 +823,7 @@ export function parseStory(source, options = {}) {
     }
 
     // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
-    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|암전|흔들림|크게|작게|독자호명|스포)|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
+    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|흔들림|크게|작게|독자호명|스포)|암전(?:\s*[:：]\s*[^\]]*)?|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
     if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
     const sound = t.match(/^\[소리\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
     if (sound) {
@@ -1198,6 +1199,19 @@ export function parseStory(source, options = {}) {
       const ms = rn[3] ? readDuration(rn[3]) : 2500;
       if (rn[3] && !Number.isFinite(ms)) warn(line, '이름바뀜 시간은 "3초"처럼 써 주세요.');
       push({ type: 'rename', from: rn[1].trim(), to: rn[2].trim(), ms: Number.isFinite(ms) ? ms : 2500 }, cond);
+      return;
+    }
+
+    const blackout = t.match(/^\[암전\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (blackout) {
+      narr = chat = null;
+      const hold = parseBlackoutHold(blackout[1]);
+      if (hold === null) warn(line, '암전 유지 시간은 0~10초로 적어 주세요. 예: [암전: 2.5초]');
+      const timing = hold === null ? {} : { blackoutHoldMs: hold };
+      if (blackout[2].trim()) {
+        push({ type: 'narration', text: blackout[2], fx: 'blackout', ...timing }, cond);
+        chars += blackout[2].length;
+      } else push({ type: 'effect', effect: 'blackout', ...timing }, cond);
       return;
     }
 

@@ -79,6 +79,8 @@ interface BlockBase {
   if?: Condition;
   /** Optional visual effect on a supported narration, photograph or CCTV block. */
   screenFx?: string;
+  /** Milliseconds spent fully black, excluding fade-in/out. */
+  blackoutHoldMs?: number;
   /** Compatible adjacent blocks start on the same reading beat. */
   withPrevious?: true;
 }

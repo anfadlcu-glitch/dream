@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=insects1';
+import { prepareStory } from '../../engine/story.js?v=hold1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=place1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=real1';
+import { createReader } from '../../reader/renderer.js?v=hold1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=insects1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=hold1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
@@ -32,8 +32,8 @@ import { publishView } from '../views/publish.js?v=reading1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=insects1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=real1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=hold1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=hold1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
@@ -428,6 +428,7 @@ function openLibrary(category = 'home') {
       }
       const apply = (text, start, end) => {
         if (mode === 'sound') return insertSound(text, start, end, item.label, repeat);
+        if (mode === 'blackout') return applyTool(text, start, end, 'blackout', { blackoutHoldMs: repeat });
         if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
         if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
         if (mode === 'cinematic') return wrapScreenLine(text, start, end, item.cinematic);
@@ -880,7 +881,7 @@ const SYNTAX = [
   ['[기록비교: 당일과 오늘]', '다음 줄에 2칸 들여 쓰고 이전: 이름 | 설명, 이후: 이름 | 설명, 단서: 발견한 점을 적어요. 이전사진: / 이후사진:은 선택이에요. 종이·단서 → 두 기록 비교에서 예시를 넣을 수 있어요.'],
   ['[공지: 기본] 내용', '별도 [공지] 버튼에서 기본·푸시·경고·토스트·위젯·시계·재난·퀘스트 연출을 골라 넣을 수 있어요. 기존 [공지]와 [공지: 낡은, 제목] 안내문은 그대로예요.'],
   ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
-  ['[암전] 문장 / [흔들림] 문장', '화면이 1초쯤 깜깜해졌다가 밝아지며 등장 / 나오는 순간 화면이 흔들림'],
+  ['[암전: 2초] 문장 / [흔들림] 문장', '암전은 완전히 검어진 뒤 유지 시간 0~10초 (시간을 빼면 기존 기본값). 흔들림은 문장이 나오는 순간 시작'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],
   ['[글자바뀜: 처음 문장 | 바뀔 문장]', '처음 문장이 2초 뒤(탭하면 바로) 지지직 하며 바뀐 문장으로 고정'],
   ['[안내문: 제목] / [벽보: 제목] / [공지: 제목]', '아래 줄(빈 줄 전까지)이 안내문 카드. 1. 2. 번호 목록, *별표* 글과 「절대」「주의:」 줄은 붉은 잉크. [안내문: 낡은, 제목]은 바랜 종이'],

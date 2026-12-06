@@ -8,6 +8,7 @@
  * 불러오기로 다시 그릴 때도 큰 글씨만 보여 줌
  */
 import { el } from '../dom.js';
+import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js';
 import { drawCinematic } from '../cinematic.js';
 
@@ -113,13 +114,18 @@ export async function drawEffect(block, ctx) {
     ctx.stage.classList.remove(cls);
     return;
   }
-  const [cls, ms] = LAYERS[block.effect] ?? [];
+  const [cls, legacyMs] = LAYERS[block.effect] ?? [];
+  const timing = block.effect === 'blackout' ? blackoutTiming(block.blackoutHoldMs) : null;
+  const custom = timing?.hold != null;
+  const ms = timing?.total ?? legacyMs;
   if (!cls) return;
   if (block.effect === 'heartbeat') {
     ctx.vibrate?.([80, 120, 80, 500, 80, 120, 80]);
   }
-  const layer = el('div', { class: `fx-layer ${cls}`, 'aria-hidden': 'true' });
+  const layer = el('div', { class: `fx-layer ${cls}${custom ? ' fx-blackout-custom' : ''}`, 'aria-hidden': 'true',
+    ...(custom ? { vars: { '--blackout-hold': `${timing.hold}ms` } } : {}) });
   document.body.append(layer);
-  await ctx.wait(ms);
-  layer.remove();
+  const unregister = ctx.onDispose?.(() => layer.remove());
+  try { await ctx.wait(ms); }
+  finally { unregister?.(); layer.remove(); }
 }
