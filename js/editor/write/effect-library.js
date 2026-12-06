@@ -1,6 +1,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js';
 import { TOOL_GROUPS } from './groups.js';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js';
@@ -85,6 +86,11 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       if (item.tool && picked) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '대화방 꾸미기', () => select(item, item.action), true));
+      if (hasPuzzleCopy(item.id)) acts.push(action('문구 직접 쓰기', () => {
+        preview?.stop();
+        close();
+        openPuzzleCopy(item, (lines) => onUse(item, 'form', lines));
+      }, true, `${item.label} 문구 직접 쓰기`));
       const forms = item.forms ?? [];
       if (forms.length) {
         const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '예시 넣기' : label,

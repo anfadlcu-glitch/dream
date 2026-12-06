@@ -6,7 +6,7 @@
  */
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
-import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
+import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
@@ -171,7 +171,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -229,6 +229,95 @@ function describeFormat(format) {
     format.bold && '굵게', format.italic && '기울임',
     format.size && FORMAT_NAMES.size[format.size], format.align && FORMAT_NAMES.align[format.align], format.tone && FORMAT_NAMES.tone[format.tone], format.anim && FORMAT_NAMES.anim[format.anim],
   ].filter(Boolean).join(' · ');
+}
+
+function puzzleText(ctx, block, key, label, max, multiline = true) {
+  const element = multiline ? textArea : textInput;
+  return field(label, element(block[key] ?? '', (value) => { block[key] = value; ctx.changed(); },
+    { 'aria-label': label, maxlength: max, ...(multiline ? { rows: 3 } : {}) }));
+}
+
+function puzzleBranches(ctx, block, keys) {
+  const panel = el('div', { class: 'stack' });
+  for (const [key, label] of keys) {
+    const branch = () => block[key];
+    const save = (change) => {
+      const target = block[key] ??= {};
+      change(target);
+      ctx.changed();
+    };
+    panel.append(field(label, selectBox(sceneOptions(ctx.story, '(이 장면에서 계속)'), branch()?.goto ?? '', (value) => {
+      save((target) => { if (value) target.goto = resolveNewScene(ctx, value); else delete target.goto; });
+      if (value === '__new') ctx.refresh();
+    }, { 'aria-label': label })),
+    fold(`${label} · 기억 바꾸기`, effectsEditor(ctx, {
+      get: () => branch()?.effects,
+      set: (value) => save((target) => { if (value?.length) target.effects = value; else delete target.effects; }),
+    })));
+  }
+  return fold('다음 장면·기억', panel);
+}
+
+function flashlightBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'text', '손전등 화면에 보일 설명', 500),
+    puzzleText(ctx, block, 'clue', '비춰서 찾을 단서', 200),
+    puzzleText(ctx, block, 'taboo', '비추면 안 되는 대상 (선택)', 200),
+    puzzleBranches(ctx, block, [['correct', '단서를 찾으면'], ['tabooGo', '금기를 비추면']]),
+  );
+}
+
+function jigsawBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'title', '퍼즐 제목 (선택)', 60, false),
+    puzzleText(ctx, block, 'text', '조각을 맞춘 뒤 보여 줄 문구', 600),
+    puzzleBranches(ctx, block, [['correct', '조각을 맞추면']]),
+  );
+}
+
+function tuneBlock(ctx, block, body) {
+  const radioFields = [
+    ['target', '정답 주파수 (MHz)', 1, 2000, 0.1], ['min', '주파수 범위 시작', 1, 2000, 0.1],
+    ['max', '주파수 범위 끝', 1, 2000, 0.1], ['tolerance', '허용 오차 (MHz)', 0.05, 2, 0.05],
+  ];
+  body.append(puzzleText(ctx, block, 'line', '주파수를 맞추면 나올 대사', 300),
+    fold('주파수 설정', el('div', { class: 'stack' }, radioFields.map(([key, label, min, max, step]) =>
+      field(label, numberInput(block[key] ?? '', (value) => {
+        if (value === '') delete block[key];
+        else if (Number.isFinite(value)) block[key] = Math.min(max, Math.max(min, value));
+        ctx.changed();
+      }, { 'aria-label': label, min, max, step }))))),
+    puzzleBranches(ctx, block, [['correct', '주파수를 맞추면']]));
+}
+
+function breathBlock(ctx, block, body) {
+  body.append(puzzleText(ctx, block, 'text', '숨을 고르기 전에 보여 줄 문구', 1000),
+    field('연출 세기', selectBox([{ value: 'normal', label: '보통' }, { value: 'strong', label: '강함' }],
+      block.strength ?? 'normal', (value) => { block.strength = value; ctx.changed(); }, { 'aria-label': '연출 세기' })));
+}
+
+function redactBlock(ctx, block, body) {
+  const parts = block.parts ??= [];
+  const list = el('div', { class: 'stack' });
+  const draw = () => list.replaceChildren(...parts.map((part, index) => {
+    const secret = Object.hasOwn(part, 'secret');
+    const label = `${index + 1}. ${secret ? '긁어서 드러날 글' : '처음부터 보이는 글'}`;
+    return el('div', { class: 'stack' },
+      puzzleText(ctx, part, secret ? 'secret' : 'text', label, secret ? 500 : 2000),
+      confirmButton({ label: '이 문구 지우기', confirmLabel: '한 번 더 누르면 지워요', className: 'btn small ghost',
+        onConfirm: () => { parts.splice(index, 1); ctx.changed(); draw(); } }),
+    );
+  }));
+  const add = (key) => {
+    if (parts.length >= 20) return toast('문구는 20개까지 넣을 수 있어요.');
+    parts.push({ [key]: '' });
+    ctx.changed();
+    draw();
+    list.lastElementChild?.querySelector('textarea')?.focus();
+  };
+  draw();
+  body.append(list, el('div', { class: 'row-tools' },
+    smallButton('+ 보이는 글', () => add('text')), smallButton('+ 가려진 글', () => add('secret'))));
 }
 
 function soundField(ctx, block, optional) {
