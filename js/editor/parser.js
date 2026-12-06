@@ -825,7 +825,11 @@ export function parseStory(source, options = {}) {
     if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
     const sound = t.match(/^\[소리\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
     if (sound) {
-      const name = resolveSoundEffect(sound[1].trim());
+      const [label, count, ...extra] = sound[1].split('|').map((value) => value.trim());
+      const name = resolveSoundEffect(label);
+      const repeat = count === undefined ? 1 : Number(count.replace(/\s*(?:회|번)$/, ''));
+      if (extra.length || ![1, 2, 3].includes(repeat)) warn(line, '효과음 반복은 1~3회로 적어 주세요. 예: [소리: 철컥 | 3회]');
+      const cue = { sfx: name, ...([2, 3].includes(repeat) && !extra.length ? { sfxRepeat: repeat } : {}) };
       const body = sound[2].trim();
       narr = chat = null;
       if (!name) {
@@ -835,14 +839,14 @@ export function parseStory(source, options = {}) {
       }
       flushDivider(line, cond);
       if (!body) {
-        push({ type: 'sound', sfx: name }, cond);
+        push({ type: 'sound', ...cue }, cond);
         return;
       }
       const start = scene.blocks.length;
       handle(body, line, cond);
       const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
-      if (target && !target.sfx) target.sfx = name;
-      else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
+      if (target && !target.sfx) Object.assign(target, cue);
+      else scene.blocks.splice(start, 0, { type: 'sound', ...cue, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
       narr = chat = null;
       return;

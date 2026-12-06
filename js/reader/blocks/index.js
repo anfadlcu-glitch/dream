@@ -1,5 +1,5 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=mono1';
+import { drawNarration } from './narration.js?v=repeat1';
 import { drawEcho } from './echo.js';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';

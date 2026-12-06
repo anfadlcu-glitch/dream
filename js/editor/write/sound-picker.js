@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=court1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=repeat1';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',
@@ -39,6 +39,6 @@ export function soundOptions(extended = false) {
   return sounds.map((entry) => ({ ...entry, desc: descriptions[entry.label] ?? '' }));
 }
 
-export function previewSound(id, event) {
-  return previewEffect(id, event);
+export function previewSound(id, event, repeat = 1) {
+  return previewEffect(id, event, repeat);
 }

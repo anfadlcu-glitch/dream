@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=mono1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=repeat1';
 import { newGame } from '../engine/player.js?v=place1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
@@ -19,9 +19,9 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
-import { createReader } from './renderer.js?v=mono1';
+import { createReader } from './renderer.js?v=repeat1';
 import { el } from './dom.js';
-import * as screens from './screens.js';
+import * as screens from './screens.js?v=repeat1';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
@@ -123,9 +123,9 @@ function showTitle() {
     settings,
     // 새로고침·창을 닫았다 와도 읽던 자리에서 (자동 저장)
     onContinue: loadAuto(storage, id, story) ? continueReading : null,
-    onStart: () => {
+    onStart: (event) => {
       clearAuto(storage, id); // 처음부터 = 이전 진행(기억·수첩·잠금장치 기록) 지우기
-      beginReading();
+      beginReading(null, event);
     },
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
@@ -139,22 +139,22 @@ function showTitle() {
 }
 
 /** 읽기 시작: (소리 안내) → (이름 입력) → 본문. fromScene이 있으면 그 장면부터 */
-function beginReading(fromScene = null) {
+function beginReading(fromScene = null, activation = null) {
   if (work) {
     online.countPlayOnce(storage, work.id);
     recordRecent(storage, work); // 첫 화면 '이어 읽던 작품'에 보이게
   }
-  const next = () => showNames(fromScene);
-  return story.meta.hasSound ? screens.soundNotice(next) : next();
+  const next = (event) => showNames(fromScene, event);
+  return story.meta.hasSound ? screens.soundNotice(next) : next(activation);
 }
 
 /** 자동 저장된 자리에서 이어 읽기 (이름도 그때 것으로) */
-function continueReading() {
+function continueReading(activation = null) {
   const saved = loadAuto(storage, story.meta.id, story);
-  if (!saved) return beginReading();
+  if (!saved) return beginReading(null, activation);
   if (work) recordRecent(storage, work);
   names = saved.names && typeof saved.names === 'object' ? saved.names : resolveNames(story, storage.get('names', {}));
-  startReading(saved.game);
+  startReading(saved.game, activation);
 }
 
 function firstGame(fromScene) {
@@ -162,26 +162,26 @@ function firstGame(fromScene) {
   return fromScene && story.scenes[fromScene] ? { ...game, sceneId: fromScene } : game;
 }
 
-function showNames(fromScene = null) {
+function showNames(fromScene = null, activation = null) {
   // 이름 칸이 없는 작품(일반 글)은 바로 시작
   if (Object.keys(story.reader.fields).length === 0) {
     names = {};
-    startReading(firstGame(fromScene));
+    startReading(firstGame(fromScene), activation);
     return;
   }
   show(screens.nameScreen({
     story,
     lastNames: storage.get('names', {}),
     onBack: showTitle,
-    onSubmit: (raw) => {
+    onSubmit: (raw, event) => {
       storage.set('names', raw); // 다음에 다시 입력 안 해도 되게
       names = resolveNames(story, raw);
-      startReading(firstGame(fromScene));
+      startReading(firstGame(fromScene), event);
     },
   }));
 }
 
-function startReading(game) {
+function startReading(game, activation = null) {
   const epoch = ++readingEpoch;
   reader?.destroy();
   const shareableRules = pickShareableRules(work, story);
@@ -212,7 +212,7 @@ function startReading(game) {
   });
   app.replaceChildren(reader.root);
   window.scrollTo(0, 0);
-  reader.begin();
+  reader.begin(activation);
 }
 
 /** 엔딩은 도감에 남기고, 본문 진행만 직전 의미 있는 선택지 앞에서 다시 엽니다. */

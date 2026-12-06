@@ -5,7 +5,7 @@ import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=court1';
 import { TOOL_GROUPS } from './groups.js?v=place1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { soundOptions, previewSound } from './sound-picker.js?v=court1';
+import { soundOptions, previewSound } from './sound-picker.js?v=repeat1';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -97,10 +97,13 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   const counter = el('p', { class: 'w-library-count', role: 'status' });
   const results = el('ul', { class: 'w-library-results', 'aria-label': '연출 목록' });
   let preview;
+  const repeats = el('select', { 'aria-label': '효과음 재생 횟수' },
+    ...[1, 2, 3].map((n) => el('option', { value: String(n), text: `${n}회 재생` })));
+  const repeatRow = el('label', { hidden: true }, '효과음 반복 ', repeats);
   const select = (item, mode, lines) => {
     preview?.stop();
     close();
-    onUse(item, mode, lines);
+    onUse(item, mode, lines, mode === 'sound' ? Number(repeats.value) : undefined);
   };
   const action = (label, onclick, primary = false, aria = label) => el('button', {
     class: `line-btn w-library-action${primary ? ' primary' : ''}`, type: 'button', text: label, 'aria-label': aria, onclick,
@@ -108,13 +111,14 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   const draw = () => {
     const matches = effectResults(category, search.value, recent);
     const searching = Boolean(fold(search.value));
+    repeatRow.hidden = !matches.some((item) => item.audio);
     for (const button of filters.children) button.setAttribute('aria-pressed', String(!searching && button.dataset.category === category));
     counter.textContent = searching ? `전체 검색 · ${matches.length}개` : category === 'home'
       ? '최근 사용한 효과와 자주 쓰는 효과부터 보여 줘요.' : `${matches.length}개 연출`;
     results.replaceChildren(...matches.map((item) => {
       const acts = [];
       if (item.audio) {
-        acts.push(action('미리 듣기', (e) => { preview = previewSound(item.audio, e); }, false, `${item.label} 미리 듣기`));
+        acts.push(action('미리 듣기', (e) => { preview = previewSound(item.audio, e, Number(repeats.value)); }, false, `${item.label} 미리 듣기`));
         acts.push(action('넣기', () => select(item, 'sound'), true, `${item.label} 넣기`));
       }
       if (item.tool && picked) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
@@ -154,13 +158,13 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   search.addEventListener('input', () => { results.scrollTop = 0; draw(); });
   const close = openSheet('연출 보관함', () => [
     el('p', { class: 'w-library-hint', text: picked ? '고른 글에 바로 효과를 붙일 수 있어요.' : '필요한 효과 하나를 골라 지금 쓰는 원고에 넣어요.' }),
-    search, filters, counter, results,
+    search, filters, counter, repeatRow, results,
   ]);
   const panel = results.closest('.sheet');
   panel?.classList.add('w-library-sheet');
   panel?.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const controls = [...panel.querySelectorAll('button:not([disabled]), input, summary')].filter((node) => node.getClientRects().length);
+    const controls = [...panel.querySelectorAll('button:not([disabled]), input, select, summary')].filter((node) => node.getClientRects().length);
     const first = controls[0], last = controls.at(-1);
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }

@@ -14,7 +14,7 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=mono1';
+import { DRAWERS } from './blocks/index.js?v=repeat1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -22,8 +22,8 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=rally3';
-import { knockBeats } from './blocks/narration.js?v=mono1';
+import * as sfx from './sfx.js?v=repeat1';
+import { knockBeats } from './blocks/narration.js?v=repeat1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=place1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
@@ -334,6 +334,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const onVisibility = () => {
     if (document.hidden) {
       syncRain();
+      stopThriller();
       crowd?.silence();
     }
   };
@@ -401,7 +402,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const playOnce = () => {
       if (sounded || extra.instant || staggeredKnock || !name) return;
       sounded = true;
-      thrillerSound(name, undefined, extra.layerSound);
+      thrillerSound(name, { repeat: block.sfxRepeat }, extra.layerSound);
     };
     return {
       story,
@@ -793,7 +794,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   /** 새 게임 시작 또는 불러온 게임 다시 그리기 */
   function begin(activation) {
     // Preview buttons live outside the reader. Still require that exact trusted click; never unlock on initial render.
-    if (activation?.type === 'click' && activation.isTrusted) awaken(activation);
+    if (activation?.isTrusted && (activation.type === 'click' ||
+      (activation.type === 'submit' && globalThis.navigator?.userActivation?.isActive))) awaken(activation);
     updateProgress();
     drawSceneTitle();
     paintMatchClock();

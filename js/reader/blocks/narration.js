@@ -39,7 +39,7 @@ async function drawKnocks(block, ctx, beats) {
       line.append(...item.childNodes);
     } else line.append(beats[i]);
     if (!skip) {
-      if (i === 0) ctx.thrillerSound?.('knock', { spacing: 0.5 });
+      if (i === 0) ctx.thrillerSound?.('knock', { spacing: 0.5, repeat: block.sfxRepeat });
       log?.classList.remove('knock-jolt');
       log?.getBoundingClientRect();
       log?.classList.add('knock-jolt');

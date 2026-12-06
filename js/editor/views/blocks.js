@@ -538,11 +538,17 @@ function redactBlock(ctx, block, body) {
 function soundField(ctx, block, optional) {
   const options = [...SOUND_EFFECTS, { id: 'shutter', label: '셔터' }, ...EXTENDED_SOUND_EFFECTS].map(({ id, label }) => ({ value: id, label }));
   if (optional) options.unshift({ value: '', label: '효과음 없음' });
-  return selectBox(options, resolveSoundEffect(block.sfx) ?? (optional ? '' : 'knock'), (v) => {
+  const sound = selectBox(options, resolveSoundEffect(block.sfx) ?? (optional ? '' : 'knock'), (v) => {
     if (v) block.sfx = v;
-    else delete block.sfx;
+    else { delete block.sfx; delete block.sfxRepeat; }
     ctx.changed();
   }, { 'aria-label': '합성 효과음' });
+  const repeat = selectBox([1, 2, 3].map((n) => ({ value: String(n), label: `${n}회 재생` })), String(block.sfxRepeat ?? 1), (v) => {
+    if (v === '1' || !block.sfx) delete block.sfxRepeat;
+    else block.sfxRepeat = Number(v);
+    ctx.changed();
+  }, { 'aria-label': '효과음 재생 횟수' });
+  return el('div', { class: 'inline wrap' }, sound, repeat);
 }
 
 function soundBlock(ctx, block, body) {
