@@ -1,0 +1,65 @@
+/* An editorial scorekeeper's record sheet, with an unsigned MVP line. */
+.b-mvpnote {
+  width: min(100%, 30rem);
+  margin: 1rem auto;
+  padding: clamp(.9rem, 5vw, 1.5rem);
+  color: var(--color-paper-ink);
+  background: var(--color-paper-letter-bg);
+  border: 1px solid var(--color-paper-letter-border);
+  border-block-start: 3px solid var(--color-paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: 0 .3rem 1.1rem var(--color-paper-letter-shadow);
+  overflow-wrap: anywhere;
+}
+.mvp-header { margin-block-end: .75rem; }
+.mvp-kicker, .mvp-line-label {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  font-weight: 750;
+  letter-spacing: .12em;
+  color: var(--color-paper-ink-soft);
+}
+.mvp-header h3 { margin: .15rem 0 0; font-size: 1.2rem; }
+.mvp-stats {
+  margin: 0 0 .85rem;
+  padding: .4rem .65rem;
+  border-inline-start: 2px solid var(--color-paper-edge);
+  background: var(--gradient-paper-grain);
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.mvp-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .8rem;
+  align-items: baseline;
+  margin-block: .5rem .85rem;
+}
+.mvp-written {
+  min-height: 1.65em;
+  border-bottom: 1px dotted var(--color-paper-ink-soft);
+  font: 500 1.5rem/1.5 var(--font-hand);
+}
+.mvp-inking { animation: mvp-write-ink 320ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes mvp-write-ink {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.mvp-choices { display: grid; gap: .45rem; }
+.mvp-prompt { margin: 0; color: var(--color-paper-ink); }
+.mvp-option {
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border: 1px solid var(--color-paper-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-letter-bg-2);
+  color: var(--color-paper-ink);
+  text-align: start;
+  cursor: pointer;
+  touch-action: none;
+}
+.mvp-option:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+.mvp-option:disabled { cursor: default; }
+.mvp-option.mvp-picked { background: var(--color-paper-back); border-color: var(--color-paper-ink-soft); }
+@media (prefers-reduced-motion: reduce) { .mvp-inking { animation: none; } }

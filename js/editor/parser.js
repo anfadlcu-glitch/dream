@@ -31,6 +31,12 @@
  *   [점수판: 우리 팀 | 상대 팀] 24:24 -> 25   우리 팀 점수를 탭해 목표까지 올려요
  *   [점수판: 우리 팀 | 상대 팀] 23:23 | 24:23 | 25:23   지정한 점수를 차례로 넘겨요
  *   [유튜브노래: URL | 시작초 | 끝초 | 곡제목]   독자가 눌렀을 때만 한 소절 재생
+ *   [눈맞춤: 3] 시선을 피하지 않고 바라보기     초 단위. 계속 누르고 있으면 성공
+ *   [창문그림: 반쪽 하트] 빈 곳에 이어 그려 보기
+ *   [작전타임: 15 | 순서] / 움직임     초 단위. 아래에 아이템: 수건 | 물병 | 얼음팩
+ *   [공잡기: 2200] 날아오는 공을 잡아 보기     밀리초 단위 또는 2.2초
+ *   [MVP수첩: 오늘의 경기 기록지]      아래에 기록: / 질문: / 후보: 이름 -> #장면
+ *     성공: · 실패: (반응) / 성공이동: · 실패이동: / 성공기억: · 실패기억: (작전타임 실패는 숫자를 줄이지 않음)
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
@@ -81,6 +87,7 @@
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
 import { decodeInlineText } from '../engine/inline-text.js';
 import { decodeTextStyles } from '../engine/text-style-presets.js';
@@ -488,6 +495,44 @@ export function parseStory(source, options = {}) {
     return false;
   };
 
+  const sportTime = (raw, limit, line, unit, fromText = (v) => Number(v)) => {
+    if (!raw) return limit[2];
+    const value = fromText(raw);
+    if (!Number.isInteger(value) || value < limit[0] || value > limit[1]) {
+      fail(line, `시간은 ${limit[0]}~${limit[1]}${unit} 사이로 써 주세요.`);
+      return limit[2];
+    }
+    return value;
+  };
+
+  const startSport = (name, arg, prompt, line, cond) => {
+    const type = Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
+    /** @type {any} */
+    let block = { type, prompt, success: { effects: [] }, fail: { effects: [] } };
+    if (type === 'eyecontact') block.seconds = sportTime(arg, SPORT_LIMITS.eyeSeconds, line, '초', (v) => Number(v.replace(/\s*초$/, '')));
+    if (type === 'windowdraw') {
+      block.hint = arg || '반쪽 하트';
+      delete block.fail;
+    }
+    if (type === 'bench') {
+      const [rawTime = '', mode = '', ...rest] = arg.split('|').map((v) => v.trim());
+      if (rest.length || (mode && !['순서', '움직임', 'order', 'moving'].includes(mode))) {
+        fail(line, '작전타임 방식은 순서 또는 움직임이에요. 예: [작전타임: 15 | 순서]');
+      }
+      block.time = sportTime(rawTime, SPORT_LIMITS.benchSeconds, line, '초', (v) => Number(v.replace(/\s*초$/, '')));
+      block.mode = ['움직임', 'moving'].includes(mode) ? 'moving' : 'order';
+      block.items = [...BENCH_ITEMS];
+    }
+    if (type === 'catchball') block.durationMs = sportTime(arg, SPORT_LIMITS.catchMs, line, 'ms',
+      (v) => v.endsWith('초') ? readDuration(v) : Number(v.replace(/\s*ms$/i, '')));
+    if (type === 'mvpnote') block = { type, title: arg, stats: '', prompt, options: [] };
+    if (prompt.length > SPORT_LIMITS.prompt || (type === 'mvpnote' && arg.length > SPORT_LIMITS.title) ||
+        (type === 'windowdraw' && arg.length > SPORT_LIMITS.prompt)) fail(line, '제목이나 안내 문구가 너무 길어요.');
+    chars += prompt.length;
+    push(block, cond);
+    screen = { kind:'sport', block, line, loose:false, lastCandidate:null };
+  };
+
   /**
    * 한 줄 처리
    * @param {string} t 들여쓰기를 뺀 글
@@ -601,6 +646,12 @@ export function parseStory(source, options = {}) {
       push({ type: 'music', title, youtubeUrl, startSec: clip.startSec, endSec: clip.endSec }, cond);
       chars += title.length;
       return;
+    }
+
+    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    if (sport) {
+      narr = chat = null;
+      return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
     }
 
     const referee = t.match(/^\[(타임\s*아웃|시합\s*종료|경기\s*종료)\]\s*(.*)$/);
@@ -1588,9 +1639,65 @@ export function parseStory(source, options = {}) {
     if (declareVar(`${base}_오답`, 'number', line, `${block.name} 틀린 횟수`)) block.triesVar = `${base}_오답`;
   };
 
+  const addSportLine = (t, line, active) => {
+    const { block } = active;
+    const field = t.match(/^([^:：]+)[:：]\s*(.*)$/);
+    if (!field) return fail(line, '이 블록 아래에는 제목이나 반응을 “이름: 내용”으로 써 주세요.');
+    const key = field[1].replace(/\s/g, '');
+    const value = field[2].trim();
+    if (block.type === 'mvpnote') {
+      if (key === '기록' || key === '질문') {
+        if (value.length > SPORT_LIMITS.prompt) return fail(line, '경기 기록과 질문은 400자까지 적을 수 있어요.');
+        block[key === '기록' ? 'stats' : 'prompt'] = value;
+        return;
+      }
+      if (key === '후보') {
+        if (block.options.length >= SPORT_LIMITS.options) return fail(line, 'MVP 후보는 8개까지 적을 수 있어요.');
+        const pick = value.match(/^(.*?)\s*->\s*#\s*(.+)$/);
+        const text = (pick?.[1] ?? value).trim();
+        if (!text || text.length > SPORT_LIMITS.optionText) return fail(line, 'MVP 후보 이름이나 코멘트를 1~160자로 적어 주세요.');
+        const choice = { text, effects: [] };
+        if (pick) sceneRef(choice, 'goto', '#' + pick[2], line, '후보 이동');
+        block.options.push(choice);
+        active.lastCandidate = choice;
+        return;
+      }
+      if (key === '후보기억' || key === '후보이동') {
+        if (!active.lastCandidate) return fail(line, '먼저 “후보:”를 쓴 다음 그 후보의 기억이나 이동을 정해 주세요.');
+        if (key === '후보기억') active.lastCandidate.effects.push(...parseMemory(value, line));
+        else sceneRef(active.lastCandidate, 'goto', value, line, '후보 이동');
+        return;
+      }
+      return fail(line, 'MVP수첩에는 기록:, 질문:, 후보:, 후보 기억:, 후보 이동:을 쓸 수 있어요.');
+    }
+    if (block.type === 'bench' && key === '아이템') {
+      const items = value.split('|').map((v) => v.trim());
+      if (items.length > SPORT_LIMITS.items || items.some((item) => !item || item.length > SPORT_LIMITS.itemText) ||
+          new Set(items).size !== items.length) return fail(line, '아이템은 이름이 겹치지 않게, | 로 나누어 1~8개 적어 주세요 (이름은 40자까지).');
+      block.items = items;
+      return;
+    }
+    if (key === '안내') {
+      if (value.length > SPORT_LIMITS.prompt) return fail(line, '안내 문구는 400자까지 적을 수 있어요.');
+      block.prompt = value;
+      return;
+    }
+    const route = key.match(/^(성공|실패)(이동|기억)?$/);
+    if (!route) return fail(line, '성공:, 실패:, 성공이동:, 실패이동:, 성공기억: 등 정해진 이름을 써 주세요.');
+    const outcome = route[1] === '성공' ? block.success : block.fail;
+    if (!outcome) return fail(line, '창문그림에는 성공 반응만 있어요.');
+    if (route[2] === '기억') {
+      outcome.effects.push(...parseMemory(value, line));
+    } else if (route[2] === '이동' || value.startsWith('#')) {
+      sceneRef(outcome, 'goto', value, line, `${route[1]} 이동`);
+    } else if (value.length > SPORT_LIMITS.prompt) fail(line, '반응은 400자까지 적을 수 있어요.');
+    else outcome.text = value;
+  };
+
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
     chars += t.length;
+    if (kind === 'sport') return addSportLine(t, line, screen);
     if (kind === 'compare') {
       const part = t.match(/^(이전사진|이후사진|이전|이후|단서)\s*[:：]\s*(.*)$/);
       if (!part) return warn(line, '기록비교에는 이전:, 이후:, 단서: (선택: 이전사진:, 이후사진:)을 써 주세요.');
@@ -1726,6 +1833,10 @@ export function parseStory(source, options = {}) {
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
+    if (screen.kind === 'sport') {
+      if (block.type === 'mvpnote' && !block.options.length) fail(line, 'MVP수첩 아래에 “후보:”를 한 줄 이상 써 주세요.');
+      return;
+    }
     if (screen.kind === 'compare') {
       if (!block.before || !block.after || !block.clue) fail(line, '[기록비교] 아래에 이전:, 이후:, 단서:를 한 줄씩 써 주세요.');
       return;

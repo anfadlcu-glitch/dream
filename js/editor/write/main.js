@@ -11,17 +11,17 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=court1';
-import { newGame } from '../../engine/player.js?v=court1';
+import { prepareStory } from '../../engine/story.js?v=sports7';
+import { newGame } from '../../engine/player.js?v=sports7';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=court1';
+import { createReader } from '../../reader/renderer.js?v=sports7';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=court1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=sports7';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
@@ -31,11 +31,11 @@ import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=court1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=court1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=sports7';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=sports7';
 import { insertSound } from './sound-edit.js';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
-import { lineRange, reviewDraft } from './draft-review.js?v=court1';
+import { lineRange, reviewDraft } from './draft-review.js?v=sports7';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
@@ -917,6 +917,11 @@ const SYNTAX = [
   ['[타임아웃] / [시합 종료]', '서로 다른 휘슬과 경기 안내를 띄워요. 뒤에 보여 줄 글을 붙일 수 있어요.'],
   ['[유튜브노래: URL | 시작초 | 끝초 | 곡제목]', '이어폰 나눠 끼기 카드에서 독자가 누르면 재생해요.'],
   ['[테이핑: 검지] 끝난 뒤 보여 줄 문장', '손이 올라오면 탭으로 감아요. 손목·검지·중지·약지·새끼손가락을 고를 수 있어요.'],
+  ['[눈맞춤: 3] 안내', '3초 홀드가 성공, 그 전에 놓으면 실패예요. 아래에 성공:, 실패:, 성공이동:, 실패이동: 등을 들여 쓸 수 있어요.'],
+  ['[창문그림: 반쪽 하트] 안내', '버스 창문 오른쪽에 선을 이어 그려요. 성공:, 성공기억:을 붙일 수 있어요.'],
+  ['[작전타임: 15 | 순서]', '순서 또는 움직임. 아래에 아이템: 수건 | 물병 | 얼음팩. 시간이 지나도 호감도는 깎이지 않아요.'],
+  ['[공잡기: 2200] 안내', '2200밀리초 동안 다가오는 공을 탭해요. 아래에 성공:, 실패:, 성공이동:, 실패이동:을 붙일 수 있어요.'],
+  ['[MVP수첩: 기록지 제목]', '아래에 기록:, 질문:, 후보: 이름을 들여 써요. 후보마다 -> #장면이나 다음 줄에 후보 기억:을 붙일 수 있어요.'],
   ['[매니저 노트: 연습 일지] 첫 장 | 둘째 장', '노트 장을 | 로 나눠 쓰면 독자가 직접 넘겨요. 최대 8장.'],
   ['[점수판: 우리 팀 | 상대 팀] 24:24 -> 25', '우리 팀 숫자를 탭하면 1점씩 올라가고, 목표 점수에서 자동 진행해요.'],
   ['[점수판: 우리 팀 | 상대 팀] 23:23 | 24:23', '팀 이름과 점수를 순서대로 적으면 점수판을 직접 넘겨요. 최대 8장.'],

@@ -1,0 +1,104 @@
+/* 가까운 거리에서 눈을 맞추고, 김 서린 창에서 이어 그리는 장면 */
+.sp-touch {
+  margin-inline: auto;
+  max-inline-size: 32rem;
+  padding: 12px 0 16px;
+}
+.sp-touch-title, .sp-touch-hint, .sp-touch-status {
+  font-size: 0.79em;
+  color: var(--color-text-muted);
+  margin: 7px 0;
+}
+.sp-touch-title { letter-spacing: 0.12em; margin-block-start: 0; }
+.sp-touch-prompt, .sp-touch-outcome {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  margin: 0 0 10px;
+}
+.sp-touch-outcome {
+  margin: 11px 0 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--color-border-strong);
+}
+.sp-touch-controls { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 10px; }
+.sp-touch-controls .btn { min-block-size: 44px; touch-action: manipulation; }
+.sp-touch [hidden], .sp-touch-status:empty { display: none; }
+.sp-eye-hold {
+  --sp-eye-progress: 0%;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+  min-block-size: 94px;
+  padding: 18px 22px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.sp-eye-hold[aria-disabled="true"] { cursor: auto; }
+.sp-eye-hold::before {
+  position: absolute;
+  content: '';
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent-strong) 17%, var(--color-surface)) 0 var(--sp-eye-progress), transparent var(--sp-eye-progress));
+}
+.sp-eye-pulse {
+  position: absolute;
+  inset: 12px 19px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  opacity: .36;
+  pointer-events: none;
+}
+.sp-holding .sp-eye-pulse { animation: sp-eye-breath 1.1s ease-in-out infinite alternate; }
+@keyframes sp-eye-breath {
+  from { transform: scale(.95); opacity: .28; }
+  to { transform: scale(1.04); opacity: .67; }
+}
+.sp-eye-meter {
+  display: block;
+  accent-color: var(--color-accent-strong);
+  inline-size: 100%;
+  block-size: 5px;
+  margin: 7px 0 10px;
+}
+.sp-window-glass {
+  position: relative;
+  aspect-ratio: 416 / 224;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(11deg, transparent 0 22px, color-mix(in srgb, var(--color-notice-paper) 22%, transparent) 24px 27px, transparent 35px 45px),
+    linear-gradient(148deg, var(--color-notice-ink) 12%, var(--color-note-paper) 91%);
+}
+.sp-window-veil, .sp-window-guide {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.sp-window-veil { touch-action: none; cursor: crosshair; }
+.sp-window-guide { pointer-events: none; }
+.sp-window-guide path {
+  fill: none;
+  stroke: var(--color-notice-ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: .68;
+}
+.sp-window-guide .sp-heart-right { opacity: 0; }
+.sp-window-complete .sp-heart-right { opacity: .68; }
+.sp-window-complete .sp-window-veil { cursor: auto; touch-action: auto; }
+.sp-touch.sp-still .sp-eye-pulse, body.reduce-motion .sp-touch .sp-eye-pulse { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sp-touch .sp-eye-pulse { animation: none; }
+}

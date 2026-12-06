@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=court1';
+import { CLOCK_TIME, prepareStory } from './story.js?v=sports7';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=court1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=sports7';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -41,7 +41,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'dialogue' && !b.character) add('warn', 'noSpeaker', `${where}: 말하는 사람을 정하지 않았어요.`, id);
       if (b.type === 'random' && !(b.options ?? []).length) add('error', 'emptyChoice', `${where}: 운명 뽑기에 결과가 하나도 없어요.`, id);
       if ((b.type === 'email' || b.type === 'quote') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
-      if (b.type === 'choice') {
+      if (b.type === 'choice' || b.type === 'mvpnote') {
         const opts = Array.isArray(b.options) ? b.options : [];
         if (opts.length === 0) add('error', 'emptyChoice', `${where}: 선택지가 하나도 없어요.`, id);
         opts.forEach((o, j) => {
@@ -101,7 +101,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'dice' || b.type === 'qte') for (const k of ['success', 'fail']) if (b[k]?.goto) linked.add(b[k].goto);
-      // 침묵·추리·제한 시간 등 엔진 2.0 블록의 갈 곳도 (blockOptions가 아는 모든 선택지)
+      // 공통 선택지 계약: 눈맞춤·창문·작전 타임·공 잡기 결과와 MVP 후보도 여기서 연결돼요.
       for (const o of blockOptions(b)) if (o?.goto) linked.add(o.goto);
       if (b.timer?.done) linked.add(b.timer.done);
       if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);

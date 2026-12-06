@@ -3343,6 +3343,7 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
 }
 .mu-clip-title { line-height: 1.45; }
 .mu-clip-toggle {
+  touch-action: none;
   min-height: 44px;
   padding: .35rem .55rem;
   border: 1px solid var(--color-border-strong);
@@ -3370,6 +3371,7 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
   color: var(--color-clock-text);
 }
 .court-target .court-point {
+  touch-action: none;
   background: color-mix(in srgb, var(--color-cover-original-1) 72%, var(--color-clock-off));
   cursor: pointer;
 }
