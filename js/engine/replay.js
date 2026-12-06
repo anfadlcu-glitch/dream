@@ -4,6 +4,7 @@
  */
 import { evaluate, variablesInCondition } from './conditions.js';
 import { blockOptions, isPausing, visibleOptions } from './player.js';
+import { linkMatchClock, readMatchClock } from './matchclock.js';
 import { applyEffects } from './state.js';
 
 const FORMAT = 1;
@@ -150,7 +151,13 @@ function cleanGame(story, original, index) {
   const timerPairs = Object.entries(original.timers ?? {});
   if (timerPairs.length > 1024) return null;
   for (const [key, time] of timerPairs) {
-    const timer = findBlock(story, key)?.timer;
+    const challenge = findBlock(story, key);
+    if (challenge?.type === 'qte' && linkMatchClock(challenge)) {
+      if (!isRecord(time) || !Number.isFinite(time.at) || time.at < 0 || !Number.isSafeInteger(time.taps) || time.taps < 0 || time.taps > challenge.taps) return null;
+      timers[key] = { at: time.at, taps: time.taps };
+      continue;
+    }
+    const timer = challenge?.timer;
     if (!timer || !isRecord(time)) return null;
     const property = timer.mode === 'pause' ? 'used' : 'at';
     if (!Number.isFinite(time[property]) || time[property] < 0) return null;
@@ -169,6 +176,8 @@ function cleanGame(story, original, index) {
     calls.push(clean);
   }
   const game = { sceneId: original.sceneId, index, vars, trail, items, endingId: null };
+  const display = readMatchClock(original.matchClock);
+  if (display) game.matchClock = display;
   if (tryPairs.length) game.tries = tries;
   if (timerPairs.length) game.timers = timers;
   if (list.length) game.calls = calls;

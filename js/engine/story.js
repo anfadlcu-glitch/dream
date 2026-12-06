@@ -26,7 +26,7 @@ export const CURRENT_SCHEMA_VERSION = 20;
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
   // 4버전: 장르별 블록
-  'item', 'investigate', 'document', 'cctv', 'countdown', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
+  'item', 'investigate', 'document', 'cctv', 'countdown', 'matchclock', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
   // 5버전
   'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote',
   // 6버전: 가상 휴대폰
@@ -243,6 +243,8 @@ const MIGRATIONS = {
   19: (story) => story,
 };
 
+import { MATCH_CLOCK_ACTIONS, MATCH_FINAL_SECONDS, matchClockMs, formatMatchClock, linkMatchClock } from './matchclock.js';
+
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const DEFAULT_COLOR = '#8a8a9a';
 
@@ -336,9 +338,22 @@ export function prepareStory(raw) {
       }
       // 숫자 칸은 정해진 범위로 맞춤
       if (b.type === 'dice') b.chance = clampInt(b.chance, 1, 99, 50);
+      if (b.type === 'matchclock') {
+        if (!MATCH_CLOCK_ACTIONS.includes(b.action)) {
+          errors.push(`장면 "${id}"의 경기시계 동작은 start, set, end 중 하나여야 해요.`);
+          continue;
+        }
+        if (b.action !== 'end') {
+          const ms = matchClockMs(b.time);
+          if (ms === null) errors.push(`장면 "${id}"의 경기시계는 00:18.4처럼 시간을 적어 주세요.`);
+          else b.time = formatMatchClock(ms);
+        } else delete b.time;
+        if (b.action === 'start') b.label = str(b.label, 24).trim() || '경기';
+        else delete b.label;
+      }
       if (b.type === 'qte') {
         b.taps = clampInt(b.taps, ...QTE_LIMIT.taps, 10);
-        b.time = clampInt(b.time, ...QTE_LIMIT.time, 5);
+        b.time = clampInt(b.time, ...(b.matchClock === true ? MATCH_FINAL_SECONDS : QTE_LIMIT.time), 5);
       }
       if (b.type === 'choice' && b.style !== undefined && !CHOICE_STYLES.includes(b.style)) delete b.style;
       if (b.type === 'input' && b.style !== undefined && !INPUT_STYLES.includes(b.style)) delete b.style;
@@ -351,6 +366,7 @@ export function prepareStory(raw) {
       if (b.type === 'item') normalizeItem(b);
       if (b.type === 'deduce') normalizeDeduce(b);
       if ((b.type === 'choice' || b.type === 'input') && b.timer !== undefined) normalizeTimer(b);
+      if (!linkMatchClock(b)) delete b.matchClock;
       if (b.type === 'effect') {
         if (b.strength !== undefined && !GLITCH_STRENGTHS.includes(b.strength)) delete b.strength;
         if (b.ms !== undefined) b.ms = clampInt(b.ms, 300, 5000, 1000); // 너무 오래 깜빡이지 않게 5초까지
@@ -847,7 +863,7 @@ function normalizeTimer(b) {
     return;
   }
   const out = {
-    ms: clampInt(t.ms, ...TIMER_LIMITS.ms, 30000),
+    ms: clampInt(t.ms, ...((b.type === 'choice' && b.matchClock === true) ? [3000, 10000] : TIMER_LIMITS.ms), b.matchClock === true && b.type === 'choice' ? 5000 : 30000),
     mode: TIMER_MODES.includes(t.mode) ? t.mode : 'real',
     start: TIMER_STARTS.includes(t.start) ? t.start : 'auto',
     effects: Array.isArray(t.effects) ? t.effects.filter(isObject) : [],
