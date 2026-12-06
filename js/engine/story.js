@@ -9,6 +9,8 @@
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
 import { blackoutHold } from './blackout.js';
+import { normalizePostitNote } from './postit.js';
+export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
@@ -54,7 +56,6 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
-export const POSTIT_COLORS = ['yellow', 'pink', 'sky', 'green', 'purple'];
 /** 스토리 배경 그림 (사진을 올리는 대신 정해진 그림) */
 export const STORY_BACKDROPS = ['night', 'rain', 'dusk', 'sea', 'snow', 'cafe', 'bloom'];
 /** 중고거래 상태 */
@@ -939,7 +940,7 @@ function normalizeScreen(b) {
   }
   if (b.type === 'postit') {
     b.name = str(b.name, 100);
-    b.notes = list(b.notes, L.notes).map((n) => ({ color: POSTIT_COLORS.includes(n.color) ? n.color : 'yellow', text: str(n.text, 200) }));
+    b.notes = list(b.notes, L.notes).map(normalizePostitNote);
   }
   if (b.type === 'market' || b.type === 'dm') {
     b.messages = list(b.messages, L.messages).map((m) => {

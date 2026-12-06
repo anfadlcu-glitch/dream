@@ -794,6 +794,11 @@
   --color-postit-board: #C8A27A;
   --color-postit-frame: #8B6A4B;
   --color-postit-text: #2A2A2A;
+  --color-postit-ink-black: #232120;
+  --color-postit-ink-red: #7F221E;
+  --color-postit-ink-blue: #193B74;
+  --color-postit-ink-pencil: #4B443C;
+  --color-postit-label: #4A3D35;
   --color-postit-pin: #C0392B;
   --color-postit-shadow: rgb(0 0 0 / 0.20);
   --color-postit-yellow: #FFF3A3;

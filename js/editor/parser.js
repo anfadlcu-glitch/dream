@@ -97,6 +97,7 @@ import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } 
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
+import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=simple1';
 import { canPair } from '../engine/block-pair.js';
@@ -1531,6 +1532,21 @@ export function parseStory(source, options = {}) {
   const addPostitLine = (t, line) => {
     const { block } = screen;
     const word = (s) => POSTIT_COLOR_WORDS[/** @type {keyof typeof POSTIT_COLOR_WORDS} */ (s.trim())];
+    const styledNote = t.match(/^(노랑|분홍|하늘|연두|보라)\s*\(([^)]{1,180})\)\s*[:：]\s*(.*)$/);
+    if (styledNote) {
+      if (block.notes.length >= 12) return warn(line, '포스트잇은 12장까지예요.');
+      const note = { color: word(styledNote[1]), text: styledNote[3].trim() };
+      for (const option of styledNote[2].split(/[,，]/)) {
+        const part = option.match(/^\s*([^=]+?)\s*=\s*(.*?)\s*$/);
+        const key = part && Object.hasOwn(POSTIT_STYLE_KEYS, part[1]) ? POSTIT_STYLE_KEYS[part[1]] : null;
+        const value = key === 'label' ? postitLabel(part[2]) : key ? postitStyleValue(key, part[2]) : undefined;
+        if (value) note[key] = value;
+        else warn(line, '포스트잇 모양은 글꼴=문예 명조, 잉크=연필처럼 정해진 값을 써 주세요.');
+      }
+      block.notes.push(note);
+      screen.open = note.text ? null : note;
+      return;
+    }
     const bare = word(t.replace(/[:：]\s*$/, ''));
     const kv = t.match(/^([^:：]{1,6})[:：]\s*(.*)$/);
     const color = bare ?? (kv ? word(kv[1]) : undefined);
