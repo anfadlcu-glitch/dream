@@ -25,6 +25,12 @@
  *   [글꾸미기: 밑줄, 민트 형광펜] 글   줄 전체의 글씨·표시·형광펜·문단 스타일
  *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
  *   [소리: 노크] 똑. 똑. 똑.     합성 효과음 (한 줄 단독 또는 글자 연출과 함께)
+ *   [매니저 노트: 연습 일지] 첫 장 | 둘째 장   독자가 한 장씩 넘기는 수첩
+ *   [타임아웃] / [시합 종료] 뒤에 붙여 보여 줄 글 (선택)   휘슬과 경기 안내
+ *   [테이핑: 검지] 주먹을 쥐어 보라는 대사 (선택)   세 번 감고 확인
+ *   [점수판: 우리 팀 | 상대 팀] 24:24 -> 25   우리 팀 점수를 탭해 목표까지 올려요
+ *   [점수판: 우리 팀 | 상대 팀] 23:23 | 24:23 | 25:23   지정한 점수를 차례로 넘겨요
+ *   [유튜브노래: URL | 시작초 | 끝초 | 곡제목]   독자가 눌렀을 때만 한 소절 재생
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
@@ -74,6 +80,8 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { youtubeClip } from '../engine/youtube-music.js';
 import { decodeInlineText } from '../engine/inline-text.js';
 import { decodeTextStyles } from '../engine/text-style-presets.js';
 import { canPair } from '../engine/block-pair.js';
@@ -581,6 +589,78 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const song = t.match(/^\[유튜브\s*노래(?:\s*[:：]\s*([^\]]*))?\]$/);
+    if (song) {
+      narr = chat = null;
+      const [youtubeUrl, start, end, title, ...rest] = (song[1] ?? '').split('|').map((part) => part.trim());
+      if (rest.length || !title || title.length > 120) {
+        return fail(line, '[유튜브노래: URL | 시작초 | 끝초 | 곡제목] 순서로 써 주세요. 제목은 120자 이내예요.');
+      }
+      const clip = youtubeClip(youtubeUrl, start, end);
+      if (!clip) return fail(line, '유튜브 주소와 0 이상의 정수 초를 써 주세요. 끝초는 시작초보다 커야 해요.');
+      push({ type: 'music', title, youtubeUrl, startSec: clip.startSec, endSec: clip.endSec }, cond);
+      chars += title.length;
+      return;
+    }
+
+    const referee = t.match(/^\[(타임\s*아웃|시합\s*종료|경기\s*종료)\]\s*(.*)$/);
+    if (referee) {
+      narr = chat = null;
+      const style = referee[1].replace(/\s/g, '') === '타임아웃' ? 'timeout' : 'end';
+      const text = referee[2].trim();
+      if (text.length > 300) return fail(line, '경기 안내 문구는 300자 이내로 써 주세요.');
+      push({ type:'courtCall', style, text, sfx:REFEREE_CALLS[style].sound }, cond);
+      chars += text.length;
+      return;
+    }
+
+    const tape = t.match(/^\[테이핑(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (tape) {
+      narr = chat = null;
+      const label = tape[1]?.trim() || '손목';
+      const target = Object.entries(TAPING_TARGETS).find(([, name]) => name === label)?.[0];
+      if (!target) return fail(line, '테이핑 부위는 손목·검지·중지·약지·새끼손가락 중 하나로 써 주세요.');
+      const text = tape[2].trim();
+      if (text.length > 300) return fail(line, '테이핑 뒤에 보여 줄 문장은 300자 이내로 써 주세요.');
+      push({ type:'courtTaping', target, text }, cond);
+      chars += text.length;
+      return;
+    }
+
+    const court = t.match(/^\[(매니저\s*노트|점수판)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (court) {
+      narr = chat = null;
+      const label = court[2]?.trim() ?? '';
+      const pages = court[3].split('|').map((part) => part.trim());
+      if (pages.length > COURT_PAGE_LIMIT || pages.some((part) => !part)) {
+        return fail(line, `[${court[1]}] 뒤에 | 로 나눠 1~${COURT_PAGE_LIMIT}개의 내용을 써 주세요.`);
+      }
+      if (court[1] === '점수판') {
+        const teams = label.split('|').map((part) => part.trim());
+        if (label && (teams.length !== 2 || teams.some((part) => !part || part.length > 24))) {
+          return fail(line, '팀 이름은 24자 이내로 [점수판: 우리 팀 | 상대 팀]처럼 두 개 적어 주세요.');
+        }
+        if (pages.length === 1 && /(?:→|->)/.test(pages[0])) {
+          const goal = readCourtGoal(pages[0]);
+          if (!goal) return fail(line, '목표 점수는 시작 점수보다 크게 적어 주세요. 예: 24:24 -> 25 (0~99)');
+          push({ type:'scoreboard', homeName:teams[0] || '우리 팀', awayName:teams[1] || '상대 팀', ...goal }, cond);
+          return;
+        }
+        const scores = pages.map(courtScoreFrame);
+        if (scores.some((score) => score === null)) {
+          return fail(line, '점수는 0~99를 써서 23:23 | 24:23처럼 적어 주세요.');
+        }
+        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores }, cond);
+      } else {
+        if (label.length > 60 || pages.some((page) => page.length > COURT_NOTE_LIMIT)) {
+          return fail(line, `노트 제목은 60자, 한 장은 ${COURT_NOTE_LIMIT}자 이내로 써 주세요.`);
+        }
+        push({ type:'managerNote', title:label, pages }, cond);
+      }
+      chars += label.length + pages.reduce((sum, part) => sum + part.length, 0);
+      return;
+    }
+
     const touch = t.match(/^\[(종이뒷면|눌린글씨|김닦기)\]\s*(.*)$/);
     if (touch) {
       narr = chat = null;
@@ -666,7 +746,7 @@ export function parseStory(source, options = {}) {
       }
       const start = scene.blocks.length;
       handle(body, line, cond);
-      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
       if (target && !target.sfx) target.sfx = name;
       else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.

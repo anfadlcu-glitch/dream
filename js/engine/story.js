@@ -8,10 +8,12 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { youtubeClip } from './youtube-music.js';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
 import { cleanTextSpans } from './text-spans.js';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js';
+import { resolveSoundEffect } from './sound-names.js?v=court1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
@@ -44,7 +46,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'sound', 'clock', 'notice',
   // 19버전: 장면 배경음·여운·이미지/기록 비교
   'ambient', 'echo', 'compare',
-  'cut', 'tactile', 'receiptWait', 'imageScene'];
+  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping'];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -365,6 +367,33 @@ export function prepareStory(raw) {
         b.front = str(b.front, 240);
         b.back = str(b.back, 400);
       }
+      if (b.type === 'courtCall') {
+        b.style = b.style === 'end' ? 'end' : 'timeout';
+        b.text = str(b.text, 300);
+      }
+      if (b.type === 'courtTaping') {
+        if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
+        b.text = str(b.text, 300);
+      }
+      if (b.type === 'managerNote') {
+        b.title = str(b.title, 60);
+        b.pages = (Array.isArray(b.pages) ? b.pages : []).slice(0, COURT_PAGE_LIMIT)
+          .map((page) => str(page, COURT_NOTE_LIMIT)).filter((page) => page.trim());
+      }
+      if (b.type === 'scoreboard' && b.targetHome !== undefined) {
+        b.homeName = str(b.homeName, 24).trim() || '우리 팀';
+        b.awayName = str(b.awayName, 24).trim() || '상대 팀';
+        b.home = clampInt(b.home, 0, 98, 0);
+        b.away = clampInt(b.away, 0, 99, 0);
+        b.targetHome = clampInt(b.targetHome, b.home + 1, 99, b.home + 1);
+        delete b.scores;
+        story.meta.hasSound = true;
+      } else if (b.type === 'scoreboard') {
+        b.home = str(b.home, 24).trim();
+        b.away = str(b.away, 24).trim();
+        b.scores = (Array.isArray(b.scores) ? b.scores : []).slice(0, COURT_PAGE_LIMIT)
+          .map(courtScoreFrame).filter(Boolean);
+      }
       if (b.type === 'receiptWait') {
         b.text = str(b.text, 260);
         b.ms = clampInt(b.ms, 1000, 8000, 3000);
@@ -373,6 +402,18 @@ export function prepareStory(raw) {
         if (!IMAGE_STYLES.includes(b.style)) b.style = 'plain';
         b.asset = typeof b.asset === 'string' && IMAGE_ID.test(b.asset) ? b.asset : '';
         b.text = str(b.text, 240);
+      }
+      if (b.type === 'music' && ('youtubeUrl' in b || 'startSec' in b || 'endSec' in b)) {
+        const clip = youtubeClip(b.youtubeUrl, b.startSec, b.endSec);
+        if (clip) {
+          b.youtubeUrl = b.youtubeUrl.trim();
+          b.startSec = clip.startSec;
+          b.endSec = clip.endSec;
+        } else {
+          delete b.youtubeUrl;
+          delete b.startSec;
+          delete b.endSec;
+        }
       }
       if (b.type === 'crumple') story.meta.hasSound = true;
       if (b.type === 'ambient') {

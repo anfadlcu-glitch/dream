@@ -1,5 +1,5 @@
-import { resolveSoundEffect } from '../engine/sound-names.js';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=court1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=court1';
 
 /**
  * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
@@ -382,6 +382,48 @@ function synthesize(a, bus, id, t, spacing) {
       [0, 0.11, 0.173, 0.25].forEach((offset, i) => {
         noise(a, bus, t + offset, i === 3 ? 0.21 : 0.085, 0.29, 1700 + i * 400, { tailHz: 910, attack: 0.004 });
       });
+      break;
+    case 'court-whistle':
+      // 숨이 붙는 소리, 약간 다른 두 공명 주파수, 체육관에서 돌아오는 짧은 울림.
+      noise(a, bus, t, 0.13, 0.076, 2700, { q: 1.1, tailHz: 3500, attack: 0.029 });
+      tone(a, bus, t + 0.014, 0.25, 0.077, [2000, 2330, 2290, 2360, 2210], 'sine', 0.03);
+      tone(a, bus, t + 0.024, 0.23, 0.037, [2490, 2460, 2500, 2380], 'sine', 0.037);
+      tone(a, bus, t + 0.119, 0.23, 0.019, [2300, 2130], 'sine', 0.043);
+      break;
+    case 'court-timeout':
+      // 경기 종료 신호와 헷갈리지 않게 쉼이나 잔향 없이 짧고 또렷한 삑 한 번.
+      noise(a, bus, t, 0.058, 0.078, 2930, { q: 1.15, tailHz: 3500, attack: 0.012 });
+      tone(a, bus, t + 0.004, 0.14, 0.086, [2200, 2580, 2510], 'sine', 0.013);
+      tone(a, bus, t + 0.006, 0.128, 0.022, [2870, 2850, 2760], 'sine', 0.015);
+      break;
+    case 'court-match-end':
+      // 길게 한 번 불고 잠시 쉬었다 짧게 한 번 더. 끝 음이 체육관에 작게 남아요.
+      for (const [offset, length, strength] of [[0, 0.41, 1], [0.57, 0.19, 0.86]]) {
+        const at = t + offset;
+        noise(a, bus, at, 0.09, 0.075 * strength, 2340, { q: 1.1, tailHz: 3000, attack: 0.024 });
+        tone(a, bus, at + 0.011, length, 0.082 * strength, [1850, 2190, 2240, 2150, 1990], 'sine', 0.042);
+        tone(a, bus, at + 0.019, length * 0.91, 0.033 * strength, [2480, 2440, 2500, 2300], 'sine', 0.036);
+        tone(a, bus, at + 0.091, length * 0.76, 0.014 * strength, [2180, 2050], 'sine', 0.047);
+      }
+      break;
+    case 'volleyball-bounce':
+      // 공의 속 빈 울림과 마룻바닥에 닿는 파열음. 두 번째 충격은 더 작고 낮아요.
+      for (const [offset, strength, timbre] of [[0, 1, 1], [0.34, 0.76, 0.91]]) {
+        const at = t + offset;
+        tone(a, bus, at, 0.13, 0.24 * strength, [239 * timbre, 173 * timbre], 'sine', 0.004);
+        tone(a, bus, at + 0.004, 0.091, 0.066 * strength, [466 * timbre, 325 * timbre], 'triangle', 0.004);
+        noise(a, bus, at, 0.075, 0.29 * strength, 2240 * timbre, { q: 1.2, tailHz: 590, attack: 0.002 });
+        noise(a, bus, at + 0.067, 0.133, 0.058 * strength, 840, { type: 'lowpass', tailHz: 380, attack: 0.017 });
+      }
+      break;
+    case 'court-shoe-squeak':
+      // 체중이 실릴 때 고무가 걸리는 마찰 뒤에 높이가 떨리며 미끄러져요.
+      for (const [offset, strength, scale] of [[0, 1, 1], [0.272, 0.82, 1.13]]) {
+        const at = t + offset;
+        noise(a, bus, at, 0.116, 0.20 * strength, 1240 * scale, { q: 2.15, tailHz: 630, attack: 0.012 });
+        tone(a, bus, at + 0.009, 0.125, 0.078 * strength, [840, 1120, 890, 1370, 1040, 680].map((hz) => hz * scale), 'triangle', 0.018);
+        noise(a, bus, at + 0.033, 0.083, 0.08 * strength, 3200 * scale, { q: 3, tailHz: 1480, attack: 0.011 });
+      }
       break;
     case 'water-drop':
       [0, 0.37, 0.79].forEach((offset, i) => {

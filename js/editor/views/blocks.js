@@ -4,6 +4,8 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
+import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
 import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js';
 import { openStylePicker } from '../write/text-styles.js';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js';
@@ -14,9 +16,9 @@ import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=court1';
 import { describeCondition } from '../rules.js';
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=court1';
 import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=cinema1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
@@ -178,7 +180,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -460,6 +462,83 @@ function cutBlock(ctx, block, body) {
     (v) => { block.style = v; ctx.changed(); ctx.refresh(); }, { 'aria-label':'화면 전환 효과' }));
   if (block.style === 'date') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
     { 'aria-label':'날짜 또는 시각', placeholder:'사고 당일 23:40' }));
+}
+
+function courtCallBlock(ctx, block, body) {
+  body.append(field('경기 연출', selectBox(Object.entries(REFEREE_CALLS).map(([value, call]) => ({ value, label: call.label })),
+    block.style, (style) => { block.style = style; block.sfx = REFEREE_CALLS[style].sound; ctx.changed(); ctx.refresh(); })),
+    field('함께 보여 줄 문구 (선택)', textInput(block.text, (value) => { block.text = value; ctx.changed(); }, { maxlength:300 })),
+    soundField(ctx, block, true));
+}
+
+function courtTapingBlock(ctx, block, body) {
+  body.append(field('테이핑 부위', selectBox(Object.entries(TAPING_TARGETS).map(([value, label]) => ({ value, label })),
+    block.target, (target) => { block.target = target; ctx.changed(); })),
+    field('끝난 뒤 보여 줄 문장 (선택)', textInput(block.text, (value) => { block.text = value; ctx.changed(); }, { maxlength:300 })));
+}
+
+function courtBlock(ctx, block, body) {
+  const note = block.type === 'managerNote';
+  if (!note) {
+    const manual = block.targetHome !== undefined;
+    body.append(field('점수판 방식', selectBox([
+      { value:'goal', label:'우리 팀 점수를 직접 올리기' },
+      { value:'sequence', label:'미리 적은 점수 순서대로 넘기기' },
+    ], manual ? 'goal' : 'sequence', (value) => {
+      if (value === 'goal') {
+        block.homeName = block.home;
+        block.awayName = block.away;
+        const first = courtScoreFrame(block.scores?.[0])?.split(':').map(Number) ?? [24, 24];
+        [block.home, block.away] = first;
+        block.home = Math.min(98, block.home);
+        block.targetHome = block.home + 1;
+        delete block.scores;
+      } else {
+        block.scores = [`${block.home}:${block.away}`, `${block.targetHome}:${block.away}`];
+        block.home = block.homeName;
+        block.away = block.awayName;
+        delete block.homeName;
+        delete block.awayName;
+        delete block.targetHome;
+      }
+      ctx.changed();
+      ctx.refresh();
+    })));
+    if (manual) {
+      for (const [key, label] of [['homeName','왼쪽 팀 이름'], ['awayName','오른쪽 팀 이름']]) {
+        body.append(field(label, textInput(block[key], (value) => { block[key] = value; ctx.changed(); }, { maxlength:24 })));
+      }
+      for (const [key, label, max] of [['home','우리 팀 시작 점수',98], ['away','상대 팀 시작 점수',99], ['targetHome','우리 팀 목표 점수',99]]) {
+        body.append(field(label, numberInput(block[key], (value) => {
+          block[key] = value === '' ? (key === 'targetHome' ? 1 : 0) : value;
+          ctx.changed();
+        }, { min:key === 'targetHome' ? 1 : 0, max, step:1 }), key === 'targetHome' ? '시작 점수보다 커야 해요.' : null));
+      }
+      return;
+    }
+  }
+  for (const [key, label, limit] of note ? [['title', '노트 제목', 60]] :
+    [['home', '왼쪽 팀 이름', 24], ['away', '오른쪽 팀 이름', 24]]) {
+    body.append(field(label, textInput(block[key], (value) => { block[key] = value; ctx.changed(); }, { maxlength: limit })));
+  }
+  const key = note ? 'pages' : 'scores';
+  const hint = el('p', { class: 'hint', 'aria-live': 'polite' });
+  const showWarning = (lines) => {
+    const tooMany = lines.length > COURT_PAGE_LIMIT;
+    const invalid = note ? lines.some((line) => line.length > COURT_NOTE_LIMIT)
+      : lines.some((line) => courtScoreFrame(line) === null);
+    hint.textContent = tooMany ? `최대 ${COURT_PAGE_LIMIT}줄까지만 읽기 화면에 나와요.`
+      : invalid ? (note ? `한 장은 ${COURT_NOTE_LIMIT}자까지 보여요.` : '점수는 23:23처럼 적어 주세요. 잘못 적은 줄은 표시되지 않아요.') : '';
+  };
+  const lines = Array.isArray(block[key]) ? block[key] : [];
+  const area = textArea(lines.join('\n'), (value) => {
+    block[key] = value.split('\n').map((line) => line.trim()).filter(Boolean);
+    showWarning(block[key]);
+    ctx.changed();
+  }, { placeholder: note ? '오늘의 기록' : '23:23\n24:23\n25:23' });
+  body.append(field(note ? '노트 내용' : '점수 순서', area, `한 줄이 한 장이에요. 최대 ${COURT_PAGE_LIMIT}장.`), hint,
+    soundField(ctx, block, true));
+  showWarning(lines.filter(Boolean));
 }
 
 function tactileBlock(ctx, block, body) {
@@ -1030,13 +1109,33 @@ function voice(ctx, block, body) {
 
 function music(ctx, block, body) {
   if (!Array.isArray(block.lines)) block.lines = [];
+  const warning = el('p', { class: 'hint', role: 'status' });
+  function syncClipHint() {
+    const incomplete = block.youtubeUrl && !youtubeClip(block.youtubeUrl, block.startSec, block.endSec);
+    warning.textContent = incomplete ? '유효한 유튜브 주소와 초를 입력해 주세요. 끝초는 시작초보다 커야 해요.'
+      : '주소가 없으면 글로만 나와요. 영상에 따라 유튜브에서만 재생될 수 있어요.';
+  }
+  function change(field, value) {
+    if (value === '') delete block[field];
+    else block[field] = value;
+    syncClipHint();
+    ctx.changed();
+  }
+  syncClipHint();
   body.append(
     el('div', { class: 'inline' },
       textInput(block.title, (v) => { block.title = v; ctx.changed(); }, { placeholder: '노래 제목', 'aria-label': '노래 제목' }),
       textInput(block.artist, (v) => { block.artist = v || undefined; ctx.changed(); }, { placeholder: '부른 사람 (선택)', 'aria-label': '부른 사람' }),
     ),
     textArea(block.lines.join('\n'), (v) => { block.lines = v.split('\n'); ctx.changed(); }, { placeholder: '가사 몇 줄 (한 줄에 하나, 선택)', 'aria-label': '가사' }),
-    el('p', { class: 'hint', text: '실제 노래는 나오지 않아요. 저작권이 있는 가사는 짧게만 인용하거나 직접 지은 가사를 써 주세요.' }),
+    fold('이어폰 나눠 끼기 (유튜브)', [
+      field('유튜브 주소', textInput(block.youtubeUrl, (v) => change('youtubeUrl', v), { inputmode:'url', maxlength:2048 })),
+      el('div', { class:'inline' },
+        field('시작초', numberInput(block.startSec, (v) => change('startSec', v), { min:0, max:YOUTUBE_MAX_SECOND, step:1 })),
+        field('끝초', numberInput(block.endSec, (v) => change('endSec', v), { min:1, max:YOUTUBE_MAX_SECOND, step:1 })),
+      ),
+      warning,
+    ]),
   );
 }
 

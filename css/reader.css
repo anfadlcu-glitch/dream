@@ -3183,3 +3183,204 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
   25% { opacity: .81; }
   100% { opacity: 0; }
 }
+
+/* 경기 기록: 얇은 수첩과 손으로 넘기는 점수판 */
+.b-court {
+  margin: 1rem auto;
+  width: min(100%, 29rem);
+  padding: clamp(.75rem, 4vw, 1.2rem);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.court-head h3 { margin: .12rem 0 .7rem; font-size: 1.15rem; }
+.court-kicker, .court-count {
+  font: 650 var(--font-size-small) var(--font-mono);
+  letter-spacing: .08em;
+  color: var(--color-text-muted);
+}
+.court-note-paper {
+  margin: 0;
+  min-height: 5rem;
+  padding: .5rem .8rem;
+  background: repeating-linear-gradient(transparent 0 1.75rem, var(--color-border) 1.75rem calc(1.75rem + 1px));
+  background-position: 0 .3rem;
+  border-inline-start: 2px solid var(--color-accent);
+  line-height: 1.75rem;
+  white-space: pre-wrap;
+}
+.court-score-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.court-team { display: grid; grid-template-rows: 1fr auto; gap: .35rem; text-align: center; }
+.court-team-name { align-self: end; font-size: var(--font-size-small); }
+.court-score {
+  position: relative;
+  padding-block: .3rem;
+  border-radius: var(--radius-card);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font: 750 clamp(2rem, 11vw, 3.6rem) / 1.15 var(--font-mono);
+}
+.court-score::after {
+  position: absolute;
+  content: "";
+  inset: 50% 0 auto;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+.court-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem; margin-top: .7rem; }
+.court-turn, .court-done {
+  min-height: 44px;
+  padding: .25rem .65rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  font-size: .86rem;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+.court-turn[aria-disabled="true"] { color: var(--color-text-muted); cursor: default; }
+.court-done { width: 100%; margin-top: .75rem; background: var(--color-primary); color: var(--color-text-on-primary); }
+.court-all-entry + .court-all-entry { margin-top: .75rem; }
+.court-all-entry > .court-count { display: block; margin-block: .3rem; }
+.court-turning { animation: court-turn-in .22s ease-out both; }
+@keyframes court-turn-in {
+  from { opacity: .55; transform: perspective(42rem) rotateX(-22deg); }
+  to { opacity: 1; transform: perspective(42rem) rotateX(0); }
+}
+@media (prefers-reduced-motion: reduce) { .court-turning { animation: none; } }
+
+/* 심판 신호와 손 테이핑. 폰 시계처럼 본문 아래에 자리를 확보합니다. */
+.b-court-call {
+  margin: 1.05rem auto;
+  width: min(100%, 29rem);
+  border-inline-start: 3px solid var(--color-accent-strong);
+  background: var(--color-surface);
+  padding: .65rem .95rem;
+}
+.b-court-call h3, .b-court-call p { margin: .15rem 0; }
+.b-court-call h3 { font-size: 1.12rem; }
+.court-call-enter { animation: court-call-in .27s ease-out both; }
+@keyframes court-call-in {
+  from { opacity: .45; transform: translateY(-.45rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reader.court-taping-active { --court-dock-height: min(19rem, 45dvh); }
+.reader.court-taping-active .page { padding-bottom: max(45vh, var(--court-dock-height)); }
+.court-tape-dock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 12;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  height: var(--court-dock-height, 19rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+.court-tape-dock.in-preview { position: sticky; }
+.court-tape-panel {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 44px;
+  width: min(92%, 21rem);
+  max-height: 100%;
+  height: 100%;
+  padding: .4rem .6rem max(.35rem, env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--color-border-strong);
+  border-block-end: 0;
+  border-radius: 1.15rem 1.15rem 0 0;
+  background: var(--color-bg);
+  pointer-events: auto;
+  transform: translateY(102%);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.court-tape-dock.raised .court-tape-panel { transform: translateY(0); }
+.court-tape-dock.still .court-tape-panel { transition: none; }
+.court-tape-status { text-align: center; color: var(--color-text-muted); font-size: var(--font-size-small); }
+.court-tape-hit {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  min-height: 0;
+  padding: .2rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: transparent;
+  cursor: pointer;
+}
+.court-tape-hit .taping-hand { height: 100%; min-height: 0; max-width: 100%; }
+.court-tape-hit .th-svg { height: 100%; }
+.court-tape-action { font-size: .9rem; font-weight: 700; }
+.court-tape-skip {
+  min-height: 44px;
+  justify-self: center;
+  padding: .15rem .75rem;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+.court-tape-record { margin: .85rem auto; width: min(100%, 29rem); }
+.court-tape-record p { margin: .15rem 0; }
+@media (prefers-reduced-motion: reduce) {
+  .court-call-enter { animation: none; }
+  .court-tape-dock .court-tape-panel { transition: none; }
+}
+
+/* 선택해서 듣는 한 소절: 읽는 흐름을 막지 않는 작은 이어폰 카드. */
+.b-music.mu-clip {
+  display: grid;
+  gap: .55rem;
+  margin: 1rem auto;
+  width: min(100%, 29rem);
+  padding: .85rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.mu-clip-label, .mu-clip-time, .mu-clip-status {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+.mu-clip-title { line-height: 1.45; }
+.mu-clip-toggle {
+  min-height: 44px;
+  padding: .35rem .55rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.mu-clip-player iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 12.5rem;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+.mu-clip-link { justify-self: start; font-size: var(--font-size-small); text-decoration: underline; }
+.mu-clip-status { margin: 0; }
+
+.court-target .court-score {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--color-clock-border);
+  background: var(--color-clock-screen);
+  color: var(--color-clock-text);
+}
+.court-target .court-point {
+  background: color-mix(in srgb, var(--color-cover-original-1) 72%, var(--color-clock-off));
+  cursor: pointer;
+}
+.court-target button.court-point:disabled { opacity: 1; cursor: default; }
+.court-target button.court-point:not(:disabled):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.court-target .court-score::after { border-color: var(--color-clock-glow); pointer-events: none; }
+.court-score-digit { display: block; font: inherit; }
+.court-goal-hint { margin: .65rem 0 0; text-align: center; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.court-digit-flip { animation: court-digit-in .27s ease-out both; }
+@keyframes court-digit-in {
+  from { opacity: .4; transform: perspective(15rem) rotateX(-72deg); }
+  to { opacity: 1; transform: perspective(15rem) rotateX(0); }
+}
+@media (prefers-reduced-motion: reduce) { .court-digit-flip { animation: none; } }

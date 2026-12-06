@@ -147,7 +147,7 @@ test('메신저 테마·배경: 모든 이름에 색이 있고, 말풍선·방 �
   }
 });
 
-test('GitHub Pages 배포: 모든 페이지에 같은 보안 정책(CSP), 파일 경로는 전부 상대 경로', async () => {
+test('GitHub Pages 배포: 읽기·편집 미리보기에만 유튜브 프레임 허용, 나머지 CSP·상대 경로 유지', async () => {
   const { SUPABASE_URL } = await import('../js/platform/config.js');
   const { readdirSync } = await import('node:fs');
   const pages = readdirSync(new URL('../', import.meta.url)).filter((f) => f.endsWith('.html'));
@@ -159,7 +159,10 @@ test('GitHub Pages 배포: 모든 페이지에 같은 보안 정책(CSP), 파일
     assert.ok(csp, `${page}: CSP 없음`);
     assert.match(csp, /script-src 'self';/);
     assert.ok(csp.includes(`connect-src 'self' ${SUPABASE_URL};`), `${page}: CSP의 서버 주소가 config.js와 달라요`);
-    policies.add(csp);
+    const allowedPreview = ['read.html', 'write.html', 'editor.html'].includes(page);
+    const frameRules = csp.split(';').map((rule) => rule.trim()).filter((rule) => rule.startsWith('frame-src '));
+    assert.deepEqual(frameRules, allowedPreview ? ['frame-src https://www.youtube-nocookie.com'] : [], page);
+    policies.add(csp.replace(' frame-src https://www.youtube-nocookie.com;', ''));
     for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       assert.ok(!url.startsWith('/') && !/^https?:/.test(url), `${page}: ${url}는 상대 경로가 아니에요`);
     }

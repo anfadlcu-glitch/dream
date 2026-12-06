@@ -40,7 +40,7 @@ import { drawQte } from './qte.js';
 import { drawRandomBlock } from './random.js';
 import { drawEmail } from './email.js';
 import { drawVoice } from './voice.js';
-import { drawMusic } from './music.js';
+import { drawMusic } from './music.js?v=clip1';
 import { drawPhoto } from './photo.js';
 import { drawReceipt } from './receipt.js';
 import { drawTimeline } from './timeline.js';
@@ -49,6 +49,7 @@ import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js';
 import { drawStory } from './story.js';
+import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js';
 import { drawClock } from './clock.js';
 
 export const DRAWERS = {
@@ -61,6 +62,10 @@ export const DRAWERS = {
   imageScene: drawImageScene,
   sound: (_, ctx) => ctx.playOnce(),
   clock: drawClock,
+  managerNote: drawManagerNote,
+  courtCall: drawCourtCall,
+  courtTaping: drawCourtTaping,
+  scoreboard: drawScoreboard,
   dialogue: drawDialogue,
   choice: drawChoice,
   messenger: drawMessenger,

@@ -33,3 +33,20 @@ test('현재 문장 앞에 전환을 두거나 타자를 적용해도 원고 줄
   assert.equal(wrapCutLine(text, text.indexOf('?'), text.indexOf('?'), '눈뜨기').text, text);
   assert.equal(applyTool(text, start, start + 2, 'type').text, text.replace('  한 발', '  [타자] 한 발'));
 });
+
+test('경기장 소리 5종을 보관함 검색에서 찾아 원고에 태그로 쓸 수 있다', () => {
+  const courtSounds = [
+    ['호루라기', 'court-whistle'],
+    ['타임아웃 휘슬', 'court-timeout'],
+    ['경기 종료 휘슬', 'court-match-end'],
+    ['배구공 탕 탕', 'volleyball-bounce'],
+    ['배구화 끼긱 끼긱', 'court-shoe-squeak'],
+  ];
+  for (const [label, id] of courtSounds) {
+    assert.equal(effectResults('sound', label)[0].id, `sound:${id}`);
+    const parsed = parseStory(`# 체육관\n[소리: ${label}] 코트가 술렁였다.\n\n[엔딩: 경기 시작]`);
+    assert.equal(parsed.issues.length, 0);
+    const { story } = prepareStory(parsed.story);
+    assert.equal(story.scenes[story.start].blocks[0].sfx, id);
+  }
+});

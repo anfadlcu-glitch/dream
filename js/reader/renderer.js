@@ -12,14 +12,15 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js?v=phone1';
+import { DRAWERS } from './blocks/index.js?v=court1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
+import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=phone1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=court1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js';
+import * as sfx from './sfx.js?v=court1';
 import { knockBeats } from './blocks/narration.js?v=cinema1';
 import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=cinema1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -382,6 +383,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
+      isSoundMuted: () => settings.sfxMuted === true,
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
       armEcho: (text) => { if (!extra.instant) echoText = text; },
@@ -399,6 +401,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle() {
+    stopYouTubeMusic(root);
     setRain('cut');
     const echo = echoText;
     echoText = '';
@@ -550,7 +553,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         await draw(result.block, makeContext({ layerSound }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
-        if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
+        if (result.block.type === 'music' && !result.block.youtubeUrl) setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
         if (!needsReadingBeat(result.block)) {
           layerSound ||= typeof result.block.sfx === 'string';
           continue;
@@ -718,7 +721,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (!shared) lastUnit = cutLog.newUnit();
       draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, revealed: entry.revealed, onEnding: () => false }, block, lastUnit));
       lastEntry = entry;
-      if (block.type === 'music') setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
+      if (block.type === 'music' && !block.youtubeUrl) setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
     }
     if (lastEntry?.index === state.index - 1 && pairedWithPrevious(scene.blocks, state.index)) {
       resumedPair = { index: state.index, unit: lastUnit };
@@ -732,6 +735,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     begin,
     getGame: () => state,
     refreshSound: () => {
+      if (settings.sfxMuted) stopYouTubeMusic(root);
       if (settings.sfxMuted || settings.reduceMotion) stopThriller();
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
@@ -740,6 +744,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
     currentSceneTitle: () => story.scenes[state.sceneId]?.title ?? state.sceneId,
     destroy: () => {
+      stopYouTubeMusic(root);
       destroyed = true;
       for (const dispose of disposals) dispose();
       disposals.clear();

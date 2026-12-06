@@ -228,6 +228,7 @@ test('추가 소리를 원고에서 선택할 수 있고 기존 12종은 유지'
   assert.deepEqual(EXTENDED_SOUND_EFFECTS.map(({ label }) => label), [
     '유리 긁기', '문 너머 목소리', '문 안 목소리', '멀어지는 발소리',
     '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기', '물방울', '열쇠 꾸러미', '전등 꺼짐',
+    '호루라기', '타임아웃 휘슬', '경기 종료 휘슬', '배구공 탕 탕', '배구화 끼긱 끼긱',
   ]);
   for (const { label, id } of EXTENDED_SOUND_EFFECTS) {
     assert.equal(resolveSoundEffect(label), id);
@@ -296,4 +297,61 @@ test('테이프, 봉투, 연필은 말소리 없이 짧고 다른 마찰 패턴�
     patterns.add(JSON.stringify(starts));
   }
   assert.equal(patterns.size, 3);
+});
+
+test('경기장 효과음은 작가 메뉴에 노출되고 서로 다른 타격과 마찰을 합성', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { soundOptions } = await import('../js/editor/write/sound-picker.js');
+  const expected = [
+    ['court-whistle', '호루라기'],
+    ['volleyball-bounce', '배구공 탕 탕'],
+    ['court-shoe-squeak', '배구화 끼긱 끼긱'],
+  ];
+  for (const [id, label] of expected) {
+    assert.equal(resolveSoundEffect(label), id);
+    assert.ok(soundOptions(true).some((entry) => entry.id === id && entry.label === label && entry.desc));
+  }
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?court');
+  assert.equal(playEffect('호루라기'), null);
+  unlockAudio(trustedClick);
+  const starts = (source) => calls
+    .filter(([kind, verb]) => kind === source && verb === 'start')
+    .map(([,, at]) => Math.round((at - 4) * 1000));
+  playEffect('호루라기').stop();
+  assert.deepEqual(starts('tone'), [14, 24, 119]);
+  assert.ok(nodes.filter(({ kind }) => kind === 'tone').every(({ node }) => node.type === 'sine'));
+  calls.length = 0;
+  nodes.length = 0;
+  playEffect('배구공 탕 탕').stop();
+  assert.deepEqual(starts('noise'), [0, 67, 340, 407]);
+  calls.length = 0;
+  nodes.length = 0;
+  playEffect('배구화 끼긱 끼긱').stop();
+  assert.deepEqual(starts('tone'), [9, 281]);
+  assert.deepEqual(starts('noise'), [0, 33, 272, 305]);
+  assert.ok(nodes.filter(({ kind }) => kind === 'tone').every(({ node }) => node.type === 'triangle'));
+});
+
+test('타임아웃은 짧은 단발, 경기 종료는 길고 짧은 두 발', async (t) => {
+  const { calls, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?court-whistles');
+  unlockAudio(trustedClick);
+  const times = (kind, verb) => calls.filter(([source, action]) => source === kind && action === verb)
+    .map(([,, at]) => Math.round((at - 4) * 1000));
+  assert.equal(resolveSoundEffect('타임아웃 휘슬'), 'court-timeout');
+  assert.equal(resolveSoundEffect('경기 종료 휘슬'), 'court-match-end');
+  playEffect('타임아웃 휘슬').stop();
+  assert.deepEqual(times('noise', 'start'), [0]);
+  assert.ok(Math.max(...times('tone', 'stop')) < 160);
+  calls.length = 0;
+  playEffect('경기 종료 휘슬').stop();
+  assert.deepEqual(times('noise', 'start'), [0, 570]);
+  assert.ok(times('tone', 'stop').some((at) => at >= 410 && at <= 450));
+  assert.ok(Math.max(...times('tone', 'stop')) < 840);
 });

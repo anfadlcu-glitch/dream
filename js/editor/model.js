@@ -4,6 +4,7 @@
  * 에디터는 작품 JSON(story)을 그대로 들고 고칩니다.
  * 장면·블록 추가/삭제/순서 바꾸기, 새 id 만들기, "이 장면을 어디서 쓰고 있나" 찾기 등.
  */
+import { REFEREE_CALLS } from '../engine/court.js';
 import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
 
 export const BLOCK_LABELS = {
@@ -74,6 +75,10 @@ export const BLOCK_LABELS = {
   cut: { icon: '▯', label: '화면 전환' },
   tactile: { icon: '◇', label: '손으로 단서 열기' },
   receiptWait: { icon: '1', label: '읽음 기다리기' },
+  courtCall: { icon: '▸', label: '타임아웃·시합 종료' },
+  courtTaping: { icon: '◇', label: '테이핑 해주기' },
+  managerNote: { icon: '▤', label: '매니저 노트' },
+  scoreboard: { icon: '▣', label: '점수판 넘기기' },
   imageScene: { icon: '▧', label: '사진 연출' },
 };
 
@@ -88,7 +93,7 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    blocks: ['managerNote', 'scoreboard', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
     effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
@@ -108,7 +113,7 @@ export const GENRE_INFO = {
   },
   daily: {
     icon: '☕', label: '일상·학원', desc: '메신저, SNS, 알림, 달력, 검색 화면, 쪽지', theme: 'default',
-    blocks: ['messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
+    blocks: ['managerNote', 'scoreboard', 'messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
     effects: ['confetti', 'petals', 'leaves', 'snow', 'rain', 'bubbles', 'sparkle'],
   },
 };
@@ -178,6 +183,10 @@ export function newBlock(type, story) {
     case 'echo': return { type, text: '' };
     case 'compare': return { type, title: '', before: '', after: '', clue: '' };
     case 'cut': return { type, style: 'door' };
+    case 'courtCall': return { type, style: 'timeout', text: '', sfx: REFEREE_CALLS.timeout.sound };
+    case 'courtTaping': return { type, target: 'wrist', text: '' };
+    case 'managerNote': return { type, title: '연습 노트', pages: [''] };
+    case 'scoreboard': return { type, homeName: '우리 팀', awayName: '상대 팀', home: 24, away: 24, targetHome: 25 };
     case 'tactile': return { type, style: 'flip', front: '', back: '' };
     case 'receiptWait': return { type, text: '', ms: 3000 };
     case 'imageScene': return { type, style: 'plain', asset: Object.keys(story.assets ?? {})[0] ?? '', text: '' };
