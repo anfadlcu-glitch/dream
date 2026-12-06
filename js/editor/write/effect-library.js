@@ -6,6 +6,7 @@ import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=court1';
 import { TOOL_GROUPS } from './groups.js?v=place1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=real1';
+import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -100,10 +101,10 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   const repeats = el('select', { 'aria-label': '효과음 재생 횟수' },
     ...[1, 2, 3].map((n) => el('option', { value: String(n), text: `${n}회 재생` })));
   const repeatRow = el('label', { hidden: true }, '효과음 반복 ', repeats);
-  const select = (item, mode, lines) => {
+  const select = (item, mode, lines, argument) => {
     preview?.stop();
     close();
-    onUse(item, mode, lines, mode === 'sound' ? Number(repeats.value) : undefined);
+    onUse(item, mode, lines, mode === 'sound' ? Number(repeats.value) : argument);
   };
   const action = (label, onclick, primary = false, aria = label) => el('button', {
     class: `line-btn w-library-action${primary ? ' primary' : ''}`, type: 'button', text: label, 'aria-label': aria, onclick,
@@ -117,11 +118,23 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       ? '최근 사용한 효과와 자주 쓰는 효과부터 보여 줘요.' : `${matches.length}개 연출`;
     results.replaceChildren(...matches.map((item) => {
       const acts = [];
+      const isBlackout = item.id === 'fx:blackout';
+      if (isBlackout) {
+        const seconds = el('input', { type: 'number', inputmode: 'decimal', min: 0, max: BLACKOUT_MAX_SECONDS, step: 'any',
+          placeholder: '기본 0.42초', 'aria-label': '암전 유지 시간 (초)' });
+        acts.push(el('label', {}, '암전 유지 시간 (초) ', seconds));
+        acts.push(action(hasLine || picked ? '현재 줄에 적용' : '암전 넣기', () => {
+          const hold = seconds.value === '' ? BLACKOUT_DEFAULT_HOLD_MS : parseBlackoutHold(seconds.value);
+          if (hold === null) { seconds.reportValidity(); return; }
+          if (hasLine || picked) select(item, 'blackout', undefined, hold);
+          else select(item, 'form', [blackoutTag(hold)]);
+        }, true));
+      }
       if (item.audio) {
         acts.push(action('미리 듣기', (e) => { preview = previewSound(item.audio, e, Number(repeats.value)); }, false, `${item.label} 미리 듣기`));
         acts.push(action('넣기', () => select(item, 'sound'), true, `${item.label} 넣기`));
       }
-      if (item.tool && picked) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
+      if (item.tool && picked && !isBlackout) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'cinematic'), true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '대화방 꾸미기', () => select(item, item.action), true));
@@ -131,7 +144,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         openPuzzleCopy(item, (lines) => onUse(item, 'form', lines));
       }, true, `${item.label} 문구 직접 쓰기`));
       const forms = item.forms ?? [];
-      if (forms.length) {
+      if (forms.length && !isBlackout) {
         const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '예시 넣기' : label,
           () => select(item, 'form', lines), !acts.length && forms.length === 1,
           forms.length === 1 ? `${item.label} ${item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
