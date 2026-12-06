@@ -343,7 +343,7 @@ export function parseStory(source, options = {}) {
   const push = (block, cond) => {
     if (cond) block.if = cond;
     scene.blocks.push(block);
-    if (!['goto', 'memory', 'pause', 'sound', 'rename', 'mood', 'callend', 'ambient'].includes(block.type) && !anchors.has(sourceLine)) {
+    if (!['goto', 'memory', 'pause', 'rename', 'mood', 'callend'].includes(block.type) && !anchors.has(sourceLine)) {
       anchors.set(sourceLine, { sceneId: scene.id, block });
     }
     return block;

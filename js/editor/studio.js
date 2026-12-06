@@ -1,5 +1,6 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
 import { newGame } from '../engine/player.js';
+import { previewBeat } from './preview-effects.js';
 import { BLOCK_LABELS, sceneLabel } from './model.js';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
@@ -63,11 +64,8 @@ export function studioPreview(story, { sceneId, blockIndex, vars, forceBlock = f
   const scene = story.scenes[game.sceneId];
   const first = Number.isInteger(blockIndex) && blockIndex >= 0 ? scene?.blocks[blockIndex] : null;
   if (!first) return { story, game, label: sceneLabel(story, game.sceneId) };
-  game.index = blockIndex;
+  const beat = previewBeat(scene.blocks, blockIndex, first, forceBlock);
+  game.index = beat.first;
   const label = `${sceneLabel(story, game.sceneId)} · ${blockIndex + 1}번 ${blockSummary(first, story).label}`;
-  if (!first.if || !forceBlock) return { story, game, label };
-  // 해당 블록만 미리보기에서 열어요. 원고와 이후 분기 조건은 그대로예요.
-  const blocks = [...scene.blocks];
-  blocks[blockIndex] = { ...first, if: undefined };
-  return { story: { ...story, scenes: { ...story.scenes, [game.sceneId]: { ...scene, blocks } } }, game, label };
+  return { story: { ...story, scenes: { ...story.scenes, [game.sceneId]: { ...scene, blocks: beat.blocks } } }, game, label };
 }

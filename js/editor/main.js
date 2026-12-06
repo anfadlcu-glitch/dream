@@ -7,7 +7,8 @@
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=20261206-1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js';
+import { createReader } from '../reader/renderer.js?v=preview2';
+import { previewSettings } from './preview-effects.js';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
@@ -24,7 +25,7 @@ import { checkView } from './views/check.js';
 import { backupView } from './views/backup.js?v=20261206-1';
 import { publishView } from './views/publish.js?v=manage1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=preview2';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },
@@ -233,7 +234,7 @@ function renderEditor() {
     el('div', { class: 'ed-titles' },
       el('span', { class: 'studio-brand', text: 'DREAM 작가 스튜디오' }), titleEl, statusEl),
     el('button', { class: 'btn small primary studio-preview-primary', type: 'button', text: '미리보기', 'aria-label': '현재 편집 위치부터 미리보기',
-      onclick: () => startPreview({ sceneId: state.sceneId, blockIndex: state.tab === 'scenes' ? state.blockIndex : -1, forceBlock: true }) }),
+      onclick: (event) => startPreview({ sceneId: state.sceneId, blockIndex: state.tab === 'scenes' ? state.blockIndex : -1, forceBlock: true }, event) }),
   );
   const mobileSteps = el('nav', { class: 'studio-steps-mobile', 'aria-label': '편집 단계' },
     STUDIO_STEPS.map((step, index) => el('button', {
@@ -279,7 +280,7 @@ function renderTab() {
 }
 
 // ── 미리보기 ──
-function startPreview(options = {}) {
+function startPreview(options = {}, activation, mute) {
   if (saveTimer) saveNow();
   const prepared = prepareStory(state.story);
   if (!prepared.story) {
@@ -299,21 +300,14 @@ function startPreview(options = {}) {
       ctx.focusStudio(`[data-outline="${back.index}"] .studio-block-toggle`);
     } else app.querySelector('.studio-preview-primary')?.focus({ preventScroll: true });
   };
-  const restart = () => {
-    previewReader?.destroy();
-    startPreview(options);
-  };
+  previewReader?.destroy();
   const saved = storage.get('settings', {});
-  const settings = {
-    reduceMotion: Boolean(saved.reduceMotion) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    sfxMuted: saved.sfxMuted === true,
-    vibrateOff: saved.vibrateOff === true,
-    readAll: saved.readAll === true,
-  };
+  const settings = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches, mute);
+  const restart = (event) => startPreview(options, event, settings.sfxMuted);
   previewReader = createReader({
     story, names: resolveNames(story, {}), game, settings,
     onMenu: () => openSheet('미리보기 메뉴', (closeSheet) => [
-      el('button', { class: 'btn', type: 'button', text: '같은 위치·조건으로 다시', onclick: () => { closeSheet(); restart(); } }),
+      el('button', { class: 'btn', type: 'button', text: '같은 위치·조건으로 다시', onclick: (event) => { closeSheet(); restart(event); } }),
       el('button', { class: 'btn primary', type: 'button', text: '편집 위치로 돌아가기', onclick: () => { closeSheet(); close(); } }),
     ]),
     onEnding: () => false,
@@ -325,12 +319,15 @@ function startPreview(options = {}) {
     el('div', { class: 'preview-banner studio-preview-banner' },
       el('div', {}, el('span', { text: `미리보기 · ${label}` }),
         options.blockIndex >= 0 ? el('small', { text: '이전 장면에서 쌓인 기억은 적용하지 않아요.' }) : null),
-      el('button', { class: 'btn small', type: 'button', text: '편집으로', onclick: close }),
+      el('div', { class: 'row-tools' },
+        el('button', { class: 'btn small', type: 'button', text: settings.reduceMotion ? '연출 줄이기 켜짐' : settings.sfxMuted ? '소리 켜고 다시 보기' : '소리 끄기',
+          disabled: settings.reduceMotion, onclick: (event) => startPreview(options, event, !settings.sfxMuted) }),
+        el('button', { class: 'btn small', type: 'button', text: '편집으로', onclick: close })),
     ),
     previewReader.root,
   );
   window.scrollTo(0, 0);
-  previewReader.begin();
+  previewReader.begin(activation);
 }
 
 const requested = new URLSearchParams(location.search).get('id');

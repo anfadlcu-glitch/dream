@@ -366,3 +366,5 @@ body.write-page #app { max-width: none; padding: 0; }
   .w-library-actions { max-width: 245px; justify-content: flex-end; }
 }
 .w-row > button[hidden] { display: none; }
+
+.w-preview-bar { flex-wrap: wrap; }

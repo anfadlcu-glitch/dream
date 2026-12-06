@@ -44,3 +44,25 @@ test('조건부 문장도 프리뷰로 열고 원고의 조건은 건드리지 �
   assert.equal(step(x.ready, x.game).block.text, '열쇠가 보인다.');
   assert.ok(!step(x.ready, x.game).block.if);
 });
+
+test('커서 앞에 붙인 화면 전환과 소리 큐부터 같은 순서로 미리보기', () => {
+  const raw = '# 복도\n앞 내용.\n\n[전환: 눈뜨기]\n[소리: 물방울]\n낯선 천장이 보였다.';
+  const { ready, game, at, original } = sample(raw, '천장이');
+  assert.equal(game.index, 1);
+  assert.equal(at.index, 3);
+  const cut = step(ready, game);
+  const sound = step(ready, cut.game);
+  const text = step(ready, sound.game);
+  assert.equal(cut.block.style, 'eyelids');
+  assert.equal(sound.block.sfx, 'water-drop');
+  assert.equal(text.block.text, '낯선 천장이 보였다.');
+  assert.equal(original.scenes.s1.blocks[0].text, '앞 내용.');
+  assert.equal(sample(raw, '물방울').at.index, 2, 'standalone cue is selectable directly');
+});
+
+test('다른 갈래의 효과나 이전 장면의 소리는 끌어오지 않음', () => {
+  const raw = '# 이전\n[소리: 노크]\n# 목표\n[기억: 허락 = 아니오]\n[조건: 허락] [전환: 잔상]\n그냥 텅 비었다.';
+  const {ready, game} = sample(raw, '텅');
+  assert.equal(game.sceneId, 's2');
+  assert.equal(step(ready, game).block.text, '그냥 텅 비었다.');
+});

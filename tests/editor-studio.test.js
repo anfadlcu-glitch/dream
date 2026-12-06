@@ -40,3 +40,21 @@ test('현재 블록 미리보기는 선택한 조건·변수만 복사본에 적
   assert.equal(configured.story.scenes.gate.blocks[1].if.flag, 'picked');
   assert.equal(configured.game.vars.picked, true);
 });
+
+test('블록 미리보기는 바로 앞 연출을 포함하고 다른 조건의 연출은 건너뜀', () => {
+  const story = {
+    meta: { title: '샘플' }, start: 'start', endings: {}, characters: {}, variables: {},
+    scenes: { start: { blocks: [
+      { type: 'narration', text: '이전' },
+      { type: 'cut', style: 'eyelids' },
+      { type: 'sound', sfx: 'water-drop' },
+      { type: 'narration', text: '천장이 보였다.' },
+      { type: 'cut', style: 'dissolve', if: { var: 'outside', eq: true } },
+      { type: 'narration', text: '아무 효과 없음' },
+    ] } },
+  };
+  const { game } = studioPreview(story, { sceneId:'start', blockIndex:3, forceBlock:true });
+  assert.equal(game.index,1);
+  assert.equal(studioPreview(story, { sceneId:'start', blockIndex:5, forceBlock:true }).game.index,5);
+  assert.equal(story.scenes.start.blocks.length,6);
+});
