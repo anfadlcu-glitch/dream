@@ -2610,6 +2610,61 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 .fl-result-text { margin: 0; font-size: 1rem; font-weight: 500; line-height: 1.7;
   white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
 
+/* Steel doors under a moving beam; only evidence catches the light. */
+.fl-locker-room {
+  aspect-ratio: 4 / 3; background: var(--color-locker-room); isolation: isolate;
+  border: 1px solid var(--color-locker-rim);
+}
+.fl-locker-bank {
+  position: absolute; inset: 8% 5% 9%; display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4px; padding: 4px; border: 1px solid var(--color-locker-frame); border-radius: 3px;
+  background: linear-gradient(105deg, var(--color-locker-glint-wall), var(--color-locker-frame-shade) 42%, var(--color-locker-frame-edge) 100%);
+  box-shadow: 0 9px 12px var(--color-locker-floor), inset 0 0 0 2px var(--color-locker-inset);
+}
+.fl-locker-door {
+  position: relative; min-width: 0; border: 1px solid var(--color-locker-grit); border-radius: 2px;
+  background:
+    repeating-linear-gradient(176deg, var(--color-locker-seam) 0 1px, transparent 1px 5px),
+    linear-gradient(97deg, var(--color-locker-steel-light), var(--color-locker-steel-edge) 5%, var(--color-locker-steel-mid) 15%, var(--color-locker-steel-shadow) 87%, var(--color-locker-door-edge) 100%);
+  box-shadow: inset 0 1px 1px var(--color-locker-door-highlight), inset 0 -2px var(--color-locker-door-inset), 2px 2px 1px var(--color-locker-door-shadow);
+}
+.fl-locker-number {
+  position: absolute; top: 17%; left: 50%; transform: translateX(-50%);
+  padding: 1px 4px; border: 1px solid var(--color-locker-number-border); border-radius: 2px;
+  color: var(--color-locker-number-ink); background: var(--color-locker-number-plate); font: 800 clamp(9px, 2.7vw, 12px)/1.25 monospace;
+  letter-spacing: 0.035em; box-shadow: 0 1px 1px var(--color-locker-number-shadow);
+}
+.fl-locker-vents {
+  position: absolute; width: 52%; height: 13px; bottom: 16%; left: 24%;
+  background: repeating-linear-gradient(to bottom, var(--color-locker-vent) 0 2px, var(--color-locker-vent-edge) 2px 3px, transparent 3px 5px);
+}
+.fl-locker-handle {
+  position: absolute; top: 44%; right: 12%; width: 10px; height: 18px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-locker-handle-dark), var(--color-locker-handle-light) 49%, var(--color-locker-handle-mid) 72%);
+  border: 1px solid var(--color-locker-handle-edge); box-shadow: 0 1px 2px var(--color-locker-handle-shadow);
+}
+.fl-locker-room:not(.lit) .fl-dark { background: linear-gradient(160deg, var(--color-locker-dark-top), var(--color-locker-dark-bottom)); }
+.fl-locker-room.lit .fl-dark {
+  background: radial-gradient(circle at var(--lx) var(--ly), var(--color-locker-beam-core) 0, var(--color-locker-beam-inner) 23px, var(--color-locker-beam-mid) 45px, var(--color-locker-beam-outer) 88px, var(--color-locker-beam-dark) 114px);
+}
+.fl-locker-glint {
+  display: none; position: absolute; z-index: 0; left: 50%; top: 52%; width: 16px; height: 16px;
+  background: var(--color-locker-glint); clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  transform: translate(-50%, -50%) scale(.85);
+}
+.fl-locker-door.reflecting .fl-locker-glint { display: block; animation: fl-locker-catch 450ms ease-out both; }
+@keyframes fl-locker-catch {
+  from { opacity: .6; transform: translate(-50%, -50%) scale(.65); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+  to { opacity: .95; transform: translate(-50%, -50%) scale(.85); }
+}
+.fl-locker-room.still .fl-locker-glint { animation: none; }
+@media (prefers-reduced-motion: reduce) { .fl-locker-glint { animation: none !important; } }
+.fl-locker-context { margin: 10px 0 0; color: var(--color-text); font-size: .9rem; line-height: 1.65; text-align: start; }
+.fl-locker-status { margin-block-end: 8px; }
+.b-flash .hr-next[hidden], .b-flash .hr-fallback[hidden] { display: none; }
+
 /* 조각 퍼즐: 돌아간 종이 4조각 → 한 장 */
 .b-jigsaw { margin: 18px 0; }
 .jg-zone { --size: min(300px, calc(100vw - 72px)); position: relative; width: var(--size); height: var(--size); margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }

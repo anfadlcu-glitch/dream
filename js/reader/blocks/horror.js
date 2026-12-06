@@ -411,7 +411,192 @@ export function flashSpots(block) {
   return { clue: SPOTS[a], taboo: SPOTS[b] };
 }
 
+// The published locker scene predates numbered targets. Recognize only this exact
+// authored clue shape; all ordinary flashlights keep their original rules.
+export function lockerClues(block) {
+  if (block.taboo) return null;
+  const clue = /^((?:0001~0006은 모두 비어 있다)[^\n]*?\.)(?:\s+)(0007에만 [^\n]+?\.)(?:\s+)(그리고 내 꼬리표와 같은 0008 사물함은 [^\n]+\.)$/.exec(block.clue ?? '');
+  return clue && { empty: clue[1], doors: { '0007': clue[2], '0008': clue[3] } };
+}
+
+function drawLockerFlashlight(block, ctx, clues) {
+  const ids = ['0007', '0008'];
+  const found = new Set();
+  const nodes = new Map();
+  const bank = el('div', { class: 'fl-locker-bank', 'aria-hidden': 'true' });
+  for (let i = 1; i <= 8; i++) {
+    const id = String(i).padStart(4, '0');
+    const glint = ids.includes(id) ? el('span', { class: 'fl-locker-glint' }) : null;
+    const door = el('div', { class: 'fl-locker-door', 'data-door': id },
+      el('span', { class: 'fl-locker-number', text: id }),
+      el('span', { class: 'fl-locker-vents' }),
+      el('span', { class: 'fl-locker-handle' }, glint));
+    nodes.set(id, door);
+    bank.append(door);
+  }
+  const room = el('div', { class: `fl-room fl-locker-room${ctx.reduceMotion ? ' still' : ''}`, tabindex: '0', role: 'application',
+    'aria-label': '사물함 여덟 칸. 손전등으로 비춰 두 단서를 찾으세요. 키보드는 방향키로 칸을 옮기고 스페이스를 길게 누르세요.' },
+    bank, el('div', { class: 'fl-dark', 'aria-hidden': 'true' }));
+  const results = el('div', { class: 'fl-locker-results', 'aria-label': '발견한 단서' });
+  const status = el('p', { class: 'hr-hint fl-locker-status', role: 'status', text: '사물함을 훑다가 빛이 반사되는 칸을 잠깐 비춰 보세요. (0/2)' });
+  const next = nextButton(ctx);
+  const box = el('section', { class: 'b-flash' },
+    block.text ? el('p', { class: 'fl-caption', text: ctx.text(block.text) }) : null);
+  const help = laterButton('손전등으로 다음 단서 찾기', ctx.reduceMotion ? 0 : 5000, () => {
+    const id = ids.find((id) => !found.has(id));
+    if (id) discover(id);
+  });
+
+  function renderClue(id) {
+    const card = el('div', { class: 'fl-result', 'data-clue': id },
+      el('p', { class: 'fl-result-title', text: `발견한 단서 · ${id}` }),
+      el('p', { class: 'fl-result-text', text: ctx.text(clues.doors[id]) }));
+    results.append(card);
+  }
+
+  const addEmptyContext = () => results.append(el('p', { class: 'fl-locker-context', text: ctx.text(clues.empty) }));
+  if (ctx.chosen !== undefined) {
+    ids.forEach(renderClue);
+    addEmptyContext();
+    box.append(results);
+    ctx.append(box);
+    return 1;
+  }
+
+  box.append(room, status, results, el('div', { class: 'hr-actions' }, help), next);
+  let pointer = null;
+  let held = false;
+  let keyboardDoor = 0;
+  let aim = null;
+  let hovering = null;
+  let charged = 0;
+  let last = 0;
+  let raf = 0;
+
+  function light(x, y) {
+    const r = room.getBoundingClientRect();
+    room.style.setProperty('--lx', `${x - r.left}px`);
+    room.style.setProperty('--ly', `${y - r.top}px`);
+    room.classList.add('lit');
+    const id = ids.find((id) => {
+      if (found.has(id)) return false;
+      const d = nodes.get(id).getBoundingClientRect();
+      return x >= d.left && x <= d.right && y >= d.top && y <= d.bottom;
+    }) ?? null;
+    if (id !== hovering) {
+      if (hovering) nodes.get(hovering).classList.remove('reflecting');
+      if (id) nodes.get(id).classList.add('reflecting');
+      hovering = id;
+      charged = 0;
+      last = 0;
+    }
+  }
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    charged = 0;
+    last = 0;
+    held = false;
+    const prev = pointer;
+    pointer = null;
+    if (prev !== null && room.hasPointerCapture?.(prev)) room.releasePointerCapture(prev);
+    aim = null;
+    if (hovering) nodes.get(hovering).classList.remove('reflecting');
+    hovering = null;
+    room.classList.remove('lit');
+  }
+
+  function discover(id) {
+    if (found.has(id)) return;
+    found.add(id);
+    nodes.get(id).classList.remove('reflecting');
+    renderClue(id);
+    status.textContent = found.size === ids.length
+      ? '두 단서를 모두 찾았어요. 아래에서 읽고 계속할 수 있어요. (2/2)'
+      : `${id}번에서 단서를 찾았어요. 남은 사물함을 비춰 보세요. (1/2)`;
+    ctx.vibrate?.(25);
+    if (found.size === ids.length) {
+      const moveFocus = [room, help].includes(document.activeElement);
+      stop();
+      room.remove();
+      help.dataset.done = '1';
+      help.hidden = true;
+      addEmptyContext();
+      next.hidden = false;
+      if (moveFocus) next.focus({ preventScroll: true });
+    }
+  }
+
+  function tick(now) {
+    if (!room.isConnected || (!held && pointer === null) || !aim) return;
+    light(...aim);
+    if (hovering) {
+      charged += last ? Math.min(120, now - last) : 0;
+      last = now;
+      if (charged >= CLUE_MS) discover(hovering);
+    }
+    if (room.isConnected) raf = requestAnimationFrame(tick);
+  }
+
+  room.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0 || pointer !== null) return;
+    stop();
+    pointer = e.pointerId;
+    try { room.setPointerCapture(e.pointerId); } catch { /* pointer ended */ }
+    aim = [e.clientX, e.clientY];
+    light(...aim);
+    raf = requestAnimationFrame(tick);
+  });
+  room.addEventListener('pointermove', (e) => {
+    if (pointer !== e.pointerId && !(pointer === null && !held && e.pointerType === 'mouse')) return;
+    aim = [e.clientX, e.clientY];
+    light(...aim);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    room.addEventListener(event, (e) => { if (e.pointerId === pointer) stop(); });
+  }
+  room.addEventListener('pointerleave', () => { if (pointer === null && !held) stop(); });
+
+  function keyboardAim() {
+    const id = String(keyboardDoor + 1).padStart(4, '0');
+    const d = nodes.get(id).getBoundingClientRect();
+    aim = [d.left + d.width / 2, d.top + d.height / 2];
+    light(...aim);
+  }
+
+  room.addEventListener('keydown', (e) => {
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
+    if (delta === undefined && e.key !== ' ' && e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (pointer !== null) return;
+    if (delta !== undefined) {
+      keyboardDoor = Math.max(0, Math.min(7, keyboardDoor + delta));
+      keyboardAim();
+    } else if (!held && !e.repeat) {
+      held = true;
+      charged = last = 0;
+      keyboardAim();
+      raf = requestAnimationFrame(tick);
+    }
+  });
+  room.addEventListener('keyup', (e) => {
+    if (!held || (e.key !== ' ' && e.key !== 'Enter')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    stop();
+    keyboardAim();
+  });
+  room.addEventListener('blur', stop);
+  ctx.onDispose?.(stop);
+  ctx.append(box);
+  return 1;
+}
+
 export function drawFlashlight(block, ctx) {
+  const lockers = lockerClues(block);
+  if (lockers) return drawLockerFlashlight(block, ctx, lockers);
   const spots = flashSpots(block);
   const marker = (className, text, coordinates) => el('span', { class: `fl-item ${className}`, text, 'aria-hidden': 'true',
     vars: { '--x': `${coordinates[0]}%`, '--y': `${coordinates[1]}%` } });
