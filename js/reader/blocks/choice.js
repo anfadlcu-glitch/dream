@@ -1,7 +1,7 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
 import { visibleOptions, timeoutOption, silenceIndex, timerIndex } from '../../engine/player.js';
-import { mountTimer } from '../timer.js?v=match1';
+import { mountTimer } from '../timer.js?v=place1';
 import { CHOICE_STYLES } from '../../engine/story.js';
 import { openCallCard } from './call.js';
 

@@ -391,14 +391,8 @@
 /* =========================================================
    분위기 (장면 안에서 배경·글자색이 천천히 바뀜)
    ========================================================= */
-.reader[data-mood='night'] {
-  --color-bg: #141a2c; --color-surface: #1e2640; --color-text: #dfe4f3; --color-text-muted: #8e98b8; --color-border: #2c3657; --color-accent: #9fb0ff; --color-on-accent: #141a2c;
-}
 .reader[data-mood='dusk'] {
   --color-bg: #fbe3d2; --color-surface: #fff3ea; --color-text: #3e2430; --color-text-muted: #96707c; --color-border: #f0cdb9; --color-accent: #d9603f;
-}
-.reader[data-mood='rain'] {
-  --color-bg: #dfe5ea; --color-surface: #eef2f5; --color-text: #26323c; --color-text-muted: #6c7b87; --color-border: #c9d3db; --color-accent: #4c7395;
 }
 .reader[data-mood='memory'] {
   --color-bg: #efe3c8; --color-surface: #f8efdb; --color-text: #4a3b26; --color-text-muted: #8f7b5b; --color-border: #dccaa4; --color-accent: #9c7234;
@@ -1071,4 +1065,52 @@
   --color-cine-film: rgb(226 117 52 / .43);
   --color-cine-camera-line: rgb(142 155 155 / .58);
   --color-cine-rec-strip: rgb(24 36 41 / .18);
+}
+
+/* =========================================================
+   장소 배경 8종 ([배경: 체육관] / mood: 'gym' …) — 본문 뒤에 아주 연하게
+   그림(선·점·빛)은 투명도 0.06~0.12. 본문 뒤에는 반투명 종이(--place-paper)가 받쳐 줘요.
+   night·rain은 예전의 진한 분위기 대신 이 장소 배경이에요.
+   ========================================================= */
+:root {
+  --place-paper: rgb(250 249 246 / 0.82);       /* 본문 뒤 반투명 종이 */
+  --place-ink: rgb(60 48 32 / 0.07);             /* 라인아트 선 */
+  --place-bg-gym: #FAF6EE;                       /* 체육관: 따뜻한 우드 */
+  --place-bg-classroom: #FDF4EC;                 /* 방과 후 교실: 노을빛 크림 */
+  --place-beam: rgb(255 196 140 / 0.12);         /* 창틀 빛줄기 */
+  --place-bg-bus: #F1F5F9;                       /* 비 오는 버스: 블루그레이 */
+  --place-bokeh-1: rgb(255 190 110 / 0.12);      /* 가로등 */
+  --place-bokeh-2: rgb(120 150 190 / 0.1);       /* 창밖 불빛 */
+  --place-bg-rain: #EEF0F1;                      /* 빗속: 서늘한 스톤 그레이 */
+  --place-rain-line: rgb(90 105 120 / 0.08);
+  --place-bg-cafe: #F7F0E6;                      /* 심야 카페·자취방: 웜 베이지 */
+  --place-lamp: rgb(255 200 130 / 0.12);         /* 조명 */
+  --place-vignette-warm: rgb(110 80 50 / 0.1);
+  --place-bg-night: #EEF0FA;                     /* 밤하늘·옥상: 옅은 인디고 */
+  --place-star: rgb(70 80 140 / 0.12);
+  --place-bg-corridor: #EEF1F2;                  /* 어두운 복도·지하: 서늘하게 */
+  --place-vignette-cold: rgb(30 40 50 / 0.12);
+  --place-tube: rgb(200 235 230 / 0.12);         /* 희미한 형광등 */
+  /* 라인아트 (선은 mask로만 씀: 색은 위 --place-ink) */
+  --place-art-gym: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='20' y='110' width='560' height='270'/%3E%3Cline x1='300' y1='110' x2='300' y2='380'/%3E%3Cline x1='200' y1='110' x2='200' y2='380'/%3E%3Cline x1='400' y1='110' x2='400' y2='380'/%3E%3Cline x1='300' y1='20' x2='300' y2='110'/%3E%3Cpath d='M300 30 L300 80 M300 30 H300' /%3E%3Cg stroke-width='1'%3E%3Crect x='170' y='30' width='260' height='50'/%3E%3Cpath d='M170 40H430M170 50H430M170 60H430M170 70H430M190 30V80M210 30V80M230 30V80M250 30V80M270 30V80M290 30V80M310 30V80M330 30V80M350 30V80M370 30V80M390 30V80M410 30V80'/%3E%3C/g%3E%3Cline x1='170' y1='30' x2='170' y2='110'/%3E%3Cline x1='430' y1='30' x2='430' y2='110'/%3E%3C/svg%3E");
+}
+:root[data-mode='dark'] {
+  --place-paper: rgb(9 9 11 / 0.82);
+  --place-ink: rgb(230 220 200 / 0.07);
+  --place-bg-gym: #17140F;
+  --place-bg-classroom: #1A1411;
+  --place-beam: rgb(255 170 110 / 0.08);
+  --place-bg-bus: #10151C;
+  --place-bokeh-1: rgb(255 180 90 / 0.1);
+  --place-bokeh-2: rgb(110 150 210 / 0.08);
+  --place-bg-rain: #121416;
+  --place-rain-line: rgb(170 185 200 / 0.08);
+  --place-bg-cafe: #17130E;
+  --place-lamp: rgb(255 190 110 / 0.08);
+  --place-vignette-warm: rgb(0 0 0 / 0.12);
+  --place-bg-night: #0B1024;                     /* 깊은 밤하늘 */
+  --place-star: rgb(220 228 255 / 0.12);
+  --place-bg-corridor: #0D0F11;
+  --place-vignette-cold: rgb(0 0 0 / 0.12);
+  --place-tube: rgb(170 230 220 / 0.07);
 }

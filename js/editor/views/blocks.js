@@ -17,7 +17,7 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
 import { SPORT_LIMITS } from '../../engine/sports.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=match1';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=place1';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=rally3';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
@@ -84,9 +84,9 @@ const GAUGE_NAMES = { heart: '♥ 하트 5칸', bar: '▬ 막대', danger: '⚠ 
 const WEATHERS = ['', '☀', '⛅', '☁', '☂', '❄', '🌫', '⚡', '🌙'];
 const MOOD_NAMES = {
   none: '원래대로 (테마 색)',
-  night: '🌙 밤',
+  night: '장소: 밤하늘·옥상 (별 점)',
   dusk: '🌇 노을',
-  rain: '☔ 비 오는 날',
+  rain: '장소: 빗속 (은은한 빗줄기)',
   memory: '📷 회상 (빛바랜 사진)',
   danger: '⚠ 위험 (붉은 어둠)',
   dreamy: '✨ 꿈결',
@@ -96,6 +96,12 @@ const MOOD_NAMES = {
   neon: '🌃 네온 (밤거리)',
   snowy: '⛄ 눈 오는 날',
   deep: '🌊 심해 (깊은 바다)',
+  gym: '장소: 체육관 (코트·네트 선)',
+  classroom: '장소: 방과 후 교실 (노을빛)',
+  bus: '장소: 비 오는 버스 (창밖 불빛)',
+  cafe: '장소: 심야 카페·자취방 (조명)',
+  corridor: '장소: 어두운 복도·지하',
+  paper: '장소: 기본 종이로 (장소 배경 끄기)',
 };
 const KIND_NAMES = { say: '💬 보통', thought: '💭 속마음', shout: '❗ 외침', whisper: '🤫 속삭임', phone: '📞 전화 너머', echo: '🌀 메아리·회상', sing: '♪ 노래' };
 const BREAK_NAMES = { line: '── 구분선', dots: '· · · 점 세 개', time: '— 시간 흐름 —', chapter: '📖 챕터 제목' };
@@ -938,7 +944,7 @@ function effectOptions(genre) {
 function mood(ctx, block, body) {
   body.append(
     selectBox(MOODS.map((v) => ({ value: v, label: MOOD_NAMES[v] })), block.mood ?? 'night', (v) => { block.mood = v; ctx.changed(); }, { 'aria-label': '분위기' }),
-    el('p', { class: 'hint', text: '여기부터 배경과 글자색이 천천히 바뀌어요. 장면이 바뀌거나 「원래대로」 블록을 만나면 테마 색으로 돌아와요. 독자 화면에는 글이 남지 않아요.' }),
+    el('p', { class: 'hint', text: '분위기: 여기부터 배경과 글자색이 바뀌고, 장면이 바뀌면 돌아와요. 「장소:」는 본문 뒤에 아주 연한 장소 그림을 깔고, 다음 장소가 나올 때까지 장면이 바뀌어도 남아요. 독자 화면에는 글이 남지 않아요.' }),
   );
 }
 

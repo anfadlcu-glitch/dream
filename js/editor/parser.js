@@ -201,6 +201,17 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
+/** [배경: ○○] 장소 낱말 → 장소 배경 이름 (앞의 낱말이 대표, 뒤는 같은 뜻) */
+export const PLACE_WORDS = {
+  체육관: 'gym', 코트: 'gym',
+  교실: 'classroom', '방과 후 교실': 'classroom',
+  버스: 'bus', '차 안': 'bus',
+  빗속: 'rain', 비: 'rain',
+  카페: 'cafe', 자취방: 'cafe',
+  밤하늘: 'night', 옥상: 'night',
+  복도: 'corridor', 지하: 'corridor',
+  기본: 'paper', 종이: 'paper',
+};
 export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
@@ -988,6 +999,17 @@ export function parseStory(source, options = {}) {
       if (!text) return fail(line, '[대화: 이름] 뒤에 말할 내용을 써 주세요.');
       push({ type: 'dialogue', character: characterId(speaker), presentation: 'face', text }, cond);
       chars += text.length;
+      return;
+    }
+
+    // 장소 배경: [배경: 체육관] → 다음 [배경]까지 본문 뒤에 아주 연한 장소 그림 ([배경: 기본]이면 원래 종이)
+    const place = t.match(/^\[배경\s*[:：]\s*([^\]]+)\]$/);
+    if (place) {
+      narr = null;
+      const word = place[1].replace(/\s+/g, ' ').trim();
+      const mood = PLACE_WORDS[/** @type {keyof typeof PLACE_WORDS} */ (word)] ?? (Object.values(PLACE_WORDS).includes(word) ? word : null);
+      if (mood) push({ type: 'mood', mood }, cond);
+      else warn(line, `[배경: ${word}]은 없는 장소예요. ${Object.keys(PLACE_WORDS).filter((_, i) => i % 2 === 0).join('·')} 중에서 골라 주세요.`);
       return;
     }
 

@@ -3410,3 +3410,87 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
   to { opacity: 1; transform: perspective(15rem) rotateX(0); }
 }
 @media (prefers-reduced-motion: reduce) { .court-digit-flip { animation: none; } }
+
+/* =========================================================
+   장소 배경 8종 — .place-bg 한 장이 본문 뒤에 깔려요 (색·그림은 tokens.css의 --place-*)
+   바뀔 때 새 그림이 0.8초 동안 겹쳐 나타나요. 본문 뒤에는 반투명 종이가 받쳐서 글씨는 그대로 선명해요.
+   ========================================================= */
+.reader[data-place] { position: relative; isolation: isolate; transition: background 0.8s ease; }
+.place-bg {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--place-tint); animation: place-in 0.8s ease both;
+}
+.place-bg.in-preview { position: absolute; }
+.place-bg.leaving { animation: place-out 0.8s ease both; }
+.place-bg::before, .place-bg::after { content: ''; position: absolute; inset: 0; }
+@keyframes place-in { from { opacity: 0; } }
+@keyframes place-out { to { opacity: 0; } }
+/* 본문 뒤 반투명 종이 (양옆은 살짝 열어 배경이 비치게) */
+.reader[data-place] .page {
+  background: linear-gradient(90deg, transparent, var(--place-paper) 14px, var(--place-paper) calc(100% - 14px), transparent);
+  min-height: calc(100dvh - 52px); /* 글이 짧아도 종이 판 끝선이 보이지 않게 */
+  transition: background 0.8s ease;
+}
+.reader[data-place] .topbar { background: color-mix(in srgb, var(--color-bg) 86%, transparent); }
+
+/* 1 체육관: 우드 틴트 + 코트 라인·네트 워터마크 */
+.place-gym { --place-tint: var(--place-bg-gym); }
+.place-gym::before {
+  background-color: var(--place-ink);
+  -webkit-mask: var(--place-art-gym) center 58% / min(92vw, 640px) auto no-repeat;
+  mask: var(--place-art-gym) center 58% / min(92vw, 640px) auto no-repeat;
+}
+/* 2 방과 후 교실: 노을빛 크림 + 창틀 사이로 드는 사선 빛줄기 */
+.place-classroom { --place-tint: var(--place-bg-classroom); }
+.place-classroom::before {
+  background:
+    linear-gradient(115deg, transparent 0 34%, var(--place-beam) 34% 44%, transparent 44% 50%, var(--place-beam) 50% 58%, transparent 58%),
+    radial-gradient(120% 80% at 100% 0%, var(--place-beam), transparent 60%);
+}
+/* 3 비 오는 버스: 블루그레이 + 창밖 흐릿한 보케 */
+.place-bus { --place-tint: var(--place-bg-bus); }
+.place-bus::before {
+  filter: blur(10px);
+  background:
+    radial-gradient(circle at 12% 22%, var(--place-bokeh-1) 0 18px, transparent 19px),
+    radial-gradient(circle at 84% 14%, var(--place-bokeh-2) 0 26px, transparent 27px),
+    radial-gradient(circle at 70% 64%, var(--place-bokeh-1) 0 14px, transparent 15px),
+    radial-gradient(circle at 22% 78%, var(--place-bokeh-2) 0 22px, transparent 23px),
+    radial-gradient(circle at 92% 88%, var(--place-bokeh-1) 0 20px, transparent 21px),
+    radial-gradient(circle at 46% 40%, var(--place-bokeh-2) 0 12px, transparent 13px);
+}
+/* 4 빗속: 스톤 그레이 + 은은한 빗줄기 (천천히 내림) */
+.place-rain { --place-tint: var(--place-bg-rain); }
+.place-rain::before {
+  background: repeating-linear-gradient(102deg, transparent 0 22px, var(--place-rain-line) 22px 23px, transparent 23px 47px);
+  background-size: 100% 240px;
+  animation: place-rain 1.6s linear infinite;
+}
+@keyframes place-rain { to { background-position: -50px 240px; } }
+/* 5 심야 카페·자취방: 웜 베이지 + 위쪽 조명 + 가장자리 비네팅 */
+.place-cafe { --place-tint: var(--place-bg-cafe); }
+.place-cafe::before { background: radial-gradient(60% 45% at 50% 8%, var(--place-lamp), transparent 70%); }
+.place-cafe::after { background: radial-gradient(130% 100% at 50% 40%, transparent 55%, var(--place-vignette-warm)); }
+/* 6 밤하늘·옥상: 옅은 인디고 (어두운 화면에서는 깊은 밤하늘) + 미세한 별 */
+.place-night { --place-tint: var(--place-bg-night); }
+.place-night::before {
+  background:
+    radial-gradient(circle at 8% 12%, var(--place-star) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 23% 31%, var(--place-star) 0 1px, transparent 1.4px),
+    radial-gradient(circle at 41% 8%, var(--place-star) 0 1.4px, transparent 1.8px),
+    radial-gradient(circle at 63% 22%, var(--place-star) 0 1px, transparent 1.4px),
+    radial-gradient(circle at 78% 6%, var(--place-star) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 92% 28%, var(--place-star) 0 1px, transparent 1.4px),
+    radial-gradient(circle at 14% 52%, var(--place-star) 0 1px, transparent 1.4px),
+    radial-gradient(circle at 86% 58%, var(--place-star) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 54% 46%, var(--place-star) 0 0.8px, transparent 1.2px);
+  background-size: 100% 100%;
+}
+/* 7 어두운 복도·지하: 가장자리가 어두워지는 비네팅 + 위쪽 희미한 형광등 */
+.place-corridor { --place-tint: var(--place-bg-corridor); }
+.place-corridor::before { background: linear-gradient(180deg, transparent 6%, var(--place-tube) 7%, var(--place-tube) 8.5%, transparent 14%); }
+.place-corridor::after { background: radial-gradient(90% 75% at 50% 45%, transparent 45%, var(--place-vignette-cold)); }
+
+/* 움직임 줄이기: 겹쳐 나타나기·빗줄기 멈춤 */
+@media (prefers-reduced-motion: reduce) { .place-bg, .place-bg::before, .place-bg.leaving { animation: none; } }
+body.reduce-motion .place-bg, body.reduce-motion .place-bg::before { animation: none; }
