@@ -815,3 +815,15 @@ body.site #app { max-width: 1040px; }
 .feedback-work { overflow-wrap: anywhere; font-size: var(--text-small); font-weight: 700; }
 .feedback-open { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-small); color: var(--color-accent-strong); }
 .feedback-results > button { justify-self: center; min-height: 44px; }
+
+/* 휴대폰: 조회·좋아요·댓글·리포스트·북마크가 한 줄에 들어가게 (북마크만 다음 줄로 떨어지지 않게) */
+@media (max-width: 480px) {
+  .storefront-home .meta-bar { flex-wrap: nowrap; gap: 0; }
+  .storefront-home .meta-views { padding-right: 4px; }
+  .storefront-home .meta-btn { min-width: 44px; padding: 0 5px; justify-content: center; }
+  .storefront-home .meta-btn:first-of-type { margin-left: 0; }
+}
+/* 아주 좁은 휴대폰(320px): 숫자 줄을 표지 아래까지 넓게 써요 */
+@media (max-width: 359px) {
+  .storefront-home .meta-bar, .storefront-home .ranked .meta-bar { margin-left: 0; }
+}
