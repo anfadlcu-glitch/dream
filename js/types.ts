@@ -163,6 +163,7 @@ export interface ChoiceOption {
 
 export interface ChoiceBlock extends BlockBase {
   type: 'choice';
+  matchClock?: true;
   prompt?: string;
   options: ChoiceOption[];
 }
@@ -251,6 +252,23 @@ export interface ClockBlock extends BlockBase {
   time: string;
   date?: string;
   status?: string;
+}
+
+export interface MatchClockBlock extends BlockBase {
+  type: 'matchclock';
+  action: 'start' | 'set' | 'end';
+  label?: string;
+  time?: string;
+}
+
+export interface BuzzerQteBlock extends BlockBase {
+  type: 'qte';
+  matchClock: true;
+  time: number;
+  taps: number;
+  prompt?: string;
+  success?: SportOutcome;
+  fail?: SportOutcome;
 }
 
 export interface SoundBlock extends BlockBase {
@@ -412,7 +430,7 @@ export type TextBlock =
   | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
   | EyecontactBlock | WindowDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
   | ReceiveBlock | HighfiveBlock | CheerBlock
-  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | ClockBlock | MatchClockBlock | BuzzerQteBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 /** In-person dialogue uses a frameless, side-aligned layout; omitted means the original layout. */
 export interface DialogueBlock extends BlockBase {

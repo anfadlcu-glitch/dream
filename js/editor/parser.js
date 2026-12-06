@@ -90,6 +90,7 @@
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
 import { decodeInlineText } from '../engine/inline-text.js';
@@ -509,9 +510,18 @@ export function parseStory(source, options = {}) {
   };
 
   const startSport = (name, arg, prompt, line, cond) => {
-    const type = Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
+    const type = name === '버저비터' ? 'qte' : Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
     /** @type {any} */
     let block = { type, prompt, ...Object.fromEntries(outcomeKeys(type).map((key) => [key, { effects: [] }])) };
+    if (type === 'qte') {
+      const [time = '', taps = '', ...rest] = arg.split('|').map((v) => v.trim());
+      if (rest.length) fail(line, '버저비터는 [버저비터: 5 | 3]처럼 초와 탭 수를 적어요.');
+      block.matchClock = true;
+      block.time = sportTime(time, [...MATCH_FINAL_SECONDS, 5], line, '초', (v) => Number(v.replace(/\s*초$/, '')));
+      block.taps = sportTime(taps, [...MATCH_FINAL_TAPS, 3], line, '회', (v) => Number(v.replace(/\s*회$/, '')), '목표 탭 수');
+      block.success = { effects: [] };
+      block.fail = { effects: [] };
+    }
     if (type === 'receive') block.speedMs = sportTime(arg, SPORT_LIMITS.receiveMs, line, 'ms',
       (v) => v.endsWith('초') ? readDuration(v) : Number(v.replace(/\s*ms$/i, '')));
     if (type === 'highfive') {
@@ -665,7 +675,7 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|하이파이브|응원게이지)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
@@ -841,6 +851,24 @@ export function parseStory(source, options = {}) {
       if (target) target.screenFx = effect.id;
       else scene.blocks.splice(start, 0, { type: 'effect', effect: effect.id, ...(cond ? { if: cond } : {}) });
       narr = chat = null;
+      return;
+    }
+
+    const matchClock = t.match(/^\[경기시계\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (matchClock) {
+      narr = chat = null;
+      const [name, ...args] = matchClock[1].split('|').map((v) => v.trim());
+      const action = { 시작: 'start', 갱신: 'set', 종료: 'end', 숨김: 'end' }[name];
+      const ms = action === 'end' ? null : matchClockMs(args.at(-1));
+      if (!action || args.length !== ({ start: 2, set: 1, end: 0 }[action]) || (action !== 'end' && ms === null) ||
+          (action === 'start' && (!args[0] || args[0].length > 24))) {
+        fail(line, '경기시계는 [경기시계: 시작 | 4Q | 00:18.4], [경기시계: 갱신 | 00:07.2], [경기시계: 종료]로 써 주세요.');
+      } else {
+        flushDivider(line, cond);
+        push({ type: 'matchclock', action, ...(action === 'start' ? { label: args[0] } : {}),
+          ...(ms === null ? {} : { time: formatMatchClock(ms) }) }, cond);
+      }
+      if (matchClock[2].trim()) handle(matchClock[2].trim(), line, cond);
       return;
     }
 
@@ -1366,6 +1394,7 @@ export function parseStory(source, options = {}) {
       const prev = scene.blocks[scene.blocks.length - 1];
       if (prev?.type === 'choice' && prev.timer && !prev.options.length) {
         scene.blocks.pop();
+        if (prev.matchClock) fail(line, '경기시계에 연동하는 타이머 아래에는 잠금장치 대신 선택지를 써 주세요.');
         block.timer = prev.timer;
         if (prev.if && !cond) cond = prev.if;
         const t = timers.find((x) => x.block === prev);
@@ -1471,6 +1500,9 @@ export function parseStory(source, options = {}) {
       if (key === '시간') {
         const ms = readDuration(value);
         if (Number.isFinite(ms)) { tm.ms = ms; screen.hasTime = true; } else warn(line, '시간은 "30"(초) 또는 "1분 30초"처럼 써 주세요.');
+      } else if (key === '경기시계') {
+        if (yes || /^(켜기|연동)$/.test(value)) block.matchClock = true;
+        else delete block.matchClock;
       } else if (key === '시간초과' || key === '실패') sceneRef(tm, 'goto', value, line, '시간초과');
       else if (key === '완료' || key === '성공') sceneRef(tm, 'done', value, line, '완료');
       else if (key === '진행') {
@@ -1604,7 +1636,9 @@ export function parseStory(source, options = {}) {
   const finishTimer = () => {
     const { block, line } = screen;
     const tm = block.timer;
-    if (!screen.hasTime) warn(line, '타이머 시간을 써 주세요. 예: 시간: 30 (안 쓰면 30초)');
+    if (block.matchClock && !screen.hasTime) tm.ms = 5000;
+    if (block.matchClock && (tm.ms < 3000 || tm.ms > 10000)) fail(line, '경기시계와 연결하는 타이머는 3~10초로 써 주세요.');
+    if (!screen.hasTime && !block.matchClock) warn(line, '타이머 시간을 써 주세요. 예: 시간: 30 (안 쓰면 30초)');
     const base = `타이머_${safeName(tm.name || String(timers.length))}`;
     if (declareVar(`${base}_성공`, 'flag', line, `${tm.name || '타이머'} 시간 안에 해냄`)) tm.doneEffects.unshift({ set: `${base}_성공`, value: true });
     if (declareVar(`${base}_초과`, 'flag', line, `${tm.name || '타이머'} 시간 초과`)) tm.effects.unshift({ set: `${base}_초과`, value: true });
@@ -1706,9 +1740,10 @@ export function parseStory(source, options = {}) {
       return;
     }
     const route = key.match(/^(성공|실패|완벽|좋음|놓침)(이동|기억)?$/);
-    const slot = route && outcomeKeys(block.type).find((id) => SPORT_OUTCOMES[id] === route[1]);
+    const keys = block.type === 'qte' ? ['success', 'fail'] : outcomeKeys(block.type);
+    const slot = route && keys.find((id) => SPORT_OUTCOMES[id] === route[1]);
     if (!slot) {
-      const labels = outcomeKeys(block.type).map((id) => SPORT_OUTCOMES[id]);
+      const labels = keys.map((id) => SPORT_OUTCOMES[id]);
       return fail(line, `이 블록의 반응 이름은 ${labels.join('·')}예요. 뒤에 ‘이동’이나 ‘기억’을 붙일 수 있어요.`);
     }
     const outcome = block[slot];

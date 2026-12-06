@@ -135,6 +135,9 @@
 
   /* ── 아날로그 종이 기믹 (접힌 쪽지·구겨진 종이·비밀 잉크) ── */
   --color-paper: #EDE6D6;
+  --color-paper-matchclock: #FAF9F6;
+  --color-ink-matchclock: #1C1C1E;
+  --color-ink-matchclock-critical: #B91C1C;
   --color-paper-back: #E2D9C4;
   --color-paper-edge: #CFC4AC;
   --color-paper-ink: #2B2620;

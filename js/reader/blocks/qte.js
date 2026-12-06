@@ -28,30 +28,49 @@ export function drawQte(block, ctx) {
 
   const fill = el('span', { class: 'q-fill' });
   const count = el('small', { class: 'q-count', text: ctx.noTimer ? `${taps}번 누르기 (시간 제한 꺼짐)` : `${seconds}초 안에 ${taps}번!` });
-  const button = el('button', { class: 'q-btn', type: 'button', text: '👆 눌러서 시작' });
+  const button = el('button', { class: 'q-btn', type: 'button', text: ctx.matchClock ? '눌러서 시작' : '👆 눌러서 시작' });
   const timeBar = el('span', { class: 'q-time', vars: { '--ms': `${seconds * 1000}ms` }, hidden: true });
-  let n = 0;
+  const saved = ctx.matchClock && !ctx.noTimer ? ctx.timer() : null;
+  let n = saved ? Math.min(taps - 1, Math.max(0, Number(saved.taps) || 0)) : 0;
+  let at = Number(saved?.at) || null;
   let timer = null;
+  let tick = null;
   let over = false;
+  const left = () => Math.max(0, Math.min(seconds * 1000, (at ?? Date.now()) + seconds * 1000 - Date.now()));
+  const stop = () => { clearTimeout(timer); clearInterval(tick); };
+  const untrack = ctx.onDispose?.(stop);
   const end = (index) => {
     if (over) return;
     over = true;
-    clearTimeout(timer);
+    stop();
+    untrack?.();
     button.disabled = true;
     timeBar.classList.add('done');
     show(index);
-    ctx.onChoose(index);
+    ctx.onChoose(index, { matchClockMs: ctx.matchClock && !ctx.noTimer ? (index === 1 ? 0 : left()) : undefined });
   };
-  button.addEventListener('click', () => {
-    if (over) return;
-    if (n === 0 && !ctx.noTimer) {
-      timeBar.hidden = false;
-      timer = setTimeout(() => { if (box.isConnected) end(1); }, seconds * 1000);
-    }
-    n += 1;
+  const drawTaps = () => {
     button.classList.add('counting');
     fill.style.setProperty('--ratio', String(Math.min(1, n / taps)));
     button.textContent = n >= taps ? '✓' : `${taps - n}`;
+  };
+  const run = () => {
+    if (at === null) at = Date.now();
+    timeBar.style.setProperty('--ms', `${left()}ms`);
+    timeBar.hidden = false;
+    if (ctx.matchClock) {
+      ctx.matchClock(left());
+      tick = setInterval(() => { if (box.isConnected) ctx.matchClock(left()); else stop(); }, 100);
+    }
+    timer = setTimeout(() => { if (box.isConnected) end(1); }, left());
+  };
+  button.addEventListener('click', () => {
+    if (over) return;
+    if (at !== null && !ctx.noTimer && left() === 0) return end(1);
+    if (at === null && !ctx.noTimer) run();
+    n += 1;
+    if (ctx.matchClock && !ctx.noTimer) ctx.setTimer({ at, taps: n });
+    drawTaps();
     button.classList.remove('hit');
     void button.offsetWidth;
     button.classList.add('hit');
@@ -59,6 +78,7 @@ export function drawQte(block, ctx) {
   });
   box.append(timeBar, el('span', { class: 'q-bar', 'aria-hidden': 'true' }, fill), count, button, result);
   ctx.append(box);
+  if (saved && at !== null) { drawTaps(); run(); }
   button.focus({ preventScroll: true });
   return 1;
 }

@@ -19,6 +19,7 @@
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
 import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
+import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { phoneAttemptLimit } from './phone-lock.js';
 
 export function newGame(story) {
@@ -58,7 +59,11 @@ export function step(story, game) {
       return { kind: 'block', block, index: i, game: { ...game, index: i } };
     }
     const next = { ...game, index: i + 1, trail: [...game.trail, { index: i }] };
-    if (block.type === 'ending') next.endingId = block.endingId ?? null;
+    if (block.type === 'matchclock') next.matchClock = applyMatchClock(readMatchClock(game.matchClock), block);
+    if (block.type === 'ending') {
+      next.endingId = block.endingId ?? null;
+      if ('matchClock' in next) delete next.matchClock;
+    }
     if (block.type === 'memory') {
       // 기억: 화면에 아무것도 안 그리고 변수만 바꿈 ([기억: 해원을_믿음])
       const { vars, changes } = applyEffects(story, next.vars, block.effects);
@@ -383,11 +388,13 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
   }
   let tries = game.tries;
   let timers = game.timers;
-  if (block.timer) {
+  if (block.timer || (block.type === 'qte' && linkMatchClock(block))) {
     if (timers && tryKey(game, blockIndex) in timers) {
       timers = { ...timers };
       delete timers[tryKey(game, blockIndex)];
     }
+  }
+  if (block.timer) {
     // 시간 안에 해냄: 완료 기억 + (선택지에 갈 곳이 없으면) 완료 장면으로
     const inTime = !option.timeout && (block.type === 'choice' || optionIndex === 0);
     if (inTime) {
@@ -436,6 +443,8 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     items,
     tries,
     timers,
+    ...(game.matchClock && linkMatchClock(block) && Number.isFinite(extra.matchClockMs)
+      ? { matchClock: readMatchClock({ ...game.matchClock, ms: extra.matchClockMs }) } : {}),
     calls,
     index: blockIndex + 1,
     trail: [...game.trail, entry],

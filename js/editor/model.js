@@ -77,6 +77,7 @@ export const BLOCK_LABELS = {
   jigsaw: { icon: '▦', label: '조각 퍼즐' },
   breath: { icon: '◌', label: '과호흡' },
   sound: { icon: '≋', label: '합성 효과음' },
+  matchclock: { icon: '◴', label: '경기시계' },
   clock: { icon: '◷', label: '폰 시계 확인' },
   notice: { icon: '▱', label: '공지 연출' },
   ambient: { icon: '≈', label: '장면 배경음' },
@@ -187,6 +188,7 @@ export function newBlock(type, story) {
   switch (type) {
     case 'narration': return { type, text: '' };
     case 'sound': return { type, sfx: 'knock' };
+    case 'matchclock': return { type, action: 'start', label: '4Q', time: '00:18.4' };
     case 'clock': return { type, time: '01:14' };
     case 'notice': return { type, style: 'toast', text: '' };
     case 'ambient': return { type, mode: 'rain' };

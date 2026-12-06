@@ -8,15 +8,17 @@
  * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
  */
 import { el } from './dom.js';
+import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
+import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
-import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js?v=rally3';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=match1';
+import { DRAWERS } from './blocks/index.js?v=match1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=rally3';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=match1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
@@ -115,7 +117,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
-  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, page, bgm);
+  const matchClock = createMatchClock(() => settings.reduceMotion || settings.readAll || fast || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const head = el('div', { class: 'reader-head' }, header, matchClock.node);
+  const root = el('div', { class: 'reader', tabindex: '-1' }, head, toasts, page, bgm);
+
+  function paintMatchClock(animate = false, liveMs = null) {
+    const cue = readMatchClock(state.matchClock);
+    root.classList.toggle('has-matchclock', Boolean(cue));
+    if (cue && Number.isFinite(liveMs)) cue.ms = liveMs;
+    matchClock.show(cue, { animate, live: liveMs !== null });
+  }
 
   function refreshOneCut() {
     root.classList.toggle('onecut', oneCut());
@@ -465,6 +476,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function finish(message) {
     finished = true;
+    matchClock.show(null);
+    root.classList.remove('has-matchclock');
     setRain('cut');
     updateHint();
     if (message) {
@@ -528,6 +541,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           continue;
         }
 
+        if (result.block.type === 'matchclock') {
+          paintMatchClock(result.block.action === 'set');
+          continue; // an author cue, not an extra reading tap
+        }
         if (result.block.type === 'ambient') {
           setRain(result.block.mode);
           continue;
@@ -557,7 +574,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           const sceneId = state.sceneId;
           const turn = {};
           choiceView = turn;
+          const linkedClock = linkMatchClock(result.block) && Boolean(readMatchClock(state.matchClock));
           const count = draw(result.block, makeContext({
+            matchClock: linkedClock ? (ms) => { if (choiceView === turn) paintMatchClock(false, ms); } : null,
             layerSound,
             onChoose: (optionIndex, extra) => {
               if (choiceView === turn) pick(blockIndex, optionIndex, extra);
@@ -577,7 +596,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
               state = setTimer(state, blockIndex, t);
               if (save) onProgress?.(state);
             },
-            timerOff: Boolean(settings.noTimer), // 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않음
+            timerOff: Boolean(settings.noTimer || (linkedClock && settings.reduceMotion)), // 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않음
             wasPicked: (optionIndex) => Boolean(picked?.has(`${sceneId}|${blockIndex}|${optionIndex}`)),
           }, result.block, unit));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
@@ -708,6 +727,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const result = choose(story, state, blockIndex, optionIndex, extra);
     if (checkpoint) result.game.replayCheckpoint = checkpoint;
     state = result.game;
+    paintMatchClock();
     choiceView = null;
     waitingChoice = null;
     showChanges(result.changes);
@@ -745,6 +765,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (activation?.type === 'click' && activation.isTrusted) awaken(activation);
     updateProgress();
     drawSceneTitle();
+    paintMatchClock();
     const scene = story.scenes[state.sceneId];
     let lastEntry = null;
     let lastUnit;

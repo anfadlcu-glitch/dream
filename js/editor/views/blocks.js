@@ -17,9 +17,10 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
 import { SPORT_LIMITS } from '../../engine/sports.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=rally3';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=match1';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=rally3';
+import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=cinema1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
@@ -181,7 +182,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -540,6 +541,34 @@ function soundField(ctx, block, optional) {
 
 function soundBlock(ctx, block, body) {
   body.append(soundField(ctx, block, false));
+}
+
+function matchClockToggle(ctx, block, change = () => {}) {
+  return el('label', { class: 'inline' },
+    el('input', { type: 'checkbox', checked: block.matchClock === true, onchange: (event) => {
+      if (event.target.checked) block.matchClock = true;
+      else delete block.matchClock;
+      change();
+      ctx.changed();
+      ctx.refresh();
+    } }), '경기시계 연동');
+}
+
+function matchClockBlock(ctx, block, body) {
+  body.append(field('동작', selectBox([
+    { value: 'start', label: '시작 · 화면 위에 표시' },
+    { value: 'set', label: '갱신 · 표시 중인 시간 바꾸기' },
+    { value: 'end', label: '종료 · 숨기기' },
+  ], block.action ?? 'start', (action) => {
+    block.action = action;
+    if (action !== 'end') block.time ||= '00:18.4';
+    if (action === 'start') block.label ||= '4Q';
+    ctx.changed();
+    ctx.refresh();
+  })));
+  if (block.action === 'start') body.append(field('구간', textInput(block.label, (value) => { block.label = value; ctx.changed(); }, { maxlength: 24, placeholder: '예: 4Q' })));
+  if (block.action !== 'end') body.append(field('남은 시간', textInput(block.time, (value) => { block.time = value; ctx.changed(); }, { placeholder: '00:18.4' })));
+  body.append(el('p', { class: 'hint', text: '기본적으로 초가 흐르지 않아요. 마지막 선택지나 연타에서 경기시계 연동을 켜면 제한 시간이 시작돼요.' }));
 }
 
 function clockBlock(ctx, block, body) {
@@ -1159,19 +1188,21 @@ function dice(ctx, block, body) {
 }
 
 function qte(ctx, block, body) {
+  const [min, max] = block.matchClock ? MATCH_FINAL_SECONDS : QTE_LIMIT.time;
   if (!block.success) block.success = {};
   if (!block.fail) block.fail = {};
   body.append(
     textInput(block.prompt, (v) => { block.prompt = v || undefined; ctx.changed(); }, { placeholder: '상황 예: 문이 닫히고 있다! 붙잡아!', 'aria-label': '상황' }),
     el('div', { class: 'inline' },
-      numberInput(block.time ?? 5, (v) => { block.time = v === '' ? 5 : Math.min(QTE_LIMIT.time[1], Math.max(QTE_LIMIT.time[0], Math.round(v))); ctx.changed(); }, { 'aria-label': '시간 (초)' }),
+      numberInput(block.time ?? 5, (v) => { block.time = v === '' ? 5 : Math.min(max, Math.max(min, Math.round(v))); ctx.changed(); }, { 'aria-label': '시간 (초)' }),
       el('span', { class: 'cond-word', text: '초 안에' }),
       numberInput(block.taps ?? 10, (v) => { block.taps = v === '' ? 10 : Math.min(QTE_LIMIT.taps[1], Math.max(QTE_LIMIT.taps[0], Math.round(v))); ctx.changed(); }, { 'aria-label': '누를 횟수' }),
       el('span', { class: 'cond-word', text: '번 누르기' }),
     ),
     branchEditor(ctx, block.success, '성공하면', '(이 장면에서 계속)', { withText: '성공 글 (비우면 「해냈다!」)' }),
     branchEditor(ctx, block.fail, '실패하면', '(이 장면에서 계속)', { withText: '실패 글 (비우면 「늦었다…」)' }),
-    el('p', { class: 'hint', text: `시간 ${QTE_LIMIT.time[0]}~${QTE_LIMIT.time[1]}초, 횟수 ${QTE_LIMIT.taps[0]}~${QTE_LIMIT.taps[1]}번. 독자가 「시간 제한 끄기」를 켜면 시간 없이 횟수만 채우면 돼요 (항상 성공).` }),
+    matchClockToggle(ctx, block, () => { if (block.matchClock) block.time = Math.min(10, Math.max(3, block.time ?? 5)); }),
+    el('p', { class: 'hint', text: `시간 ${min}~${max}초, 횟수 ${QTE_LIMIT.taps[0]}~${QTE_LIMIT.taps[1]}번. 독자가 「시간 제한 끄기」를 켜면 시간 없이 횟수만 채우면 돼요 (항상 성공).` }),
   );
 }
 
@@ -1585,7 +1616,18 @@ function choice(ctx, block, body) {
     ctx.changed();
     ctx.refresh();
   }));
-  body.append(timerEditor(ctx, block));
+  body.append(timerEditor(ctx, block),
+    fold('경기시계와 함께 쓰기', el('div', { class: 'stack' },
+      matchClockToggle(ctx, block, () => {
+        if (!block.matchClock) return;
+        block.timer ??= { ms: (block.timeLimit || 5) * 1000, start: 'auto', mode: 'real' };
+        block.timer.ms = Math.min(10000, Math.max(3000, block.timer.ms));
+      }),
+      block.matchClock ? field('마지막 선택 제한 시간 (초)', numberInput((block.timer?.ms ?? 5000) / 1000, (v) => {
+        if (v !== '') { block.timer.ms = Math.min(10000, Math.max(3000, Math.round(v * 1000))); ctx.changed(); }
+      }, { min: 3, max: 10, step: 0.1, 'aria-label': '마지막 선택 제한 시간 (초)' })) : null,
+      el('p', { class: 'hint', text: '앞에 경기시계 시작을 넣어 주세요. 시간은 3~10초이며, 연동만 끄면 제한 시간은 그대로 남아요.' }),
+    ), block.matchClock === true));
 }
 
 /** 시간 제한: N초 안에 안 고르면 정해 둔 선택지가 저절로 골라짐 */
