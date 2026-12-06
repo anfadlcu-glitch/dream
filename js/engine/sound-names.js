@@ -27,6 +27,11 @@ export const EXTENDED_SOUND_EFFECTS = Object.freeze([
   { id: 'water-drop', label: '물방울', fresh: true },
   { id: 'key-jingle', label: '열쇠 꾸러미', fresh: true },
   { id: 'electrical-fade', label: '전등 꺼짐', fresh: true },
+  { id: 'court-whistle', label: '호루라기' },
+  { id: 'court-timeout', label: '타임아웃 휘슬' },
+  { id: 'court-match-end', label: '경기 종료 휘슬' },
+  { id: 'volleyball-bounce', label: '배구공 탕 탕' },
+  { id: 'court-shoe-squeak', label: '배구화 끼긱 끼긱' },
 ].map((entry) => Object.freeze(entry)));
 
 const SOUND_NAMES = new Map([...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS]

@@ -9,6 +9,8 @@ const TYPE_LABELS = {
   input: '잠금장치', investigate: '조사', deduce: '추리', postit: '포스트잇', imageScene: '사진',
   poster: '안내문', redact: '가린 글씨', call: '전화', callquery: '통화 중 선택지', evidence: '증거', item: '단서',
   dm: 'DM', story: '스토리', board: '게시판', flashlight: '손전등', tune: '라디오 주파수',
+  courtCall: '경기 안내', courtTaping: '테이핑',
+  managerNote: '매니저 노트', scoreboard: '점수판',
   receiptWait: '읽음 기다리기', cut: '장면 전환', echo: '남는 한 문장', jigsaw: '조각 퍼즐',
 };
 const MIN_DENSITY = { narration: 155, message: 92, option: 42, choiceCount: 5 };

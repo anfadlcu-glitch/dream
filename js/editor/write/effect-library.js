@@ -2,10 +2,10 @@ import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js';
-import { TOOL_GROUPS } from './groups.js?v=phone1';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=court1';
+import { TOOL_GROUPS } from './groups.js?v=court1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { soundOptions, previewSound } from './sound-picker.js';
+import { soundOptions, previewSound } from './sound-picker.js?v=court1';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -34,6 +34,13 @@ const SYNONYMS = {
   'fx:type': '독백 생각 내레이션 타이핑',
   'talk:face': '대면 육성 채팅 없이 왼쪽 오른쪽',
   'notice:시계': '시간 휴대폰 잠금화면',
+  'paper:managerNote': '수첩 일지 연습 기록 배구',
+  'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
+  'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
+  'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',
+  'device:scoreboard': '득점 경기 스코어 배구',
+  'talk:teamChat': '단체 채팅 단톡 개인톡 배구',
+  'flow:courtLook': '관중석 경기 선택 배구',
   image: '이미지 업로드 회전 지그소 흐림 블러',
   'cut:eyelids': '장면 전환 잠 눈 뜨기 기절',
   'cut:dissolve': '장면 전환 회상 꿈 페이드 디졸브',

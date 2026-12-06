@@ -310,8 +310,40 @@ export interface ImageSceneBlock extends BlockBase {
   text: string;
 }
 
+export interface ManagerNoteBlock extends BlockBase {
+  type: 'managerNote';
+  title?: string;
+  pages: string[];
+}
+export type ScoreboardBlock = BlockBase & { type: 'scoreboard' } & (
+  { home: string; away: string; scores: string[] } |
+  { homeName: string; awayName: string; home: number; away: number; targetHome: number }
+);
+
+export interface CourtCallBlock extends BlockBase {
+  type: 'courtCall';
+  style: 'timeout' | 'end';
+  text?: string;
+}
+export interface CourtTapingBlock extends BlockBase {
+  type: 'courtTaping';
+  target: string;
+  text?: string;
+}
+
+export interface MusicBlock extends BlockBase {
+  type: 'music';
+  title: string;
+  artist?: string;
+  lines?: string[];
+  youtubeUrl?: string;
+  startSec?: number;
+  endSec?: number;
+}
+
 export type TextBlock =
-  | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock
+  | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock | MusicBlock
+  | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
   | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 /** In-person dialogue uses a frameless, side-aligned layout; omitted means the original layout. */

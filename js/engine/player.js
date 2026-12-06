@@ -87,7 +87,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping'];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -165,7 +165,7 @@ function baseOptions(block) {
     }
     return options;
   }
-  if (['tactile', 'receiptWait', 'imageScene'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
+  if (['tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtTaping'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
   // 호러·방탈출 기믹: 0번 = 해냄(계속). 손전등 금기는 1번 (독자에게 단추로 보이지 않음)
   if (block?.type === 'redact') return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
   if (block?.type === 'tune' || block?.type === 'jigsaw') return [{ text: block.type === 'tune' ? '주파수 맞춤' : '퍼즐 완성', effects: block.correct?.effects ?? [], goto: block.correct?.goto }];
@@ -389,7 +389,7 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
       items = [...(Array.isArray(items) ? items : []), { kind: 'deduction', name, from: [...(block.need ?? [])] }];
     }
   }
-  if (block.type === 'phone' && tries && tryKey(game, blockIndex) in tries) {
+  if (['phone', 'scoreboard'].includes(block.type) && tries && tryKey(game, blockIndex) in tries) {
     tries = { ...tries };
     delete tries[tryKey(game, blockIndex)];
   }

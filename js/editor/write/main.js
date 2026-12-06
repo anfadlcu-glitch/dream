@@ -11,17 +11,17 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=phone1';
-import { newGame } from '../../engine/player.js';
+import { prepareStory } from '../../engine/story.js?v=court1';
+import { newGame } from '../../engine/player.js?v=court1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=phone1';
+import { createReader } from '../../reader/renderer.js?v=court1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=phone1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=court1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
@@ -31,11 +31,11 @@ import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=phone1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=phone1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=court1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=court1';
 import { insertSound } from './sound-edit.js';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
-import { lineRange, reviewDraft } from './draft-review.js';
+import { lineRange, reviewDraft } from './draft-review.js?v=court1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
@@ -914,6 +914,12 @@ const SYNTAX = [
   ['[DM: 계정]', 'DM 화면. @은우: 대화 · [사진: 설명] · 하트 · 읽음'],
   ['[스토리: 계정 · 2시간]', '화면 전체 스토리. 사진: · 배경: 비/밤/노을/바다/눈/카페/꽃 · 음악: · 위치: · 글: · 태그: 나 · [다음 장] · 투표: 질문 | 보기1 | 보기2 (투표는 선택지처럼 [선택했다면: 보기1])'],
   ['[배달: 앱 이름]', '배달 현황. 가게: · 메뉴: 이름 | 개수 | 가격 · 배달팁: · 요청: · 라이더: · 도착: (독자가 새로고침을 누르면 단계가 넘어가요)'],
+  ['[타임아웃] / [시합 종료]', '서로 다른 휘슬과 경기 안내를 띄워요. 뒤에 보여 줄 글을 붙일 수 있어요.'],
+  ['[유튜브노래: URL | 시작초 | 끝초 | 곡제목]', '이어폰 나눠 끼기 카드에서 독자가 누르면 재생해요.'],
+  ['[테이핑: 검지] 끝난 뒤 보여 줄 문장', '손이 올라오면 탭으로 감아요. 손목·검지·중지·약지·새끼손가락을 고를 수 있어요.'],
+  ['[매니저 노트: 연습 일지] 첫 장 | 둘째 장', '노트 장을 | 로 나눠 쓰면 독자가 직접 넘겨요. 최대 8장.'],
+  ['[점수판: 우리 팀 | 상대 팀] 24:24 -> 25', '우리 팀 숫자를 탭하면 1점씩 올라가고, 목표 점수에서 자동 진행해요.'],
+  ['[점수판: 우리 팀 | 상대 팀] 23:23 | 24:23', '팀 이름과 점수를 순서대로 적으면 점수판을 직접 넘겨요. 최대 8장.'],
   ['[엔딩: 제목]', '엔딩'],
   ['// 메모', '작가만 보는 메모'],
   ['ㅇㅇ는 / {이름:는}', '독자 이름 + 조사 자동'],

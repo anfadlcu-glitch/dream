@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=phone1';
+import { CLOCK_TIME, prepareStory } from './story.js?v=court1';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=phone1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=court1';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -70,6 +70,9 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       }
       if ((b.type === 'tactile' && !b.back) || (b.type === 'receiptWait' && !b.text) || (b.type === 'cut' && b.style === 'date' && !b.text)) {
         add('warn', 'emptyText', `${where}: 독자에게 드러날 내용을 넣어 주세요.`, id);
+      }
+      if ((b.type === 'managerNote' && !b.pages?.length) || (b.type === 'scoreboard' && b.targetHome === undefined && !b.scores?.length)) {
+        add('warn', 'emptyText', `${where}: 노트에 적을 내용이나 점수판에 표시할 점수를 넣어 주세요.`, id);
       }
       if (b.type === 'compare' && [b.before, b.after, b.clue].some((v) => !String(v ?? '').trim())) {
         add('warn', 'emptyText', `${where}: 이전 기록, 이후 기록, 차이를 모두 적어 주세요.`, id);

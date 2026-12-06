@@ -33,7 +33,9 @@ export function sceneChars(scene) {
       return;
     }
     for (const [key, value] of Object.entries(node)) {
-      if (TEXT_KEYS.includes(key) && typeof value === 'string') n += value.replace(/\{[^{}]*\}/g, '이름').length;
+      if (key === 'pages' && node.type === 'managerNote' && Array.isArray(value)) {
+        for (const page of value) if (typeof page === 'string') n += page.replace(/\{[^{}]*\}/g, '이름').length;
+      } else if (TEXT_KEYS.includes(key) && typeof value === 'string') n += value.replace(/\{[^{}]*\}/g, '이름').length;
       else if (typeof value === 'object') visit(value, depth + 1);
     }
   };

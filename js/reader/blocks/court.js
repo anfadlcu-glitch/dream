@@ -1,0 +1,229 @@
+// Two tactile-looking cards with explicit, keyboard-friendly page controls.
+import { el } from '../dom.js';
+import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
+import { createTapingHand } from './taping-hand.js';
+
+function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previousLabel, readLabel }) {
+  const completed = ctx.instant && ctx.chosen !== undefined;
+  const all = !ctx.instant && ctx.readAll;
+  let page = completed ? entries.length - 1 : 0;
+  const content = el('div', { class: 'court-content', 'aria-live': 'polite', 'aria-atomic': 'true' });
+  const status = el('span', { class: 'court-count' });
+  const previous = el('button', { class: 'court-turn', type: 'button', text: previousLabel });
+  const next = el('button', { class: 'court-turn', type: 'button', text: nextLabel });
+  const done = el('button', { class: 'court-done', type: 'button', text: '계속 읽기' });
+  const card = el('section', { class: `b-court court-${kind}`, 'aria-label': title },
+    el('header', { class: 'court-head' },
+      el('span', { class: 'court-kicker', text: label }),
+      el('h3', { text: title })),
+    content,
+    entries.length > 1 && !all ? el('div', { class: 'court-controls' }, previous, status, next) : null,
+    ctx.instant ? null : done);
+  card.addEventListener('click', (event) => event.stopPropagation());
+
+  function show(animate = false) {
+    status.textContent = `${page + 1} / ${entries.length}`;
+    content.replaceChildren(...(all
+      ? entries.map((value, index) => el('div', { class: 'court-all-entry' },
+        el('span', { class: 'court-count', text: `${readLabel} ${index + 1}` }), render(value)))
+      : [render(entries[page])]));
+    if (animate && !ctx.reduceMotion && !ctx.skipping?.()) content.firstElementChild?.classList.add('court-turning');
+    previous.setAttribute('aria-disabled', String(page === 0));
+    next.setAttribute('aria-disabled', String(page >= entries.length - 1));
+    done.hidden = !all && page < entries.length - 1;
+  }
+  previous.addEventListener('click', () => {
+    if (page > 0) { page--; show(true); }
+  });
+  next.addEventListener('click', () => {
+    if (page >= entries.length - 1) return;
+    page++;
+    show(true);
+    if (page === entries.length - 1 && !ctx.instant && !done.disabled) done.focus({ preventScroll: true });
+  });
+  done.addEventListener('click', () => {
+    if (done.hidden || done.disabled) return;
+    done.disabled = true;
+    done.remove();
+    ctx.onChoose(0);
+  });
+
+  show();
+  ctx.append(card);
+  return 1;
+}
+
+export function drawManagerNote(block, ctx) {
+  const pages = block.pages?.length ? block.pages : ['기록이 비어 있다.'];
+  return drawDeck(ctx, {
+    kind: 'note', title: ctx.text(block.title || '매니저 노트'), label: 'MANAGER / NOTES',
+    entries: pages, render: (text) => el('p', { class: 'court-note-paper', text: ctx.text(text) }),
+    nextLabel: '다음 장', previousLabel: '이전 장', readLabel: '기록',
+  });
+}
+
+function drawGoalScoreboard(block, ctx) {
+  const home = ctx.text(block.homeName);
+  const away = ctx.text(block.awayName);
+  const completed = Boolean(ctx.instant && ctx.chosen !== undefined);
+  const still = Boolean(ctx.reduceMotion || ctx.readAll);
+  let score = Math.min(block.targetHome, completed ? block.targetHome : block.home + (ctx.tries?.() ?? 0));
+  let timer;
+  const figure = el('strong', { class: 'court-score-digit' });
+  const homeTile = el(ctx.instant ? 'div' : 'button', {
+    class: 'court-score court-point', type: ctx.instant ? null : 'button',
+  }, figure);
+  const hint = el('p', { class: 'court-goal-hint', 'aria-live': 'polite' });
+  const card = el('section', { class: 'b-court court-target', 'aria-label': '경기 점수판' },
+    el('header', { class: 'court-head' },
+      el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: 'COURT / SCORE' }),
+      el('h3', { text: '경기 점수판' })),
+    el('div', { class: 'court-score-pair' },
+      el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: home }), homeTile),
+      el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: away }),
+        el('strong', { class: 'court-score', text: String(block.away) }))),
+    ctx.instant ? null : hint);
+  card.addEventListener('click', (event) => event.stopPropagation());
+
+  function show() {
+    figure.textContent = String(score);
+    if (!ctx.instant) {
+      homeTile.disabled = score >= block.targetHome;
+      homeTile.setAttribute('aria-label', `${home} ${score}점. 눌러서 1점 올리기`);
+      hint.textContent = score >= block.targetHome ? `${score}점. 목표 점수에 도달했어요.`
+        : `우리 팀 숫자를 눌러 ${block.targetHome}점까지 올리세요.`;
+    }
+  }
+  function advanceSoon(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      unsubscribe?.();
+      if (card.isConnected) ctx.onChoose(0);
+    }, ms);
+  }
+  const unsubscribe = ctx.onDispose?.(() => clearTimeout(timer));
+  homeTile.addEventListener('click', () => {
+    if (ctx.instant || score >= block.targetHome) return;
+    score++;
+    ctx.addTry?.();
+    if (!still) {
+      figure.classList.remove('court-digit-flip');
+      figure.getBoundingClientRect();
+      figure.classList.add('court-digit-flip');
+    }
+    show();
+    if (!still) ctx.thrillerSound?.('court-timeout');
+    if (score >= block.targetHome) advanceSoon(still ? 0 : 300);
+  });
+  show();
+  ctx.append(card);
+  if (!ctx.instant && score >= block.targetHome) advanceSoon(0);
+  return 1;
+}
+
+export function drawScoreboard(block, ctx) {
+  if (block.targetHome !== undefined) return drawGoalScoreboard(block, ctx);
+  const names = [ctx.text(block.home || '우리 팀'), ctx.text(block.away || '상대 팀')];
+  const scores = block.scores?.length ? block.scores : ['–:–'];
+  const render = (score) => el('div', { class: 'court-score-pair' }, names.map((name, i) =>
+    el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: name }),
+      el('strong', { class: 'court-score', text: score.split(':')[i] }))));
+  return drawDeck(ctx, {
+    kind: 'scoreboard', title: '경기 점수판', label: 'COURT / SCORE',
+    entries: scores, render, nextLabel: '점수판 넘기기', previousLabel: '이전 점수', readLabel: '점수',
+  });
+}
+
+export function drawCourtCall(block, ctx) {
+  const { label, code } = REFEREE_CALLS[block.style] ?? REFEREE_CALLS.timeout;
+  ctx.append(el('section', {
+    class: `b-court-call${ctx.instant || ctx.reduceMotion || ctx.readAll ? '' : ' court-call-enter'}`,
+    'aria-label': label,
+  },
+  el('div', { class: 'court-call-copy' },
+    el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: code }),
+    el('h3', { text: label })),
+  block.text ? el('p', { text: ctx.text(block.text) }) : null));
+}
+
+const TAPE_SLIDE_MS = 310;
+const TAPE_TURNS = 3;
+
+export function drawCourtTaping(block, ctx) {
+  const target = TAPING_TARGETS[block.target] ?? TAPING_TARGETS.wrist;
+  const record = () => el('div', { class: 'court-tape-record' },
+    el('span', { class: 'court-kicker', text: 'TAPING' }),
+    block.text ? el('p', { text: ctx.text(block.text) }) : el('p', { text: `${target} 테이핑` }));
+  if (ctx.instant) {
+    if (ctx.chosen !== undefined) ctx.append(record());
+    return 1;
+  }
+  const still = Boolean(ctx.reduceMotion || ctx.readAll);
+  const hand = createTapingHand(block.target);
+  hand.dataset.reduced = String(still);
+  const frame = el('div', {
+    class: `court-tape-dock${ctx.insideScroller ? ' in-preview' : ''}${still ? ' still' : ''}`,
+    role: 'group', 'aria-label': `${target}에 테이핑 해주기`,
+  });
+  const status = el('span', { class: 'court-tape-status', 'aria-live': 'polite' });
+  const label = el('span', { class: 'court-tape-action' });
+  const skip = el('button', { class: 'court-tape-skip', type: 'button', text: '건너뛰기' });
+  const button = el('button', { class: 'court-tape-hit', type: 'button' }, hand, label);
+  const panel = el('div', { class: 'court-tape-panel' }, status, button, skip);
+  frame.append(panel);
+
+  let turns = 0;
+  let leaving = false;
+  let timer;
+  let cancelDispose;
+  function describe() {
+    hand.dataset.stage = String(turns);
+    status.textContent = turns < TAPE_TURNS ? `${target} · ${turns}/${TAPE_TURNS}` : '테이핑 완료';
+    label.textContent = turns < TAPE_TURNS ? '눌러서 테이프 감기' : '계속 읽기';
+    skip.hidden = turns === TAPE_TURNS;
+  }
+  function clean() {
+    clearTimeout(timer);
+    frame.remove();
+    ctx.stage.classList.remove('court-taping-active');
+  }
+  function close() {
+    if (leaving) return;
+    leaving = true;
+    button.disabled = skip.disabled = true;
+    frame.classList.remove('raised');
+    const finish = () => {
+      if (!frame.isConnected) return;
+      clean();
+      cancelDispose?.();
+      ctx.append(record());
+      ctx.onChoose(0);
+      if (document.activeElement === document.body) ctx.stage.focus({ preventScroll: true });
+    };
+    if (still) finish();
+    else timer = setTimeout(finish, TAPE_SLIDE_MS);
+  }
+
+  button.addEventListener('click', () => {
+    if (leaving) return;
+    if (turns >= TAPE_TURNS) close();
+    else { turns++; describe(); }
+  });
+  skip.addEventListener('click', close);
+  frame.addEventListener('click', (event) => event.stopPropagation());
+  frame.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    event.preventDefault();
+    close();
+  });
+  cancelDispose = ctx.onDispose?.(clean);
+  describe();
+  ctx.stage.classList.add('court-taping-active');
+  ctx.stage.append(frame);
+  ctx.scroll();
+  frame.getBoundingClientRect();
+  frame.classList.add('raised');
+  button.focus({ preventScroll: true });
+  return 1;
+}
