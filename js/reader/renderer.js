@@ -218,8 +218,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     else advance();
   }
 
+  function dismissAsides() {
+    if (settings.readAll) return;
+    for (const node of log.querySelectorAll('.fmt-delivery-aside:not(.monologue-dismissed)')) {
+      node.classList.add('monologue-dismissed');
+    }
+  }
+
   /** 남겨 둔 다음 줄 하나 보여 주기 */
   function showPending() {
+    dismissAsides();
     const next = pending.shift();
     try {
       next?.();
@@ -534,6 +542,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   async function advance() {
     if (busy || finished || waitingChoice !== null) return;
     if (pending.length) return showPending();
+    dismissAsides();
     busy = true;
     fast = false;
     const all = Boolean(settings.readAll);

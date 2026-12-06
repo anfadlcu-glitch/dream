@@ -7,7 +7,7 @@ import { drawTactile } from './tactile.js';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=flow1';
-import { drawDialogue } from './dialogue.js?v=cinema1';
+import { drawDialogue } from './dialogue.js?v=mono1';
 import { drawChoice } from './choice.js?v=place1';
 import { drawMessenger } from './messenger.js';
 import { drawSystem } from './system.js';

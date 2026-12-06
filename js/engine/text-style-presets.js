@@ -1,5 +1,11 @@
 // Shared display labels and data values for the editor's additive text styles.
+const MONOLOGUE = { label: '독백 연출', options: [
+  { label: '몽글한 독백', key: 'delivery', value: 'thought', className: '' },
+  { label: '차가운 혼잣말', key: 'delivery', value: 'aside', className: '' },
+] };
+
 export const TEXT_STYLE_GROUPS = [
+  MONOLOGUE,
   { label: '표시', options: [
     { label: '밑줄', key: 'underline', value: true, className: 'fmt-underline' },
     { label: '취소선', key: 'strike', value: true, className: 'fmt-strike' },
@@ -24,9 +30,10 @@ export const INLINE_STYLE_GROUPS = [
   { label: '모양', options: [
     { label: '굵게', key: 'bold', value: true, className: 'fmt-bold' },
     { label: '기울임', key: 'italic', value: true, className: 'fmt-italic' },
-    ...TEXT_STYLE_GROUPS[0].options,
+    ...TEXT_STYLE_GROUPS[1].options,
   ] },
-  ...TEXT_STYLE_GROUPS.slice(1,3),
+  MONOLOGUE,
+  ...TEXT_STYLE_GROUPS.slice(2,4),
   { label: '글자색', options: [
     { label: '빨강', key: 'tone', value: 'red', className: 'fmt-tone-red' },
     { label: '파랑', key: 'tone', value: 'blue', className: 'fmt-tone-blue' },

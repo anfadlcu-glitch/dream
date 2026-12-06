@@ -41,7 +41,7 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=import2';
-import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js';
+import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=mono1';
 
 const app = document.getElementById('app');
 const storage = createStorage();

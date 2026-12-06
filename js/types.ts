@@ -90,10 +90,11 @@ export interface TextFormat {
   highlight?: 'yellow' | 'mint' | 'lavender';
   face?: 'diary' | 'archive';
   layout?: 'quote' | 'heading';
+  delivery?: 'thought' | 'aside';
 }
 
 /** Styling over untouched source text offsets (UTF-16). */
-type TextSpanFormat = Pick<TextFormat, 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'face' | 'tone' | 'size'>;
+type TextSpanFormat = Pick<TextFormat, 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'face' | 'tone' | 'size' | 'delivery'>;
 export type TextSpan = { start: number; end: number; format: TextSpanFormat };
 
 export interface NarrationBlock extends BlockBase {

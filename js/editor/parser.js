@@ -21,6 +21,7 @@
  *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
  *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
  *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
+ *   [독백] 문장 / [혼잣말] “문장”      라벨 없는 가운데 독백 연출
  *   {{글꾸: 밑줄}}낱말{{/글꾸}}       선택한 낱말만 꾸미기 (본문에는 태그가 안 보여요)
  *   [글꾸미기: 밑줄, 민트 형광펜] 글   줄 전체의 글씨·표시·형광펜·문단 스타일
  *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
@@ -93,8 +94,10 @@ import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAP
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
-import { decodeInlineText } from '../engine/inline-text.js';
-import { decodeTextStyles } from '../engine/text-style-presets.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { decodeTextStyles } from '../engine/text-style-presets.js?v=mono1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
@@ -798,7 +801,9 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/);
+    const monologue = t.match(/^\[(독백|혼잣말)\]\s*(.*)$/);
+    const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/)
+      ?? (monologue ? [monologue[0], monologue[1] === '독백' ? '몽글한 독백' : '차가운 혼잣말', monologue[2]] : null);
     if (styled) {
       const { styles, unknown } = decodeTextStyles(styled[1]);
       if (unknown.length) warn(line, `[글꾸미기]에서 쓸 수 없는 스타일: ${unknown.join(', ')}`);
