@@ -12,18 +12,17 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js?v=pair1';
+import { DRAWERS } from './blocks/index.js?v=flow1';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { closeCallCard } from './blocks/call.js';
 import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js';
-import { pairedWithPrevious } from '../engine/block-pair.js';
+import { pairedWithPrevious } from '../engine/block-pair.js?v=flow1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
-import { knockBeats } from './blocks/narration.js';
+import { knockBeats } from './blocks/narration.js?v=flow1';
+import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=flow1';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';
-
-/** 화면에 글을 남기지 않는 블록: 그리고 나서 탭을 기다리지 않고 바로 다음 블록으로 */
-const SILENT_BLOCKS = ['mood', 'pause', 'callend'];
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
@@ -48,7 +47,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const disposals = new Set();
   let hasReaderGesture = false;
   let destroyed = false;
-  let activeThriller = null;
+  const activeThrillers = [];
   let rainRequested = false;
   let rain = null;
   let echoText = '';
@@ -196,7 +195,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (root.classList.contains('bars-hidden')) showBars(2500); // 숨은 바를 꺼내고 잠깐 그대로 둠
     clearTimeout(autoTimer);
     if (busy) {
-      activeThriller?.stop();
+      stopThriller();
       fastForward();
     }
     else if (pending.length) showPending();
@@ -317,11 +316,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     echoOverlay = null;
   }
 
-  function thrillerSound(id, options) {
+  function stopThriller() {
+    for (const effect of activeThrillers.splice(0)) effect.stop();
+  }
+
+  function thrillerSound(id, options, layer = false) {
     const allowed = () => !destroyed && hasReaderGesture && !settings.sfxMuted && !settings.reduceMotion && !fast;
     if (!allowed()) return;
-    activeThriller?.stop();
-    activeThriller = sfx.playEffect(id, { ...options, allowed });
+    if (!layer) stopThriller();
+    const effect = sfx.playEffect(id, { ...options, allowed });
+    if (!effect) return;
+    // Cue + paragraph may share a beat (e.g. a shutter followed by its impact).
+    if (activeThrillers.length >= 2) activeThrillers.shift().stop();
+    activeThrillers.push(effect);
   }
 
   function makeContext(extra = {}, block = null, unit = cutLog.newUnit()) {
@@ -338,7 +345,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const playOnce = () => {
       if (sounded || extra.instant || staggeredKnock || !name) return;
       sounded = true;
-      thrillerSound(name);
+      thrillerSound(name, undefined, extra.layerSound);
     };
     return {
       story,
@@ -367,7 +374,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       seenCount,
       stage: root,
       insideScroller: Boolean(scroller),
-      thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options); },
+      thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options, extra.layerSound); },
       playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
@@ -454,6 +461,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const all = Boolean(settings.readAll);
     let sceneJumps = 0;
     let drawn = 0;
+    let layerSound = false;
     const previousControls = document.activeElement === hint ? new Set(focusCandidates()) : null;
     try {
       while (true) {
@@ -482,15 +490,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           setRain(result.block.mode);
           continue;
         }
-        const draw = DRAWERS[result.block.type];
+        const draw = drawerFor(result.block);
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
         const next = story.scenes[state.sceneId]?.blocks[result.index + 1];
         const blocks = story.scenes[state.sceneId]?.blocks;
         if (pairedWithPrevious(blocks, result.index + 1) && DRAWERS[next.type] && evaluate(next.if, state.vars)) {
-          const held = await drawPair(result, next);
+          const held = await drawPair(result, next, layerSound);
           if (held || destroyed) break;
-          if (!visibleBeat(result.block) && !visibleBeat(next)) continue;
+          if (!needsReadingBeat(result.block) && !needsReadingBeat(next)) {
+            layerSound ||= typeof result.block.sfx === 'string' || typeof next.sfx === 'string';
+            continue;
+          }
+          layerSound = false;
           drawn += 1;
           if (all && drawn < 500) continue;
           break;
@@ -504,6 +516,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           const turn = {};
           choiceView = turn;
           const count = draw(result.block, makeContext({
+            layerSound,
             onChoose: (optionIndex, extra) => {
               if (choiceView === turn) pick(blockIndex, optionIndex, extra);
             },
@@ -530,11 +543,15 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
 
-        await draw(result.block, makeContext({}, result.block, unit));
+        await draw(result.block, makeContext({ layerSound }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
-        if (!visibleBeat(result.block)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
+        if (!needsReadingBeat(result.block)) {
+          layerSound ||= typeof result.block.sfx === 'string';
+          continue;
+        }
+        layerSound = false;
         drawn += 1;
         if (all && !finished && drawn < 500) continue; // 한 번에 다 보기: 선택지·엔딩까지 이어서
         break;
@@ -552,11 +569,21 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     }
   }
 
-  const visibleBeat = (block) => !SILENT_BLOCKS.includes(block.type) && !(block.type === 'cut' && block.style !== 'date');
+  function drawerFor(block) {
+    if (soundOnlyNarration(block)) return DRAWERS.sound;
+    const draw = DRAWERS[block.type];
+    if (block.type !== 'narration' || !INLINE_SCREEN_EFFECTS.includes(block.screenFx)) return draw;
+    return async (line, ctx) => {
+      if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
+      // Start with the paragraph, but leave the paragraph's own sound in charge of timing.
+      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx }, { ...ctx, playOnce: undefined });
+      await Promise.all([draw(line, ctx), visual]);
+    };
+  }
 
   // Start both renderers before waiting. Story state still advances in manuscript
   // order: a second puzzle solved early cannot skip the first or win a branch race.
-  async function drawPair(first, second) {
+  async function drawPair(first, second, layerSound) {
     const unit = cutLog.newUnit();
     const firstPauses = isPausing(first.block);
     const secondPauses = isPausing(second);
@@ -577,7 +604,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         moved = applyChoice(first.index, ...selections.get(first.index));
         if (moved) {
           for (const node of nodes) node.remove();
-          if (second.type === 'sound' || second.sfx) activeThriller?.stop();
+          if (second.type === 'sound' || second.sfx) stopThriller();
           active?.();
         } else {
           state = step(story, state).game;
@@ -604,7 +631,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         for (const dispose of cleanup) { dispose(); disposals.delete(dispose); }
         cleanup.clear();
       };
-      const extra = { later: null, animate: (fn) => fn(), onChoose: onChoose(index) };
+      const extra = { layerSound: layerSound || (index === tail && typeof first.block.sfx === 'string'), later: null, animate: (fn) => fn(), onChoose: onChoose(index) };
       if (ahead) {
         extra.trackNode = (node) => nodes.push(node);
         extra.skipAutoscroll = true; // Keep the first puzzle in view when both cards open.
@@ -614,7 +641,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           return () => { cleanup.delete(fn); disposals.delete(fn); };
         };
       }
-      return DRAWERS[block.type](block, makeContext(extra, block, unit));
+      return drawerFor(block)(block, makeContext(extra, block, unit));
     };
     const headDraw = start(first.block, first.index);
     if (!firstPauses) state = step(story, state).game;
@@ -675,7 +702,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     let lastUnit;
     for (const entry of state.trail) {
       const block = scene?.blocks[entry.index];
-      const draw = block && DRAWERS[block.type];
+      const draw = block && drawerFor(block);
       if (!draw) continue;
       const shared = lastEntry?.index === entry.index - 1 && pairedWithPrevious(scene.blocks, entry.index);
       if (!shared) lastUnit = cutLog.newUnit();
@@ -695,7 +722,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     begin,
     getGame: () => state,
     refreshSound: () => {
-      if (settings.sfxMuted || settings.reduceMotion) activeThriller?.stop();
+      if (settings.sfxMuted || settings.reduceMotion) stopThriller();
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); }
       syncRain();
     },
@@ -707,7 +734,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       for (const dispose of disposals) dispose();
       disposals.clear();
       clearCuts(root);
-      activeThriller?.stop();
+      stopThriller();
       setRain('cut');
       clearEcho();
       document.removeEventListener('visibilitychange', onVisibility);

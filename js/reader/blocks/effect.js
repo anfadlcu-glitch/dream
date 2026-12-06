@@ -75,7 +75,7 @@ export async function drawEffect(block, ctx) {
   ctx.playOnce?.(); // 문장이 없는 화면 연출과 [소리]를 겹쳐 써도 함께 시작
 
   if (block.effect === 'vibrate') {
-    try { navigator.vibrate?.([120, 60, 120]); } catch { /* 진동이 없는 기기 */ }
+    ctx.vibrate?.([120, 60, 120]);
     return;
   }
   if (PARTICLES[block.effect]) {
@@ -112,7 +112,7 @@ export async function drawEffect(block, ctx) {
   const [cls, ms] = LAYERS[block.effect] ?? [];
   if (!cls) return;
   if (block.effect === 'heartbeat') {
-    try { navigator.vibrate?.([80, 120, 80, 500, 80, 120, 80]); } catch { /* 없음 */ }
+    ctx.vibrate?.([80, 120, 80, 500, 80, 120, 80]);
   }
   const layer = el('div', { class: `fx-layer ${cls}`, 'aria-hidden': 'true' });
   document.body.append(layer);

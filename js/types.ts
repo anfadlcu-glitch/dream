@@ -83,6 +83,8 @@ interface BlockBase {
 export interface NarrationBlock extends BlockBase {
   type: 'narration';
   text: string;
+  /** 이 문단에 함께 시작하는 화면 연출 (선택 사항). */
+  screenFx?: string;
   /** 합성 효과음 이름 */
   sfx?: string;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */

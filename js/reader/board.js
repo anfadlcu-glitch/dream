@@ -8,7 +8,7 @@
  */
 import { el } from './dom.js';
 import { openSheet } from './screens.js';
-import { evidenceList } from '../engine/story.js';
+import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=flow1';
 
 export const EVIDENCE_ICONS = { photo: '📷', document: '📄', object: '🔑', record: '🗂', testimony: '🗣' };
 const CATEGORY_LABELS = { photo: '사진', document: '문서', object: '물건', record: '기록', testimony: '증언' };
@@ -29,7 +29,7 @@ const SVG = 'http://www.w3.org/2000/svg';
  */
 export function openBoard({ story, items, text, connect = null }) {
   const all = evidenceList(story);
-  const owned = new Set(items.filter((it) => it.kind === 'evidence').map((it) => it.name));
+  const owned = earnedEvidenceNames(items, all);
   const deductions = items.filter((it) => it.kind === 'deduction');
   const found = all.filter((e) => owned.has(e.name));
   const picked = new Set();

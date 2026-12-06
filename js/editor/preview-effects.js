@@ -1,4 +1,4 @@
-import { pairedWithPrevious } from '../engine/block-pair.js';
+import { pairedWithPrevious } from '../engine/block-pair.js?v=flow1';
 
 /** Keep immediately preceding cues from this beat, without running prior choices or unrelated conditions. */
 export function previewBeat(blocks, index, replacement, force = false) {

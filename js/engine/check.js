@@ -15,7 +15,8 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js';
+import { CLOCK_TIME, prepareStory } from './story.js?v=flow1';
+import { soundOnlyNarration } from './reading-beat.js';
 import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
@@ -34,7 +35,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
   for (const [id, scene] of Object.entries(story.scenes)) {
     scene.blocks.forEach((b, i) => {
       const where = `「${sceneName(id)}」 ${i + 1}번째 블록`;
-      if ((b.type === 'narration' || b.type === 'dialogue' || b.type === 'system') && !String(b.text ?? '').trim()) {
+      if ((b.type === 'narration' || b.type === 'dialogue' || b.type === 'system') && !String(b.text ?? '').trim() && !soundOnlyNarration(b)) {
         add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       }
       if (b.type === 'dialogue' && !b.character) add('warn', 'noSpeaker', `${where}: 말하는 사람을 정하지 않았어요.`, id);

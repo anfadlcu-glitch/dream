@@ -139,6 +139,7 @@ export const EFFECTS = [
   // 5버전
   'stars', 'bubbles', 'ash', 'flicker', 'quake', 'ripple', 'ink', 'rewind',
 ];
+export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate'].includes(effect));
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
 export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep'];
 /** 대사 종류: 보통 / 속마음 / 외침 / 속삭임 */
@@ -312,6 +313,7 @@ export function prepareStory(raw) {
     const blocks = Array.isArray(s.blocks) ? s.blocks.filter(isObject) : [];
     for (const b of blocks) {
       if (b.withPrevious !== true) delete b.withPrevious;
+      if (b.type !== 'narration' || !INLINE_SCREEN_EFFECTS.includes(b.screenFx)) delete b.screenFx;
       if (b.type === 'choice' && b.timeLimit !== undefined) {
         const t = Number(b.timeLimit);
         if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));
@@ -604,15 +606,31 @@ function normalizeLock(b) {
  */
 export function evidenceList(story) {
   const seen = new Map();
+  const clues = new Map();
+  const needed = new Set();
   for (const scene of Object.values(story?.scenes ?? {})) {
     for (const b of Array.isArray(scene?.blocks) ? scene.blocks : []) {
-      if (b?.type !== 'item' || b.kind !== 'evidence') continue;
+      if (b?.type === 'deduce' && Array.isArray(b.need)) {
+        for (const name of b.need) needed.add(String(name ?? '').trim());
+      }
+      if (b?.type !== 'item' || !['evidence', 'clue'].includes(b.kind)) continue;
       const name = String(b.name ?? '').trim();
-      if (!name || seen.has(name)) continue;
-      seen.set(name, { name, text: String(b.text ?? ''), category: b.category, place: b.place, image: b.image });
+      const catalog = b.kind === 'evidence' ? seen : clues;
+      if (!name || catalog.has(name)) continue;
+      catalog.set(name, { name, text: String(b.text ?? ''), category: b.category, place: b.place, image: b.image });
     }
   }
+  // Older drafts can award a requested piece as a clue rather than evidence.
+  // Only names explicitly requested by a deduction count; unrelated clues stay in the notebook.
+  for (const [name, clue] of clues) if (needed.has(name) && !seen.has(name)) seen.set(name, clue);
   return [...seen.values()];
+}
+
+export function earnedEvidenceNames(items, catalog) {
+  const eligible = new Set(catalog.map((entry) => entry.name));
+  return new Set((items ?? [])
+    .filter((it) => ['evidence', 'clue'].includes(it.kind) && eligible.has(it.name))
+    .map((it) => it.name));
 }
 
 /** 전화: 켜기 값·번호·통화 줄 모양만 */

@@ -15,7 +15,7 @@ import { prepareStory } from '../../engine/story.js';
 import { newGame } from '../../engine/player.js';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=pair1';
+import { createReader } from '../../reader/renderer.js?v=flow1';
 import { previewSettings } from '../preview-effects.js';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
