@@ -152,3 +152,8 @@ test('감정과 경기 블록의 결과·MVP 후보를 지우기 전에 연결�
     assert.ok(!block.options?.[0].goto);
   }
 });
+
+test('로맨스·드림 추천 첫 줄에 경기 도구와 폰 시계를 둔다', async () => {
+  const { blockMenu } = await import('../js/editor/model.js');
+  assert.deepEqual(blockMenu('romance').recommended.slice(0, 5), ['scoreboard', 'receive', 'highfive', 'cheer', 'clock']);
+});
