@@ -1770,6 +1770,17 @@ function timerEditor(ctx, block) {
 function messenger(ctx, block, body) {
   if (!Array.isArray(block.messages)) block.messages = [];
   body.append(textInput(block.room, (v) => { block.room = v; ctx.changed(); }, { placeholder: '대화방 이름 (예: 윤하루)', 'aria-label': '대화방 이름' }));
+  const profile = el('input', { type: 'checkbox' });
+  profile.checked = block.look?.avatar !== false;
+  profile.addEventListener('change', () => {
+    if (!profile.checked) (block.look ??= {}).avatar = false;
+    else if (block.look) {
+      delete block.look.avatar;
+      if (!Object.keys(block.look).length) delete block.look;
+    }
+    ctx.changed();
+  });
+  body.append(el('label', { class: 'toggle' }, el('span', { text: '이 방에서 프로필 사진 보이기' }), profile));
   const list = el('div', { class: 'msgs' });
   block.messages.forEach((msg, i) => {
     list.append(el('div', { class: `msg${msg.from === 'me' ? ' mine' : ''}` },

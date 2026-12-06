@@ -25,6 +25,9 @@ export function validateImageAsset(raw) {
 
 export function usedImageIds(story) {
   const ids = new Set();
+  for (const c of Object.values(story?.characters ?? {})) {
+    if (typeof c?.avatarAsset === 'string' && IMAGE_ID.test(c.avatarAsset)) ids.add(c.avatarAsset);
+  }
   for (const scene of Object.values(story?.scenes ?? {})) {
     for (const b of Array.isArray(scene?.blocks) ? scene.blocks : []) {
       const refs = b?.type === 'imageScene' ? [b.asset]

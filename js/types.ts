@@ -47,6 +47,7 @@ export interface Character {
   name: string;
   messengerName?: string;
   color?: string; // #RRGGBB
+  avatarAsset?: string; // ID of an image in this story
 }
 
 export type Variable =

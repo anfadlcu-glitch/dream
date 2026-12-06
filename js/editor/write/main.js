@@ -11,15 +11,15 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=paperfont1';
+import { prepareStory } from '../../engine/story.js?v=chatprofile1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=vault1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=quietmemo1';
+import { createReader } from '../../reader/renderer.js?v=chatprofile1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
-import { lookClasses } from '../../reader/blocks/messenger.js';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=chatprofile1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=paperfont1';
@@ -841,7 +841,7 @@ const ROOM_CHOICES = [
 const ROOM_SWITCHES = [
   ['read', false, '숫자 1 숨기기', '내 말풍선 옆 1을 아예 안 보여요'],
   ['time', true, '보낸 시간 보이기', '말풍선 옆에 오후 3:12 같은 시간'],
-  ['avatar', false, '프로필 사진 숨기기', '상대 말풍선 왼쪽 동그라미를 빼요'],
+  ['avatar', false, '프로필 사진 숨기기', '이 방에서만 상대 프사를 숨겨요. 캐릭터에 등록한 사진은 남아요.'],
 ];
 
 /**

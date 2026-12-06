@@ -1,5 +1,7 @@
 // 캐릭터 시트: 이름, 아바타 색, 메신저 표시 이름
-import { el, avatar, confirmButton } from '../../reader/dom.js';
+import { el, avatar, confirmButton } from '../../reader/dom.js?v=chatprofile1';
+import { usedImageIds } from '../../engine/image-assets.js?v=chatprofile1';
+import { encodeWriterImage, newImageId, putImageAsset } from '../write/image-assets.js?v=chatprofile1';
 import { textInput, field, smallButton, toast } from '../ui.js';
 import { addCharacter, removeCharacter, characterUsage, addAffection } from '../model.js';
 
@@ -8,8 +10,48 @@ export function charactersView(ctx) {
   const list = el('div', { class: 'cards' });
 
   for (const [id, c] of Object.entries(story.characters)) {
-    const preview = el('span', { class: 'char-preview' }, avatar(c));
-    const refreshAvatar = () => preview.replaceChildren(avatar(c));
+    const makeAvatar = () => avatar(c, story.assets?.[c.avatarAsset]);
+    const preview = el('span', { class: 'char-preview' }, makeAvatar());
+    const refreshAvatar = () => preview.replaceChildren(makeAvatar());
+    const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/avif', 'aria-label': `${c.name} 프로필 사진` });
+    const photoStatus = el('small', { class: 'hint', role: 'status' });
+    const stillEditing = () => ctx.story === story && story.characters[id] === c;
+    function setPhoto(asset) {
+      const old = c.avatarAsset;
+      const id = asset ? newImageId(story.assets ?? {}) : null;
+      if (id) c.avatarAsset = id; else delete c.avatarAsset;
+      try {
+        const assets = { ...story.assets };
+        if (old && !usedImageIds(story).has(old)) delete assets[old];
+        story.assets = id ? putImageAsset(assets, id, asset) : assets;
+        if (!Object.keys(story.assets).length) delete story.assets;
+      } catch (error) {
+        if (old) c.avatarAsset = old; else delete c.avatarAsset;
+        throw error;
+      }
+      refreshAvatar();
+      removePhoto.hidden = !c.avatarAsset;
+      ctx.changed();
+    }
+    const removePhoto = el('button', { type: 'button', class: 'btn small ghost', hidden: !c.avatarAsset, text: '프로필 사진 빼기',
+      onclick: () => { if (stillEditing()) { setPhoto(null); photoStatus.textContent = '기본 글자 아이콘으로 돌아갔어요.'; } } });
+    file.addEventListener('change', async () => {
+      const picked = file.files?.[0];
+      if (!picked || !stillEditing()) return;
+      file.disabled = removePhoto.disabled = true;
+      photoStatus.textContent = '사진을 줄이는 중…';
+      try {
+        const { data } = await encodeWriterImage(picked, { avatar: true });
+        if (!stillEditing() || !file.isConnected) return;
+        setPhoto({ data, alt: `${c.name || '캐릭터'} 프로필 사진` });
+        photoStatus.textContent = '이 캐릭터의 카톡에 같은 사진을 사용해요.';
+      } catch (error) {
+        photoStatus.textContent = error?.message || '사진을 넣지 못했어요.';
+      } finally {
+        file.value = '';
+        file.disabled = removePhoto.disabled = false;
+      }
+    });
     const color = el('input', { type: 'color', 'aria-label': '아바타 색' });
     color.value = c.color ?? '#8a8a9a';
     color.addEventListener('input', () => { c.color = color.value; refreshAvatar(); ctx.changed(); });
@@ -32,6 +74,8 @@ export function charactersView(ctx) {
         ctx.changed();
       })),
       field('메신저에 보이는 이름', messengerInput),
+      field('카톡 프로필 사진', file),
+      el('div', { class: 'row-tools' }, removePhoto, photoStatus),
       el('div', { class: 'row-tools' },
         affection
           ? el('span', { class: 'badge', text: `♥ ${affection[1].label} 있음` })

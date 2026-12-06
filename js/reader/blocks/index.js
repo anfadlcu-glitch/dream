@@ -9,7 +9,7 @@ import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=lockerlight1';
 import { drawDialogue } from './dialogue.js?v=hold1';
 import { drawChoice } from './choice.js?v=place1';
-import { drawMessenger } from './messenger.js';
+import { drawMessenger } from './messenger.js?v=chatprofile1';
 import { drawSystem } from './system.js';
 import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';

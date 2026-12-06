@@ -60,7 +60,7 @@ async function decodeRaster(blob) {
   }
 }
 
-export async function encodeWriterImage(file) {
+export async function encodeWriterImage(file, { avatar = false } = {}) {
   if (!file || !file.size || file.size > INPUT_MAX) throw new Error('18MB 이하의 사진 파일을 골라 주세요.');
   const prefix = new Uint8Array(await file.slice(0, 512).arrayBuffer());
   const mime = sniffRaster(prefix);
@@ -79,7 +79,7 @@ export async function encodeWriterImage(file) {
     canvas = document.createElement('canvas');
     const brush = canvas.getContext('2d', { alpha: mime !== 'image/jpeg' });
     if (!brush) throw new Error('이 브라우저는 사진 압축을 지원하지 않아요.');
-    const initial = Math.min(1, 1120 / Math.max(width, height));
+    const initial = Math.min(1, (avatar ? 160 : 1120) / Math.max(width, height));
     for (const scale of [1, 0.79, 0.62, 0.48, 0.36, 0.26]) {
       canvas.width = Math.max(1, Math.round(width * initial * scale));
       canvas.height = Math.max(1, Math.round(height * initial * scale));
