@@ -32,6 +32,22 @@ import { applyCutFocus, clearCuts } from './blocks/cut.js';
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
+const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .paper-zone, .onecut-history';
+
+export function attachReaderTap(root, { awaken, consume, tap }) {
+  const controlClicks = new WeakMap();
+  root.addEventListener('click', (event) => {
+    // 선택지는 자신의 클릭 핸들러에서 비활성화돼요. 누를 당시의 상태로 판단해야
+    // 선택과 글 넘기기가 겹치지 않으면서, 이전에 잠긴 버튼은 본문처럼 누를 수 있어요.
+    controlClicks.set(event, Boolean(event.target?.closest?.(READER_CONTROL)));
+    awaken(event);
+  }, true);
+  root.addEventListener('click', (event) => {
+    if (consume() || controlClicks.get(event)) return;
+    tap();
+  });
+}
+
 export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
   // onProgress(game): 진행이 바뀔 때마다 (자동 저장 → 새로고침해도 이어 읽기)
   // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
@@ -182,14 +198,15 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     syncRain();
   };
   root.addEventListener('pointerup', awaken, true);
-  root.addEventListener('click', awaken, true);
-  root.addEventListener('click', (event) => {
-    if (swallowClick) { // 길게 눌러 인용 카드를 연 직후의 탭은 '다음'으로 치지 않음
+  attachReaderTap(root, {
+    awaken,
+    consume() {
+      // 길게 눌러 인용 카드를 연 직후의 탭은 '다음'으로 치지 않아요.
+      if (!swallowClick) return false;
       swallowClick = false;
-      return;
-    }
-    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .paper-zone, .onecut-history')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
-    tap();
+      return true;
+    },
+    tap,
   });
 
   function onKey(event) {
