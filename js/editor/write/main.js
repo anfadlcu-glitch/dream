@@ -28,7 +28,7 @@ import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
-import { publishView } from '../views/publish.js?v=reading1';
+import { publishView } from '../views/publish.js?v=fan-shelf1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';

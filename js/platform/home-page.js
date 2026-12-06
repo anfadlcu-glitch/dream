@@ -1,7 +1,7 @@
 /**
- * 첫 화면: 읽던 작품, 공개 작품, 샘플 순으로 우선 안내. 메뉴: 홈 | 1차 | 2차 | 드림 | 탐색
+ * 첫 화면: 읽던 작품, 공개 작품, 샘플 순으로 우선 안내. 메뉴: 홈 | 1차 | 2차 | 탐색 (2차: 전체 | 드림 | BL | GL)
  *
- * - 홈/1차/2차/드림: 컴팩트 작품 목록 (새로운 순 / 많이 읽힌 순)
+ * - 홈/1차/2차: 컴팩트 작품 목록 (새로운 순 / 많이 읽힌 순)
  * - 랭킹: 좋아요 순 / 많이 읽힌 순, 순위 숫자
  * - 탐색: 첫 문장 블라인드 뽑기 + 여운 키워드로 찾기
  *
@@ -19,7 +19,8 @@ import { markCover, rememberCard, workHref } from './transition.js';
 import { forgetRecent } from './recent.js';
 import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
 import { availableGenres, meaningfulRanking, splitFirstLines, DISCOVERY_PAGE } from './discovery.js';
-import * as api from './api.js';
+import { FAN_SHELVES, fanShelfState } from './fan-shelf.js';
+import * as api from './api.js?v=fan-shelf1';
 
 // 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면
 const params = new URLSearchParams(location.search);
@@ -30,7 +31,7 @@ const app = document.getElementById('app');
 const storage = createStorage();
 const PAGE_SIZE = 20;
 
-const TABS = [['home', '홈'], ['original', '1차'], ['fanfic', '2차'], ['dream', '드림'], ['explore', '탐색']];
+const TABS = [['home', '홈'], ['original', '1차'], ['fanfic', '2차'], ['explore', '탐색']];
 const TAB_IDS = [...TABS.map(([id]) => id), 'ranking'];
 
 const SAVED_KEYS = ['format', 'genre', 'excludeTags', 'hideAi', 'appearance', 'sort', 'rankBy'];
@@ -46,16 +47,18 @@ const filters = {
   q: searchTerm(params.get('q')),
   fandom: normalizeFandom(params.get('fandom')).slice(0, 50),
 };
-let tab = TAB_IDS.includes(params.get('tab')) ? params.get('tab') : 'home';
+const requestedTab = params.get('tab');
+let tab = requestedTab === 'dream' ? 'fanfic' : TAB_IDS.includes(requestedTab) ? requestedTab : 'home';
+let fanShelf = fanShelfState(params);
 let page = 0;
 let mine = null; // 내가 누른 반응 (로그인 안 했으면 null)
 const meReady = api.getMe().catch(() => ({ user: null, profile: null }));
 
 /** 지금 탭에 맞는 서버 조건 */
 function query() {
-  const category = CATEGORIES[tab] ? tab : '';
+  const category = tab === 'original' ? tab : '';
   const sort = tab === 'ranking' ? (filters.rankBy === 'popular' ? 'popular' : 'likes') : filters.sort;
-  return { ...filters, category, sort };
+  return { ...filters, category, fanShelf: tab === 'fanfic' ? fanShelf : '', sort };
 }
 
 function filterCount() {
@@ -70,16 +73,38 @@ function update(changes) {
   render();
 }
 
-function syncUrl() {
+function browseUrl(nextTab = tab, nextShelf = fanShelf) {
   const url = new URL(location.href);
   for (const key of ['q', 'fandom']) {
     if (filters[key]) url.searchParams.set(key, filters[key]);
     else url.searchParams.delete(key);
   }
-  if (tab === 'home') url.searchParams.delete('tab');
-  else url.searchParams.set('tab', tab);
-  history.replaceState(null, '', url);
+  if (nextTab === 'home') url.searchParams.delete('tab');
+  else url.searchParams.set('tab', nextTab);
+  if (nextTab === 'fanfic' && nextShelf !== 'all') url.searchParams.set('section', nextShelf);
+  else url.searchParams.delete('section');
+  return url;
 }
+
+function syncUrl(pushed = false) {
+  if (pushed) history.pushState(null, '', browseUrl());
+  else history.replaceState(null, '', browseUrl());
+}
+
+window.addEventListener('popstate', () => {
+  const current = new URLSearchParams(location.search);
+  const next = current.get('tab');
+  tab = next === 'dream' ? 'fanfic' : TAB_IDS.includes(next) ? next : 'home';
+  fanShelf = fanShelfState(current);
+  filters.q = searchTerm(current.get('q'));
+  filters.fandom = normalizeFandom(current.get('fandom')).slice(0, 50);
+  searchInput.value = filters.q;
+  if (filters.q) {
+    searchRow.hidden = false;
+    searchBtn.setAttribute('aria-expanded', 'true');
+  }
+  render();
+});
 
 // ── 알림 (로그인 필요 등) ──
 const toastBox = el('div', { class: 'app-toast', role: 'status', 'aria-live': 'polite', hidden: true });
@@ -189,16 +214,36 @@ function changeTab(event, id) {
   event.preventDefault();
   if (tab === id) return;
   tab = id;
-  syncUrl();
+  fanShelf = 'all';
+  syncUrl(true);
   render();
+  tabBar.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
 function drawTabs() {
   tabBar.replaceChildren(...TABS.map(([id, label]) => el('a', {
-    class: 'tab', href: id === 'home' ? './' : `?tab=${id}`, text: label,
+    class: 'tab', href: browseUrl(id, 'all').href, text: label,
     'aria-current': tab === id ? 'page' : tab === 'ranking' && id === 'explore' ? 'location' : null,
     onclick: (event) => changeTab(event, id),
   })));
+}
+
+function fanShelfNav() {
+  return el('nav', { class: 'fan-shelves', 'aria-label': '2차 창작 분류' },
+    FAN_SHELVES.map(([id, label]) => el('a', {
+      class: 'fan-shelf', href: browseUrl('fanfic', id).href, text: label,
+      'aria-current': fanShelf === id ? 'page' : null,
+      onclick: (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+        event.preventDefault();
+        if (fanShelf === id) return;
+        fanShelf = id;
+        syncUrl(true);
+        render();
+        main.querySelector('.fan-shelf[aria-current="page"]')?.focus({ preventScroll: true });
+      },
+    })),
+  );
 }
 
 // ── 목록 탭 ──
@@ -322,7 +367,7 @@ async function loadPage() {
   }
 }
 
-const LIST_TITLES = { home: '모든 작품', original: '1차 창작', fanfic: '2차 창작', dream: '드림', ranking: '랭킹' };
+const LIST_TITLES = { home: '모든 작품', original: '1차 창작', fanfic: '2차 창작', ranking: '랭킹' };
 
 function listView() {
   page = 0;
@@ -334,7 +379,9 @@ function listView() {
     : sortLine([['new', '새로운 순'], ['popular', '많이 읽힌 순']], filters.sort, (v) => update({ sort: v }));
   // 검색할 때는 검색 결과를 가장 먼저 보여 줘요.
   const front = tab === 'home' && !filters.q && !filters.fandom;
-  const listTitle = el('h2', { class: 'list-title', text: LIST_TITLES[tab] ?? '작품' });
+  const shelfTitle = tab === 'fanfic' && fanShelf !== 'all'
+    ? FAN_SHELVES.find(([id]) => id === fanShelf)?.[1] : '';
+  const listTitle = el('h2', { class: 'list-title', text: shelfTitle ? shelfTitle + ' 작품' : LIST_TITLES[tab] ?? '작품' });
   listHint = el('p', { class: 'hint catalog-rank-hint', text: '비교할 수 있는 작품과 기록이 아직 적어 순위 없이 보여 줘요.', hidden: true });
   genresBar = tab !== 'ranking' && !filters.q && !filters.fandom
     ? el('nav', { class: 'genre-shortcuts', 'aria-label': '공개 작품 장르', hidden: true }) : null;
@@ -351,6 +398,7 @@ function listView() {
       el('p', { class: 'feature-title', text: '작품을 불러오는 중' })));
   }
   main.replaceChildren(...[
+    tab === 'fanfic' ? fanShelfNav() : null,
     activeBar(), featureSlot, genresBar, catalog,
     front ? resumeShelf() : null,
     shelfSlot,
@@ -608,6 +656,7 @@ function start() {
   app.replaceChildren(...[header, searchRow, tabBar,
     inAppNotice({ reason: '읽기는 괜찮지만, 로그인이나 읽은 기록 저장이 안 될 수 있어요.' }),
     main, toastBox].filter(Boolean));
+  if (requestedTab === 'dream') syncUrl(); // 예전 드림 주소도 계속 열려요.
   render();
   meReady.then((me) => header.replaceWith(siteHeader(me, tools, { brand: 'DREAM' }))).catch(() => {});
 }

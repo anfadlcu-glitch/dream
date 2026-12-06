@@ -12,6 +12,7 @@ import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFi
 import * as api from '../../platform/api.js?v=reading1';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=place1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
+import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
 import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
@@ -98,7 +99,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
   };
   updateGenreNote();
   // 장르: 눌러서 켜고 끄는 단추
-  const genreBoxes = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '장르' }, GENRES.map((g) => {
+  const genreChips = (genres) => genres.map((g) => {
     const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s.genres.includes(g)), text: g });
     chip.addEventListener('click', () => {
       const on = s.genres.includes(g);
@@ -113,7 +114,12 @@ function form(ctx, box, me, story, saved, initialStatus) {
       remember();
     });
     return chip;
-  }));
+  });
+  const fanWork = FAN_CATEGORIES.includes(story.meta.category);
+  const genreBoxes = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '장르' },
+    genreChips(fanWork ? GENRES.filter((g) => g !== 'BL' && g !== 'GL') : GENRES));
+  const fanChips = fanWork ? el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '2차 창작 탭' },
+    genreChips(['BL', 'GL'])) : null;
 
   // ── 공개 범위 ──
   const pwInput = el('input', { type: 'password', autocomplete: 'new-password', maxlength: 50, placeholder: s.hadPassword ? '비워 두면 지금 비밀번호 그대로' : '4~50자' });
@@ -351,7 +357,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('h2', { class: 'section-title', text: '분류' }),
       el('dl', { class: 'meta-list' },
         el('dt', { text: '분류' }), el('dd', { text: CATEGORIES[story.meta.category] ?? CATEGORIES.original }),
-        ['fanfic', 'dream'].includes(story.meta.category) ? [el('dt', { text: '원작' }), el('dd', { text: normalizeFandom(story.meta.fandom) || '(안 씀) 작품 정보 탭에서 쓸 수 있어요' })] : null,
+        fanWork ? [el('dt', { text: '원작' }), el('dd', { text: normalizeFandom(story.meta.fandom) || '(안 씀) 작품 정보 탭에서 쓸 수 있어요' })] : null,
         el('dt', { text: '지뢰 태그' }), el('dd', { text: (story.meta.warnings ?? []).join(', ') || '없음' }),
       ),
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
@@ -361,6 +367,11 @@ function form(ctx, box, me, story, saved, initialStatus) {
         '독자가 거르기에서 "외모 묘사 없음"만 골라 볼 수 있어요.'),
       el('span', { class: 'ed-label', text: `장르 (최대 ${MAX_GENRES}개)` }),
       genreBoxes,
+      fanWork ? el('span', { class: 'ed-label', text: '2차 창작 탭' }) : null,
+      fanChips,
+      fanWork ? el('small', { class: 'hint', text: story.meta.category === 'dream'
+        ? '드림 탭에는 자동으로 보여요. BL·GL은 함께 고를 수 있고, 장르 개수에 포함돼요.'
+        : '2차 전체에는 자동으로 보여요. BL·GL은 함께 고를 수 있고, 장르 개수에 포함돼요. 드림 탭에 올리려면 작품 분류를 드림으로 골라 주세요.' }) : null,
       genreNote,
     ),
     el('section', { class: 'card' },
