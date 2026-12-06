@@ -3415,7 +3415,13 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
    장소 배경 8종 — .place-bg 한 장이 본문 뒤에 깔려요 (색·그림은 tokens.css의 --place-*)
    바뀔 때 새 그림이 0.8초 동안 겹쳐 나타나요. 본문 뒤에는 반투명 종이가 받쳐서 글씨는 그대로 선명해요.
    ========================================================= */
-.reader[data-place] { position: relative; isolation: isolate; transition: background 0.8s ease; }
+.reader[data-place] {
+  position: relative;
+  isolation: isolate;
+  transition: background 0.8s ease;
+  /* The paper follows the writer theme / scene mood, not just the site light switch. */
+  --place-paper: color-mix(in srgb, var(--color-bg) 94%, transparent);
+}
 .place-bg {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-color: var(--place-tint); animation: place-in 0.8s ease both;
