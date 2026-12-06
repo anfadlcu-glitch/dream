@@ -27,6 +27,7 @@ export const EXTENDED_SOUND_EFFECTS = Object.freeze([
   { id: 'water-drop', label: '물방울', fresh: true },
   { id: 'key-jingle', label: '열쇠 꾸러미', fresh: true },
   { id: 'electrical-fade', label: '전등 꺼짐', fresh: true },
+  { id: 'night-insects', label: '풀벌레', fresh: true },
   { id: 'court-whistle', label: '호루라기' },
   { id: 'court-timeout', label: '타임아웃 휘슬' },
   { id: 'court-match-end', label: '경기 종료 휘슬' },
@@ -38,6 +39,7 @@ const SOUND_NAMES = new Map([...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS]
   .flatMap(({ id, label }) => [[id, id], [label, id]]));
 for (const [name, id] of Object.entries({
   '발소리': 'heavy-step', footstep: 'heavy-step', '셔터': 'shutter', shutter: 'shutter', '심장': 'heartbeat',
+  '풀벌레 소리': 'night-insects',
   '유리긁기': 'glass-scratch', 'paper-unfurl': 'paper-unfurl',
   'receive-snap': 'receive-snap', 'highfive-clap': 'highfive-clap',
 })) SOUND_NAMES.set(name, id);

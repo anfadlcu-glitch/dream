@@ -22,7 +22,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=repeat1';
+import * as sfx from './sfx.js?v=insects1';
 import { knockBeats } from './blocks/narration.js?v=repeat1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=place1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';

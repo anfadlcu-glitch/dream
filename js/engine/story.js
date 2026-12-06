@@ -14,7 +14,7 @@ import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } f
 import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js?v=rally3';
+import { resolveSoundEffect } from './sound-names.js?v=insects1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
