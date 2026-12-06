@@ -11,29 +11,29 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=chatprofile1';
+import { prepareStory } from '../../engine/story.js?v=typingtone1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=vault1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=chatprofile1';
+import { createReader } from '../../reader/renderer.js?v=typingtone1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatprofile1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=paperfont1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=typingtone1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=vault1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=paperfont1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=typingtone1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
 import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=writeravatar1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=copy1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=typingtone1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=typingtone1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
@@ -42,8 +42,8 @@ import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=chatprof
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=paperfont1';
-import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=simple1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=paperfont1';
+import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=typingtone1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=typingtone1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -286,7 +286,7 @@ function writePane() {
   });
   const quick = el('div', { class: 'w-groups w-quickbar', role: 'group', 'aria-label': '현재 줄 도구' },
     toolButton('혼잣말', 'w-line-action', () => editQuickLine('aside'), false),
-    toolButton('타자', 'w-line-action', () => editQuickLine('type'), false),
+    toolButton('타자', 'w-line-action', openTypingChoices),
     toolButton('여기서 미리보기', 'w-preview-trigger', previewAtCaret, false),
   );
 
@@ -386,8 +386,14 @@ function edit(fn, range = null) {
   return true;
 }
 
-function editQuickLine(action) {
+function openTypingChoices() {
   const range = selectionRange();
+  openSheet('타자 연출', (close) => [
+    el('button', { class: 'btn', type: 'button', text: '타자 · 무음', onclick: () => { close(); editQuickLine('type', range); } }),
+    el('button', { class: 'btn', type: 'button', text: '타자 · 소리', onclick: () => { close(); editQuickLine('typeSound', range); } }),
+  ]);
+}
+function editQuickLine(action, range = selectionRange()) {
   reparse();
   const next = simpleLineAction(state.parsed, range.original, range.start, range.end, action);
   if (next.error) return toast(next.error);
@@ -482,6 +488,7 @@ function openLibrary(category = 'home') {
     hasLine: Boolean(line && !/^[#?]|^\/\//.test(line)),
     onUse(item, mode, lines, repeat) {
       if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 넣을 문장에 커서를 두고 다시 열어 주세요.');
+      if (mode === 'type') return editQuickLine(repeat, range);
       if (mode === 'photo' || mode === 'room') {
         refs.text.setSelectionRange(range.start, range.end);
         return mode === 'photo' ? openPhotoPicker() : openRoomSheet();
@@ -988,7 +995,8 @@ const SYNTAX = [
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
   ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],
   ['[스포] 내용', '눌러야 보이는 글'],
-  ['[타자] 내용', '한 글자씩 탁, 탁 찍히고 끝에 커서가 깜빡여요'],
+  ['[타자] 내용', '소리 없이 한 글자씩 보여요'],
+  ['[타자: 소리] 내용', '한 글자씩 나타나면서 짧게 토도독 소리가 나요'],
   ['[피] 내용', '붉게 꾹 찍히며 글자 아래로 핏방울이 흘러내려요'],
   ['[창문] 내용', '김 서린 유리창에 손가락으로 쓴 손글씨가 문질러지듯 떠올라요'],
   ['[사진: 기본] img-… | 본문 설명', '사진 넣기에서 고른 파일은 이 기기에서 압축돼요. 기본·조각·흐림·서리·가림 효과를 고를 수 있어요. 발행과 작품 JSON에 사용한 사진이 포함되지만, 원고 글만 복사하면 사진 파일은 따라가지 않아요.'],
@@ -1003,6 +1011,7 @@ const SYNTAX = [
   ['[여운] 먼저 가.', '다음 장면으로 넘어가기 전 남겨 둘 한 줄. # 장면 제목 바로 앞에 넣어 보세요.'],
   ['[기록비교: 당일과 오늘]', '다음 줄에 2칸 들여 쓰고 이전: 이름 | 설명, 이후: 이름 | 설명, 단서: 발견한 점을 적어요. 이전사진: / 이후사진:은 선택이에요. 종이·단서 → 두 기록 비교에서 예시를 넣을 수 있어요.'],
   ['[공지: 기본] 내용', '별도 [공지] 버튼에서 기본·푸시·경고·토스트·위젯·시계·재난·퀘스트 연출을 골라 넣을 수 있어요. 기존 [공지]와 [공지: 낡은, 제목] 안내문은 그대로예요.'],
+  ['[알림: 카톡] 최종수 | 우산 없냐? | 17:05', '대화방을 열지 않는 카톡 알림. 시간은 생략해도 돼요.'],
   ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
   ['[암전: 2초] 문장 / [흔들림] 문장', '암전은 완전히 검어진 뒤 유지 시간 0~10초 (시간을 빼면 기존 기본값). 흔들림은 문장이 나오는 순간 시작'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],

@@ -2,7 +2,7 @@
  * 대사: 캐릭터 이름 + 말풍선. character가 "me"면 드림주(독자)의 대사
  * kind: say(보통) / thought(속마음: 점선 구름) / shout(외침: 크고 굵게) / whisper(속삭임: 작고 흐리게)
  */
-import { el, avatar, formatClass, writeText, styledTextParts } from '../dom.js?v=mono1';
+import { el, avatar, formatClass, writeText, styledTextParts } from '../dom.js?v=typingtone1';
 import { drawNarration } from './narration.js?v=hold1';
 import { DIALOGUE_KINDS } from '../../engine/story.js';
 

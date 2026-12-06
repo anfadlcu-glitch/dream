@@ -40,6 +40,7 @@ const FORM = {
   'notice:기본': [['text', '공지 내용', 300, 'required']],
   'notice:경고': [['text', '경고 내용', 300, 'required']],
   'notice:토스트': [['text', '알림 내용', 200, 'required']],
+  'notice:카톡': [['label', '보낸 사람', 40, 'required', '예: 최종수'], ['text', '메시지', 200, 'required'], ['time', '시간 (선택)', 5, '', '예: 17:05']],
   'notice:푸시': [['label', '앱 이름', 30, 'required', '예: 메시지'], ['text', '알림 내용', 200, 'required']],
   'notice:위젯': [['label', '시간 (24시간제)', 5, 'required', '01:02'], ['text', '옆에 보일 글', 100, 'required']],
   'notice:시계': [['time', '시간 (24시간제)', 5, 'required', '01:14'], ['date', '날짜 (선택)', 40, '', '12월 5일 토요일'], ['status', '상태 (선택)', 40, '', '배터리 3%']],
@@ -122,6 +123,11 @@ export function puzzleCopyLines(id, values) {
       if (title === null || !text) return null;
       const word = id === 'fx:system' ? '시스템' : '경고';
       return [`[${word}${title ? ': ' + title : ''}] ${text}`];
+    }
+    case 'notice:카톡': {
+      const sender = oneLine(values.label, '|'), text = oneLine(values.text, '|'), time = oneLine(values.time, '|');
+      if (!sender || !text || time === null || (time && !TIME.test(time))) return null;
+      return [`[알림: 카톡] ${sender} | ${text}${time ? ' | ' + time : ''}`];
     }
     case 'notice:시계': {
       const time = oneLine(values.time), date = oneLine(values.date, '|]'), status = oneLine(values.status, '|]');

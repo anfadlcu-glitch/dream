@@ -25,6 +25,7 @@ export const TEXT_STYLE_GROUPS = [
   ] },
   { label: '등장', options: [
     { label: '타자', key: 'anim', value: 'typewriter', className: '' },
+    { label: '타자 소리', key: 'anim', value: 'typewriterSound', className: '' },
   ] },
 ];
 

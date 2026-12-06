@@ -2,10 +2,10 @@ import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=copy1';
-import { TOOL_GROUPS } from './groups.js?v=vault1';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=typingtone1';
+import { TOOL_GROUPS } from './groups.js?v=typingtone1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { soundOptions, previewSound } from './sound-picker.js?v=real1';
+import { soundOptions, previewSound } from './sound-picker.js?v=typingtone1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 
 export const EFFECT_CATEGORIES = [
@@ -24,6 +24,9 @@ export const EFFECTS = [
     id: `cut:${id}`, label, desc, fresh, category: 'screen', cut: id === 'date' ? null : label,
     forms: [{ label: '예시 넣기', lines: [`[전환: ${label}] ${example}`] }],
   })),
+  { id: 'notice:카톡', category: 'notice', label: '카톡 알림', fresh: true,
+    desc: '대화방은 열지 않고, 보낸 사람과 메시지를 알림 미리보기로 보여 줘요.',
+    forms: [{ label: '넣기', lines: ['[알림: 카톡] 최종수 | 니 사물함에 넣어놨다. | 17:05'] }] },
   ...NOTICE_TEMPLATES.map(({ mode, label, desc, line }) =>
     ({ id: `notice:${mode}`, category: 'notice', label, desc, forms: [{ label: '넣기', lines: [line] }] })),
   { id: 'image', category: 'device', label: '사진과 사진 퍼즐', desc: '사진을 올려 일반 사진, 흐린 사진, 찢어진 사진 등을 넣어요.', action: 'photo' },
@@ -134,7 +137,11 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         acts.push(action('미리 듣기', (e) => { preview = previewSound(item.audio, e, Number(repeats.value)); }, false, `${item.label} 미리 듣기`));
         acts.push(action('넣기', () => select(item, 'sound'), true, `${item.label} 넣기`));
       }
-      if (item.tool && picked && !isBlackout) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
+      if (item.id === 'fx:type' && (hasLine || picked)) {
+        acts.push(action('무음 타자 적용', () => select(item, 'type', undefined, 'type'), true));
+        acts.push(action('소리 타자 적용', () => select(item, 'type', undefined, 'typeSound'), true));
+      }
+      if (item.tool && picked && !isBlackout && item.id !== 'fx:type') acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'cinematic'), true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '대화방 꾸미기', () => select(item, item.action), true));

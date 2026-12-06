@@ -9,7 +9,7 @@ import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engi
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
 import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
 import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
-import { openStylePicker } from '../write/text-styles.js?v=mono1';
+import { openStylePicker } from '../write/text-styles.js?v=typingtone1';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
@@ -24,7 +24,7 @@ import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=insects1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=vault1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=typingtone1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -108,12 +108,12 @@ const MOOD_NAMES = {
 };
 const KIND_NAMES = { say: '💬 보통', thought: '💭 속마음', shout: '❗ 외침', whisper: '🤫 속삭임', phone: '📞 전화 너머', echo: '🌀 메아리·회상', sing: '♪ 노래' };
 const BREAK_NAMES = { line: '── 구분선', dots: '· · · 점 세 개', time: '— 시간 흐름 —', chapter: '📖 챕터 제목' };
-const NOTIFY_APPS = ['메시지', '전화', '메일', '일정', '알람', '뉴스', 'SNS', '은행', '날씨'];
+const NOTIFY_APPS = ['메시지', '카톡', '전화', '메일', '일정', '알람', '뉴스', 'SNS', '은행', '날씨'];
 const FORMAT_NAMES = {
   size: { small: '작게', large: '크게', xlarge: '아주 크게' },
   align: { center: '가운데', right: '오른쪽' },
   tone: { red: '빨강', blue: '파랑', gold: '금색', gray: '회색', accent: '테마색' },
-  anim: { typewriter: '타자기', tremble: '떨림', glow: '빛남', blur: '흐릿하게 나타남', wave: '물결', rainbow: '무지개', flicker: '깜빡임' },
+  anim: { typewriter: '타자 · 무음', typewriterSound: '타자 · 소리', tremble: '떨림', glow: '빛남', blur: '흐릿하게 나타남', wave: '물결', rainbow: '무지개', flicker: '깜빡임' },
 };
 const PLACEHOLDER_HINT = '{이름}, {이름:은} 처럼 쓰면 드림주 이름이 들어가요';
 
@@ -1062,7 +1062,7 @@ function breakBlock(ctx, block, body) {
 function notify(ctx, block, body) {
   body.append(
     el('div', { class: 'inline' },
-      selectBox(NOTIFY_APPS.map((v) => ({ value: v, label: v })), NOTIFY_APPS.includes(block.app) ? block.app : '메시지', (v) => { block.app = v; ctx.changed(); }, { 'aria-label': '앱' }),
+      selectBox(NOTIFY_APPS.map((v) => ({ value: v, label: v === '카톡' ? '카톡 알림' : v })), NOTIFY_APPS.includes(block.app) ? block.app : '메시지', (v) => { block.app = v; ctx.changed(); }, { 'aria-label': '앱' }),
       textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '시간 (비우면 「지금」)', 'aria-label': '시간' }),
     ),
     selectBox(speakerOptions(ctx.story, { blank: '— 보낸 사람 (선택) —' }), block.from ?? '', (v) => {

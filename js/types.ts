@@ -90,7 +90,7 @@ export interface TextFormat {
   bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean;
   size?: 'small' | 'large' | 'xlarge'; align?: 'center' | 'right';
   tone?: 'red' | 'blue' | 'gold' | 'gray' | 'accent';
-  anim?: 'typewriter' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
+  anim?: 'typewriter' | 'typewriterSound' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
   highlight?: 'yellow' | 'mint' | 'lavender';
   face?: 'diary' | 'archive';
   layout?: 'quote' | 'heading';

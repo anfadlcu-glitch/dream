@@ -17,6 +17,7 @@
  *   [시스템: 제목] 내용
  *   [경고] 내용 / [경고: 제목] 내용   붉은 경고 시스템창 (휴대폰이 짧게 진동, 독자가 끌 수 있음)
  *   [공지: 기본|경고|푸시|토스트|위젯|시계|재난|퀘스트] 내용 또는 라벨 | 내용
+ *   [알림: 카톡] 보낸 사람 | 메시지 | 시간(선택)  ← 대화방을 열지 않는 알림
  *   [접힌쪽지: 오른쪽] 겉면 | 안쪽     정한 방향(위/아래/오른쪽/왼쪽)으로 끌어야 펼쳐지는 쪽지
  *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
  *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
@@ -65,7 +66,7 @@
  *   [침묵: 10초, 해원]  시간초과: #장면 / 재촉: 5초 | 대사 / 기억: … / 버튼: 예 / 자동: 아니오
  *     바로 아래 ? 줄들이 그 침묵의 선택지. 고르지 않고 기다리면 '침묵'
  *     → 자동 기억: 침묵횟수, 침묵_해원 (숫자). [침묵했다면] 글 = 바로 위 침묵에서 말없이 기다린 독자에게만
- *   [타자] 내용 / [피] 내용 / [창문] 내용   글자 연출: 한 글자씩 타이핑+커서 / 붉게 찍히며 흘러내림 / 김 서린 창문 손글씨
+ *   [타자] 내용 / [타자: 소리] 내용 / [피] 내용 / [창문] 내용   글자 연출: 한 글자씩 타이핑 (소리 선택 가능) / 붉게 찍히며 흘러내림 / 김 서린 창문 손글씨
  *   ── 화면 블록: 머리 줄 아래 2칸 들여쓴 줄이 그 화면의 내용 ──
  *   [익명게시판: 3학년 대나무숲] / [학교게시판: 한빛고 자유게시판]
  *     제목: … / 본문: … / 작성자: … / 공감: 41 / 조회: 304
@@ -99,7 +100,7 @@ import { youtubeClip } from '../engine/youtube-music.js';
 import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
 import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { decodeTextStyles } from '../engine/text-style-presets.js?v=simple1';
+import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
@@ -828,6 +829,8 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const typeBeforeMono = t.match(/^\[(타자기?(?:\s*[:：]\s*소리\s*)?)\]\s*(\[(?:독백|혼잣말)\])\s*(.*)$/);
+    if (typeBeforeMono) return handle(`${typeBeforeMono[2]} [${typeBeforeMono[1]}] ${typeBeforeMono[3]}`, line, cond);
     const monologue = t.match(/^\[(독백|혼잣말)\]\s*(.*)$/);
     const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/)
       ?? (monologue ? [monologue[0], monologue[1] === '독백' ? '몽글한 독백' : '차가운 혼잣말', monologue[2]] : null);
@@ -848,7 +851,7 @@ export function parseStory(source, options = {}) {
     }
 
     // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
-    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|흔들림|크게|작게|독자호명|스포)|암전(?:\s*[:：]\s*[^\]]*)?|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
+    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?)(?:\s*[:：]\s*소리\s*)?|(?:피|창문|흔들림|크게|작게|독자호명|스포)|암전(?:\s*[:：]\s*[^\]]*)?|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
     if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
     const sound = t.match(/^\[소리\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
     if (sound) {
@@ -871,7 +874,7 @@ export function parseStory(source, options = {}) {
       }
       const start = scene.blocks.length;
       handle(body, line, cond);
-      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'notify', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
       if (target && !target.sfx) Object.assign(target, cue);
       else scene.blocks.splice(start, 0, { type: 'sound', ...cue, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
@@ -1048,6 +1051,17 @@ export function parseStory(source, options = {}) {
     if (t === '[멈춤]') {
       narr = null;
       push({ type: 'pause', ms: PAUSE_MS }, cond);
+      return;
+    }
+
+    const kakaoAlert = t.match(/^\[알림\s*[:：]\s*(?:카톡|카카오톡)\s*\]\s*(.*)$/);
+    if (kakaoAlert) {
+      narr = chat = null;
+      const [title, text, time, ...extra] = kakaoAlert[1].split('|').map((value) => value.trim());
+      if (!title || !text || extra.length) return fail(line, '카톡 알림은 [알림: 카톡] 보낸 사람 | 메시지 | 시간(선택)으로 써 주세요.');
+      if (time && !CLOCK_TIME.test(time)) return fail(line, '카톡 알림 시간은 17:05처럼 써 주세요.');
+      push({ type: 'notify', app: '카톡', title, text, ...(time ? { time } : {}) }, cond);
+      chars += title.length + text.length;
       return;
     }
 
@@ -1237,6 +1251,16 @@ export function parseStory(source, options = {}) {
         push({ type: 'narration', text: blackout[2], fx: 'blackout', ...timing }, cond);
         chars += blackout[2].length;
       } else push({ type: 'effect', effect: 'blackout', ...timing }, cond);
+      return;
+    }
+
+    const typedSound = t.match(/^\[타자기?\s*[:：]\s*소리\s*\]\s*(.*)$/);
+    if (typedSound) {
+      if (!typedSound[1].trim()) return warn(line, '[타자: 소리] 다음에 글을 써 주세요.');
+      const start = scene.blocks.length;
+      handle(`[글꾸미기: 타자 소리] ${typedSound[1]}`, line, cond);
+      const target = scene.blocks.slice(start).find((block) => block.type === 'narration');
+      if (target && !target.fx) target.fx = 'type';
       return;
     }
 

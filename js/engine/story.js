@@ -194,7 +194,7 @@ export const TEXT_FORMAT = {
   face: ['diary', 'archive'],
   layout: ['quote', 'heading'],
   // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
-  anim: ['typewriter', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
+  anim: ['typewriter', 'typewriterSound', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
 };
 export function cleanFormat(format) {
   if (!isObject(format)) return null;

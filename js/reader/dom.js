@@ -78,7 +78,8 @@ export function formatClass(format) {
  * 연출 끄기·불러오기 중에는 바로 전부 보여 줌
  */
 export async function writeText(node, text, format, ctx, parts = null) {
-  if (format?.anim !== 'typewriter' || ctx.instant || ctx.reduceMotion) {
+  const withSound = format?.anim === 'typewriterSound';
+  if ((!withSound && format?.anim !== 'typewriter') || ctx.instant || ctx.reduceMotion) {
     if (parts) setStyledText(node, parts);
     else setMarkedText(node, text);
     return;
@@ -91,8 +92,10 @@ export async function writeText(node, text, format, ctx, parts = null) {
     if (ctx.skipping?.()) break;
     if (parts) setStyledText(node, parts, i);
     else node.textContent = chars.slice(0, i).join('');
+    const ch = chars[i - 1];
+    if (withSound && ch.trim()) ctx.typingTick?.();
     if (i % 2 === 0) ctx.scroll();
-    await ctx.wait(chars[i - 1] === '\n' ? 220 : 38);
+    await ctx.wait(ch === '\n' ? 220 : 38);
   }
   node.classList.remove('typing');
   if (parts) setStyledText(node, parts);

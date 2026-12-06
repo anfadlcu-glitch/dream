@@ -1,6 +1,6 @@
 // Small writing shortcuts. Preserve raw prose, existing inline tags and selection offsets.
-import { editableStyleLines, styleSelectedLines } from './text-styles.js?v=simple1';
-import { parseStory } from '../parser.js?v=paperfont1';
+import { editableStyleLines, styleSelectedLines } from './text-styles.js?v=typingtone1';
+import { parseStory } from '../parser.js?v=typingtone1';
 
 export function simpleLineAction(parsed, text, start, end, action) {
   const selected = editableStyleLines(parsed, text, start, end);
@@ -12,14 +12,15 @@ export function simpleLineAction(parsed, text, start, end, action) {
   }
   const anchor = parsed.sourceAnchors.find((a) => a.line === line);
   const block = parsed.story.scenes[anchor.sceneId].blocks[anchor.index];
-  if (action === 'type' && block.fx === 'type') return { error: '이미 이 줄에 타자가 적용돼 있어요.' };
+  const anim = action === 'typeSound' ? 'typewriterSound' : 'typewriter';
+  if (action === 'type' && block.fx === 'type' && block.format?.anim !== 'typewriterSound') return { error: '이미 이 줄에 무음 타자가 적용돼 있어요.' };
   const result = styleSelectedLines(text, start, end, new Set([line]),
-    action === 'aside' ? { delivery: 'aside' } : { anim: 'typewriter' });
+    action === 'aside' ? { delivery: 'aside' } : { anim });
   if (result.text !== text) {
     const updated = parseStory(result.text);
     const at = updated.sourceAnchors.find((a) => a.line === line);
     const formatted = at && updated.story.scenes[at.sceneId]?.blocks[at.index];
-    const expected = action === 'aside' ? formatted?.format?.delivery === 'aside' : formatted?.format?.anim === 'typewriter';
+    const expected = action === 'aside' ? formatted?.format?.delivery === 'aside' : formatted?.format?.anim === anim;
     if (!expected || !['narration', 'dialogue'].includes(formatted.type)) {
       return { error: '이 줄은 그대로 두었어요. 글 꾸미기에서 적용할 수 있는지 확인해 주세요.' };
     }

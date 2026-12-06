@@ -31,7 +31,7 @@ export function prefetchSceneSounds(scene) {
   const ids = new Set();
   for (const block of scene?.blocks ?? []) {
     if (typeof block.sfx === 'string') ids.add(resolveSoundEffect(block.sfx));
-    if (block.fx === 'type' || block.format?.animation === 'typewriter') ids.add('typing-key');
+    if (block.format?.anim === 'typewriterSound') ids.add('typing-key');
     for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
   }
   if (ids.has('knock')) { ids.add('knock-2'); ids.add('knock-3'); }
@@ -104,14 +104,18 @@ function blip({ type = 'sine', hz, endHz = hz, ms, gain, filterHz = null }) {
 }
 
 /** 메신저 "토도독": 너무 촘촘하면 시끄러우니 45ms에 한 번까지만 */
-export function tick() {
+export function tick({ fallbackIfLoading = false } = {}) {
   if (audio?.state !== 'running') return;
   const now = Date.now();
   if (now - lastTick < 45) return;
   lastTick = now;
   if (hasRecording('typing-key', audio)) {
     const clip = loadRecording(audio, 'typing-key');
-    if (!clip || typeof clip.then === 'function') { void clip?.catch(() => {}); return; }
+    if (!clip || typeof clip.then === 'function') {
+      void clip?.catch(() => {});
+      if (fallbackIfLoading) blip({ type: 'triangle', hz: 1700, endHz: 900, ms: 23, gain: 0.032 });
+      return;
+    }
     try {
       if (!tickRecordingBus) {
         tickRecordingBus = audio.createGain();
