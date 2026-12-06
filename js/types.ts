@@ -197,7 +197,7 @@ export interface PhoneBlock extends BlockBase {
   time?: string;
   date?: string;
   wallpaper?: string;
-  lock?: { code: string; hint?: string };
+  lock?: { code: string; hint?: string; hints?: string[]; maxTries?: number; failGoto?: SceneId };
   notification?: { app: PhoneAppKind; text: string };
   apps: PhoneApp[];
 }

@@ -1612,7 +1612,11 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 }
 .vp-banner-app { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--color-phone-ink-soft); }
 .vp-banner-text { margin: 2px 0 0; font-size: 0.9rem; font-weight: 600; }
-.vp-lock-msg { margin: 6px 0 10px; font-size: 0.88rem; text-align: center; min-height: 1.4em; }
+.vp-lock-status { width: min(100%, 340px); text-align: center; }
+.vp-lock-msg { margin: 6px 0 5px; font-size: 0.88rem; min-height: 1.4em; }
+.vp-step-hint { margin: 0 0 8px; font-size: 0.86rem; line-height: 1.45; overflow-wrap: anywhere; }
+.vp-lock .vp-dots[hidden], .vp-lock .vp-keypad[hidden], .vp-lockout-continue[hidden] { display: none; }
+.vp-lockout-continue { margin: 10px 0 16px; }
 .vp-dots { display: flex; gap: 16px; margin-bottom: clamp(10px, 2dvh, 18px); }
 .vp-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--color-phone-ink); transition: background 0.12s; }
 .vp-dots i.on { background: var(--color-phone-ink); }

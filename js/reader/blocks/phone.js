@@ -19,7 +19,8 @@
  */
 import { el } from '../dom.js';
 import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js';
-import { phoneMemoryApps } from '../../engine/player.js';
+import { phoneMemoryApps } from '../../engine/player.js?v=phone1';
+import { phoneAttemptLimit, phoneHintForAttempt } from '../../engine/phone-lock.js';
 
 export const APP_INFO = {
   messages: { icon: '💬', label: '메시지' },
@@ -50,7 +51,7 @@ export function drawPhone(block, ctx) {
   // 불러오기: 기록만 (몇 개의 기억을 얻었는지)
   if (ctx.chosen !== undefined) {
     const got = Array.isArray(ctx.opened) ? ctx.opened.length : 0;
-    card.append(el('small', { class: 'pc-done', text: got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
+    card.append(el('small', { class: 'pc-done', text: ctx.chosen === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
     ctx.append(card);
     return 1;
   }
@@ -104,26 +105,58 @@ export function drawPhone(block, ctx) {
       return view;
     }
     let typed = '';
-    let wrong = 0;
+    let wrong = ctx.tries?.() ?? 0;
+    let pending = false;
+    const max = phoneAttemptLimit(block.lock.maxTries);
     const dots = el('div', { class: 'vp-dots', 'aria-hidden': 'true' }, [...code].map(() => el('i')));
-    const status = el('p', { class: 'vp-lock-msg', role: 'status', text: '비밀번호를 입력하세요' });
+    const status = el('p', { class: 'vp-lock-msg' });
+    const hint = el('p', { class: 'vp-step-hint', hidden: true });
+    const live = el('div', { class: 'vp-lock-status', role: 'status', 'aria-atomic': 'true' }, status, hint);
+    const end = el('button', { class: 'btn small primary vp-lockout-continue', type: 'button', hidden: true,
+      text: '계속 읽기', onclick: () => finish(1) });
     const drawDots = () => dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < typed.length));
+    const exhausted = () => max !== null && wrong >= max;
+    function drawStatus(focus = false) {
+      const left = max == null || exhausted() ? '' : ` · 남은 시도 ${max - wrong}회`;
+      const message = exhausted() ? '시도 횟수를 모두 사용했어요.' : wrong ? '비밀번호가 틀렸어요' : '비밀번호를 입력하세요';
+      status.textContent = message + left;
+      const clue = phoneHintForAttempt(block.lock, wrong);
+      hint.textContent = clue ? `힌트: ${ctx.text(clue)}` : '';
+      hint.hidden = !clue;
+      if (exhausted()) {
+        dots.hidden = true;
+        pad.hidden = true;
+        end.hidden = false;
+        if (focus) end.focus({ preventScroll: true });
+      }
+    }
     const press = (digit) => {
-      if (typed.length >= code.length) return;
+      if (pending || exhausted() || typed.length >= code.length) return;
       typed += digit;
       drawDots();
       if (typed.length < code.length) return;
+      pending = true;
       if (typed === code) {
         status.textContent = '잠금 해제';
-        setTimeout(() => show(homeScreen()), ctx.reduceMotion ? 0 : 250);
+        hint.hidden = true;
+        const unlock = () => {
+          if (!backdrop.isConnected) return;
+          show(homeScreen());
+          sheet.querySelector('.vp-home button')?.focus({ preventScroll: true });
+        };
+        if (ctx.reduceMotion) unlock(); else setTimeout(unlock, 250);
         return;
       }
-      wrong += 1;
-      status.textContent = block.lock?.hint ? `틀렸어요 · 힌트: ${ctx.text(block.lock.hint)}` : '비밀번호가 틀렸어요';
-      dots.classList.remove('shake');
-      void dots.offsetWidth; // 흔들기를 다시 재생
-      dots.classList.add('shake');
-      setTimeout(() => { typed = ''; drawDots(); }, ctx.reduceMotion ? 0 : 380);
+      wrong = ctx.addTry?.() ?? wrong + 1;
+      drawStatus(true);
+      if (exhausted()) return;
+      if (!ctx.reduceMotion) {
+        dots.classList.remove('shake');
+        void dots.offsetWidth;
+        dots.classList.add('shake');
+      }
+      const reset = () => { typed = ''; pending = false; drawDots(); };
+      if (ctx.reduceMotion) reset(); else setTimeout(reset, 380);
     };
     const key = (label, sub, onclick, extra = {}) => el('button', { class: 'vp-key', type: 'button', onclick, ...extra },
       el('span', { text: label }), sub ? el('small', { text: sub }) : null);
@@ -131,9 +164,13 @@ export function drawPhone(block, ctx) {
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => key(String(n), KEY_LETTERS[n] ?? '', () => press(String(n)), { 'aria-label': String(n) })),
       el('span'),
       key('0', '', () => press('0'), { 'aria-label': '0' }),
-      key('⌫', '', () => { typed = typed.slice(0, -1); drawDots(); }, { 'aria-label': '지우기', class: 'vp-key vp-key-del' }),
+      key('⌫', '', () => {
+        if (!pending && !exhausted()) { typed = typed.slice(0, -1); drawDots(); }
+      }, { 'aria-label': '지우기', class: 'vp-key vp-key-del' }),
     );
-    view.append(status, dots, pad);
+    view.append(live, dots, pad, end);
+    drawStatus();
+
     return view;
   }
 
@@ -155,7 +192,7 @@ export function drawPhone(block, ctx) {
       el('div', { class: 'vp-grid' }, grid.map(({ app, index }) => icon(app, index))),
       dock.length ? el('div', { class: 'vp-dock' }, dock.map(({ app, index }) => icon(app, index))) : null,
       el('div', { class: 'vp-bottom' },
-        el('button', { class: 'btn primary vp-return', type: 'button', text: '스토리로 돌아가기', onclick: finish }),
+        el('button', { class: 'btn primary vp-return', type: 'button', text: '스토리로 돌아가기', onclick: () => finish() }),
       ),
     );
   }
@@ -186,14 +223,18 @@ export function drawPhone(block, ctx) {
   }
 
   // ── 돌아가기 ──
-  function finish() {
+  let finishing = false;
+  function finish(option = 0) {
+    if (finishing) return;
+    finishing = true;
     const done = () => {
+      if (!backdrop.isConnected) return;
       backdrop.remove();
       document.body.classList.remove('no-scroll');
       const got = [...opened].filter((i) => memoryApps.has(i)).length;
       openButton.remove();
-      card.append(el('small', { class: 'pc-done', text: got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
-      ctx.onChoose(0, { opened: [...opened] });
+      card.append(el('small', { class: 'pc-done', text: option === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
+      ctx.onChoose(option, { opened: option === 0 ? [...opened] : [] });
     };
     if (ctx.reduceMotion) return done();
     backdrop.classList.add('leaving');
@@ -204,8 +245,13 @@ export function drawPhone(block, ctx) {
     document.body.classList.add('no-scroll');
     ctx.stage.append(backdrop);
     show(lockScreen());
-    sheet.querySelector('button')?.focus({ preventScroll: true });
+    sheet.querySelector('button:not([hidden]):not([hidden] *)')?.focus({ preventScroll: true });
   }
+  ctx.onDispose?.(() => {
+    if (!backdrop.isConnected) return;
+    backdrop.remove();
+    document.body.classList.remove('no-scroll');
+  });
   openButton.addEventListener('click', () => { if (!backdrop.isConnected) open(); });
   open();
   return 1;

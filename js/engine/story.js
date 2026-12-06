@@ -16,6 +16,8 @@ import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js'
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
 
+import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
+
 export const CURRENT_SCHEMA_VERSION = 20;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
@@ -434,6 +436,15 @@ export function prepareStory(raw) {
         b.apps = (Array.isArray(b.apps) ? b.apps : []).filter((a) => isObject(a) && PHONE_APPS.includes(a.app)).slice(0, 8);
         for (const a of b.apps) if (a.badge !== undefined) a.badge = clampInt(a.badge, 0, 99, 0);
         if (b.lock !== undefined && !isObject(b.lock)) delete b.lock;
+        if (b.lock) {
+          const max = phoneAttemptLimit(b.lock.maxTries);
+          if (max) b.lock.maxTries = max;
+          else delete b.lock.maxTries;
+          const hints = cleanPhoneHints(b.lock.hints);
+          if (hints.length) b.lock.hints = hints;
+          else delete b.lock.hints;
+          if (typeof b.lock.failGoto !== 'string' || !b.lock.failGoto.trim()) delete b.lock.failGoto;
+        }
       }
       if (b.type === 'random' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.weight = clampInt(o.weight ?? 1, 1, 100, 1);
       if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
@@ -557,6 +568,11 @@ export function prepareStory(raw) {
             if (!story.variables[name]) warnings.push(`${where} 추리: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
           }
         }
+      }
+      if (block.type === 'phone' && block.lock?.failGoto) {
+        const target = block.lock.failGoto;
+        if (!Object.hasOwn(story.scenes, target)) warnings.push(`${where} 휴대폰 실패: 장면 "${target}"이(가) 없어서 현재 장면을 계속해요.`);
+        if (!block.lock.maxTries) warnings.push(`${where} 휴대폰 실패 장면을 쓰려면 최대 시도 횟수를 정해 주세요.`);
       }
       if (block.type === 'input' && block.triesVar && !story.variables[block.triesVar]) warnings.push(`${where}: 오답 횟수를 적을 변수 "${block.triesVar}"이(가) variables에 없어요.`);
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);

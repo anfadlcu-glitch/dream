@@ -9,6 +9,7 @@ import { openStylePicker } from '../write/text-styles.js';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js';
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
+import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
@@ -1192,8 +1193,36 @@ function system(ctx, block, body) {
 function phone(ctx, block, body) {
   if (!Array.isArray(block.apps)) block.apps = [];
   if (!block.lock) block.lock = {};
-  const codeInput = textInput(block.lock.code, (v) => { block.lock.code = v.replace(/\D/g, '').slice(0, 6); ctx.changed(); }, { placeholder: '잠금 비밀번호 (숫자, 비우면 잠금 없음)', 'aria-label': '잠금 비밀번호', inputmode: 'numeric' });
-  codeInput.addEventListener('input', () => { codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6); }); // 숫자만 보이게
+  const codeInput = textInput(block.lock.code, (v) => { block.lock.code = v.replace(/\D/g, '').slice(0, 8); ctx.changed(); }, { placeholder: '잠금 비밀번호 (숫자, 비우면 잠금 없음)', 'aria-label': '잠금 비밀번호', inputmode: 'numeric' });
+  codeInput.addEventListener('input', () => { codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 8); }); // 숫자만 보이게
+  const stages = textArea((block.lock.hints ?? []).join('\n'), (value) => {
+    const next = cleanPhoneHints(value.split('\n'));
+    if (next.length) block.lock.hints = next;
+    else delete block.lock.hints;
+    ctx.changed();
+  }, { rows: 3, maxlength: PHONE_MAX_ATTEMPTS * (PHONE_HINT_MAX + 1),
+    placeholder: '첫 줄: 첫 번째 오답 힌트', 'aria-label': '오답 횟수별 힌트' });
+  const attempts = numberInput(block.lock.maxTries ?? '', (value) => {
+    const max = phoneAttemptLimit(value);
+    if (max) block.lock.maxTries = max;
+    else delete block.lock.maxTries;
+    ctx.changed();
+  }, { min: 1, max: PHONE_MAX_ATTEMPTS, step: 1, placeholder: '제한 없음', 'aria-label': '최대 시도 횟수' });
+  const fail = selectBox(sceneOptions(ctx.story, '폰을 닫고 이어 읽기'), block.lock.failGoto ?? '', (value) => {
+    if (value) block.lock.failGoto = resolveNewScene(ctx, value);
+    else delete block.lock.failGoto;
+    ctx.changed();
+    if (value === '__new') ctx.refresh();
+  }, { 'aria-label': '시도 횟수를 다 썼을 때 갈 장면' });
+  const lockSetup = fold('오답 힌트·최대 시도 횟수', el('div', { class: 'stack' },
+    field('오답 횟수별 힌트', stages, '한 줄에 하나씩 써 주세요. 첫 줄은 1회, 둘째 줄은 2회 오답에 보여요. 빈 줄은 앞 힌트를 유지해요.'),
+    field('최대 시도 횟수', attempts, '1~10회. 비워 두면 제한 없이 다시 시도할 수 있어요.'),
+    field('시도 횟수를 다 썼을 때', fail, '최대 횟수를 정했을 때만 적용돼요.'),
+    block.lock.hint ? field('기존 공통 힌트', textInput(block.lock.hint, (v) => {
+      if (v) block.lock.hint = v; else delete block.lock.hint;
+      ctx.changed();
+    }, { 'aria-label': '공통 힌트' }), '아직 횟수별 힌트가 없을 때 대신 보여요.') : null,
+  ), Boolean(block.lock.hints?.length || block.lock.maxTries));
   body.append(
     textInput(block.intro, (v) => { block.intro = v || undefined; ctx.changed(); }, { placeholder: '글 사이에 보일 문장 예: 휴대폰을 발견했다.', 'aria-label': '소개 문장' }),
     el('div', { class: 'inline' },
@@ -1201,10 +1230,8 @@ function phone(ctx, block, body) {
       textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜 예: 12월 5일 금요일', 'aria-label': '휴대폰 날짜' }),
     ),
     selectBox(PHONE_WALLPAPERS.map((w) => ({ value: w, label: WALLPAPER_NAMES[w] })), block.wallpaper ?? 'night', (v) => { block.wallpaper = v; ctx.changed(); }, { 'aria-label': '배경화면' }),
-    el('div', { class: 'inline' },
-      codeInput,
-      textInput(block.lock.hint, (v) => { block.lock.hint = v || undefined; ctx.changed(); }, { placeholder: '틀렸을 때 힌트', 'aria-label': '비밀번호 힌트' }),
-    ),
+    field('잠금 비밀번호', codeInput, '비워 두면 잠금 없이 열려요.'),
+    lockSetup,
     el('div', { class: 'inline' },
       textInput(block.notification?.app, (v) => { block.notification = { ...block.notification, app: v || undefined }; ctx.changed(); }, { placeholder: 'MESSAGE', 'aria-label': '잠금화면 알림 앱 이름', class: 'short' }),
       textInput(block.notification?.text, (v) => { block.notification = { ...block.notification, text: v || undefined }; ctx.changed(); }, { placeholder: '잠금화면 알림 (비우면 없음)', 'aria-label': '잠금화면 알림 내용' }),

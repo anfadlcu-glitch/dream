@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=cinema1';
+import { CLOCK_TIME, prepareStory } from './story.js?v=phone1';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=phone1';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -149,7 +149,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       }
       for (const { index } of opts) stack.push(choose(story, r.game, r.index, index).game);
       // 보이지 않는 선택지(침묵·시간 초과·손전등 금기)도 일어날 수 있는 길
-      blockOptions(r.block).forEach((o, index) => { if (o?.silent || o?.timeout || o?.taboo) stack.push(choose(story, r.game, r.index, index).game); });
+      blockOptions(r.block).forEach((o, index) => { if (o?.silent || o?.timeout || o?.taboo || o?.phoneLimit) stack.push(choose(story, r.game, r.index, index).game); });
     } else if (r.block.type === 'ending') {
       if (r.block.endingId) reachedEndings.add(r.block.endingId);
     } else {
