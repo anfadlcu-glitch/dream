@@ -37,6 +37,9 @@
  *   [공잡기: 2200] 날아오는 공을 잡아 보기     밀리초 단위 또는 2.2초
  *   [MVP수첩: 오늘의 경기 기록지]      아래에 기록: / 질문: / 후보: 이름 -> #장면
  *     성공: · 실패: (반응) / 성공이동: · 실패이동: / 성공기억: · 실패기억: (작전타임 실패는 숫자를 줄이지 않음)
+ *   [리시브: 1800] 안내    완벽:, 좋음:, 놓침: (각각 이동·기억 사용 가능)
+ *   [하이파이브: 상대 이름] 안내   대사:, 기억:
+ *   [응원게이지: 6 | 15] 안내    초 | 목표 탭 수. 성공:, 실패:, 이동·기억
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
@@ -87,7 +90,7 @@
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS } from '../engine/sports.js';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
 import { decodeInlineText } from '../engine/inline-text.js';
 import { decodeTextStyles } from '../engine/text-style-presets.js';
@@ -495,11 +498,11 @@ export function parseStory(source, options = {}) {
     return false;
   };
 
-  const sportTime = (raw, limit, line, unit, fromText = (v) => Number(v)) => {
+  const sportTime = (raw, limit, line, unit, fromText = (v) => Number(v), field = '시간') => {
     if (!raw) return limit[2];
     const value = fromText(raw);
     if (!Number.isInteger(value) || value < limit[0] || value > limit[1]) {
-      fail(line, `시간은 ${limit[0]}~${limit[1]}${unit} 사이로 써 주세요.`);
+      fail(line, `${field}: ${limit[0]}~${limit[1]}${unit} 사이로 써 주세요.`);
       return limit[2];
     }
     return value;
@@ -508,7 +511,21 @@ export function parseStory(source, options = {}) {
   const startSport = (name, arg, prompt, line, cond) => {
     const type = Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
     /** @type {any} */
-    let block = { type, prompt, success: { effects: [] }, fail: { effects: [] } };
+    let block = { type, prompt, ...Object.fromEntries(outcomeKeys(type).map((key) => [key, { effects: [] }])) };
+    if (type === 'receive') block.speedMs = sportTime(arg, SPORT_LIMITS.receiveMs, line, 'ms',
+      (v) => v.endsWith('초') ? readDuration(v) : Number(v.replace(/\s*ms$/i, '')));
+    if (type === 'highfive') {
+      block.character = arg;
+      block.text = '';
+      block.effects = [];
+      if (arg.length > SPORT_LIMITS.title) fail(line, '하이파이브 상대 이름은 80자까지 쓸 수 있어요.');
+    }
+    if (type === 'cheer') {
+      const [rawSeconds = '', rawTaps = '', ...rest] = arg.split('|').map((v) => v.trim());
+      if (rest.length) fail(line, '응원게이지는 [응원게이지: 6 | 15]처럼 시간과 목표 탭 수를 적어요.');
+      block.seconds = sportTime(rawSeconds, SPORT_LIMITS.cheerSeconds, line, '초', (v) => Number(v.replace(/\s*초$/, '')));
+      block.targetTaps = sportTime(rawTaps, SPORT_LIMITS.cheerTaps, line, '회', (v) => Number(v.replace(/\s*회$/, '')), '목표 탭 수');
+    }
     if (type === 'eyecontact') block.seconds = sportTime(arg, SPORT_LIMITS.eyeSeconds, line, '초', (v) => Number(v.replace(/\s*초$/, '')));
     if (type === 'windowdraw') {
       block.hint = arg || '반쪽 하트';
@@ -648,7 +665,7 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|하이파이브|응원게이지)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
@@ -1682,10 +1699,19 @@ export function parseStory(source, options = {}) {
       block.prompt = value;
       return;
     }
-    const route = key.match(/^(성공|실패)(이동|기억)?$/);
-    if (!route) return fail(line, '성공:, 실패:, 성공이동:, 실패이동:, 성공기억: 등 정해진 이름을 써 주세요.');
-    const outcome = route[1] === '성공' ? block.success : block.fail;
-    if (!outcome) return fail(line, '창문그림에는 성공 반응만 있어요.');
+    if (block.type === 'highfive') {
+      if (key === '기억') block.effects.push(...parseMemory(value, line));
+      else if (key === '대사' && value.length <= SPORT_LIMITS.prompt) block.text = value;
+      else return fail(line, '하이파이브에는 대사:(400자까지), 기억:, 안내:를 쓸 수 있어요.');
+      return;
+    }
+    const route = key.match(/^(성공|실패|완벽|좋음|놓침)(이동|기억)?$/);
+    const slot = route && outcomeKeys(block.type).find((id) => SPORT_OUTCOMES[id] === route[1]);
+    if (!slot) {
+      const labels = outcomeKeys(block.type).map((id) => SPORT_OUTCOMES[id]);
+      return fail(line, `이 블록의 반응 이름은 ${labels.join('·')}예요. 뒤에 ‘이동’이나 ‘기억’을 붙일 수 있어요.`);
+    }
+    const outcome = block[slot];
     if (route[2] === '기억') {
       outcome.effects.push(...parseMemory(value, line));
     } else if (route[2] === '이동' || value.startsWith('#')) {

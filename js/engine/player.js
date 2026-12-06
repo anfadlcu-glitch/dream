@@ -18,7 +18,7 @@
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
-import { SPORT_BLOCKS, outcomeKeys } from './sports.js';
+import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
 import { phoneAttemptLimit } from './phone-lock.js';
 
 export function newGame(story) {
@@ -123,12 +123,13 @@ export function blockOptions(block) {
 
 function baseOptions(block) {
   if (block?.type === 'mvpnote') return Array.isArray(block.options) ? block.options : [];
+  if (block?.type === 'highfive') return [{ text: block.text || '하이파이브', effects: block.effects }];
   const outcomes = outcomeKeys(block?.type);
   if (outcomes.length) return outcomes.map((key) => ({
-    text: block[key]?.text || (key === 'success' ? '성공' : '실패'),
+    text: block[key]?.text || SPORT_OUTCOMES[key],
     effects: block[key]?.effects,
     goto: block[key]?.goto,
-    ...(key === 'fail' ? { wrong: true } : {}),
+    ...(['fail', 'miss'].includes(key) ? { wrong: true } : {}),
   }));
   if (block?.type === 'choice' && block.silence) {
     // 침묵: 맨 끝에 보이지 않는 선택지 하나 (시간이 다 되면 저절로 골라짐)

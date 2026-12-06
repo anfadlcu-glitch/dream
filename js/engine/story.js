@@ -8,13 +8,13 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
-import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, outcomeKeys, sportInteger } from './sports.js';
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
 import { cleanTextSpans } from './text-spans.js';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js?v=court1';
+import { resolveSoundEffect } from './sound-names.js?v=rally3';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
@@ -373,6 +373,7 @@ export function prepareStory(raw) {
         b.text = str(b.text, 300);
       }
       if (SPORT_BLOCKS.includes(b.type)) normalizeSport(b);
+      if (['receive', 'highfive', 'cheer'].includes(b.type)) story.meta.hasSound = true;
       if (b.type === 'courtTaping') {
         if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
         b.text = str(b.text, 300);
@@ -620,10 +621,10 @@ export function prepareStory(raw) {
       if (block.type === 'input' && block.triesVar && !story.variables[block.triesVar]) warnings.push(`${where}: 오답 횟수를 적을 변수 "${block.triesVar}"이(가) variables에 없어요.`);
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
-      const sportBranches = outcomeKeys(block.type).map((key) => [key, key === 'success' ? '성공' : '실패']);
+      const sportBranches = outcomeKeys(block.type).map((key) => [key, SPORT_OUTCOMES[key]]);
       const branches = sportBranches.length ? sportBranches : { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
-      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone' || block.type === 'ink') {
-        const effects = block.type === 'item' || block.type === 'ink' ? block.effects
+      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone' || block.type === 'ink' || block.type === 'highfive') {
+        const effects = ['item', 'ink', 'highfive'].includes(block.type) ? block.effects
           : block.type === 'phone' ? block.apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : []))
             : (Array.isArray(block.spots) ? block.spots.flatMap((s) => s?.effects ?? []) : []);
         for (const eff of Array.isArray(effects) ? effects : []) {
@@ -755,6 +756,16 @@ function normalizeSport(b) {
   for (const key of outcomeKeys(b.type)) b[key] = normalize(b[key]);
   if (b.type === 'eyecontact') b.seconds = sportInteger(b.seconds, SPORT_LIMITS.eyeSeconds);
   if (b.type === 'catchball') b.durationMs = sportInteger(b.durationMs, SPORT_LIMITS.catchMs);
+  if (b.type === 'receive') b.speedMs = sportInteger(b.speedMs, SPORT_LIMITS.receiveMs);
+  if (b.type === 'highfive') {
+    b.character = str(b.character, SPORT_LIMITS.title).trim();
+    b.text = str(b.text, SPORT_LIMITS.prompt);
+    b.effects = branch(b).effects;
+  }
+  if (b.type === 'cheer') {
+    b.seconds = sportInteger(b.seconds, SPORT_LIMITS.cheerSeconds);
+    b.targetTaps = sportInteger(b.targetTaps, SPORT_LIMITS.cheerTaps);
+  }
   if (b.type === 'windowdraw') {
     b.hint = str(b.hint, SPORT_LIMITS.prompt) || '반쪽 하트';
     delete b.fail;

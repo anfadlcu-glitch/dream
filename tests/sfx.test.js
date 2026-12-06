@@ -8,7 +8,8 @@ const audioParam = () => ({
   ramps: [],
   exponentialRampToValueAtTime(value, time) { this.ramps.push({ value, time }); },
   cancelScheduledValues() {},
-  setTargetAtTime() {},
+  targets: [],
+  setTargetAtTime(value, time, constant) { this.targets.push({ value, time, constant }); },
 });
 
 function mockAudio({ initialState = 'running' } = {}) {
@@ -354,4 +355,76 @@ test('타임아웃은 짧은 단발, 경기 종료는 길고 짧은 두 발', as
   assert.deepEqual(times('noise', 'start'), [0, 570]);
   assert.ok(times('tone', 'stop').some((at) => at >= 410 && at <= 450));
   assert.ok(Math.max(...times('tone', 'stop')) < 840);
+});
+
+test('리시브 타격과 하이파이브는 한 번씩 서로 다른 짧은 효과를 냄', async (t) => {
+  const { calls, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?court-hit');
+  assert.equal(playEffect('receive-snap'), null);
+  unlockAudio(trustedClick);
+  const hits = () => calls.filter(([, action]) => action === 'start')
+    .map(([kind,, at]) => [kind, Math.round((at - 4) * 1000)]);
+  playEffect('receive-snap').stop();
+  assert.deepEqual(hits(), [['tone', 0], ['noise', 0], ['noise', 16]]);
+  calls.length = 0;
+  playEffect('highfive-clap').stop();
+  assert.deepEqual(hits(), [['noise', 0], ['noise', 13], ['noise', 40]]);
+});
+
+test('응원 배경은 무음에서 비율대로 커지고 한 번만 정리됨', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, startCheerCrowd } = await import('../js/reader/sfx.js?crowd');
+  assert.equal(startCheerCrowd(), null);
+  unlockAudio(trustedClick);
+  assert.equal(startCheerCrowd({ allowed: () => false }), null);
+  const crowd = startCheerCrowd();
+  const source = nodes.find(({ kind }) => kind === 'noise').node;
+  const bus = nodes.find(({ kind }) => kind === 'gain').node;
+  assert.ok(source.loop && source.loopEnd > 3);
+  assert.equal(bus.gain.value, 0);
+  for (const ratio of [-1, 0.25, 0.5, 1, 2, NaN]) crowd.setLevel(ratio);
+  const [start, min, first, middle, max, clampedMax, invalid] = bus.gain.targets.map(({ value }) => value);
+  assert.equal(start, 0);
+  assert.equal(min, 0);
+  assert.ok(0 < first && first < middle && middle < max && max <= 0.4);
+  assert.equal(clampedMax, max);
+  assert.equal(invalid, 0);
+  crowd.stop();
+  crowd.stop();
+  crowd.setLevel(1);
+  assert.deepEqual(calls.filter(([, action]) => action === 'stop'), [['noise', 'stop', 4.065]]);
+  assert.equal(bus.gain.targets.at(-1).value, 0);
+  source.onended();
+  assert.deepEqual(calls.slice(-2), [['noise', 'disconnect'], ['gain', 'disconnect']]);
+});
+
+test('응원 화면 이탈 또는 설정 변경 시 대기 중인 오디오를 재생하지 않음', async (t) => {
+  const { calls, contexts, MockAudioContext } = mockAudio({ initialState: 'suspended' });
+  const oldContext = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = oldContext; });
+  const { unlockAudio, startCheerCrowd } = await import('../js/reader/sfx.js?crowd-suspend');
+  unlockAudio(trustedClick);
+  let allowed = true;
+  const muted = startCheerCrowd({ allowed: () => allowed });
+  const stopped = startCheerCrowd();
+  muted.setLevel(0.9);
+  stopped.setLevel(1);
+  stopped.stop();
+  allowed = false;
+  contexts[0].completeResume();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [['resume']]);
+  allowed = true;
+  const active = startCheerCrowd({ allowed: () => allowed });
+  active.setLevel(0.7);
+  allowed = false;
+  active.setLevel(0.8);
+  assert.deepEqual(calls.slice(1), [['noise', 'start', 4], ['noise', 'stop', 4], ['noise', 'disconnect'], ['gain', 'disconnect']]);
 });

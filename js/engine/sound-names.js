@@ -39,6 +39,7 @@ const SOUND_NAMES = new Map([...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS]
 for (const [name, id] of Object.entries({
   '발소리': 'heavy-step', footstep: 'heavy-step', '셔터': 'shutter', shutter: 'shutter', '심장': 'heartbeat',
   '유리긁기': 'glass-scratch', 'paper-unfurl': 'paper-unfurl',
+  'receive-snap': 'receive-snap', 'highfive-clap': 'highfive-clap',
 })) SOUND_NAMES.set(name, id);
 
 /** 한국어 태그와 예전 영문 ID를 합성기에서 쓰는 ID로 통일해요. */

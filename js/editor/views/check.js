@@ -1,7 +1,7 @@
 // 발행 전 검사 탭
 import { el } from '../../reader/dom.js';
 import { smallButton } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=sports7';
+import { checkStory } from '../../engine/check.js?v=rally3';
 
 export function checkView(ctx) {
   const { issues, stats } = checkStory(ctx.story);

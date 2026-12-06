@@ -1,5 +1,5 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=court1';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=court1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=rally3';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=rally3';
 
 /**
  * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
@@ -406,6 +406,18 @@ function synthesize(a, bus, id, t, spacing) {
         tone(a, bus, at + 0.091, length * 0.76, 0.014 * strength, [2180, 2050], 'sine', 0.047);
       }
       break;
+    case 'receive-snap':
+      // 공이 팔에 닿는 짧은 탁: 낮은 공명과 맨 앞의 순간적인 마찰.
+      tone(a, bus, t, 0.086, 0.24, [236, 111], 'sine', 0.003);
+      noise(a, bus, t, 0.044, 0.24, 1550, { q: 1.25, tailHz: 590, attack: 0.0025 });
+      noise(a, bus, t + 0.016, 0.072, 0.052, 980, { type: 'lowpass', tailHz: 430 });
+      break;
+    case 'highfive-clap':
+      // 두 손바닥이 맞닿는 밝은 짝. 둔한 공의 울림 없이 잔향만 가볍게.
+      noise(a, bus, t, 0.027, 0.36, 3000, { q: 0.7, tailHz: 1830, attack: 0.0018 });
+      noise(a, bus, t + 0.013, 0.053, 0.23, 1250, { q: 0.85, tailHz: 650, attack: 0.003 });
+      noise(a, bus, t + 0.040, 0.064, 0.081, 1940, { q: 0.9, tailHz: 810, attack: 0.009 });
+      break;
     case 'volleyball-bounce':
       // 공의 속 빈 울림과 마룻바닥에 닿는 파열음. 두 번째 충격은 더 작고 낮아요.
       for (const [offset, strength, timbre] of [[0, 1, 1], [0.34, 0.76, 0.91]]) {
@@ -655,4 +667,120 @@ export function startRain({ allowed = () => true } = {}) {
   else if (resuming) void resuming.then(play);
   else return null;
   return { stop };
+}
+
+const crowdBuffers = new WeakMap();
+
+// 섞인 관중의 모음처럼 들리는 공명대와 제각기 솟는 짧은 환호. 음성 샘플을 쓰지 않아요.
+function crowdTexture(a) {
+  let texture = crowdBuffers.get(a);
+  if (texture) return texture;
+  const rate = a.sampleRate;
+  const overlap = Math.max(1, Math.floor(rate * 0.065));
+  const length = Math.floor(rate * 3.73) + overlap;
+  const buffer = a.createBuffer(1, length, rate);
+  const samples = buffer.getChannelData(0);
+  const step = 2 * Math.PI / rate;
+  const lowStep = 1 - Math.exp(-step * 295);
+  const midStep = 1 - Math.exp(-step * 1030);
+  const highStep = 1 - Math.exp(-step * 2530);
+  let low = 0, mid = 0, high = 0;
+  let phase = 0, phase2 = 0, phase3 = 0;
+  const blend = (at, frequency, offset) => 0.5 + 0.5 * Math.sin(at * 2 * Math.PI * frequency + offset);
+  for (let i = 0; i < length; i++) {
+    const at = i / rate;
+    const grain = Math.random() * 2 - 1;
+    low += lowStep * (grain - low);
+    mid += midStep * (grain - mid);
+    high += highStep * (grain - high);
+    const a1 = blend(at, 1.51, 0.9);
+    const a2 = blend(at, 1.85, 4.1);
+    const a3 = blend(at, 2.12, 2.2);
+    phase += step * (224 + 44 * a1);
+    phase2 += step * (277 + 67 * a2);
+    phase3 += step * (336 + 51 * a3);
+    const distant = (mid - low) * 0.52 + (high - mid) * 0.46;
+    const cheers = (Math.sin(phase) + 0.34 * Math.sin(2 * phase)) * a1 ** 4 * 0.034
+      + (Math.sin(phase2) + 0.26 * Math.sin(3 * phase2)) * a2 ** 5 * 0.03
+      + Math.sin(phase3) * a3 ** 6 * 0.021;
+    samples[i] = (distant * (0.77 + 0.16 * a1 + 0.13 * a2) + cheers) * 0.80;
+  }
+  for (let i = 0; i < overlap; i++) {
+    const at = length - overlap + i;
+    const mix = i / overlap;
+    samples[at] = samples[at] * (1 - mix) + samples[i] * mix;
+  }
+  texture = { buffer, loopStart: overlap / rate, loopEnd: length / rate };
+  crowdBuffers.set(a, texture);
+  return texture;
+}
+
+/**
+ * 장면 하나의 관중 소리. 처음에는 무음이고 응원 미터에 따라 커져요.
+ * @param {{ allowed?: () => boolean }} [options]
+ * @returns {{ setLevel: (ratio: number) => void, stop: () => void } | null}
+ */
+export function startCheerCrowd({ allowed = () => true } = {}) {
+  if (!allowed() || !unlocked || !audio) return null;
+  const a = audio;
+  let source = null;
+  let bus = null;
+  let stopped = false;
+  let level = 0;
+  const disconnect = () => {
+    try { source?.disconnect(); } catch { /* 이미 분리됨 */ }
+    try { bus?.disconnect(); } catch { /* 이미 분리됨 */ }
+    source = null;
+    bus = null;
+  };
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (!source || !bus) return;
+    const at = a.currentTime;
+    try {
+      if (allowed() && a.state === 'running') {
+        bus.gain.cancelScheduledValues(at);
+        bus.gain.setTargetAtTime(0, at, 0.010);
+        source.stop(at + 0.065);
+        return;
+      }
+      source.stop(at);
+    } catch { /* 정지 상태에서 분리는 아래에서 처리 */ }
+    disconnect();
+  };
+  const applyLevel = () => {
+    if (stopped) return;
+    if (!allowed()) { stop(); return; }
+    if (!bus || a.state !== 'running') return;
+    const at = a.currentTime;
+    bus.gain.cancelScheduledValues(at);
+    bus.gain.setTargetAtTime(0.37 * level, at, 0.039);
+  };
+  const setLevel = (ratio) => {
+    level = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+    applyLevel();
+  };
+  const play = () => {
+    if (stopped || !allowed() || a.state !== 'running') return;
+    try {
+      const { buffer, loopStart, loopEnd } = crowdTexture(a);
+      source = a.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd;
+      source.onended = disconnect;
+      bus = a.createGain();
+      bus.gain.value = 0;
+      source.connect(bus);
+      bus.connect(a.destination);
+      source.start(a.currentTime, loopStart);
+      applyLevel();
+    } catch { disconnect(); }
+  };
+  if (a.state === 'running') play();
+  else if (resuming) void resuming.then(play);
+  else return null;
+  return { setLevel, stop };
 }

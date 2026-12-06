@@ -12,15 +12,15 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js?v=sports7';
+import { DRAWERS } from './blocks/index.js?v=rally3';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=sports7';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=rally3';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=court1';
+import * as sfx from './sfx.js?v=rally3';
 import { knockBeats } from './blocks/narration.js?v=cinema1';
 import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=cinema1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -53,6 +53,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const activeThrillers = [];
   let rainRequested = false;
   let rain = null;
+  let crowd = null;
   let echoText = '';
   let echoTimer = 0;
   let echoOverlay = null;
@@ -311,7 +312,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     syncRain();
   }
 
-  const onVisibility = () => { if (document.hidden) syncRain(); };
+  const onVisibility = () => {
+    if (document.hidden) {
+      syncRain();
+      crowd?.silence();
+    }
+  };
   document.addEventListener('visibilitychange', onVisibility);
 
   function clearEcho() {
@@ -333,6 +339,33 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     // Cue + paragraph may share a beat (e.g. a shutter followed by its impact).
     if (activeThrillers.length >= 2) activeThrillers.shift().stop();
     activeThrillers.push(effect);
+  }
+
+  function startCrowd() {
+    crowd?.stop();
+    let audio = null;
+    let stopped = false;
+    const allowed = () => !stopped && !destroyed && hasReaderGesture && !document.hidden &&
+      !settings.sfxMuted && !settings.reduceMotion && !fast;
+    const silence = () => {
+      audio?.stop();
+      audio = null;
+    };
+    const handle = {
+      setLevel(ratio) {
+        if (!allowed()) { silence(); return; }
+        if (!audio && ratio > 0) audio = sfx.startCheerCrowd({ allowed });
+        audio?.setLevel(ratio);
+      },
+      silence,
+      stop() {
+        silence();
+        stopped = true;
+        if (crowd === handle) crowd = null;
+      },
+    };
+    crowd = handle;
+    return handle;
   }
 
   function makeContext(extra = {}, block = null, unit = cutLog.newUnit()) {
@@ -383,6 +416,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
+      startCheerCrowd: () => extra.instant ? null : startCrowd(),
       isSoundMuted: () => settings.sfxMuted === true,
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
@@ -401,6 +435,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle() {
+    crowd?.stop();
     stopYouTubeMusic(root);
     setRain('cut');
     const echo = echoText;
@@ -736,7 +771,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     getGame: () => state,
     refreshSound: () => {
       if (settings.sfxMuted) stopYouTubeMusic(root);
-      if (settings.sfxMuted || settings.reduceMotion) stopThriller();
+      if (settings.sfxMuted || settings.reduceMotion) { stopThriller(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
     },
@@ -746,6 +781,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     destroy: () => {
       stopYouTubeMusic(root);
       destroyed = true;
+      crowd?.stop();
       for (const dispose of disposals) dispose();
       disposals.clear();
       clearCuts(root);

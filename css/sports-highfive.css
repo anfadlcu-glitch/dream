@@ -1,0 +1,94 @@
+/* Front-of-court hand sketch. This is separate from the reader's tap-to-advance surface. */
+.sp-five-card {
+  width: min(100%, 28rem);
+  margin: 1rem auto;
+  padding: clamp(.9rem, 5vw, 1.45rem);
+  color: var(--color-paper-ink);
+  background: var(--color-paper-letter-bg);
+  border: 1px solid var(--color-paper-letter-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 .3rem 1.1rem var(--color-paper-letter-shadow);
+  overflow-wrap: anywhere;
+}
+.sp-five-kicker {
+  font: 750 var(--font-size-small) var(--font-mono);
+  letter-spacing: .13em;
+  color: var(--color-paper-ink-soft);
+}
+.sp-five-header h3 { margin: .15rem 0 0; font-size: 1.2rem; }
+.sp-five-prompt { margin: .6rem 0; }
+.sp-five-gesture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 14rem);
+  margin-inline: auto;
+  padding: .4rem 0 .05rem;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.sp-five-dragging { cursor: grabbing; }
+.sp-five-card[data-contact="true"] .sp-five-gesture { cursor: default; touch-action: auto; }
+.sp-five-art {
+  display: block;
+  width: min(100%, 12rem);
+  height: auto;
+  pointer-events: none;
+  transform: translateY(var(--sp-five-lift, 0px));
+  transition: transform 150ms ease-out;
+}
+.sp-five-dragging .sp-five-art { transition: none; }
+.sp-five-palm {
+  fill: color-mix(in srgb, var(--color-paper) 88%, var(--color-gold));
+  stroke: var(--color-paper-ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.sp-five-shade { fill: color-mix(in srgb, var(--color-paper-edge) 88%, var(--color-gold)); opacity: .64; }
+.sp-five-seam, .sp-five-motion-line {
+  fill: none;
+  stroke: var(--color-paper-ink-soft);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: .74;
+}
+.sp-five-motion-line { stroke-width: 2.1; }
+.sp-five-ripple {
+  position: absolute;
+  inset: 59% auto auto 58%;
+  width: 3.1rem;
+  height: 3.1rem;
+  margin: -1.55rem 0 0 -1.55rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-accent-strong);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+.sp-five-struck .sp-five-ripple { animation: sp-five-shock 220ms ease-out both; }
+.sp-five-struck .sp-five-art { animation: sp-five-recoil 220ms ease-out both; }
+@keyframes sp-five-shock {
+  from { transform: scale(.65); opacity: .8; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+@keyframes sp-five-recoil {
+  0% { transform: translateY(-10px) rotate(-2deg); }
+  100% { transform: none; }
+}
+.sp-five-hint { margin: .4rem 0 .55rem; text-align: center; color: var(--color-paper-ink-soft); }
+.sp-five-alternate {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-paper-edge);
+  border-radius: var(--radius-card);
+  color: var(--color-paper-ink);
+  background: var(--color-paper-letter-bg-2);
+  cursor: pointer;
+}
+.sp-five-alternate:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+.sp-five-result { margin: .6rem 0 0; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .sp-five-art { transition: none; }
+  .sp-five-struck .sp-five-ripple, .sp-five-struck .sp-five-art { animation: none; }
+}
