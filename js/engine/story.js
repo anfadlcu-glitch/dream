@@ -482,6 +482,7 @@ export function prepareStory(raw) {
         if (effect) { b.sfx = effect; story.meta.hasSound = true; }
         else delete b.sfx;
       }
+      if (typeof b.sfx !== 'string' || ![2, 3].includes(b.sfxRepeat)) delete b.sfxRepeat;
       if (b.type === 'clock') {
         const time = str(b.time, 30).trim();
         b.time = CLOCK_TIME.test(time) ? time : '–:–';

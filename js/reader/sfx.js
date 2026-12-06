@@ -31,7 +31,8 @@ function context() {
 
 /** 실제 클릭/탭의 이벤트 핸들러 안에서만 오디오 장치를 깨워요. */
 export function unlockAudio(event) {
-  if (event?.isTrusted !== true || !['click', 'pointerup', 'pointerdown', 'touchend'].includes(event.type)) return null;
+  if (event?.isTrusted !== true || !['click', 'pointerup', 'pointerdown', 'touchend', 'submit'].includes(event.type)) return null;
+  if (event.type === 'submit' && globalThis.navigator?.userActivation?.isActive !== true) return null;
   // 터치는 pointerdown 시 아직 브라우저의 사용자 활성화가 없을 수 있어요.
   if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return null;
   unlocked = true;
@@ -520,20 +521,34 @@ function synthesize(a, bus, id, t, spacing) {
   }
 }
 
+// Seconds from the start of a full clip to the next repeat, including a short breath.
+const REPEAT_GAP = new Map(Object.entries({
+  click:.29, latch:.38, thud:.59, slam:.56, shutter:1.13, heartbeat:1.59,
+  heels:1.03, 'heavy-step':.87, 'wet-step':1.05, creak:1.06, static:.66, vibration:.72,
+  'glass-scratch':.55, 'water-drop':1.20, 'key-jingle':.53, 'electrical-fade':.84,
+  'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
+  'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
+  'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,
+}));
+export function effectCycle(id, spacing = .45) {
+  return id === 'knock' ? 2 * spacing + .39 : REPEAT_GAP.get(id) ?? 2.45;
+}
+
 /**
  * 사용자 활성화 이후만 재생. allowed는 재생 직전에도 확인해요.
  * 노크 기본 간격은 0.45초, 글자 연출과 맞출 때는 0.5초로 지정.
  * @param {string} name
- * @param {{ spacing?: number, allowed?: () => boolean }} [options]
+ * @param {{ spacing?: number, repeat?: number, allowed?: () => boolean }} [options]
  * @returns {{ stop: () => void } | null}
  */
-export function playEffect(name, { spacing = 0.45, allowed = () => true } = {}) {
+export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => true } = {}) {
   const id = resolveSoundEffect(name);
   if (!id || !allowed() || !unlocked || !audio) return null;
   const a = audio;
   let bus;
   let stopped = false;
   let cleanup;
+  const count = [2, 3].includes(repeat) ? repeat : 1;
   const stop = () => {
     if (stopped) return;
     stopped = true;
@@ -547,9 +562,11 @@ export function playEffect(name, { spacing = 0.45, allowed = () => true } = {}) 
       // 갑작스런 소리도 모바일 이어폰에서 지나치게 크지 않게 제한.
       bus.gain.value = 0.48;
       bus.connect(a.destination);
-      synthesize(a, bus, id, a.currentTime, Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45);
-      // 각 음원은 최대 2.25초에 끝나므로 빈 버스가 남아 있지 않도록 분리.
-      cleanup = setTimeout(stop, 2500);
+      const beat = Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45;
+      const gap = effectCycle(id, beat);
+      const start = a.currentTime;
+      for (let i = 0; i < count; i++) synthesize(a, bus, id, start + i * gap, beat);
+      cleanup = setTimeout(stop, (2500 + (count - 1) * gap * 1000));
     } catch { stop(); }
   };
   if (a.state === 'running') play();
@@ -560,10 +577,10 @@ export function playEffect(name, { spacing = 0.45, allowed = () => true } = {}) 
 
 /** 미리듣기 버튼의 실제 클릭을 이용. 재생 중이던 미리듣기는 끊어요. */
 let preview = null;
-export function previewEffect(name, event) {
+export function previewEffect(name, event, repeat = 1) {
   if (!unlockAudio(event)) return null;
   preview?.stop();
-  preview = playEffect(name);
+  preview = playEffect(name, { repeat });
   return preview;
 }
 

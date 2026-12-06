@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=match1';
+import { prepareStory } from '../../engine/story.js?v=repeat1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=match1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=match1';
+import { createReader } from '../../reader/renderer.js?v=repeat1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=match1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=repeat1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
@@ -32,9 +32,9 @@ import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=match1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=match1';
-import { insertSound } from './sound-edit.js';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=repeat1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=repeat1';
+import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
@@ -420,14 +420,14 @@ function openLibrary(category = 'home') {
   openEffectLibrary({
     category, recent, picked: Boolean(range.original.slice(range.start, range.end).trim()),
     hasLine: Boolean(line && !/^[#?]|^\/\//.test(line)),
-    onUse(item, mode, lines) {
+    onUse(item, mode, lines, repeat) {
       if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 넣을 문장에 커서를 두고 다시 열어 주세요.');
       if (mode === 'photo' || mode === 'room') {
         refs.text.setSelectionRange(range.start, range.end);
         return mode === 'photo' ? openPhotoPicker() : openRoomSheet();
       }
       const apply = (text, start, end) => {
-        if (mode === 'sound') return insertSound(text, start, end, item.label);
+        if (mode === 'sound') return insertSound(text, start, end, item.label, repeat);
         if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
         if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
         if (mode === 'cinematic') return wrapScreenLine(text, start, end, item.cinematic);

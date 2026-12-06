@@ -103,6 +103,7 @@ export interface NarrationBlock extends BlockBase {
   textSpans?: TextSpan[];
   /** 합성 효과음 이름 */
   sfx?: string;
+  sfxRepeat?: 2 | 3;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
   spoiler?: true;
   /** 글자 연출: [타자]·[피]·[창문]·[암전]·[흔들림]·[크게]·[작게]·[글자바뀜] */
@@ -274,6 +275,7 @@ export interface BuzzerQteBlock extends BlockBase {
 export interface SoundBlock extends BlockBase {
   type: 'sound';
   sfx: string;
+  sfxRepeat?: 2 | 3;
 }
 
 export interface NoticeBlock extends BlockBase {
@@ -442,6 +444,7 @@ export interface DialogueBlock extends BlockBase {
   format?: TextFormat;
   textSpans?: TextSpan[];
   sfx?: string;
+  sfxRepeat?: 2 | 3;
 }
 export type Block = TextBlock | DialogueBlock | (BlockBase & { type: string; [key: string]: unknown });
 

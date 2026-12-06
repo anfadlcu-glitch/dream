@@ -90,7 +90,7 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
 export function soundNotice(onOk) {
   return openSheet('소리 안내', (close) => [
     el('p', { class: 'sheet-text', text: '🔊 이 작품에는 소리가 나오는 장면이 있어요. 주변 환경과 이어폰을 확인해 주세요.' }),
-    el('button', { class: 'btn primary big', type: 'button', text: '확인했어요', onclick: () => { close(); onOk(); } }),
+    el('button', { class: 'btn primary big', type: 'button', text: '확인했어요', onclick: (event) => { close(); onOk(event); } }),
   ]);
 }
 
@@ -135,7 +135,7 @@ export function nameScreen({ story, lastNames, onSubmit, onBack }) {
     e.preventDefault();
     const raw = {};
     for (const key of Object.keys(fields)) raw[key] = inputs[key].value;
-    onSubmit(raw);
+    onSubmit(raw, e);
   });
   updatePreview();
   return form;
