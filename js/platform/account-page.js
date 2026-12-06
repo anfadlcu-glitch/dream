@@ -11,7 +11,7 @@ import { openPublicationDraft, pausePublication, wasPausedHere } from '../editor
 import { openSheet } from '../reader/screens.js';
 import { CATEGORIES } from './catalog.js';
 import { validateNickname, safeNext } from './validate.js';
-import { siteHeader, inAppNotice } from './header.js';
+import { siteHeader, inAppNotice } from './header.js?v=import2';
 import { detectInApp } from './inapp.js';
 import { finishGoogleLogin } from './google-login.js';
 import * as api from './api.js?v=feedback1';
@@ -138,7 +138,7 @@ async function profileView(me) {
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
     reports,
-    el('a', { class: 'btn', href: 'write.html', text: '글쓰기' }),
+    el('a', { class: 'btn', href: 'write.html?entry=1', text: '글쓰기' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
 

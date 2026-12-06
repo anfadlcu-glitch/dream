@@ -19,7 +19,7 @@ export function siteHeader(me, tools = [], { brand = SITE_NAME } = {}) {
     el('a', { class: 'site-name', href: './', text: brand }),
     el('nav', { class: 'site-nav', 'aria-label': '사이트 메뉴' },
       ...tools,
-      el('a', { class: 'gnb-write', href: 'write.html', 'aria-label': '글쓰기' },
+      el('a', { class: 'gnb-write', href: 'write.html?entry=1', 'aria-label': '글쓰기' },
         el('span', { class: 'icon-pen', 'aria-hidden': 'true' }), el('span', { class: 'write-caption', text: '글쓰기' })),
       el('a', { class: 'gnb-account', href: 'account.html' },
         el('span', { class: 'nav-text', text: nick ? nick : me?.user ? '가입 마무리' : '로그인' })),

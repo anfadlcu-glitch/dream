@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createStorage } from '../js/engine/storage.js';
 import { createEmptyStory } from '../js/editor/model.js';
 import { loadWork, listWorks } from '../js/editor/works.js';
-import { importWriterJSON, MAX_WRITER_JSON, recentWriting } from '../js/editor/write/author-entry.js';
+import { importWriterJSON, MAX_WRITER_JSON, recentWriting, writingEntryRoute } from '../js/editor/write/author-entry.js';
 
 const persistent = (limit = () => false) => {
   const map = new Map();
@@ -60,4 +60,12 @@ test('writer entry does not navigate to a memory-only or partially saved import'
     assert.equal(loadWork(storage, 'must-persist'), null);
     assert.deepEqual(listWorks(storage), []);
   }
+});
+
+
+test('a writing-start or importer link takes precedence over a previous draft ID', () => {
+  assert.deepEqual(writingEntryRoute('?id=work-a'), {id:'work-a',missing:false,importOpen:false});
+  assert.deepEqual(writingEntryRoute('?id=work-a&entry=1'), {id:null,missing:false,importOpen:false});
+  assert.deepEqual(writingEntryRoute('?id=work-a&mode=json'), {id:null,missing:false,importOpen:true});
+  assert.deepEqual(writingEntryRoute('?id=../../bad'), {id:null,missing:true,importOpen:false});
 });
