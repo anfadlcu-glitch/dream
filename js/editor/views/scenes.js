@@ -2,10 +2,10 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textInput, selectBox, smallButton, toast, fold } from '../ui.js';
-import { blockCard, sceneOptions } from './blocks.js?v=match1';
+import { blockCard, sceneOptions } from './blocks.js?v=place1';
 import { pairedWithPrevious } from '../../engine/block-pair.js?v=cinema1';
-import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=match1';
-import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js?v=match1';
+import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=place1';
+import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js?v=place1';
 import { openPasteSheet } from './paste.js';
 
 function addFromLibrary(ctx, scene, at) {

@@ -8,7 +8,7 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=match1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=place1';
 import { normalizeStoryImages } from '../../engine/image-assets.js';
 
 /** 타임머신에 남기는 개수 */

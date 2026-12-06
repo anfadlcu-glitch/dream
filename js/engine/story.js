@@ -150,7 +150,11 @@ export const EFFECTS = [
 ];
 export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate'].includes(effect));
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
-export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep'];
+export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep',
+  // 장소 배경 (본문 뒤에 아주 연한 그림. 다음 장소 배경이 나올 때까지 장면이 바뀌어도 유지)
+  'gym', 'classroom', 'bus', 'cafe', 'corridor', 'paper'];
+/** 장소 배경 8종: 체육관 / 방과 후 교실 / 비 오는 버스 / 빗속 / 심야 카페 / 밤하늘·옥상 / 어두운 복도 / 기본 종이(원래대로) */
+export const PLACE_MOODS = ['gym', 'classroom', 'bus', 'rain', 'cafe', 'night', 'corridor', 'paper'];
 /** 대사 종류: 보통 / 속마음 / 외침 / 속삭임 */
 export const DIALOGUE_KINDS = ['say', 'thought', 'shout', 'whisper', 'phone', 'echo', 'sing'];
 /** 장면 나눔 모양: 구분선 / 점 세 개 / 시간 흐름 / 챕터 제목 */

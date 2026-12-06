@@ -10,7 +10,7 @@ import { checkStory } from '../../engine/check.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
 import * as api from '../../platform/api.js?v=manage1';
-import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=match1';
+import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=place1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 
 const key = (story) => `editor:publish:${story.meta.id}`;

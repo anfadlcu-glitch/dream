@@ -174,3 +174,5 @@ tests/                node --test
 ### 한 줄씩 읽기 (renderer.js)
 - 여러 줄 지문은 첫 줄만 그리고 나머지 줄을 `ctx.later(fn)`으로 줄 세워요. 탭(또는 자동 진행)하면 줄 하나씩 꺼내 보여 주고, 다 꺼낸 뒤에야 다음 블록으로 가요.
 - `settings.readAll`(읽기 설정 「한 번에 다 보기」)이면 `later`가 없고, advance가 선택지·엔딩까지 이어서 그려요. 이때 연출은 빨리감기(fast)로 바로 끝나고, 첫 블록 뒤로는 화면을 끌어내리지 않아요(`ctx.quiet()`).
+
+- 장소 배경: `PLACE_MOODS`(story.js) 8종은 mood 블록이지만 색 분위기와 따로 움직여요. player.step이 `game.place`에 저장(장면이 바뀌어도 유지, paper·none이면 지움) → renderer `setPlace`가 `.reader[data-place]` + `.place-bg` 층(fixed, z-index -1, 0.8초 겹쳐 바뀜)을 그림. begin()에서 세이브의 place를 다시 깔아요. 색·그림은 tokens.css `--place-*`, 문법은 parser `PLACE_WORDS`. tests/place-background.test.js

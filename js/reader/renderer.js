@@ -13,18 +13,18 @@ import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=match1';
-import { DRAWERS } from './blocks/index.js?v=match1';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
+import { DRAWERS } from './blocks/index.js?v=place1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=match1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=place1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=rally3';
 import { knockBeats } from './blocks/narration.js?v=cinema1';
-import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=cinema1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=place1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';
@@ -431,6 +431,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       isSoundMuted: () => settings.sfxMuted === true,
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
+      setPlace,
       armEcho: (text) => { if (!extra.instant) echoText = text; },
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
@@ -443,6 +444,27 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       },
       ...extra,
     };
+  }
+
+  /**
+   * 장소 배경 ([배경: 체육관]): 본문 뒤에 아주 연한 그림 한 장. 장면이 바뀌어도 다음 [배경]까지 남아요.
+   * 바뀔 때는 새 그림이 0.8초 동안 겹쳐 나타나고 예전 그림은 사라져요 (움직임 줄이기면 바로 바뀜)
+   */
+  let placeLayer = null;
+  function setPlace(place) {
+    const name = PLACE_MOODS.includes(place) && place !== 'paper' ? place : '';
+    if ((root.dataset.place ?? '') === name) return;
+    if (name) root.dataset.place = name;
+    else delete root.dataset.place;
+    const old = placeLayer;
+    placeLayer = name ? el('div', { class: `place-bg place-${name}${scroller ? ' in-preview' : ''}`, 'aria-hidden': 'true' }) : null;
+    if (placeLayer) root.prepend(placeLayer);
+    if (!old) return;
+    if (settings.reduceMotion) old.remove();
+    else {
+      old.classList.add('leaving');
+      setTimeout(() => old.remove(), 800);
+    }
   }
 
   function drawSceneTitle() {
@@ -766,6 +788,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     updateProgress();
     drawSceneTitle();
     paintMatchClock();
+    setPlace(state.place); // 앞 장면에서 깔린 장소 배경 (세이브에 남아 있음)
     const scene = story.scenes[state.sceneId];
     let lastEntry = null;
     let lastUnit;
