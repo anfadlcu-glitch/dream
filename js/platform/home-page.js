@@ -13,7 +13,7 @@ import { openSheet } from '../reader/screens.js';
 import { createStorage } from '../engine/storage.js';
 import { CATEGORIES, FORMATS, GENRES, TRIGGER_PRESETS, APPEARANCES, AFTERGLOW_KEYWORDS } from './catalog.js';
 import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js';
-import { siteHeader, gnbIcon, inAppNotice } from './header.js';
+import { siteHeader, gnbIcon, inAppNotice } from './header.js?v=import2';
 import { workRow, rowSkeletons, tagLine, coverArt, workTeaser, readingInfo, workThumb } from './work-row.js';
 import { markCover, rememberCard, workHref } from './transition.js';
 import { forgetRecent } from './recent.js';

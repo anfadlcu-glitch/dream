@@ -15,7 +15,7 @@ import { toast } from './ui.js';
 import { createEmptyStory, randomWorkId } from './model.js';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=20261206-1';
-import { homeView } from './views/home.js';
+import { homeView } from './views/home.js?v=import2';
 import { scenesView } from './views/scenes.js?v=cinema1';
 import { charactersView } from './views/characters.js';
 import { endingsView } from './views/endings.js';
@@ -162,6 +162,7 @@ function showHome() {
   statusEl = titleEl = contentEl = null;
   app.replaceChildren(homeView({
     storage,
+    importOpen: new URLSearchParams(location.search).get('mode') === 'json',
     onOpen: (id) => (id ? openWork(id) : showHome()),
     onNew: () => {
       // 먼저 장르를 고르고 → 그 장르에 맞는 테마·추천 블록으로 시작

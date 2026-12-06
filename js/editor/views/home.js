@@ -3,10 +3,10 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { formatDate, fold, toast } from '../ui.js';
 import { listWorks, deleteWork } from '../works.js';
 
-export function homeView({ storage, onOpen, onNew, onSample, onImport }) {
+export function homeView({ storage, onOpen, onNew, onSample, onImport, importOpen = false }) {
   const works = listWorks(storage);
 
-  const file = el('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', 'aria-label': 'JSON 파일 고르기' });
+  const file = el('input', { type: 'file', accept: '.json,.txt,application/json,text/plain', class: 'visually-hidden', 'aria-label': 'JSON 파일 고르기' });
   file.addEventListener('change', () => {
     const f = file.files?.[0];
     if (!f) return;
@@ -45,7 +45,7 @@ export function homeView({ storage, onOpen, onNew, onSample, onImport }) {
     fold('JSON을 붙여 넣어 불러오기', el('div', { class: 'menu-buttons' },
       pasteArea,
       el('button', { class: 'btn', type: 'button', text: '불러오기', onclick: () => onImport(pasteArea.value) }),
-    )),
+    ), importOpen),
     el('a', { class: 'btn ghost', href: './', text: '독자 화면으로 →' }),
   );
 }

@@ -368,3 +368,9 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-row > button[hidden] { display: none; }
 
 .w-preview-bar { flex-wrap: wrap; }
+
+/* Always reachable, even when a deep link opens the middle of a draft. */
+.w-tabs-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding-inline-end: var(--space-3); }
+.w-tabs-shell .w-tabs { min-width: 0; gap: clamp(8px, 2vw, 16px); }
+.w-json-import { padding-inline: 8px; min-height: 42px; white-space: nowrap; display: inline-flex; align-items: center; }
+@media (max-width: 365px) { .w-json-import { padding-inline: 4px; font-size: .76rem; } }

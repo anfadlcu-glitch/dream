@@ -11,7 +11,7 @@ import { seenEndings, listSlots, loadAuto } from '../engine/saves.js';
 import { episodeList, endingProgress } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt, readingTime } from './work-row.js';
-import { siteHeader } from './header.js';
+import { siteHeader } from './header.js?v=import2';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
 import { commentSection } from './comments.js';

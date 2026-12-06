@@ -39,7 +39,7 @@ import { lineRange, reviewDraft } from './draft-review.js';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
-import { authorEntryView, importWriterJSON, recentWriting } from './author-entry.js';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=import2';
 import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js';
 
 const app = document.getElementById('app');
@@ -99,6 +99,8 @@ function openDoc(id) {
   storage.set('write:last', id);
   const url = new URL(location.href);
   url.searchParams.set('id', id);
+  url.searchParams.delete('entry');
+  url.searchParams.delete('mode');
   history.replaceState(null, '', url);
   reparse();
   if (!storage.get(studioEditKey(id))) {
@@ -201,13 +203,21 @@ function render(activation) {
     el('button', { class: 'line-btn w-structure-trigger', type: 'button', text: '작품 구조', 'aria-haspopup': 'dialog', onclick: openStructure }),
     el('button', { class: 'w-dict', type: 'button', text: '? 문법 사전', 'aria-label': '문법 사전 열기', onclick: openSyntaxHelp }),
   );
+  const importJump = el('a', { class: 'line-btn w-json-import', href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
+    const saved = saveNow();
+    if (saved === false || !storage.isPersistent()) {
+      event.preventDefault();
+      toast('현재 원고를 이 브라우저에 저장하지 못했어요. 먼저 원고를 복사해 보관해 주세요.');
+    }
+  } });
   const tabs = el('nav', { class: 'w-tabs', 'aria-label': '에디터 화면' }, TABS.map((t) => el('button', {
     class: `w-tab w-tab-${t.id}`, type: 'button', 'aria-current': isShown(t.id) ? 'page' : null, text: t.label,
     onclick: (event) => go(t.id, event),
   })));
+  const tabsShell = el('div', { class: 'w-tabs-shell' }, tabs, importJump);
   refs.side = el('section', { class: 'w-pane w-side' });
   const body = el('div', { class: 'w-body', 'data-tab': state.tab }, writePane(), refs.side);
-  app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, tabs), body));
+  app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, tabsShell), body));
   renderSide(activation);
 }
 
@@ -719,6 +729,7 @@ function openDocList() {
   saveNow();
   const docs = myDocs();
   openSheet('내 글', (close) => [
+    el('a', { class: 'btn', href: 'write.html?mode=json', text: 'JSON 불러오기' }),
     el('button', { class: 'btn primary', type: 'button', text: '+ 새 글 쓰기 (샘플로 시작)', onclick: () => { close(); newDoc(); } }),
     el('ul', { class: 'w-doclist' }, docs.map((w) => el('li', {},
       el('button', { class: `btn w-doc${w.id === state.id ? ' current' : ''}`, type: 'button', onclick: () => { close(); openDoc(w.id); } },
@@ -914,11 +925,12 @@ function openSyntaxHelp() {
 }
 
 // ───────── 시작 ─────────
-function showWritingEntry(missing = false) {
+function showWritingEntry(missing = false, importOpen = false) {
   const recent = recentWriting(storage.get('write:last'), myDocs(), (id) => Boolean(loadDoc(id)));
   app.replaceChildren(authorEntryView({
     recent,
     missing,
+    importOpen,
     onNew: () => newDoc(''),
     onExample: () => newDoc(),
     onContinue: (id) => { if (!openDoc(id)) showWritingEntry(true); },
@@ -928,5 +940,5 @@ function showWritingEntry(missing = false) {
   window.scrollTo(0, 0);
 }
 
-const wanted = new URLSearchParams(location.search).get('id');
-if (!(wanted && /^[a-zA-Z0-9_-]{1,60}$/.test(wanted) && openDoc(wanted))) showWritingEntry(Boolean(wanted));
+const entry = writingEntryRoute(location.search);
+if (!(entry.id && openDoc(entry.id))) showWritingEntry(entry.missing || Boolean(entry.id), entry.importOpen);

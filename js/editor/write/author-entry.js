@@ -19,6 +19,15 @@ export function importWriterJSON(storage, source) {
   return importWork(storage, raw, Date.now(), { persistentOnly: true });
 }
 
+export function writingEntryRoute(search) {
+  const query = new URLSearchParams(search);
+  const importOpen = query.get('mode') === 'json';
+  const id = query.get('id');
+  if (importOpen || query.has('entry')) return { id: null, importOpen, missing: false };
+  const valid = id && /^[a-zA-Z0-9_-]{1,60}$/.test(id);
+  return { id: valid ? id : null, importOpen: false, missing: Boolean(id && !valid) };
+}
+
 export function recentWriting(lastId, drafts, available) {
   return drafts.find((draft) => draft.id === lastId && available(draft.id)) ??
     drafts.find((draft) => available(draft.id)) ?? null;
@@ -34,7 +43,7 @@ function readFile(file) {
   });
 }
 
-export function authorEntryView({ recent, missing = false, onNew, onExample, onContinue, onImport, onImported }) {
+export function authorEntryView({ recent, missing = false, importOpen = false, onNew, onExample, onContinue, onImport, onImported }) {
   const pick = el('input', { type: 'file', class: 'visually-hidden', accept: '.json,.txt,application/json,text/plain', 'aria-label': 'JSON 파일 선택', tabindex: '-1' });
   const choose = el('button', { type: 'button', class: 'btn', text: '파일 고르기', onclick: () => pick.click() });
   const paste = el('textarea', {
@@ -79,12 +88,12 @@ export function authorEntryView({ recent, missing = false, onNew, onExample, onC
     void load(() => paste.value);
   });
 
-  const panel = el('section', { class: 'author-entry-import', id: 'author-json-import', hidden: true },
+  const panel = el('section', { class: 'author-entry-import', id: 'author-json-import', hidden: !importOpen },
     el('h2', { text: '작품 JSON 가져오기' }),
     el('p', { class: 'hint', text: '파일을 고르거나 내용을 붙여 넣으세요. 장면과 연출을 그대로 가져와 스튜디오에서 열어요. 아직 발행되지는 않아요.' }),
     choose, pick, el('p', { class: 'hint', text: '.json 또는 .json.txt · 최대 5MB' }), form, note);
   const importButton = el('button', {
-    type: 'button', class: 'author-entry-choice', 'aria-controls': panel.id, 'aria-expanded': 'false',
+    type: 'button', class: 'author-entry-choice', 'aria-controls': panel.id, 'aria-expanded': String(importOpen),
     onclick: () => {
       panel.hidden = !panel.hidden;
       importButton.setAttribute('aria-expanded', String(!panel.hidden));
