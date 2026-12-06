@@ -1,6 +1,6 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
 import { newGame } from '../engine/player.js';
-import { previewBeat } from './preview-effects.js';
+import { previewBeat } from './preview-effects.js?v=pair1';
 import { BLOCK_LABELS, sceneLabel } from './model.js';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;

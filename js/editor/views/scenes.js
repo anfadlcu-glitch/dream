@@ -2,7 +2,8 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textInput, selectBox, smallButton, toast, fold } from '../ui.js';
-import { blockCard, sceneOptions } from './blocks.js?v=puzzlecopy1';
+import { blockCard, sceneOptions } from './blocks.js?v=pair1';
+import { pairedWithPrevious } from '../../engine/block-pair.js';
 import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=puzzlecopy1';
 import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js';
 import { openPasteSheet } from './paste.js';
@@ -133,13 +134,13 @@ export function scenesView(ctx) {
   scene.blocks.forEach((block, index) => {
     const opened = index === current;
     const summary = blockSummary(block, story);
-    const item = el('li', { class: `studio-block-row${opened ? ' is-current' : ''}`, 'data-outline': index },
+    const item = el('li', { class: `studio-block-row${opened ? ' is-current' : ''}`, 'data-outline': index, 'data-paired': String(pairedWithPrevious(scene.blocks, index)) },
       el('button', {
         class: 'studio-block-toggle', type: 'button', 'aria-expanded': String(opened), 'aria-label': `${index + 1}번 ${summary.label} ${opened ? '접기' : '편집'}`,
         onclick: () => ctx.selectBlock(opened ? -1 : index, { outline: index }),
       }, el('span', { class: 'studio-block-number', 'aria-hidden': 'true', text: indexLabel(index) }),
       el('span', { class: 'studio-block-label' },
-        el('strong', { text: summary.label }),
+        el('strong', {}, summary.label, el('span', { class: 'studio-pair-mark', text: '앞과 함께' })),
         el('small', { class: 'studio-block-excerpt', text: summary.excerpt || summary.meta || '내용 없음' })),
       summary.meta && summary.excerpt ? el('span', { class: 'studio-block-meta', text: summary.meta }) : null,
       el('span', { class: 'studio-block-arrow', 'aria-hidden': 'true' })),

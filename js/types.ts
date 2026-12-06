@@ -76,6 +76,8 @@ export interface Ending {
 /** 모든 블록 공통: if가 있으면 조건이 맞을 때만 보여요 */
 interface BlockBase {
   if?: Condition;
+  /** Compatible adjacent blocks start on the same reading beat. */
+  withPrevious?: true;
 }
 
 export interface NarrationBlock extends BlockBase {
