@@ -1,8 +1,10 @@
+import { pairedWithPrevious } from '../engine/block-pair.js';
+
 /** Keep immediately preceding cues from this beat, without running prior choices or unrelated conditions. */
 export function previewBeat(blocks, index, replacement, force = false) {
   const selected = blocks[index];
   const condition = JSON.stringify(selected.if ?? null);
-  let first = index;
+  let first = pairedWithPrevious(blocks, index) ? index - 1 : index;
   while (first > 0) {
     const prev = blocks[first - 1];
     const cue = ['sound', 'ambient'].includes(prev.type) ||

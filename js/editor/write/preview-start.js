@@ -1,6 +1,6 @@
 /** 작가용 미리보기 시작점. 원본 원고나 발행용 Story는 변경하지 않아요. */
 import { normalizeDreamTokens } from '../dream.js';
-import { previewBeat } from '../preview-effects.js';
+import { previewBeat } from '../preview-effects.js?v=pair1';
 import { choose } from '../../engine/player.js';
 
 const sentences = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko', { granularity: 'sentence' }) : null;

@@ -12,9 +12,11 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js';
+import { DRAWERS } from './blocks/index.js?v=pair1';
 import { closeCallCard } from './blocks/call.js';
 import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js';
+import { pairedWithPrevious } from '../engine/block-pair.js';
+import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js';
 import { knockBeats } from './blocks/narration.js';
@@ -34,6 +36,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   let state = game;
   let busy = false;
   let choiceView = null;
+  let flushPair = null;
+  let resumedPair = null;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
   let finished = false;
   let fast = false; // 빨리감기 중인지
@@ -320,13 +324,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     activeThriller = sfx.playEffect(id, { ...options, allowed });
   }
 
-  function makeContext(extra = {}, block = null) {
-    const unit = cutLog.newUnit();
+  function makeContext(extra = {}, block = null, unit = cutLog.newUnit()) {
     const append = (node, group = unit) => {
       cutLog.append(node, group);
       if (!extra.instant) applyCutFocus(root, node);
+      extra.trackNode?.(node);
       playOnce();
-      if (!extra.instant) scroll();
+      if (!extra.instant && !extra.skipAutoscroll) scroll();
     };
     const name = typeof block?.sfx === 'string' ? block.sfx : null;
     const staggeredKnock = name === 'knock' && block.type === 'narration' && !block.spoiler && !settings.reduceMotion && !fast && knockBeats(block.text);
@@ -481,6 +485,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         const draw = DRAWERS[result.block.type];
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
+        const next = story.scenes[state.sceneId]?.blocks[result.index + 1];
+        const blocks = story.scenes[state.sceneId]?.blocks;
+        if (pairedWithPrevious(blocks, result.index + 1) && DRAWERS[next.type] && evaluate(next.if, state.vars)) {
+          const held = await drawPair(result, next);
+          if (held || destroyed) break;
+          if (!visibleBeat(result.block) && !visibleBeat(next)) continue;
+          drawn += 1;
+          if (all && drawn < 500) continue;
+          break;
+        }
+
+        const unit = resumedPair?.index === result.index ? resumedPair.unit : undefined;
+        resumedPair = null;
         if (isPausing(result.block)) {
           const blockIndex = result.index;
           const sceneId = state.sceneId;
@@ -507,17 +524,17 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
             },
             timerOff: Boolean(settings.noTimer), // 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않음
             wasPicked: (optionIndex) => Boolean(picked?.has(`${sceneId}|${blockIndex}|${optionIndex}`)),
-          }, result.block));
+          }, result.block, unit));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
           else waitingChoice = blockIndex;
           break;
         }
 
-        await draw(result.block, makeContext({}, result.block));
+        await draw(result.block, makeContext({}, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music') setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
-        if (SILENT_BLOCKS.includes(result.block.type) || (result.block.type === 'cut' && result.block.style !== 'date')) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
+        if (!visibleBeat(result.block)) continue; // 눈에 보이는 글이 없는 블록은 바로 다음으로
         drawn += 1;
         if (all && !finished && drawn < 500) continue; // 한 번에 다 보기: 선택지·엔딩까지 이어서
         break;
@@ -531,11 +548,83 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       scheduleAuto();
       updateProgress();
       onProgress?.(state);
+      flushPair?.();
     }
   }
 
+  const visibleBeat = (block) => !SILENT_BLOCKS.includes(block.type) && !(block.type === 'cut' && block.style !== 'date');
+
+  // Start both renderers before waiting. Story state still advances in manuscript
+  // order: a second puzzle solved early cannot skip the first or win a branch race.
+  async function drawPair(first, second) {
+    const unit = cutLog.newUnit();
+    const firstPauses = isPausing(first.block);
+    const secondPauses = isPausing(second);
+    const tail = first.index + 1;
+    const nodes = [];
+    const selections = new Map();
+    let open = true;
+    const onChoose = (index) => (option, extra) => {
+      if (!open || destroyed || selections.has(index) || waitingChoice > index) return;
+      selections.set(index, [option, extra]);
+      if (!busy) flushPair?.();
+    };
+    let active;
+    const flush = () => {
+      if (!open || destroyed || busy) return;
+      let moved = false;
+      if (waitingChoice === first.index && selections.has(first.index)) {
+        moved = applyChoice(first.index, ...selections.get(first.index));
+        if (moved) {
+          for (const node of nodes) node.remove();
+          if (second.type === 'sound' || second.sfx) activeThriller?.stop();
+          active?.();
+        } else {
+          state = step(story, state).game;
+          waitingChoice = secondPauses ? tail : null;
+          updateProgress();
+          onProgress?.(state);
+        }
+      }
+      if (waitingChoice === tail && selections.has(tail)) applyChoice(tail, ...selections.get(tail));
+      if (waitingChoice === null) {
+        open = false;
+        flushPair = null;
+        advance();
+      }
+    };
+
+    if (firstPauses || secondPauses) {
+      waitingChoice = firstPauses ? first.index : tail;
+      flushPair = flush;
+    }
+    const start = (block, index, ahead = false) => {
+      const cleanup = new Set();
+      if (ahead) active = () => {
+        for (const dispose of cleanup) { dispose(); disposals.delete(dispose); }
+        cleanup.clear();
+      };
+      const extra = { later: null, animate: (fn) => fn(), onChoose: onChoose(index) };
+      if (ahead) {
+        extra.trackNode = (node) => nodes.push(node);
+        extra.skipAutoscroll = true; // Keep the first puzzle in view when both cards open.
+        extra.onDispose = (fn) => {
+          cleanup.add(fn);
+          disposals.add(fn);
+          return () => { cleanup.delete(fn); disposals.delete(fn); };
+        };
+      }
+      return DRAWERS[block.type](block, makeContext(extra, block, unit));
+    };
+    const headDraw = start(first.block, first.index);
+    if (!firstPauses) state = step(story, state).game;
+    const tailDraw = start(second, tail, firstPauses);
+    await Promise.all([headDraw, tailDraw]);
+    return firstPauses || secondPauses;
+  }
+
   let lastChoice = null; // 마지막으로 고른 선택지 글 (엔딩 카드용)
-  function pick(blockIndex, optionIndex, extra) {
+  function applyChoice(blockIndex, optionIndex, extra) {
     const block = story.scenes[state.sceneId]?.blocks[blockIndex];
     const option = (block?.options ?? block?.buttons)?.[optionIndex];
     if (option?.text) lastChoice = fillText(option.text, { names, vars: state.vars });
@@ -551,6 +640,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     updateHint();
     updateProgress();
     onProgress?.(state);
+    return result.moved;
+  }
+
+  function pick(blockIndex, optionIndex, extra) {
+    applyChoice(blockIndex, optionIndex, extra);
     advance(); // 고른 뒤 바로 다음 내용 하나 보여 주기
   }
 
@@ -577,12 +671,20 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     updateProgress();
     drawSceneTitle();
     const scene = story.scenes[state.sceneId];
+    let lastEntry = null;
+    let lastUnit;
     for (const entry of state.trail) {
       const block = scene?.blocks[entry.index];
       const draw = block && DRAWERS[block.type];
       if (!draw) continue;
-      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, revealed: entry.revealed, onEnding: () => false }));
+      const shared = lastEntry?.index === entry.index - 1 && pairedWithPrevious(scene.blocks, entry.index);
+      if (!shared) lastUnit = cutLog.newUnit();
+      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, revealed: entry.revealed, onEnding: () => false }, block, lastUnit));
+      lastEntry = entry;
       if (block.type === 'music') setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
+    }
+    if (lastEntry?.index === state.index - 1 && pairedWithPrevious(scene.blocks, state.index)) {
+      resumedPair = { index: state.index, unit: lastUnit };
     }
     if (state.endingId) finish();
     else advance();

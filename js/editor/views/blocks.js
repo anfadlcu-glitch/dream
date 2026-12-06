@@ -4,6 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
+import { canPair } from '../../engine/block-pair.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
@@ -176,6 +177,27 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
+
+  const prev = scene.blocks[index - 1];
+  const canLink = canPair(prev, block) && scene.blocks[index + 1]?.withPrevious !== true;
+  if (canLink || block.withPrevious === true) {
+    const prevLabel = BLOCK_LABELS[prev?.type]?.label ?? '블록';
+    const checkbox = el('input', { type: 'checkbox' });
+    checkbox.checked = block.withPrevious === true;
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked && canLink) block.withPrevious = true;
+      else { delete block.withPrevious; checkbox.checked = false; }
+      ctx.changed();
+      if (studio) {
+        const row = checkbox.closest('.studio-block-row');
+        if (row) row.dataset.paired = String(checkbox.checked);
+      }
+    });
+    body.append(el('div', { class: 'blk-pair' },
+      el('label', { class: 'blk-pair-toggle' }, checkbox, '앞 블록과 함께 시작'),
+      el('p', { class: 'hint', text: canLink ? `바로 앞 ${index}번 ${prevLabel}과 한 번의 탭으로 열려요.`
+        : '현재 앞 블록과는 함께 시작할 수 없어요. 이 블록은 따로 열려요.' })));
+  }
 
   const card = el('article', { class: `blk blk-${block.type} kind-${BADGE_KIND[block.type] ?? 'other'}${studio ? ' studio-block-form' : ''}`, 'data-block': index },
     studio ? null : el('span', { class: 'blk-handle', 'aria-hidden': 'true', text: '⋮⋮' }), studio ? null : head, body);

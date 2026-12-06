@@ -34,7 +34,8 @@ const NOISE = '█▓▒░';
 /** 계속 읽기 단추 */
 function nextButton(ctx, getExtra = () => ({}), hidden = true) {
   const button = el('button', { class: 'btn primary hr-next', type: 'button', text: '계속 읽기', hidden });
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (event) => {
+    event.stopPropagation(); // This button removes itself; the same tap must not advance again.
     button.disabled = true;
     const extra = getExtra();
     // 지나간 블록에는 단추·도움 단추를 남기지 않음

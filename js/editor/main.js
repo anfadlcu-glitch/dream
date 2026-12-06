@@ -7,8 +7,8 @@
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=20261206-1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=preview2';
-import { previewSettings } from './preview-effects.js';
+import { createReader } from '../reader/renderer.js?v=pair1';
+import { previewSettings } from './preview-effects.js?v=pair1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
@@ -16,7 +16,7 @@ import { createEmptyStory, randomWorkId } from './model.js';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=20261206-1';
 import { homeView } from './views/home.js';
-import { scenesView } from './views/scenes.js?v=puzzlecopy1';
+import { scenesView } from './views/scenes.js?v=pair1';
 import { charactersView } from './views/characters.js';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
@@ -25,7 +25,7 @@ import { checkView } from './views/check.js';
 import { backupView } from './views/backup.js?v=20261206-1';
 import { publishView } from './views/publish.js?v=manage1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=preview2';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=pair1';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },

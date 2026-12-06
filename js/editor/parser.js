@@ -11,6 +11,7 @@
  *   [느림] [빠름]           다음 말풍선이 늦게/빨리 도착 (줄 앞에 붙여도 됨: [느림] @은우: …)
  *   [망설임]                다음 말풍선 전에 썼다 지웠다 '...' (1.2초)
  *   [다음 날] [날짜: 3월 2일]  대화창 가운데 날짜 구분선 (대화 밖이면 시간 흐름 구분선)
+ *   [앞 블록과 함께]         바로 위 블록을 그 앞 블록과 한 번의 탭으로 시작
  *   [멈춤]                  0.8초 쉬고 다음 문단
  *   [시스템] 내용           화면 정중앙 시스템창 (바로 아래 ? 줄은 창 안의 버튼)
  *   [시스템: 제목] 내용
@@ -67,6 +68,7 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
 import { resolveSoundEffect } from '../engine/sound-names.js';
@@ -1698,6 +1700,16 @@ export function parseStory(source, options = {}) {
     phone = null;
     if (screen) finishScreen();
     screen = null;
+    if (t === '[앞 블록과 함께]') {
+      const block = scene.blocks.at(-1);
+      if (canPair(scene.blocks.at(-2), block)) {
+        block.withPrevious = true;
+        anchors.set(line, { sceneId: scene.id, block });
+      } else warn(line, '같은 장면의 인접한 지문·연출·퍼즐 두 개를 함께 열 수 있어요. 선택지나 장면 이동 앞뒤는 따로 써 주세요.');
+      narr = null;
+      chat = null;
+      return;
+    }
     if (t.startsWith('?')) {
       narr = null;
       chat = null;

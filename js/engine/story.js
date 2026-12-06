@@ -311,6 +311,7 @@ export function prepareStory(raw) {
     const s = isObject(scene) ? scene : {};
     const blocks = Array.isArray(s.blocks) ? s.blocks.filter(isObject) : [];
     for (const b of blocks) {
+      if (b.withPrevious !== true) delete b.withPrevious;
       if (b.type === 'choice' && b.timeLimit !== undefined) {
         const t = Number(b.timeLimit);
         if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));

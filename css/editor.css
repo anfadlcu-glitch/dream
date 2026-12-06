@@ -579,3 +579,11 @@ body.advanced-editor #app.studio-app { max-width: 1440px; padding: 0; }
   }
   .studio-scene-mobile { display: none; }
 }
+
+/* Two blocks on the same reading beat */
+.blk-pair { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.blk-pair-toggle { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 650; cursor: pointer; }
+.blk-pair-toggle input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--color-accent-strong); }
+.blk-pair .hint { margin: 0 0 4px; }
+.studio-pair-mark { display: none; margin-inline-start: 8px; font-size: .71rem; font-weight: 600; color: var(--color-accent-strong); }
+.studio-block-row[data-paired="true"] .studio-pair-mark { display: inline; }
