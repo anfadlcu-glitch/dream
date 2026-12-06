@@ -33,7 +33,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=vault1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=vault1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=copy1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
