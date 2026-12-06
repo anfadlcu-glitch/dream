@@ -11,17 +11,17 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=cinema1';
+import { prepareStory } from '../../engine/story.js?v=phone1';
 import { newGame } from '../../engine/player.js';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=cinema1';
+import { createReader } from '../../reader/renderer.js?v=phone1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=cinema1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=phone1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
@@ -31,8 +31,8 @@ import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=cinema1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=cinema1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=phone1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=phone1';
 import { insertSound } from './sound-edit.js';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js';

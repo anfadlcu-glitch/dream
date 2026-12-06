@@ -29,7 +29,10 @@
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
- *     힌트: 생일             ← 잠금화면 힌트
+ *     힌트: 생일             ← 오답에 공통으로 보여 줄 힌트
+ *     오답 1회: 달력 확인    ← 오답 횟수별 힌트 (힌트1: 도 가능)
+ *     최대시도: 3            ← 안 쓰면 제한 없음. 마지막 오답 뒤에 휴대폰을 닫고 계속
+ *     실패: #장면             ← 최대 시도 횟수에 도달하면 이동 (선택)
  *     알림: 내용             ← 잠금화면 알림 배너
  *   [스포] 내용             눌러야 보이는 가림막 글
  *   ── 기억(Memory) ──
@@ -76,6 +79,7 @@ import { decodeTextStyles } from '../engine/text-style-presets.js';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
+import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { resolveSoundEffect } from '../engine/sound-names.js';
 import { IMAGE_ID } from '../engine/image-assets.js';
@@ -1087,16 +1091,29 @@ export function parseStory(source, options = {}) {
 
   /** 들여쓴 휴대폰 줄: "메모: 내용" / "기억: …" / "힌트: …" / "알림: …" */
   const addPhoneLine = (t, line) => {
-    const m = t.match(/^([^:：]{1,6})[:：]\s?(.*)$/);
+    const m = t.match(/^([^:：]{1,20})[:：]\s?(.*)$/);
     if (!m) {
       warn(line, '휴대폰 아래 줄은 "메모: 내용"처럼 써 주세요.');
       return;
     }
     const [word, value] = [m[1].trim(), m[2]];
     chars += value.length;
-    if (word === '힌트') {
-      if (phone.lock) phone.lock.hint = value;
-      else warn(line, '잠금 비밀번호가 없는 휴대폰이라 힌트가 필요 없어요.');
+    const key = word.replace(/\s+/g, '');
+    const stageHint = key.match(/^(?:오답(\d+)회|힌트(\d+))$/);
+    if (stageHint || ['힌트', '최대시도', '최대시도횟수', '실패', '실패이동', '한도이동'].includes(key)) {
+      if (!phone.lock?.code) return warn(line, '휴대폰에 비밀번호를 먼저 정해 주세요. 예: [폰: 1205]');
+      if (stageHint) {
+        const count = phoneAttemptLimit(stageHint[1] ?? stageHint[2]);
+        if (!count) return warn(line, `오답 힌트는 1~${PHONE_MAX_ATTEMPTS}회 사이로 써 주세요.`);
+        const hints = phone.lock.hints ??= [];
+        while (hints.length < count) hints.push('');
+        hints[count - 1] = value.trim().slice(0, PHONE_HINT_MAX);
+      } else if (key === '힌트') phone.lock.hint = value;
+      else if (key === '최대시도' || key === '최대시도횟수') {
+        const max = phoneAttemptLimit(value.trim());
+        if (!max) return warn(line, `최대 시도 횟수는 1~${PHONE_MAX_ATTEMPTS}회 사이의 숫자로 써 주세요.`);
+        phone.lock.maxTries = max;
+      } else sceneRef(phone.lock, 'failGoto', value.trim(), line, '휴대폰 실패');
     } else if (word === '알림') {
       phone.notification = { app: 'messages', text: value };
     } else if (word === '기억') {

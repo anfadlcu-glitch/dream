@@ -18,6 +18,7 @@
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
+import { phoneAttemptLimit } from './phone-lock.js';
 
 export function newGame(story) {
   return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };
@@ -158,7 +159,11 @@ function baseOptions(block) {
   if (block?.type === 'phone') {
     // 가상 휴대폰: [스토리로 돌아가기] 하나. 기억은 독자가 연 앱 것만 적용 (choose의 opened)
     const apps = Array.isArray(block.apps) ? block.apps : [];
-    return [{ text: '스토리로 돌아가기', effects: apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : [])) }];
+    const options = [{ text: '스토리로 돌아가기', effects: apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : [])) }];
+    if (/\d/.test(String(block.lock?.code ?? '')) && phoneAttemptLimit(block.lock?.maxTries)) {
+      options.push({ text: '(휴대폰 잠김)', phoneLimit: true, goto: block.lock.failGoto });
+    }
+    return options;
   }
   if (['tactile', 'receiptWait', 'imageScene'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
   // 호러·방탈출 기믹: 0번 = 해냄(계속). 손전등 금기는 1번 (독자에게 단추로 보이지 않음)
@@ -264,7 +269,7 @@ export function timeoutOption(block, vars) {
 export function visibleOptions(block, vars) {
   return blockOptions(block)
     .map((option, index) => ({ option, index }))
-    .filter(({ option }) => !option.silent && !option.timeout && !option.taboo && evaluate(option.if, vars));
+    .filter(({ option }) => !option.silent && !option.timeout && !option.taboo && !option.phoneLimit && evaluate(option.if, vars));
 }
 
 /** '시간 초과' 선택지 번호 (타이머가 없으면 -1) */
@@ -320,7 +325,7 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
 
   let items = game.items;
   const entry = { index: blockIndex, option: optionIndex };
-  if (block.type === 'phone') {
+  if (block.type === 'phone' && !option.phoneLimit) {
     const apps = Array.isArray(block.apps) ? block.apps : [];
     const opened = Array.isArray(extra.opened) ? extra.opened.filter((i) => Number.isInteger(i) && apps[i]) : apps.map((_, i) => i);
     const memoryApps = phoneMemoryApps(block).filter((i) => opened.includes(i));
@@ -332,6 +337,10 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
       if (name && !items.some((it) => it.name === name)) items.push({ kind: 'memory', name });
     }
     entry.opened = memoryApps;
+  }
+  if (block.type === 'phone' && option.phoneLimit && !Object.hasOwn(story.scenes, option.goto ?? '')) {
+    // Incomplete drafts stay playable instead of getting stuck on an invalid scene.
+    option = { ...option, goto: undefined };
   }
   if (block.type === 'ink') {
     const revealed = extra.revealed === true;
@@ -379,6 +388,10 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     if (optionIndex === 0 && name && !(items ?? []).some((it) => it.name === name)) {
       items = [...(Array.isArray(items) ? items : []), { kind: 'deduction', name, from: [...(block.need ?? [])] }];
     }
+  }
+  if (block.type === 'phone' && tries && tryKey(game, blockIndex) in tries) {
+    tries = { ...tries };
+    delete tries[tryKey(game, blockIndex)];
   }
   if (block.type === 'input') {
     // 잠금장치: 틀린 횟수를 변수에 적고, 풀었으면 얻는 물건을 수첩에
