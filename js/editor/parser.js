@@ -321,7 +321,7 @@ export function parseStory(source, options = {}) {
   /** @type {any} [전화: 해원] ~ [전화종료] 사이 (통화 중) */
   let call = null;
   let callCount = 0;
-  /** @type {{ delay?: number, hesitate?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
+  /** @type {{ delay?: number, hesitate?: true, withPrevious?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
   const newScene = (title, line) => {
@@ -939,6 +939,30 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    if (/^\[마지막\s*읽음\]$/.test(t)) {
+      if (!chat || chat.key !== condKey(cond) || pending.room || pending.divider ||
+          !chat.block.messages.slice(chat.block.messages.findLastIndex((m) => m.readAll === true) + 1).some((m) => m.from === 'me')) {
+        warn(line, '[마지막 읽음]은 같은 대화방에서 @나: 말풍선을 보낸 뒤에 넣어 주세요.');
+      } else {
+        anchors.set(line, { sceneId: scene.id, block: chat.block });
+        chat.block.messages.push({ readAll: true });
+      }
+      return;
+    }
+
+    const together = t.match(/^\[동시\s*발송\]\s*(.*)$/);
+    if (together) {
+      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음)[^\]]*\]\s*)*@/.test(together[1])) {
+        warn(line, '[동시 발송]은 바로 위 말풍선과 함께 보낼 @이름: 줄에 붙여 주세요.');
+        if (together[1]) handle(together[1], line, cond);
+        return;
+      }
+      pending.withPrevious = true;
+      handle(together[1], line, cond);
+      delete pending.withPrevious;
+      return;
+    }
+
     // [느림] [빠름] [망설임] — 혼자 있거나 줄 앞에 붙음
     const mod = t.match(/^\[(느림|빠름|망설임)\]\s*(.*)$/);
     if (mod) {
@@ -984,6 +1008,11 @@ export function parseStory(source, options = {}) {
       /** @type {any} */
       const msg = { from, text: said };
       if (cutOnBubble) msg.cutAmbience = true;
+      if (pending.withPrevious) {
+        const previous = chat.block.messages.at(-1);
+        if (previous && typeof previous.text === 'string') msg.withPrevious = true;
+        else warn(line, '동시 발송을 할 수 있는 바로 위 말풍선이 없어요. 날짜 구분선·마지막 읽음 다음에는 새 묶음이 시작돼요.');
+      }
       const readAfter = said.match(READ_AFTER);
       if (readAfter) {
         said = said.slice(0, readAfter.index);
