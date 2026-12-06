@@ -4,7 +4,11 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
-import { canPair } from '../../engine/block-pair.js?v=flow1';
+import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js';
+import { openStylePicker } from '../write/text-styles.js';
+import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js';
+import { canPair } from '../../engine/block-pair.js?v=cinema1';
+import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
@@ -12,7 +16,7 @@ import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=flow1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=cinema1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -30,6 +34,7 @@ const PHONE_APP_HINTS = {
 const WALLPAPER_NAMES = { night: '🌌 밤하늘', dusk: '🌇 노을', ocean: '🌊 바다', rose: '🌸 장밋빛', forest: '🌲 숲', mono: '⬛ 흑백' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
 const EFFECT_NAMES = {
+  ...Object.fromEntries(CINEMATIC_EFFECTS.map(({ id, label, desc }) => [id, `${label} (${desc})`])),
   shake: '흔들림 (화면이 흔들려요)',
   flash: '번쩍임 (하얗게)',
   'flash-red': '번쩍임 (빨갛게)',
@@ -178,6 +183,8 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
+  if (block.type !== 'narration' && CINEMATIC_BLOCKS.includes(block.type)) body.append(screenEffectField(ctx, block));
+
   const prev = scene.blocks[index - 1];
   const canLink = canPair(prev, block) && scene.blocks[index + 1]?.withPrevious !== true;
   if (canLink || block.withPrevious === true) {
@@ -230,19 +237,26 @@ function formatEditor(ctx, block) {
       save(next);
       for (const b of btn.parentElement.querySelectorAll(`[data-key="${key}"]`)) b.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-pressed', String(on()));
+      panel.querySelector('summary').textContent = labelForCurrentStyle();
     });
     btn.dataset.key = key;
     return btn;
   };
   const row = (title, ...chips) => el('div', { class: 'fmt-row' }, el('span', { class: 'fmt-title', text: title }), el('div', { class: 'chip-wrap' }, chips));
-  const summary = describeFormat(block.format);
-  return fold(summary ? `글 꾸미기: ${summary}` : '+ 글 꾸미기', el('div', { class: 'fmt-editor' },
+  const labelForCurrentStyle = () => {
+    const summary = describeFormat(block.format);
+    return summary ? `글 꾸미기: ${summary}` : '+ 글 꾸미기';
+  };
+  const panel = fold(labelForCurrentStyle(), el('div', { class: 'fmt-editor' },
     row('모양', toggle('굵게', 'bold', true, 'fmt-bold'), toggle('기울임', 'italic', true, 'fmt-italic')),
     row('크기', ...TEXT_FORMAT.size.map((v) => toggle(FORMAT_NAMES.size[v], 'size', v))),
     row('정렬', ...TEXT_FORMAT.align.map((v) => toggle(FORMAT_NAMES.align[v], 'align', v))),
     row('색', ...TEXT_FORMAT.tone.map((v) => toggle(FORMAT_NAMES.tone[v], 'tone', v, `fmt-tone-${v}`))),
     row('움직임', ...TEXT_FORMAT.anim.map((v) => toggle(FORMAT_NAMES.anim[v], 'anim', v))),
+    ...TEXT_STYLE_GROUPS.map(({ label, options }) => row(label,
+      ...options.map(({ label: name, key, value, className }) => toggle(name, key, value, className)))),
   ));
+  return panel;
 }
 
 function describeFormat(format) {
@@ -250,7 +264,46 @@ function describeFormat(format) {
   return [
     format.bold && '굵게', format.italic && '기울임',
     format.size && FORMAT_NAMES.size[format.size], format.align && FORMAT_NAMES.align[format.align], format.tone && FORMAT_NAMES.tone[format.tone], format.anim && FORMAT_NAMES.anim[format.anim],
+    ...TEXT_STYLE_OPTIONS.filter(({ key, value }) => format[key] === value).map(({ label }) => label),
   ].filter(Boolean).join(' · ');
+}
+
+/** A native textarea keeps writing simple. Style ranges are saved beside, not inside, the copy. */
+function textWithInlineStyles(ctx, block, attrs) {
+  const storeSpans = (spans) => {
+    if (spans.length) block.textSpans = spans;
+    else delete block.textSpans;
+  };
+  const area = textArea(block.text, (value) => {
+    storeSpans(rebaseTextSpans(block.text ?? '', value, block.textSpans));
+    block.text = value;
+    ctx.changed();
+  }, attrs);
+  const label = el('small', { class: 'hint', text: '' });
+  const open = el('button', { type: 'button', class: 'btn small ghost', text: '선택한 글만 꾸미기',
+    onpointerdown: (event) => event.preventDefault(), onclick: () => {
+      const before = area.value;
+      const { selectionStart: start, selectionEnd: end } = area;
+      if (!before.slice(start,end).trim()) return;
+      openStylePicker({ existing: spanStyleAt(block.textSpans,start), hint: '선택한 낱말이나 문장에만 적용돼요. 본문은 그대로예요.',
+        onApply(changes, options) {
+          if (!area.isConnected || area.value !== before) return;
+          storeSpans(setSpanStyle(before, block.textSpans, start,end,changes,options?.clear));
+          ctx.changed();
+          area.focus({ preventScroll: true });
+          area.setSelectionRange(start,end);
+          report();
+        },
+      });
+    },
+  });
+  const report = () => {
+    open.disabled = !area.value.slice(area.selectionStart,area.selectionEnd).trim();
+    label.textContent = block.textSpans?.length ? `부분 꾸미기 ${block.textSpans.length}곳 · 미리보기에서 확인` : '낱말이나 문장을 선택해 꾸밀 수 있어요.';
+  };
+  for (const event of ['select','selectionchange','keyup','input','pointerup','focus']) area.addEventListener(event, report);
+  report();
+  return el('div', { class: 'inline-style-edit' }, area, el('div', { class: 'inline-style-controls' }, open, label));
 }
 
 function puzzleText(ctx, block, key, label, max, multiline = true) {
@@ -434,20 +487,26 @@ function imageSceneBlock(ctx, block, body) {
   if (photos.length === 1) body.append(el('p', { class:'hint', text:'사진은 글쓰기의 [사진 넣기] 또는 사진이 포함된 JSON을 사용하세요.' }));
 }
 
-function narration(ctx, block, body) {
+function screenEffectField(ctx, block) {
   const nameFor = (value) => (EFFECT_NAMES[value] ?? value).split(' (')[0];
   const label = () => block.screenFx ? `화면 연출: ${nameFor(block.screenFx)}` : '+ 화면 연출 추가하기';
-  const styles = [{ value: '', label: '없음' }, ...INLINE_SCREEN_EFFECTS.map((value) => ({ value, label: EFFECT_NAMES[value] ?? value }))];
+  const newIds = CINEMATIC_EFFECTS.map(({ id }) => id);
+  const ids = block.type === 'narration' ? [...newIds, ...INLINE_SCREEN_EFFECTS.filter((id) => !newIds.includes(id))] : newIds;
+  const styles = [{ value: '', label: '없음' }, ...ids.map((value) => ({ value, label: EFFECT_NAMES[value] ?? value }))];
   const screen = fold(label(), field('화면 연출', selectBox(styles, block.screenFx, (value) => {
     if (value) block.screenFx = value;
     else delete block.screenFx;
     screen.querySelector('summary').textContent = label();
     ctx.changed();
-  }, { 'aria-label': '지문에 넣을 화면 연출' }), '이 지문이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'));
+  }, { 'aria-label': block.type === 'narration' ? '지문에 넣을 화면 연출' : '이 블록에 넣을 화면 연출' }), '이 블록이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'));
+  return screen;
+}
+
+function narration(ctx, block, body) {
   body.append(
-    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }),
+    textWithInlineStyles(ctx, block, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }),
     formatEditor(ctx, block),
-    screen,
+    screenEffectField(ctx, block),
     soundField(ctx, block, true),
   );
 }
@@ -471,7 +530,7 @@ function dialogue(ctx, block, body) {
       ctx.changed();
     }, { 'aria-label': '대사 표시 방식' });
   body.append(el('div', { class: 'inline' }, who, kind), presentation,
-    textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
+    textWithInlineStyles(ctx, block, { placeholder: '대사 (따옴표 없이)', 'aria-label': '대사' }), formatEditor(ctx, block));
 }
 
 /** 말하는 사람 고르기 (공통) */

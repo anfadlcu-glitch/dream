@@ -11,7 +11,7 @@ export function canPair(previous, next) {
     // The next block cannot depend on a choice that hasn't been made. Keep new
     // effects out of this position so a detour never leaves a global overlay.
     if (next.if || ['cut', 'effect', 'breath'].includes(next.type)) return false;
-    if (next.type === 'narration' && (next.fx || next.screenFx)) return false;
+    if (next.screenFx || (next.type === 'narration' && next.fx)) return false;
   }
   return !previous.if || !next.if || condition(previous) === condition(next);
 }

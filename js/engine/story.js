@@ -8,10 +8,13 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { cleanTextSpans } from './text-spans.js';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
+
+import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
 
 export const CURRENT_SCHEMA_VERSION = 20;
 
@@ -138,6 +141,7 @@ export const EFFECTS = [
   'static', 'siren', 'spotlight', 'crack', 'blush', 'bloom',
   // 5버전
   'stars', 'bubbles', 'ash', 'flicker', 'quake', 'ripple', 'ink', 'rewind',
+  ...CINEMATIC_EFFECTS.map(({ id }) => id),
 ];
 export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate'].includes(effect));
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
@@ -172,14 +176,18 @@ export const TEXT_FORMAT = {
   size: ['small', 'large', 'xlarge'],
   align: ['center', 'right'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],
+  highlight: ['yellow', 'mint', 'lavender'],
+  face: ['diary', 'archive'],
+  layout: ['quote', 'heading'],
   // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
   anim: ['typewriter', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
 };
 export function cleanFormat(format) {
   if (!isObject(format)) return null;
   const out = {};
-  if (format.bold === true) out.bold = true;
-  if (format.italic === true) out.italic = true;
+  for (const key of ['bold', 'italic', 'underline', 'strike']) {
+    if (format[key] === true) out[key] = true;
+  }
   for (const [key, allowed] of Object.entries(TEXT_FORMAT)) {
     if (allowed.includes(format[key])) out[key] = format[key];
   }
@@ -313,7 +321,9 @@ export function prepareStory(raw) {
     const blocks = Array.isArray(s.blocks) ? s.blocks.filter(isObject) : [];
     for (const b of blocks) {
       if (b.withPrevious !== true) delete b.withPrevious;
-      if (b.type !== 'narration' || !INLINE_SCREEN_EFFECTS.includes(b.screenFx)) delete b.screenFx;
+      if (b.screenFx !== undefined && !(b.type === 'narration'
+        ? INLINE_SCREEN_EFFECTS.includes(b.screenFx)
+        : CINEMATIC_BLOCKS.includes(b.type) && cinematicEffect(b.screenFx))) delete b.screenFx;
       if (b.type === 'choice' && b.timeLimit !== undefined) {
         const t = Number(b.timeLimit);
         if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));
@@ -434,6 +444,11 @@ export function prepareStory(raw) {
       else if (b.type === 'narration') delete b.after;
       if (b.type === 'narration' && !(b.fx === 'glitch' && GLITCH_STRENGTHS.includes(b.strength))) delete b.strength;
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
+      if (b.textSpans !== undefined) {
+        const spans = ['narration', 'dialogue'].includes(b.type) ? cleanTextSpans(b.text, b.textSpans) : [];
+        if (spans.length) b.textSpans = spans;
+        else delete b.textSpans;
+      }
       const format = cleanFormat(b.format);
       if (format) b.format = format;
       else delete b.format;

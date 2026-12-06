@@ -6,7 +6,7 @@
  *
  * 서버가 없어서 이 브라우저에만 남아요. 그래서 '백업' 탭에서 JSON으로 내려받아 두는 게 중요해요.
  */
-import { prepareStory } from '../engine/story.js';
+import { prepareStory } from '../engine/story.js?v=cinema1';
 import { randomWorkId } from './model.js';
 
 const LIST = 'editor:works';
@@ -43,17 +43,37 @@ export function deleteWork(storage, id) {
  * JSON(백업 파일)을 새 작품으로 불러오기.
  * 같은 id의 작품이 이미 있으면 덮어쓰지 않고 사본(새 id)으로 만듭니다.
  */
-export function importWork(storage, raw, now = Date.now()) {
+export function importWork(storage, raw, now = Date.now(), { persistentOnly = false } = {}) {
   const result = prepareStory(raw);
   if (!result.story) return { ...result, copied: false };
   const story = result.story;
-  let copied = false;
-  if (loadWork(storage, story.meta.id)) {
-    story.meta.id = randomWorkId();
+  // A text draft or its publication link may survive without a Studio JSON copy.
+  // Do not activate an existing link when importing a backup as a new draft.
+  const occupied = (id) => loadWork(storage, id) || storage.get(`write:doc:${id}`)
+    || storage.get(`editor:publish:${id}`) || listWorks(storage).some((w) => w.id === id);
+  const copied = Boolean(occupied(story.meta.id));
+  if (copied) {
+    do { story.meta.id = randomWorkId(); } while (occupied(story.meta.id));
     story.meta.title = `${story.meta.title} (사본)`;
-    copied = true;
   }
-  saveWork(storage, story, now);
+  if (persistentOnly) {
+    // The writing entry navigates to another page; a memory-only result would be lost.
+    const failed = () => ({ ...result, story: null, copied: false,
+      errors: ['이 브라우저에 원고를 저장할 수 없어요. 저장 공간을 확인하거나 기본 브라우저에서 다시 열어 주세요.'] });
+    if (!storage.isPersistent()) return failed();
+    const previous = listWorks(storage);
+    if (!storage.set(key(story.meta.id), story)) {
+      storage.remove(key(story.meta.id));
+      return failed();
+    }
+    if (!storage.set(LIST, [...previous, { id: story.meta.id, title: story.meta.title, updatedAt: now }])) {
+      storage.remove(key(story.meta.id));
+      storage.set(LIST, previous);
+      return failed();
+    }
+  } else {
+    saveWork(storage, story, now);
+  }
   return { ...result, story, copied };
 }
 

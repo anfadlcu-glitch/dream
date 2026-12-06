@@ -1,0 +1,36 @@
+/* Entry screen stays outside either editor until the author chooses a path. */
+.author-entry {
+  width: min(100%, 43rem); min-width: 0; margin-inline: auto; padding: max(20px, env(safe-area-inset-top)) 16px 40px;
+  box-sizing: border-box;
+}
+.author-entry-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-text-soft); text-decoration: none; }
+.author-entry-kicker { margin: 18px 0 4px; color: var(--color-text-muted); font-size: var(--text-meta); }
+.author-entry h1 { margin: 0; }
+.author-entry-intro { margin: 4px 0 18px; color: var(--color-text-soft); }
+.author-entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.author-entry-choice {
+  display: grid; gap: 4px; align-content: center; min-height: 78px; min-width: 0; padding: 11px;
+  text-align: left; color: var(--color-text); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-card); font: inherit; cursor: pointer;
+}
+.author-entry-choice span { color: var(--color-text-muted); font-size: var(--text-meta); }
+.author-entry-choice.is-primary, .author-entry-choice[aria-expanded="true"] { border-color: var(--color-accent-strong); }
+.author-entry-import:not([hidden]) {
+  display: grid; gap: 10px; margin-top: 12px; padding: 12px; border: 1px solid var(--color-border);
+  border-radius: var(--radius-card); background: var(--color-surface);
+}
+.author-entry-import h2, .author-entry-import p { margin: 0; }
+.author-entry-import h2 { font-size: 1rem; }
+.author-entry-import > button { justify-self: start; }
+.author-entry-form, .author-entry-field { display: grid; gap: 7px; }
+.author-entry-field span { font-size: var(--text-small); font-weight: 650; }
+.author-entry-paste {
+  width: 100%; min-width: 0; min-height: 104px; box-sizing: border-box; resize: vertical; padding: 8px;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  color: var(--color-text); background: var(--color-bg); font: inherit; font-size: 16px;
+}
+.author-entry-message { color: var(--color-text-soft); font-size: var(--text-small); }
+.author-entry-message:empty { display: none; }
+.author-entry-recent.btn { display: grid; justify-items: start; width: 100%; margin-block: 12px 4px; }
+.author-entry-recent span { overflow-wrap: anywhere; text-align: left; }
+.author-entry-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }

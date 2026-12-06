@@ -21,6 +21,9 @@
  *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
  *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
  *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
+ *   {{글꾸: 밑줄}}낱말{{/글꾸}}       선택한 낱말만 꾸미기 (본문에는 태그가 안 보여요)
+ *   [글꾸미기: 밑줄, 민트 형광펜] 글   줄 전체의 글씨·표시·형광펜·문단 스타일
+ *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
  *   [소리: 노크] 똑. 똑. 똑.     합성 효과음 (한 줄 단독 또는 글자 연출과 함께)
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
@@ -68,9 +71,12 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { decodeInlineText } from '../engine/inline-text.js';
+import { decodeTextStyles } from '../engine/text-style-presets.js';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
+import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { resolveSoundEffect } from '../engine/sound-names.js';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
@@ -236,7 +242,7 @@ export function parseStory(source, options = {}) {
   /** @type {Array<{ text: string, flag: string, line: number }>} */
   const choices = [];
   // 원고 탐색용 위치. Story에 들어가지 않으므로 발행/백업 데이터에는 남지 않아요.
-  /** @type {Map<number, {sceneId: string, block: any, textAt?: number, column?: number, length?: number, messageAt?: number}>} */
+  /** @type {Map<number, {sceneId: string, block: any, textAt?: number, column?: number, length?: number, sourceLength?: number, messageAt?: number}>} */
   const anchors = new Map();
   let sourceLine = 0;
   let cutOnBubble = false;
@@ -619,6 +625,23 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/);
+    if (styled) {
+      const { styles, unknown } = decodeTextStyles(styled[1]);
+      if (unknown.length) warn(line, `[글꾸미기]에서 쓸 수 없는 스타일: ${unknown.join(', ')}`);
+      if (!styled[2].trim()) return warn(line, '[글꾸미기] 뒤에 꾸밀 지문이나 대사를 써 주세요.');
+      if (/^\[글\s*꾸미기\s*[:：]/.test(styled[2])) return warn(line, '글 꾸미기는 대괄호 하나 안에서 쉼표로 나눠 주세요.');
+      narr = chat = null;
+      const start = scene.blocks.length;
+      handle(styled[2], line, cond);
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'dialogue'].includes(b.type));
+      if (target && Object.keys(styles).length) target.format = { ...target.format, ...styles };
+      else if (!target) warn(line, '글 꾸미기는 지문과 대면 대사에 쓸 수 있어요.');
+      // 다른 줄까지 이 줄의 꾸미기가 번지지 않도록 문단 경계를 보존.
+      narr = chat = null;
+      return;
+    }
+
     // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
     const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|암전|흔들림|크게|작게|독자호명|스포)|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
     if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
@@ -643,6 +666,28 @@ export function parseStory(source, options = {}) {
       if (target && !target.sfx) target.sfx = name;
       else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
+      narr = chat = null;
+      return;
+    }
+
+    const cinema = t.match(/^\[화면\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (cinema) {
+      narr = chat = null;
+      const effect = readCinematicEffect(cinema[1]);
+      if (!effect) {
+        warn(line, `알 수 없는 화면 효과예요: "${cinema[1].trim()}".`);
+        if (cinema[2]) handle(cinema[2], line, cond);
+        return;
+      }
+      if (!cinema[2]) {
+        push({ type: 'effect', effect: effect.id }, cond);
+        return;
+      }
+      const start = scene.blocks.length;
+      handle(cinema[2], line, cond);
+      const target = scene.blocks.slice(start).find((block) => CINEMATIC_BLOCKS.includes(block.type));
+      if (target) target.screenFx = effect.id;
+      else scene.blocks.splice(start, 0, { type: 'effect', effect: effect.id, ...(cond ? { if: cond } : {}) });
       narr = chat = null;
       return;
     }
@@ -1769,6 +1814,34 @@ export function parseStory(source, options = {}) {
       s.blocks.push({ type: 'ending', endingId: 'end' });
     }
   });
+
+  // Strip inline author syntax only after grouping text lines into their existing narrative blocks.
+  const textSources = new Map();
+  for (const { blocks } of scenes) for (const block of blocks) {
+    if (!['narration', 'dialogue'].includes(block.type) || typeof block.text !== 'string') continue;
+    const raw = block.text;
+    const parsed = raw.includes('{{글꾸:') ? decodeInlineText(raw) : null;
+    textSources.set(block, { raw, parsed });
+    if (!parsed?.spans.length) continue;
+    block.text = parsed.text;
+    block.textSpans = parsed.spans;
+    chars -= raw.length - parsed.text.length;
+  }
+  for (const [line, anchor] of anchors) {
+    const entry = textSources.get(anchor.block);
+    if (!entry) continue;
+    const rawAt = anchor.textAt ?? 0;
+    const rawLength = anchor.length ?? entry.raw.length;
+    const sourceText = entry.raw.slice(rawAt, rawAt + rawLength);
+    const column = anchor.column ?? lines[line - 1]?.lastIndexOf(sourceText);
+    if (column >= 0) {
+      anchor.column = column;
+      anchor.sourceLength = sourceText.length;
+    }
+    if (!entry.parsed || anchor.textAt === undefined) continue;
+    anchor.textAt = entry.parsed.plainAt(rawAt);
+    anchor.length = entry.parsed.plainAt(rawAt + rawLength) - anchor.textAt;
+  }
 
   /** @type {Story} */
   const story = {

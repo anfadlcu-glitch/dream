@@ -76,15 +76,31 @@ export interface Ending {
 /** 모든 블록 공통: if가 있으면 조건이 맞을 때만 보여요 */
 interface BlockBase {
   if?: Condition;
+  /** Optional visual effect on a supported narration, photograph or CCTV block. */
+  screenFx?: string;
   /** Compatible adjacent blocks start on the same reading beat. */
   withPrevious?: true;
 }
 
+export interface TextFormat {
+  bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean;
+  size?: 'small' | 'large' | 'xlarge'; align?: 'center' | 'right';
+  tone?: 'red' | 'blue' | 'gold' | 'gray' | 'accent';
+  anim?: 'typewriter' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
+  highlight?: 'yellow' | 'mint' | 'lavender';
+  face?: 'diary' | 'archive';
+  layout?: 'quote' | 'heading';
+}
+
+/** Styling over untouched source text offsets (UTF-16). */
+type TextSpanFormat = Pick<TextFormat, 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'face' | 'tone' | 'size'>;
+export type TextSpan = { start: number; end: number; format: TextSpanFormat };
+
 export interface NarrationBlock extends BlockBase {
   type: 'narration';
   text: string;
-  /** 이 문단에 함께 시작하는 화면 연출 (선택 사항). */
-  screenFx?: string;
+  format?: TextFormat;
+  textSpans?: TextSpan[];
   /** 합성 효과음 이름 */
   sfx?: string;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
@@ -305,11 +321,8 @@ export interface DialogueBlock extends BlockBase {
   text: string;
   kind?: 'say' | 'thought' | 'shout' | 'whisper' | 'phone' | 'echo' | 'sing';
   presentation?: 'face';
-  format?: {
-    bold?: boolean; italic?: boolean; size?: 'small' | 'large' | 'xlarge'; align?: 'center' | 'right';
-    tone?: 'red' | 'blue' | 'gold' | 'gray' | 'accent';
-    anim?: 'typewriter' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
-  };
+  format?: TextFormat;
+  textSpans?: TextSpan[];
   sfx?: string;
 }
 export type Block = TextBlock | DialogueBlock | (BlockBase & { type: string; [key: string]: unknown });
@@ -335,7 +348,7 @@ export interface ParseResult {
   /** 인물 퀵 칩: 본문에 나온 순서대로 */
   characters: string[];
   /** 원고 선택 → 읽기 위치 (작가 미리보기 전용) */
-  sourceAnchors: Array<{ line: number; sceneId: string; index: number; textAt?: number; column?: number; length?: number; messageAt?: number }>;
+  sourceAnchors: Array<{ line: number; sceneId: string; index: number; textAt?: number; column?: number; length?: number; sourceLength?: number; messageAt?: number }>;
 }
 
 export interface TextStats {

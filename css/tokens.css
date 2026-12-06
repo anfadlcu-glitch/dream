@@ -445,6 +445,9 @@
 
   /* 글 꾸미기 */
   --color-tone-blue-text: #3d7be0;
+  --color-text-style-marker-yellow: rgb(208 160 21 / .25);
+  --color-text-style-marker-mint: rgb(52 165 129 / .22);
+  --color-text-style-marker-lavender: rgb(153 107 201 / .25);
 
   /* 전화 */
   --color-screen-phone-call-bg: #2b2d42;
@@ -1053,4 +1056,16 @@
   --dream-button: #eddfcd;
   --dream-button-ink: #211910;
   --color-border-strong: #887766;
+}
+
+/* Cinematic light/shadow layers are the same pigments in both reading modes. */
+:root {
+  --color-cine-gap: rgb(255 226 177 / .98);
+  --color-cine-lamp: rgb(244 222 178 / .37);
+  --color-cine-shadow: rgb(14 15 20 / .89);
+  --color-cine-dim: rgb(14 15 20 / .21);
+  --color-cine-alert: rgb(153 30 32 / .36);
+  --color-cine-film: rgb(226 117 52 / .43);
+  --color-cine-camera-line: rgb(142 155 155 / .58);
+  --color-cine-rec-strip: rgb(24 36 41 / .18);
 }

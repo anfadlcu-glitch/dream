@@ -8,6 +8,8 @@
  * 불러오기로 다시 그릴 때도 큰 글씨만 보여 줌
  */
 import { el } from '../dom.js';
+import { cinematicEffect } from '../../engine/screen-effects.js';
+import { drawCinematic } from '../cinematic.js';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },
@@ -72,6 +74,8 @@ export async function drawEffect(block, ctx) {
     return;
   }
   if (quiet) return;
+  const cinematic = cinematicEffect(block.effect);
+  if (cinematic) return drawCinematic(cinematic, ctx);
   ctx.playOnce?.(); // 문장이 없는 화면 연출과 [소리]를 겹쳐 써도 함께 시작
 
   if (block.effect === 'vibrate') {
