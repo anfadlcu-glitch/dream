@@ -8,10 +8,11 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
 import { checkStory } from '../../engine/check.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
-import * as api from '../../platform/api.js?v=manage1';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=reading1';
+import * as api from '../../platform/api.js?v=reading1';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=place1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
+import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
 const publishing = new Map(); // 탭을 바꿔 발행 화면을 다시 띄워도 같은 요청을 또 보내지 않아요.
@@ -72,6 +73,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
     passwordPending: saved.passwordPending === true,
     format: saved.format ?? resolved?.format ?? suggestFormat(story),
     genres: initialPublishGenres(saved, story.meta, resolved),
+    readingMode: initialReadingRecommendation(saved, story.meta, resolved),
     visibility: (paused ? 'private' : resolved?.visibility ?? saved.visibility) === 'private' ? 'private' : 'public',
     hadPassword: !paused && Boolean(saved.hadPassword),
     coverPath: Object.hasOwn(saved, 'coverPath') ? saved.coverPath : resolved?.cover_path ?? null,
@@ -263,6 +265,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       const verified = {
         id, title: row.title, visibility: row.visibility, cover_path: row.cover_path,
         blinded: prior?.blinded, updated_at: savedRow.updated_at,
+        reading_mode: row.story.meta.readingMode ?? null,
       };
       publishState = { kind: 'verified', work: verified };
       paused = false;
@@ -364,6 +367,15 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('h2', { class: 'section-title', text: '공개 범위' }),
       visibility,
       pwField,
+    ),
+    el('section', { class: 'card' },
+      el('h2', { class: 'section-title', text: '읽기 화면 추천' }),
+      field('권장 모드', selectBox([
+        { value: 'none', label: '추천 안 함' },
+        { value: 'dark', label: '다크 모드 추천' },
+        { value: 'light', label: '라이트 모드 추천' },
+      ], s.readingMode, (v) => { s.readingMode = v; remember(); }),
+      '독자가 읽기 전에 권장 모드로 바꾸거나 지금 화면으로 읽을 수 있어요. 사이트 전체 설정은 바뀌지 않아요.'),
     ),
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '독자와 소통' }),

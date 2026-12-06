@@ -21,19 +21,20 @@ import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
 import { createReader } from './renderer.js?v=insects1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=repeat1';
+import * as screens from './screens.js?v=reading1';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
 import { endingExtras } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
-import { applyMode } from './mode.js';
+import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { recordRecent } from '../platform/recent.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
 let story = null;
+let workMode = null; // 이 작품에서 독자가 직접 고른 화면 (사이트 설정과 달라요)
 let names = {};
 let reader = null;
 let readingEpoch = 0; // 이전 리더의 늦은 저장이 새 진행을 덮지 않게 해요.
@@ -64,6 +65,8 @@ const settings = {
   readAll: savedSettings.readAll === true, // 한 번에 다 보기 (기본은 탭할 때마다 한 줄씩)
   oneCut: savedSettings.oneCut === true, // 독자가 켜면 지나온 장면은 접어 둡니다.
 };
+const readingModeKey = () => `reading-mode:${story.meta.id}`;
+const effectiveDark = () => workMode ? workMode === 'dark' : settings.dark;
 applySettings();
 
 function setReduceMotion(value) {
@@ -77,10 +80,15 @@ function applySettings() {
   document.body.dataset.size = settings.textSize;
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
-  applyMode(settings.dark);
+  applyMode(effectiveDark());
 }
 
 function changeText(changes) {
+  // 기존 읽기 설정에서 화면 모드를 직접 바꾸면, 이 작품의 임시 선택보다 새 설정을 우선해요.
+  if ('dark' in changes && workMode) {
+    workMode = null;
+    if (story) storage.remove(readingModeKey());
+  }
   Object.assign(settings, changes);
   storage.set('settings', { ...storage.get('settings', {}), ...changes });
   applySettings();
@@ -102,7 +110,7 @@ function pickedStore(storyId) {
     },
   };
 }
-const openText = () => screens.textSettingsSheet({ settings, onChange: changeText });
+const openText = () => screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText });
 
 // ── 화면 전환 ──
 function show(node) {
@@ -138,13 +146,24 @@ function showTitle() {
   }));
 }
 
-/** 읽기 시작: (소리 안내) → (이름 입력) → 본문. fromScene이 있으면 그 장면부터 */
+/** 읽기 시작: 소리 안내 → 권장 모드 → 이름 입력 → 본문 (해당하는 단계만). */
 function beginReading(fromScene = null, activation = null) {
   if (work) {
     online.countPlayOnce(storage, work.id);
     recordRecent(storage, work); // 첫 화면 '이어 읽던 작품'에 보이게
   }
-  const next = (event) => showNames(fromScene, event);
+  const next = (event) => {
+    const recommended = normalizeReadingMode(story.meta.readingMode);
+    if (!recommended) return showNames(fromScene, event);
+    return screens.readingModeNotice(recommended, effectiveDark() === (recommended === 'dark'), (chosen, choiceEvent) => {
+      if (chosen) {
+        workMode = recommended;
+        storage.set(readingModeKey(), workMode);
+        applySettings();
+      }
+      showNames(fromScene, choiceEvent);
+    });
+  };
   return story.meta.hasSound ? screens.soundNotice(next) : next(activation);
 }
 
@@ -368,6 +387,8 @@ async function boot() {
     story.meta.id = `w-${work.id}`;
     story.meta.author = work.author?.nickname ?? '';
   }
+  workMode = normalizeReadingMode(storage.get(readingModeKey()));
+  applyMode(effectiveDark());
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
   const ep = params.get('ep');

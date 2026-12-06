@@ -94,6 +94,20 @@ export function soundNotice(onOk) {
   ]);
 }
 
+export function readingModeNotice(mode, alreadyMatches, onChoose) {
+  const label = mode === 'dark' ? '어두운 화면' : '밝은 화면';
+  const choose = (close, useRecommendation) => (event) => {
+    close();
+    onChoose(useRecommendation, event);
+  };
+  return openSheet('작가가 추천한 읽기 화면', (close) => [
+    el('p', { class: 'sheet-text', text: `이 작품은 ${label}을 추천해요. 바꿔도 이 작품에만 적용돼요.` }),
+    el('button', { class: 'btn primary big', type: 'button',
+      text: alreadyMatches ? '권장 모드로 읽기' : '권장 모드로 바꾸기', onclick: choose(close, true) }),
+    el('button', { class: 'btn', type: 'button', text: '그냥 읽기', onclick: choose(close, false) }),
+  ]);
+}
+
 // ── 이름 입력 ──
 export function nameScreen({ story, lastNames, onSubmit, onBack }) {
   const fields = story.reader.fields;
