@@ -9,6 +9,7 @@
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_CLIENT_ID } from './config.js';
 import { startGoogleLogin } from './google-login.js';
 import { searchTerm } from './validate.js';
+import { filterFanShelf } from './fan-shelf.js';
 
 let client = null;
 
@@ -162,7 +163,7 @@ const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fa
 
 /**
  * 공개 작품 목록
- * filters: { category, format, genre, fandom, appearance, excludeTags: [], q(검색어), sort: 'new' | 'popular' | 'likes' }
+ * filters: { category, fanShelf, format, genre, fandom, appearance, excludeTags: [], q(검색어), sort: 'new' | 'popular' | 'likes' }
  */
 export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) {
   let q = applyFilters(need().from('work_list').select(LIST_COLUMNS), filters);
@@ -180,7 +181,8 @@ const withAuthor = (rows) => (rows ?? []).map((r) => ({ ...r, author: { nickname
 /** 공개 작품만 + 거르기(분류·형식·장르·원작·외모 묘사·지뢰 태그) */
 function applyFilters(q, filters) {
   q = q.eq('visibility', 'public').eq('blinded', false);
-  if (filters.category) q = q.eq('category', filters.category);
+  if (filters.fanShelf) q = filterFanShelf(q, filters.fanShelf);
+  else if (filters.category) q = q.eq('category', filters.category);
   if (filters.appearance === 'none' || filters.appearance === 'described') q = q.eq('appearance', filters.appearance);
   if (filters.format) q = q.eq('format', filters.format);
   if (filters.genre) q = q.contains('genres', [filters.genre]);
