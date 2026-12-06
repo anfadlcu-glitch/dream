@@ -1,0 +1,27 @@
+# DREAM reader font credits
+
+The five optional Korean webfonts are served by DREAM, not a third-party CDN. Each is a Korean/Latin WOFF2 build of its original family. All five remain licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/); their copyright notices, any Reserved Font Name declarations, and the full original license text accompany the files in each font directory.
+
+| Reading setting | Webfont family | Original family and pinned source | Shipped license |
+| --- | --- | --- | --- |
+| 문예 명조 | Dream Reed | [Noto Serif KR](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notoserifkr) by Google | [LICENSE](../css/fonts/notoserifkr/LICENSE) |
+| 고운 바탕 | Dream Linen | [Gowun Batang](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gowunbatang) by The Gowun Batang Project Authors | [LICENSE](../css/fonts/gowunbatang/LICENSE) |
+| 단정 고딕 | Dream Granite | [IBM Plex Sans KR](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ibmplexsanskr) by IBM Corp. The upstream font reserves the name “Plex”; the derivative does not use it. | [LICENSE](../css/fonts/ibmplexsanskr/LICENSE) |
+| 말랑 둥근 | Dream Beads | [Jua](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/jua) by The Jua Project Authors | [LICENSE](../css/fonts/jua/LICENSE) |
+| 낙서 손글씨 | Dream Scribble | [Gaegu](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gaegu) by The Gaegu Project Authors | [LICENSE](../css/fonts/gaegu/LICENSE) |
+
+These license permissions allow commercial reading and bundling/redistribution subject to the OFL, not selling a font by itself. The native reading settings, artwork, and manuscripts are not relicensed by the fonts. No endorsement by the original designers is implied.
+
+## Building the web assets
+
+Use Python with FontTools and Brotli. From the pinned sources above, stage the files in a source directory as follows:
+
+| Directory | Copy to `original.ttf` | Copy with original name |
+| --- | --- | --- |
+| `notoserifkr` | `NotoSerifKR[wght].ttf` | `OFL.txt` |
+| `gowunbatang` | `GowunBatang-Regular.ttf` | `OFL.txt` |
+| `ibmplexsanskr` | `IBMPlexSansKR-Regular.ttf` | `OFL.txt` |
+| `jua` | `Jua-Regular.ttf` | `OFL.txt` |
+| `gaegu` | `Gaegu-Regular.ttf` | `OFL.txt` |
+
+Run `python3 tools/vendor-reader-fonts.py SOURCE_DIRECTORY`. The build selects the regular weight, gives the modified fonts distinct internal names, compacts them as WOFF2 and sets disjoint range declarations for the common glyphs versus less common Hangul syllables. It copies the unmodified license text as `LICENSE` and retains the original attribution fields. Rare characters that aren't present in the original face and excluded scripts, including Hanja, use the reader's existing fallback. Original fonts and other weights can be obtained from the pinned upstream sources.

@@ -1,9 +1,10 @@
-// 글꼴 규칙: 사이트에 넣는 글꼴 파일은 SIL OFL 무료 글꼴만 (SUITE · Gowun Dodum · 메신저 손글씨 Nanum Pen Script)
+// 글꼴 규칙: 사이트에 넣는 글꼴 파일은 SIL OFL 무료 글꼴만.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { FONTS, ensureReaderFont, normalizeReaderFont } from '../js/reader/font-options.js';
 
-const ALLOWED = ['SUITE Variable', 'Gowun Dodum', 'Nanum Pen Script'];
+const ALLOWED = ['SUITE Variable', 'Gowun Dodum', 'Nanum Pen Script', 'Dream Reed', 'Dream Linen', 'Dream Granite', 'Dream Beads', 'Dream Scribble'];
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const dirs = readdirSync(new URL('css/fonts/', root));
@@ -37,4 +38,31 @@ test('글꼴 변수의 첫 글꼴은 허용된 것 (뒤는 파일 못 받았을 
     assert.ok(ALLOWED.includes(first), `${v}: ${first}`);
   }
   assert.ok(!/--font-serif/.test(tokens), '명조 변수는 없어졌어요');
+});
+
+test('reader font choices are local and browser assets are fetched only per selected font', () => {
+  assert.equal(FONTS.length, 7);
+  assert.equal(normalizeReaderFont('serif'), 'round');
+  assert.equal(normalizeReaderFont('https://elsewhere.example/font.css'), 'sans');
+  const added = [];
+  const mock = { getElementById: (id) => added.find((link) => link.id === id),
+    createElement: () => ({ addEventListener() {} }), head: { append: (link) => added.push(link) } };
+  ensureReaderFont('sans', mock); ensureReaderFont('round', mock);
+  assert.deepEqual(added, []);
+  for (const [choice] of FONTS.slice(2)) {
+    assert.equal(normalizeReaderFont(choice), choice);
+    ensureReaderFont(choice, mock);
+    const css = new URL(added.at(-1).href);
+    assert.equal(css.protocol, 'file:');
+    const source = readFileSync(css, 'utf8');
+    assert.match(source, new RegExp(`body\\[data-font='${choice}'\\]`));
+    assert.match(source, /font-display: swap/);
+    assert.match(source, /unicode-range:/);
+    for (const [,file] of source.matchAll(/url\('([^']+)'\)/g)) {
+      const bytes = readFileSync(new URL(file, css));
+      assert.equal(bytes.subarray(0,4).toString(), 'wOF2');
+    }
+    ensureReaderFont(choice, mock);
+  }
+  assert.equal(added.length, 5);
 });
