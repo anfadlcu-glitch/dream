@@ -3,7 +3,7 @@
  *
  *   board    { style: 'anon'|'school', name, title, author, body, likes, views, pages: [{ comments, auto? }] }
  *            → 첫 묶음 댓글만 보이고, [새로고침]을 누를 때마다 다음 묶음이 '방금' 올라옴 (auto = 몇 ms 뒤 저절로)
- *   postit   { name, notes: [{ color, text }] }
+ *   postit   { name, notes: [{ color, text, font?, ink?, tilt?, label?, align? }] }
  *   market   { app, item: { name, price, place, status }, manner, meet, messages: [{ from, text | photo }] }
  *   dm       { account, messages: [{ from, text | photo, heart? }], seen? }
  *   delivery { app, store, items: [{ name, qty, price }], fee, request, rider, eta, step }
@@ -13,6 +13,7 @@
  * 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
+import { ensureReaderFont } from '../font-options.js';
 import { DELIVERY_STEPS } from '../../engine/story.js';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
@@ -119,15 +120,20 @@ export function drawBoard(block, ctx) {
 
 export async function drawPostit(block, ctx) {
   const notes = Array.isArray(block.notes) ? block.notes : [];
-  // 한 장이면 크게 한 장, 두 장부터 2열
-  const grid = el('div', { class: `pi-grid${notes.length === 1 ? ' single' : ''}` });
+  // 꾸민 메모가 여러 장이면 휴대폰에서는 세로로 붙여 읽기 좋게 표시해요.
+  const authored = notes.some((note) => note.font || note.ink || note.tilt || note.label || note.align);
+  const grid = el('div', { class: `pi-grid${notes.length === 1 ? ' single' : ''}${authored ? ' has-appearance' : ''}` });
   ctx.append(el('section', { class: `b-postit${ctx.instant ? '' : ' enter'}`, 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
     block.name ? el('p', { class: 'pi-name', text: ctx.text(block.name) }) : null,
     grid,
   ));
   for (const note of notes) {
     if (!ctx.instant && !ctx.skipping?.()) await ctx.wait(ctx.reduceMotion ? 120 : 380);
-    grid.append(el('p', { class: `pi-note pi-${note.color}${ctx.instant || ctx.reduceMotion ? '' : ' stick'}`, text: ctx.text(note.text) }));
+    if (note.font) ensureReaderFont(note.font);
+    grid.append(el('p', {
+      class: `pi-note pi-${note.color}${ctx.instant || ctx.reduceMotion ? '' : ' stick'}`,
+      'data-note-font': note.font, 'data-note-ink': note.ink, 'data-note-tilt': note.tilt, 'data-note-align': note.align,
+    }, note.label ? el('span', { class: 'pi-label', text: ctx.text(note.label) }) : null, ctx.text(note.text)));
     ctx.scroll();
   }
 }

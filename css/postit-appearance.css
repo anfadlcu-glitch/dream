@@ -1,0 +1,36 @@
+/* Optional styles scoped to the selected note, independent of the reader's body font. */
+.pi-note[data-note-font='classic'] { --note-font: 'Dream Reed'; }
+.pi-note[data-note-font='linen'] { --note-font: 'Dream Linen'; }
+.pi-note[data-note-font='clean'] { --note-font: 'Dream Granite'; }
+.pi-note[data-note-font='roundplay'] { --note-font: 'Dream Beads'; }
+.pi-note[data-note-font='scribble'] { --note-font: 'Dream Scribble'; }
+
+.pi-note[data-note-font] {
+  font-family: var(--note-font, 'SUITE Variable'), var(--font-sans);
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.pi-grid.single .pi-note[data-note-font] { font-size: 1.32rem; line-height: 1.5; }
+
+.pi-note[data-note-ink='black'] { color: var(--color-postit-ink-black); }
+.pi-note[data-note-ink='red'] { color: var(--color-postit-ink-red); }
+.pi-note[data-note-ink='blue'] { color: var(--color-postit-ink-blue); }
+.pi-note[data-note-ink='pencil'] { color: var(--color-postit-ink-pencil); }
+.pi-note[data-note-tilt='left'] { --tilt: -2.5deg; }
+.pi-note[data-note-tilt='right'] { --tilt: 1.75deg; }
+.pi-note[data-note-tilt='strong-right'] { --tilt: 3deg; }
+.pi-note[data-note-tilt='none'] { --tilt: 0deg; }
+.pi-note[data-note-align='left'] { text-align: left; }
+.pi-note[data-note-align='center'] { text-align: center; }
+.pi-note[data-note-align='right'] { text-align: right; }
+.pi-note > .pi-label {
+  display: block;
+  margin-block-end: .4rem;
+  color: var(--color-postit-label);
+  font: 700 .75rem/1.3 var(--font-sans);
+}
+
+@media (max-width: 480px) {
+  .pi-grid.has-appearance:not(.single) { grid-template-columns: 1fr; justify-items: center; }
+  .pi-grid.has-appearance:not(.single) .pi-note { width: min(95%, 420px); box-sizing: border-box; }
+}

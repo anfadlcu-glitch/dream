@@ -4,6 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
+import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
 import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
@@ -148,7 +149,7 @@ function resolveNewCharacter(ctx, value) {
 }
 
 /** 블록 종류 → 카드 배지 색 묶음 (모양만 정함) */
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster'];
+const SCREEN_TYPES = ['board', 'market', 'dm', 'story', 'delivery', 'poster'];
 
 const BADGE_KIND = {
   narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration', phone: 'messenger',
@@ -190,7 +191,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -805,6 +806,42 @@ function screenEffectField(ctx, block) {
     ctx.changed();
   }, { 'aria-label': block.type === 'narration' ? '지문에 넣을 화면 연출' : '이 블록에 넣을 화면 연출' }), '이 블록이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'), hold]);
   return screen;
+}
+
+function postitBlock(ctx, block, body) {
+  const palette = ['노랑', '분홍', '하늘', '연두', '보라'];
+  const styleLabels = { font: '글꼴', ink: '잉크', tilt: '기울기', align: '정렬' };
+  const options = (presets, fallback = '기본') => [
+    { value: '', label: fallback },
+    ...Object.entries(presets).map(([value, label]) => ({ value, label })),
+  ];
+  block.notes ??= [];
+  body.append(field('게시판 제목', textInput(block.name, (value) => {
+    block.name = value; ctx.changed();
+  }, { maxlength: 100 })));
+  for (const [idx, note] of block.notes.entries()) {
+    const set = (key, value) => {
+      if (!value && !['color', 'text'].includes(key)) delete note[key];
+      else note[key] = value;
+      ctx.changed();
+    };
+    body.append(fold(`메모 ${idx + 1}`, [
+      field('종이색', selectBox(POSTIT_COLORS.map((value, i) => ({ value, label: palette[i] })),
+        note.color ?? 'yellow', (value) => set('color', value))),
+      field('메모 내용', textArea(note.text, (value) => set('text', value), { maxlength: POSTIT_TEXT_LIMIT })),
+      field('표지 (예: 2004년)', textInput(note.label, (value) => set('label', value), { maxlength: POSTIT_LABEL_LIMIT }),
+        '본문 위에 작게 표시돼요. 꼭 넣지 않아도 돼요.'),
+      ...Object.entries(styleLabels).map(([key, label]) => field(label,
+        selectBox(options(POSTIT_STYLE_NAMES[key]), note[key], (value) => set(key, value)))),
+      confirmButton({ label: '이 메모 삭제', confirmLabel: '다시 눌러 삭제', className: 'btn small ghost', onConfirm: () => {
+        block.notes.splice(idx, 1); ctx.changed(); ctx.refresh();
+      } }),
+    ], block.notes.length === 1));
+  }
+  body.append(smallButton('메모 추가', () => {
+    if (block.notes.length >= 12) return;
+    block.notes.push({ color: 'yellow', text: '' }); ctx.changed(); ctx.refresh();
+  }, { disabled: block.notes.length >= 12 }));
 }
 
 function narration(ctx, block, body) {

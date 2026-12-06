@@ -450,7 +450,23 @@ export interface DialogueBlock extends BlockBase {
   sfx?: string;
   sfxRepeat?: 2 | 3;
 }
-export type Block = TextBlock | DialogueBlock | (BlockBase & { type: string; [key: string]: unknown });
+export interface PostitNote {
+  color: 'yellow' | 'pink' | 'sky' | 'green' | 'purple';
+  text: string;
+  font?: 'classic' | 'linen' | 'clean' | 'roundplay' | 'scribble';
+  ink?: 'black' | 'red' | 'blue' | 'pencil';
+  tilt?: 'left' | 'right' | 'strong-right' | 'none';
+  label?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
+export interface PostitBlock extends BlockBase {
+  type: 'postit';
+  name?: string;
+  notes: PostitNote[];
+}
+
+export type Block = TextBlock | DialogueBlock | PostitBlock | (BlockBase & { type: string; [key: string]: unknown });
 
 // ─────────────────────── 텍스트 에디터 (parser.js) ───────────────────────
 
