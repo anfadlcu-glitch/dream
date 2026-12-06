@@ -14,7 +14,7 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=repeat1';
+import { DRAWERS } from './blocks/index.js?v=real1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -22,7 +22,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=insects1';
+import * as sfx from './sfx.js?v=real1';
 import { knockBeats } from './blocks/narration.js?v=repeat1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=place1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -71,6 +71,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const activeThrillers = [];
   let rainRequested = false;
   let rain = null;
+  let radio = null;
   let crowd = null;
   let echoText = '';
   let echoTimer = 0;
@@ -348,10 +349,29 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     syncRain();
   }
 
+  function startRadio() {
+    if (destroyed || finished || !hasReaderGesture || document.hidden || settings.sfxMuted || settings.reduceMotion) return null;
+    if (radio?.active) return radio;
+    const noise = sfx.radio();
+    if (!noise) return null;
+    const handle = {
+      get active() { return radio === handle; },
+      set(level) { if (radio === handle) noise.set(level); },
+      stop() {
+        if (radio !== handle) return;
+        radio = null;
+        noise.stop();
+      },
+    };
+    radio = handle;
+    return handle;
+  }
+
   const onVisibility = () => {
     if (document.hidden) {
       syncRain();
       stopThriller();
+      radio?.stop();
       crowd?.silence();
     }
   };
@@ -454,6 +474,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
       startCheerCrowd: () => extra.instant ? null : startCrowd(),
+      startRadio: () => extra.instant ? null : startRadio(),
       isSoundMuted: () => settings.sfxMuted === true,
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
@@ -494,6 +515,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle() {
+    if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
     crowd?.stop();
     stopYouTubeMusic(root);
     setRain('cut');
@@ -843,7 +865,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     getGame: () => state,
     refreshSound: () => {
       if (settings.sfxMuted) stopYouTubeMusic(root);
-      if (settings.sfxMuted || settings.reduceMotion) { stopThriller(); crowd?.silence(); }
+      if (settings.sfxMuted || settings.reduceMotion) { stopThriller(); radio?.stop(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
     },
@@ -853,6 +875,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     destroy: () => {
       stopYouTubeMusic(root);
       destroyed = true;
+      radio?.stop();
       crowd?.stop();
       for (const dispose of disposals) dispose();
       disposals.clear();

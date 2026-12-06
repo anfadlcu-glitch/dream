@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
-import { createReader } from './renderer.js?v=choicegesture1';
+import { createReader } from './renderer.js?v=real1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=reading1';
 import * as online from '../platform/reader-online.js';
@@ -29,6 +29,7 @@ import { endingExtras } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
+import { prefetchSceneSounds } from './sfx.js?v=real1';
 import { recordRecent } from '../platform/recent.js';
 
 const app = document.getElementById('app');
@@ -382,6 +383,7 @@ async function boot() {
     return;
   }
   story = result.story;
+  if (!settings.sfxMuted && !settings.reduceMotion) prefetchSceneSounds(story.scenes[story.start]);
   if (work) {
     // 저장·도감이 다른 작품과 섞이지 않게 서버 번호를 씀. 작가 이름은 사이트 닉네임으로 (사칭 방지)
     story.meta.id = `w-${work.id}`;

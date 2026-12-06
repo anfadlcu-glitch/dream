@@ -542,7 +542,7 @@ function soundField(ctx, block, optional) {
     if (v) block.sfx = v;
     else { delete block.sfx; delete block.sfxRepeat; }
     ctx.changed();
-  }, { 'aria-label': '합성 효과음' });
+  }, { 'aria-label': '효과음' });
   const repeat = selectBox([1, 2, 3].map((n) => ({ value: String(n), label: `${n}회 재생` })), String(block.sfxRepeat ?? 1), (v) => {
     if (v === '1' || !block.sfx) delete block.sfxRepeat;
     else block.sfxRepeat = Number(v);
