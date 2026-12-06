@@ -67,6 +67,7 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
 import { resolveSoundEffect } from '../engine/sound-names.js';
 import { IMAGE_ID } from '../engine/image-assets.js';
@@ -86,7 +87,7 @@ export { textStats, formatStats, READ_CHARS_PER_MINUTE } from '../engine/summary
 /** @typedef {import('../types.ts').ParseResult} ParseResult */
 /** @typedef {import('../types.ts').TextStats} TextStats */
 
-const CUT_WORDS = { 문틈:'door', 시야:'adapt', 초점:'focus', 날짜:'date', 정적:'quiet' };
+const CUT_WORDS = new Map(CUT_PRESETS.map(({ label, id }) => [label, id]));
 const PICTURE_WORDS = { 기본:'plain', 조각:'pieces', 흐림:'blur', 서리:'frost', 가림:'wipe' };
 const TACTILE_WORDS = { 종이뒷면:'flip', 눌린글씨:'impress', 김닦기:'glass' };
 const NOTICE_WORDS = { 푸시: 'push', 토스트: 'toast', 위젯: 'widget', 재난: 'disaster', 퀘스트: 'quest' };
@@ -556,10 +557,10 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const transition = t.match(/^\[전환\s*[:：]\s*(문틈|시야|초점|날짜|정적)\s*\]\s*(.*)$/);
-    if (transition) {
+    const transition = t.match(/^\[전환\s*[:：]\s*([^\]\r\n]+?)\s*\]\s*(.*)$/);
+    const style = transition && CUT_WORDS.get(transition[1].trim());
+    if (transition && style) {
       narr = chat = null;
-      const style = CUT_WORDS[transition[1]];
       const text = transition[2].trim();
       if (style === 'date' && !text) return fail(line, '[전환: 날짜] 뒤에 시각이나 날짜 한 줄을 써 주세요.');
       push(style === 'date' ? { type:'cut', style, text } : { type:'cut', style }, cond);

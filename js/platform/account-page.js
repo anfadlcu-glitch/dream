@@ -7,13 +7,14 @@
 import { el, confirmButton } from '../reader/dom.js';
 import { toast, formatDate } from '../editor/ui.js';
 import { createStorage } from '../engine/storage.js';
-import { importWork } from '../editor/works.js';
+import { openPublicationDraft, pausePublication, wasPausedHere } from '../editor/publication-management.js';
+import { openSheet } from '../reader/screens.js';
 import { CATEGORIES } from './catalog.js';
 import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js';
 import { detectInApp } from './inapp.js';
 import { finishGoogleLogin } from './google-login.js';
-import * as api from './api.js';
+import * as api from './api.js?v=manage1';
 import { darkToggle } from '../reader/screens.js';
 import { setDark } from '../reader/mode.js';
 
@@ -116,6 +117,7 @@ async function profileView(me) {
 
   const list = el('ul', { class: 'my-works' }, el('li', { class: 'hint', text: '불러오는 중…' }));
   const inbox = el('div', { class: 'inbox' });
+  const store = createStorage();
   page(me,
     next ? el('a', { class: 'btn primary big', href: next, text: '← 원래 보던 곳으로' }) : null,
     el('div', { class: 'profile-head' },
@@ -132,55 +134,66 @@ async function profileView(me) {
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
     inbox,
-    el('a', { class: 'btn', href: 'write.html', text: '글쓰기 (텍스트 에디터)' }),
-    el('a', { class: 'btn ghost', href: 'editor.html', text: '고급 연출 모드 (블록 에디터)' }),
+    el('a', { class: 'btn', href: 'write.html', text: '글쓰기' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
 
   try {
     const works = await api.myWorks(me.user.id);
-    list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
+    list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w, me.user.id, store)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
     if (works.length) fillInbox(inbox, works);
   } catch (e) {
     list.replaceChildren(el('li', { class: 'form-error', text: e.message }));
   }
 }
 
-function myWorkItem(w) {
-  const badges = [
-    el('span', { class: `badge cat-${w.category}`, text: CATEGORIES[w.category] ?? w.category }),
-    w.visibility === 'private' ? el('span', { class: 'badge soft', text: '비공개' }) : el('span', { class: 'badge soft', text: '공개' }),
-    w.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 가려짐' }) : null,
-  ];
+function myWorkItem(work, userId, store) {
+  const paused = wasPausedHere(store, work);
+  const edit = el('button', { class: 'btn small primary', type: 'button', text: '수정', onclick: async () => {
+    edit.disabled = true;
+    try {
+      const full = await api.getWork(work.id);
+      if (!full || full.author_id !== userId) throw new Error('내 작품 원고를 불러오지 못했어요.');
+      location.href = openPublicationDraft(store, full);
+    } catch (e) {
+      toast(e.message);
+      edit.disabled = false;
+    }
+  } });
   const item = el('li', { class: 'panel my-work' },
-    el('div', { class: 'badges' }, badges),
-    el('strong', { class: 'work-title', text: w.title }),
-    el('small', { class: 'hint', text: `마지막 수정 ${formatDate(new Date(w.updated_at).getTime())}` }),
+    el('div', { class: 'badges' },
+      el('span', { class: `badge cat-${work.category}`, text: CATEGORIES[work.category] ?? work.category }),
+      el('span', { class: 'badge soft', text: paused ? '발행 취소됨' : work.visibility === 'private' ? '비공개' : '공개' }),
+      work.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 가려짐' }) : null),
+    el('strong', { class: 'work-title', text: work.title }),
+    el('small', { class: 'hint', text: `마지막 수정 ${formatDate(new Date(work.updated_at).getTime())}` }),
     el('div', { class: 'row-tools' },
-      el('a', { class: 'btn small', href: `work.html?id=${w.id}`, text: '작품 보기' }),
-      el('button', { class: 'btn small', type: 'button', text: '에디터로 가져오기', onclick: async () => {
-        try {
-          const full = await api.getWork(w.id);
-          const result = importWork(createStorage(), full.story);
-          if (!result.story) throw new Error(result.errors[0]);
-          // 에디터에서 다시 발행하면 이 작품이 업데이트되도록 연결
-          createStorage().set(`editor:publish:${result.story.meta.id}`, { remoteId: w.id, visibility: w.visibility, hadPassword: w.visibility === 'private', format: w.format, genres: full.genres, coverPath: full.cover_path, coverSource: full.cover_source, appearance: full.appearance, links: full.links ?? [], commentsOff: full.comments_off === true });
-          toast('에디터 목록에 추가했어요');
-        } catch (e) {
-          toast(e.message);
-        }
-      } }),
-      confirmButton({ label: '삭제', confirmLabel: '되돌릴 수 없어요. 정말?', className: 'btn small ghost', onConfirm: async () => {
-        try {
-          const gone = await api.deleteWork(w.id);
-          if (gone?.cover_path) await api.removeCover(gone.cover_path);
-          item.remove();
-          toast('삭제했어요');
-        } catch (e) {
-          toast(e.message);
-        }
-      } }),
-    ),
+      edit,
+      !paused ? el('a', { class: 'btn small', href: `work.html?id=${work.id}`, text: '작품 보기' }) : null,
+      !paused ? el('button', { class: 'btn small ghost', type: 'button', text: '발행 취소', onclick: () => {
+        const error = el('p', { class: 'form-error', role: 'alert' });
+        const confirm = el('button', { class: 'btn primary', type: 'button', text: '발행 취소하기', onclick: async () => {
+          confirm.disabled = true;
+          try {
+            const result = await pausePublication(api, store, work.id, userId);
+            close();
+            const next = myWorkItem({ ...work, ...result }, userId, store);
+            item.replaceWith(next);
+            next.querySelector('button')?.focus({ preventScroll: true });
+            toast('발행을 취소했어요. 원고와 작품 주소는 유지돼요.');
+          } catch (err) {
+            error.textContent = err.message;
+            confirm.disabled = false;
+          }
+        } });
+        const close = openSheet('발행 취소', () => [
+          el('strong', { text: work.title }),
+          el('p', { text: '독자에게 숨기지만 원고와 작품 주소, 좋아요와 댓글은 남아요. 수정 화면의 발행 탭에서 같은 작품을 다시 공개할 수 있어요.' }),
+          work.visibility === 'private' ? el('p', { class: 'hint', text: '기존 읽기 비밀번호는 더 이상 사용할 수 없어요. 비공개로 다시 올릴 때 새로 정해 주세요.' }) : null,
+          error, confirm,
+        ].filter(Boolean));
+      } }) : null),
+    paused ? el('p', { class: 'hint', text: '수정 후 발행 탭에서 같은 주소로 다시 올릴 수 있어요.' }) : null,
   );
   return item;
 }

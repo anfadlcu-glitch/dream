@@ -1,7 +1,9 @@
 // 화면 전환은 진행을 막지 않고, 본문 화면 위의 짧은 시각효과만 관리합니다.
 import { el } from '../dom.js';
 
-const DURATION = Object.freeze({ door: 920, adapt: 880, focus: 680, date: 970, quiet: 520 });
+import { CUT_PRESETS } from '../../engine/cut-presets.js';
+
+const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();
 
 export function clearCuts(stage) {
@@ -31,7 +33,7 @@ export function applyCutFocus(stage, node) {
 function layerFor(style, ctx) {
   const panels = style === 'door'
     ? [el('i', { class: 'cut-door-left' }), el('i', { class: 'cut-door-right' })]
-    : [];
+    : style === 'eyelids' ? [el('i', { class: 'cut-eyelid-top' }), el('i', { class: 'cut-eyelid-bottom' })] : [];
   const scroller = ctx.cutScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
   const layer = el('div', { class: `scene-cut cut-${style}${scroller ? ' cut-preview' : ''}`, 'aria-hidden': 'true' }, panels);
   if (scroller) {

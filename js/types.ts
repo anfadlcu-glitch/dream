@@ -269,7 +269,7 @@ export interface CompareBlock extends BlockBase {
 
 export interface CutBlock extends BlockBase {
   type: 'cut';
-  style: 'door' | 'adapt' | 'focus' | 'date' | 'quiet';
+  style: 'door' | 'adapt' | 'focus' | 'date' | 'quiet' | 'eyelids' | 'dissolve';
   text?: string;
 }
 export interface TactileBlock extends BlockBase {

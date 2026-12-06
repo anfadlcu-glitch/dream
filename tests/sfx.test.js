@@ -223,11 +223,11 @@ test('대기 중 비가 끊기거나 무음 설정되면 나중에도 재생하�
 });
 
 
-test('일곱 가지 추가 소리를 원고에서 선택할 수 있고 기존 12종은 유지', () => {
+test('추가 소리를 원고에서 선택할 수 있고 기존 12종은 유지', () => {
   assert.equal(SOUND_EFFECTS.length, 12);
   assert.deepEqual(EXTENDED_SOUND_EFFECTS.map(({ label }) => label), [
     '유리 긁기', '문 너머 목소리', '문 안 목소리', '멀어지는 발소리',
-    '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기',
+    '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기', '물방울', '열쇠 꾸러미', '전등 꺼짐',
   ]);
   for (const { label, id } of EXTENDED_SOUND_EFFECTS) {
     assert.equal(resolveSoundEffect(label), id);

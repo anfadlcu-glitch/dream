@@ -3155,3 +3155,27 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
 }
 .m-cut-name { display: none; }
 .m-cut-first .m-cut-name { display: block; }
+
+/* Soft editorial cuts: one change of light, no flashes or layout changes. */
+.cut-eyelids > i {
+  position: absolute;
+  inset-inline: 0;
+  height: 51%;
+  background: var(--color-clock-off, var(--color-text));
+  animation: cut-lid 0.75s cubic-bezier(0.24, 0.74, 0.27, 1) both;
+}
+.cut-eyelid-top { inset-block-start: 0; --cut-lid-out: -102%; border-radius: 0 0 44% 44% / 0 0 14% 14%; }
+.cut-eyelid-bottom { inset-block-end: 0; --cut-lid-out: 102%; border-radius: 44% 44% 0 0 / 14% 14% 0 0; }
+@keyframes cut-lid {
+  0%, 12% { transform: translateY(0); }
+  100% { transform: translateY(var(--cut-lid-out)); }
+}
+.cut-dissolve {
+  background: color-mix(in srgb, var(--color-bg) 86%, var(--color-notice-paper, var(--color-bg)));
+  animation: cut-dissolve 1.02s cubic-bezier(0.18, 0.58, 0.46, 1) both;
+}
+@keyframes cut-dissolve {
+  0% { opacity: .96; }
+  25% { opacity: .81; }
+  100% { opacity: 0; }
+}

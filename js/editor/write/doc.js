@@ -117,7 +117,7 @@ export function applyTool(text, start, end, tool, options = {}) {
     }
     if (line.trimStart().startsWith(prefix.trim())) return line; // 이미 붙어 있으면 또 붙이지 않음
     // 속도·망설임은 말풍선 앞, 그 밖에는 줄 맨 앞
-    return prefix + line.trimStart();
+    return (line.match(/^[\t ]*/)?.[0] ?? '') + prefix + line.trimStart();
   }).join('\n');
   const next = text.slice(0, from) + changed + text.slice(to);
   const caret = from + changed.length;

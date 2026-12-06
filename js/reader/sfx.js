@@ -383,6 +383,27 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, t + offset, i === 3 ? 0.21 : 0.085, 0.29, 1700 + i * 400, { tailHz: 910, attack: 0.004 });
       });
       break;
+    case 'water-drop':
+      [0, 0.37, 0.79].forEach((offset, i) => {
+        const start = t + offset;
+        tone(a, bus, start, 0.16, 0.12 - i * 0.018, [550 + i * 37, 990, 627, 480], 'sine', 0.004);
+        noise(a, bus, start + 0.014, 0.079, 0.13 - i * 0.02, 1470, { q: 2.3, tailHz: 520, attack: 0.005 });
+        tone(a, bus, start + 0.074, 0.13, 0.027, [376, 292], 'sine', 0.02);
+      });
+      break;
+    case 'key-jingle':
+      [0, 0.052, 0.093, 0.172, 0.217].forEach((offset, i) => {
+        const start = t + offset;
+        noise(a, bus, start, 0.046, 0.19 - i * 0.019, 2900 + i * 180, { q: 1.8, tailHz: 1700, attack: 0.002 });
+        tone(a, bus, start, 0.12, 0.052 - i * 0.006, [1240 + i * 203, 1180 + i * 203], 'sine', 0.002);
+        tone(a, bus, start, 0.068, 0.029, [2350 - i * 126, 2040 - i * 126], 'triangle', 0.002);
+      });
+      break;
+    case 'electrical-fade':
+      tone(a, bus, t, 0.61, 0.13, [100, 99, 98, 86, 61], 'triangle', 0.063);
+      noise(a, bus, t + 0.065, 0.45, 0.15, 1510, { q: 1.9, tailHz: 345, attack: 0.067 });
+      noise(a, bus, t + 0.48, 0.08, 0.20, 2580, { q: 1.25, tailHz: 720, attack: 0.002 });
+      break;
     case 'glass-scratch':
       // 유리 표면에서 손톱이 잠깐 붙었다 미끄러지는 마찰음과 얇은 공명.
       noise(a, bus, t, 0.22, 0.18, 2450, { q: 4.5, tailHz: 3650, attack: 0.031 });

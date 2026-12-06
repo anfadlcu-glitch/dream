@@ -24,6 +24,9 @@ export const EXTENDED_SOUND_EFFECTS = Object.freeze([
   { id: 'tape-peel', label: '테이프 떼기' },
   { id: 'envelope-tear', label: '봉투 뜯기' },
   { id: 'pencil-scratch', label: '연필 긁기' },
+  { id: 'water-drop', label: '물방울', fresh: true },
+  { id: 'key-jingle', label: '열쇠 꾸러미', fresh: true },
+  { id: 'electrical-fade', label: '전등 꺼짐', fresh: true },
 ].map((entry) => Object.freeze(entry)));
 
 const SOUND_NAMES = new Map([...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS]

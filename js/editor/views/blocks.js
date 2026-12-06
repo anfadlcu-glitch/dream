@@ -4,6 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
+import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
@@ -290,8 +291,7 @@ function compareBlock(ctx, block, body) {
 }
 
 function cutBlock(ctx, block, body) {
-  const names = { door:'문틈', adapt:'시야 적응', focus:'초점 이동', date:'날짜 한 줄', quiet:'정적' };
-  body.append(selectBox(Object.entries(names).map(([value,label]) => ({value,label})), block.style,
+  body.append(selectBox(CUT_PRESETS.map(({ id: value, label }) => ({ value, label })), block.style,
     (v) => { block.style = v; ctx.changed(); ctx.refresh(); }, { 'aria-label':'화면 전환 효과' }));
   if (block.style === 'date') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
     { 'aria-label':'날짜 또는 시각', placeholder:'사고 당일 23:40' }));
