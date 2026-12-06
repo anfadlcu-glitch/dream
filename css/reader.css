@@ -1977,6 +1977,7 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 
 /* 포스트잇 */
 .b-postit { padding: 18px 14px 20px; border: 8px solid var(--color-postit-frame); border-radius: 6px; background: var(--color-postit-board); cursor: default; }
+.log > .b-postit { animation: none; }
 .pi-name { margin: -6px 0 12px; font-size: 0.78rem; font-weight: 700; color: var(--color-postit-text); }
 .pi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
 .pi-note {
