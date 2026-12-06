@@ -7,6 +7,8 @@
 import { REFEREE_CALLS } from '../engine/court.js';
 import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
 
+import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
+
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },
   dialogue: { icon: '💬', label: '대사' },
@@ -63,6 +65,11 @@ export const BLOCK_LABELS = {
   rename: { icon: '🎭', label: '이름 바뀜' },
   redact: { icon: '▬', label: '검열 긁기' },
   tune: { icon: '〰', label: '주파수' },
+  eyecontact: { icon: '◉', label: '눈맞춤' },
+  windowdraw: { icon: '◇', label: '창문에 이어 그리기' },
+  bench: { icon: '≡', label: '작전타임 보급' },
+  catchball: { icon: '○', label: '날아오는 공 잡기' },
+  mvpnote: { icon: '▤', label: 'MVP 수첩' },
   flashlight: { icon: '◐', label: '손전등' },
   jigsaw: { icon: '▦', label: '조각 퍼즐' },
   breath: { icon: '◌', label: '과호흡' },
@@ -93,7 +100,7 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['managerNote', 'scoreboard', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    blocks: ['managerNote', 'scoreboard', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
     effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
@@ -254,6 +261,11 @@ export function newBlock(type, story) {
     case 'rename': return { type, from: '', to: '', ms: 2500 };
     case 'redact': return { type, parts: [{ text: '' }, { secret: '' }], effects: [] };
     case 'tune': return { type, target: 98.5, min: 88, max: 108, tolerance: 0.3, line: '', correct: { effects: [] } };
+    case 'eyecontact': return { type, prompt: '', seconds: SPORT_LIMITS.eyeSeconds[2], success: { effects: [] }, fail: { effects: [] } };
+    case 'windowdraw': return { type, prompt: '', hint: '반쪽 하트', success: { effects: [] } };
+    case 'bench': return { type, prompt: '', time: SPORT_LIMITS.benchSeconds[2], items: [...BENCH_ITEMS], mode: 'order', success: { effects: [] }, fail: { effects: [] } };
+    case 'catchball': return { type, prompt: '', durationMs: SPORT_LIMITS.catchMs[2], success: { effects: [] }, fail: { effects: [] } };
+    case 'mvpnote': return { type, title: '', stats: '', prompt: '', options: [] };
     case 'flashlight': return { type, text: '', clue: '', correct: { effects: [] } };
     case 'jigsaw': return { type, title: '', text: '', correct: { effects: [] } };
     case 'breath': return { type, text: '', strength: 'normal' };
@@ -288,12 +300,12 @@ export function sceneUsage(story, sceneId) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) uses.push(`「${name}」의 장면 이동`);
       if (b.type === 'system' && b.display === 'popup') for (const o of b.buttons ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 시스템창 버튼 "${o.text}"`);
-      if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 ${b.type === 'random' ? '운명 뽑기' : '선택지'} "${o.text}"`);
+      if (['choice', 'random', 'mvpnote'].includes(b.type)) for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 ${b.type === 'random' ? '운명 뽑기' : b.type === 'mvpnote' ? 'MVP 후보' : '선택지'} "${o.text}"`);
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
       if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
-      if ((b.type === 'dice' || b.type === 'qte') && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
-      if ((b.type === 'dice' || b.type === 'qte') && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
+      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'bench', 'catchball'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
+      if (['dice', 'qte', 'eyecontact', 'bench', 'catchball'].includes(b.type) && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
     }
   }
   return uses;
@@ -307,7 +319,7 @@ export function removeScene(story, sceneId) {
     if (scene.next === sceneId) delete scene.next;
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) b.scene = '';
-      if (b.type === 'choice' || b.type === 'random') for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
+      if (['choice', 'random', 'mvpnote'].includes(b.type)) for (const o of b.options ?? []) if (o.goto === sceneId) o.goto = '';
       if (b.type === 'system') for (const o of b.buttons ?? []) if (o.goto === sceneId) o.goto = '';
       for (const branch of [b.decline, b.correct, b.wrong, b.success, b.fail]) if (branch?.goto === sceneId) delete branch.goto;
     }

@@ -11,6 +11,8 @@ const TYPE_LABELS = {
   dm: 'DM', story: '스토리', board: '게시판', flashlight: '손전등', tune: '라디오 주파수',
   courtCall: '경기 안내', courtTaping: '테이핑',
   managerNote: '매니저 노트', scoreboard: '점수판',
+  eyecontact: '눈맞춤', windowdraw: '창문에 이어 그리기', bench: '작전타임 보급',
+  catchball: '날아오는 공 잡기', mvpnote: 'MVP 수첩',
   receiptWait: '읽음 기다리기', cut: '장면 전환', echo: '남는 한 문장', jigsaw: '조각 퍼즐',
 };
 const MIN_DENSITY = { narration: 155, message: 92, option: 42, choiceCount: 5 };

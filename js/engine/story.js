@@ -8,6 +8,7 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
 import { cleanTextSpans } from './text-spans.js';
@@ -46,7 +47,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'sound', 'clock', 'notice',
   // 19버전: 장면 배경음·여운·이미지/기록 비교
   'ambient', 'echo', 'compare',
-  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping'];
+  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', ...SPORT_BLOCKS];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -371,6 +372,7 @@ export function prepareStory(raw) {
         b.style = b.style === 'end' ? 'end' : 'timeout';
         b.text = str(b.text, 300);
       }
+      if (SPORT_BLOCKS.includes(b.type)) normalizeSport(b);
       if (b.type === 'courtTaping') {
         if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
         b.text = str(b.text, 300);
@@ -545,7 +547,7 @@ export function prepareStory(raw) {
           if (!story.variables[name]) warnings.push(`${where} 투표: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
-      if (block.type === 'choice' || block.type === 'random' || block.type === 'system') {
+      if (['choice', 'random', 'system', 'mvpnote'].includes(block.type)) {
         (Array.isArray(block.type === 'system' ? block.buttons : block.options) ? (block.type === 'system' ? block.buttons : block.options) : []).forEach((opt, j) => {
           const w = `${where} ${j + 1}번 ${block.type === 'system' ? '버튼' : '선택지'}`;
           if (opt.goto && !story.scenes[opt.goto]) warnings.push(`${w}: 가는 곳 "${opt.goto}"이(가) 없는 장면이에요.`);
@@ -618,7 +620,8 @@ export function prepareStory(raw) {
       if (block.type === 'input' && block.triesVar && !story.variables[block.triesVar]) warnings.push(`${where}: 오답 횟수를 적을 변수 "${block.triesVar}"이(가) variables에 없어요.`);
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
-      const branches = { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
+      const sportBranches = outcomeKeys(block.type).map((key) => [key, key === 'success' ? '성공' : '실패']);
+      const branches = sportBranches.length ? sportBranches : { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
       if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone' || block.type === 'ink') {
         const effects = block.type === 'item' || block.type === 'ink' ? block.effects
           : block.type === 'phone' ? block.apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : []))
@@ -634,7 +637,7 @@ export function prepareStory(raw) {
         for (const [key, label] of branches) {
           const branch = block[key];
           if (!branch) continue;
-          if (branch.goto && !story.scenes[branch.goto]) warnings.push(`${where} ${label}: 가는 곳 "${branch.goto}"이(가) 없는 장면이에요.`);
+          if (branch.goto && !Object.hasOwn(story.scenes, branch.goto)) warnings.push(`${where} ${label}: 가는 곳 "${branch.goto}"이(가) 없는 장면이에요.`);
           for (const eff of Array.isArray(branch.effects) ? branch.effects : []) {
             const name = eff?.set ?? eff?.add;
             if (!story.variables[name]) warnings.push(`${where} ${label}: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
@@ -740,6 +743,34 @@ function normalizeDeduce(b) {
     if (b[k] === undefined) continue;
     if (!isObject(b[k])) { delete b[k]; continue; }
     b[k] = { effects: Array.isArray(b[k].effects) ? b[k].effects.filter(isObject) : [], ...(typeof b[k].goto === 'string' && b[k].goto ? { goto: b[k].goto } : {}) };
+  }
+}
+
+function normalizeSport(b) {
+  b.prompt = str(b.prompt, SPORT_LIMITS.prompt);
+  const normalize = (value, textLimit = SPORT_LIMITS.prompt) => ({
+    ...branch(value),
+    text: str(value?.text, textLimit),
+  });
+  for (const key of outcomeKeys(b.type)) b[key] = normalize(b[key]);
+  if (b.type === 'eyecontact') b.seconds = sportInteger(b.seconds, SPORT_LIMITS.eyeSeconds);
+  if (b.type === 'catchball') b.durationMs = sportInteger(b.durationMs, SPORT_LIMITS.catchMs);
+  if (b.type === 'windowdraw') {
+    b.hint = str(b.hint, SPORT_LIMITS.prompt) || '반쪽 하트';
+    delete b.fail;
+  }
+  if (b.type === 'bench') {
+    b.time = sportInteger(b.time, SPORT_LIMITS.benchSeconds);
+    b.mode = b.mode === 'moving' ? 'moving' : 'order';
+    const names = (Array.isArray(b.items) ? b.items : []).slice(0, SPORT_LIMITS.items)
+      .filter((item) => typeof item === 'string').map((item) => item.trim().slice(0, SPORT_LIMITS.itemText)).filter(Boolean);
+    b.items = names.length ? [...new Set(names)] : [...BENCH_ITEMS];
+  }
+  if (b.type === 'mvpnote') {
+    b.title = str(b.title, SPORT_LIMITS.title);
+    b.stats = str(b.stats, SPORT_LIMITS.prompt);
+    b.options = (Array.isArray(b.options) ? b.options : []).slice(0, SPORT_LIMITS.options).filter(isObject)
+      .map((value) => normalize(value, SPORT_LIMITS.optionText)).filter((option) => option.text.trim());
   }
 }
 

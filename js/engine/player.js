@@ -18,6 +18,7 @@
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
+import { SPORT_BLOCKS, outcomeKeys } from './sports.js';
 import { phoneAttemptLimit } from './phone-lock.js';
 
 export function newGame(story) {
@@ -87,7 +88,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping'];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -121,6 +122,14 @@ export function blockOptions(block) {
 }
 
 function baseOptions(block) {
+  if (block?.type === 'mvpnote') return Array.isArray(block.options) ? block.options : [];
+  const outcomes = outcomeKeys(block?.type);
+  if (outcomes.length) return outcomes.map((key) => ({
+    text: block[key]?.text || (key === 'success' ? '성공' : '실패'),
+    effects: block[key]?.effects,
+    goto: block[key]?.goto,
+    ...(key === 'fail' ? { wrong: true } : {}),
+  }));
   if (block?.type === 'choice' && block.silence) {
     // 침묵: 맨 끝에 보이지 않는 선택지 하나 (시간이 다 되면 저절로 골라짐)
     const options = Array.isArray(block.options) ? block.options : [];
@@ -338,6 +347,10 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
     }
     entry.opened = memoryApps;
   }
+  if (option.goto && SPORT_BLOCKS.includes(block.type) && !Object.hasOwn(story.scenes, option.goto)) {
+    // The checker calls out broken author links; an incomplete preview still reads on.
+    option = { ...option, goto: undefined };
+  }
   if (block.type === 'phone' && option.phoneLimit && !Object.hasOwn(story.scenes, option.goto ?? '')) {
     // Incomplete drafts stay playable instead of getting stuck on an invalid scene.
     option = { ...option, goto: undefined };
@@ -357,6 +370,16 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
   }
 
   let effects = Array.isArray(option.effects) ? option.effects : [];
+  if (block.type === 'bench' && optionIndex === 1) {
+    // A lapse on the bench is a story beat, not a numeric penalty. Flags and non-decreasing changes are okay.
+    effects = effects.filter((eff) => {
+      const name = eff?.add ?? eff?.set;
+      const def = story.variables[name];
+      if (def?.type !== 'number') return true;
+      if (eff.add !== undefined) return Number(eff.value) >= 0;
+      return Number(eff.value) >= Number(game.vars[name] ?? def.initial ?? 0);
+    });
+  }
   let tries = game.tries;
   let timers = game.timers;
   if (block.timer) {

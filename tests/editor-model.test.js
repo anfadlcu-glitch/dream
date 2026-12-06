@@ -132,3 +132,23 @@ test('주사위·연타의 성공/실패 갈래도 장면 사용처로 세고, �
   assert.equal(s.scenes.scene1.blocks[1].success.goto, undefined);
   assert.equal(s.scenes.scene1.blocks[2].fail.goto, undefined);
 });
+
+test('감정과 경기 블록의 결과·MVP 후보를 지우기 전에 연결을 알려 준다', () => {
+  const work = createEmptyStory();
+  const target = addScene(work, '기록실');
+  const blocks = ['eyecontact', 'windowdraw', 'bench', 'catchball', 'mvpnote'].map((type) => newBlock(type, work));
+  for (const block of blocks) {
+    if (block.success) block.success.goto = target;
+    if (block.fail) block.fail.goto = target;
+    if (block.options) block.options.push({ text:'후보', goto:target });
+  }
+  work.scenes[work.start].blocks = blocks;
+  assert.equal(sceneUsage(work, target).length, 8);
+  assert.ok(sceneUsage(work, target).some((item) => item.includes('MVP 후보')));
+  assert.equal(removeScene(work, target), true);
+  for (const block of blocks) {
+    assert.ok(!block.success?.goto);
+    assert.ok(!block.fail?.goto);
+    assert.ok(!block.options?.[0].goto);
+  }
+});

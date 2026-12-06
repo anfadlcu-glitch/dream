@@ -16,7 +16,8 @@ import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=court1';
+import { SPORT_LIMITS } from '../../engine/sports.js';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=sports7';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=court1';
 import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=cinema1';
@@ -180,7 +181,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -334,6 +335,105 @@ function puzzleBranches(ctx, block, keys) {
     })));
   }
   return fold('다음 장면·기억', panel);
+}
+
+function courtNumber(ctx, block, key, label, min, max, initial) {
+  return field(label, numberInput(block[key] ?? initial, (value) => {
+    if (value === '') return;
+    block[key] = Math.max(min, Math.min(max, Math.round(value)));
+    ctx.changed();
+  }, { min, max, step: 1, 'aria-label': label }));
+}
+
+function courtLines(ctx, block, key, label, { max = 8, limit = 100, hint } = {}) {
+  return field(label, textArea((block[key] ?? []).join('\n'), (value) => {
+    block[key] = [...new Set(value.split(/\r?\n/).map((line) => line.trim().slice(0, limit)).filter(Boolean))].slice(0, max);
+    ctx.changed();
+  }, { rows: 3, 'aria-label': label }), hint);
+}
+
+function courtOutcomes(ctx, block, outcomes) {
+  const panel = el('div', { class: 'stack' });
+  for (const [key, label, memoryHint] of outcomes) {
+    const result = block[key] ??= {};
+    panel.append(fold(label, el('div', { class: 'stack' },
+      puzzleText(ctx, result, 'text', `${label} 반응 문구`, SPORT_LIMITS.prompt),
+      field(`${label} 이동할 장면`, selectBox(sceneOptions(ctx.story, '(이 장면에서 계속)'), result.goto ?? '', (value) => {
+        if (value) result.goto = resolveNewScene(ctx, value);
+        else delete result.goto;
+        ctx.changed();
+        if (value === '__new') ctx.refresh();
+      }, { 'aria-label': `${label} 이동할 장면` })),
+      fold('호감도·기억 바꾸기', el('div', { class: 'stack' },
+        memoryHint ? el('p', { class: 'hint', text: memoryHint }) : null,
+        effectsEditor(ctx, {
+          get: () => result.effects,
+          set: (value) => { if (value?.length) result.effects = value; else delete result.effects; },
+        }))),
+    )));
+  }
+  return panel;
+}
+
+function eyeContactBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'prompt', '눈맞춤 안내 문구', SPORT_LIMITS.prompt),
+    courtNumber(ctx, block, 'seconds', '바라볼 시간 (초)', ...SPORT_LIMITS.eyeSeconds),
+    courtOutcomes(ctx, block, [['success', '눈맞춤 성공'], ['fail', '시선을 피했을 때']]));
+}
+
+function windowDrawBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'prompt', '창문에 그릴 때 보이는 문구', SPORT_LIMITS.prompt),
+    puzzleText(ctx, block, 'hint', '창문 그림 힌트', SPORT_LIMITS.prompt, false),
+    courtOutcomes(ctx, block, [['success', '그림을 완성하면']]));
+}
+
+function benchBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'prompt', '작전타임 안내 문구', SPORT_LIMITS.prompt),
+    courtNumber(ctx, block, 'time', '작전타임 제한 (초)', ...SPORT_LIMITS.benchSeconds),
+    field('작전타임 진행', selectBox([{ value: 'order', label: '순서대로 건네기' }, { value: 'moving', label: '움직이는 아이템 건네기' }],
+      block.mode ?? 'order', (value) => { block.mode = value; ctx.changed(); }, { 'aria-label': '작전타임 진행' })),
+    courtLines(ctx, block, 'items', '건넬 아이템', { max: SPORT_LIMITS.items, limit: SPORT_LIMITS.itemText, hint: '한 줄에 하나씩 적어요. 위에서 아래 순서로 건네요.' }),
+    courtOutcomes(ctx, block, [['success', '보급 성공'], ['fail', '시간이 다 됐을 때', '실패로 숫자 기억은 줄어들지 않아요.']]));
+}
+
+function catchBallBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'prompt', '공이 날아올 때 보이는 문구', SPORT_LIMITS.prompt),
+    courtNumber(ctx, block, 'durationMs', '공을 잡을 시간 (밀리초)', ...SPORT_LIMITS.catchMs),
+    courtOutcomes(ctx, block, [['success', '공을 잡았을 때'], ['fail', '공을 놓쳤을 때']]));
+}
+
+function mvpNoteBlock(ctx, block, body) {
+  const options = Array.isArray(block.options) ? block.options : (block.options = []);
+  body.append(puzzleText(ctx, block, 'title', 'MVP 수첩 제목', SPORT_LIMITS.title, false),
+    puzzleText(ctx, block, 'stats', '경기 기록', SPORT_LIMITS.prompt),
+    puzzleText(ctx, block, 'prompt', 'MVP 후보에게 붙일 질문', SPORT_LIMITS.prompt));
+  const list = el('div', { class: 'stack' });
+  const draw = () => list.replaceChildren(...options.map((option, i) => el('div', { class: 'opt' },
+    puzzleText(ctx, option, 'text', `${i + 1}번 MVP 후보 이름·코멘트`, SPORT_LIMITS.optionText, false),
+    field('이동할 장면', selectBox(sceneOptions(ctx.story, '(이 장면에서 계속)'), option.goto ?? '', (value) => {
+      if (value) option.goto = resolveNewScene(ctx, value, option.text);
+      else delete option.goto;
+      ctx.changed();
+      if (value === '__new') ctx.refresh();
+    }, { 'aria-label': `${i + 1}번 후보 이동할 장면` })),
+    fold('후보를 고르면 바뀌는 호감도·기억', effectsEditor(ctx, {
+      get: () => option.effects,
+      set: (value) => { if (value?.length) option.effects = value; else delete option.effects; },
+    })),
+    confirmButton({ label: '이 후보 지우기', confirmLabel: '한 번 더 누르면 지워요', className: 'btn small ghost',
+      onConfirm: () => { options.splice(i, 1); ctx.changed(); draw(); } }))));
+  draw();
+  body.append(list, smallButton('+ MVP 후보 추가', () => {
+    if (options.length >= SPORT_LIMITS.options) return toast(`MVP 후보는 ${SPORT_LIMITS.options}명까지 넣을 수 있어요.`);
+    options.push({ text: '', effects: [] });
+    ctx.changed();
+    draw();
+    list.lastElementChild?.querySelector('input')?.focus();
+  }));
 }
 
 function flashlightBlock(ctx, block, body) {

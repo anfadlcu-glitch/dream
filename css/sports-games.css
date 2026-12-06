@@ -1,0 +1,61 @@
+/* 종이 메모와 코트의 먹색 선. 두 미니게임의 카드 안으로 모두 범위를 제한합니다. */
+.sg-card {
+  padding: clamp(12px, 4vw, 20px);
+  border: 1px solid var(--color-notice-rule);
+  border-radius: 8px;
+  background: var(--color-notice-paper);
+  color: var(--color-notice-ink);
+}
+.sg-card [hidden] { display: none; }
+.sg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sg-kicker, .sg-timer {
+  margin: 0;
+  font: 700 0.78rem / 1.4 var(--font-mono, monospace);
+  letter-spacing: .06em;
+  font-variant-numeric: tabular-nums;
+}
+.sg-timer { white-space: nowrap; }
+.sg-prompt { margin: 7px 0 12px; }
+.sg-status, .sg-result-mark { margin: 10px 0 0; color: var(--color-notice-muted); font-size: .82rem; }
+.sg-result { margin: 7px 0 0; }
+.sg-card .sg-start { width: auto; color: var(--color-notice-ink); border-color: var(--color-notice-line); }
+.sg-bench-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr)); gap: 9px; touch-action: none; }
+.sg-bench-item {
+  min-width: 0; min-height: 46px; padding: 6px;
+  touch-action: none; cursor: pointer;
+  border: 1px solid var(--color-notice-line); border-radius: 4px;
+  background: transparent; color: var(--color-notice-ink);
+}
+.sg-bench-item:disabled { cursor: default; text-decoration: line-through; color: var(--color-notice-muted); }
+.sg-moving .sg-bench-items { padding: 8px 3px; row-gap: 18px; }
+.sg-moving .sg-bench-item:not(:disabled) { animation: sg-bounce 0.92s var(--sg-item-delay, 0s) ease-in-out infinite alternate; }
+@keyframes sg-bounce { from { transform: translate(-3px, -7px); } to { transform: translate(3px, 7px); } }
+.sg-field {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  width: 100%; min-height: 178px;
+  border: 1px solid var(--color-notice-line); border-radius: 4px;
+  touch-action: none;
+}
+.sg-ball {
+  display: grid; place-items: center;
+  width: 76px; height: 76px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--color-notice-ink);
+  cursor: pointer; touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sg-ball svg {
+  display: block; width: 72px; height: 72px; pointer-events: none;
+  fill: var(--color-notice-paper); stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
+}
+.sg-ball svg path { fill: none; }
+.sg-flying .sg-ball { animation: sg-hit-area var(--sg-flight, 2200ms) linear both; }
+.sg-flying .sg-ball svg { position: absolute; animation: sg-flight var(--sg-flight, 2200ms) linear both; }
+@keyframes sg-hit-area { from { width: 44px; height: 44px; } to { width: 144px; height: 144px; } }
+@keyframes sg-flight { from { transform: scale(.15); } to { transform: scale(2); } }
+.sg-paused *, .sg-paused *::after, .sg-paused *::before { animation-play-state: paused !important; }
+.reader.sg-collision .page, .sg-missed .sg-field { animation: sg-miss .18s ease-out; }
+@keyframes sg-miss { 24% { transform: translateX(3px); } 57% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .reader.sg-collision .page, .sg-card *, .sg-card *::after, .sg-card *::before { animation: none !important; }
+}

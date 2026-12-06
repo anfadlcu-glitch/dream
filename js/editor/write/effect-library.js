@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=court1';
-import { TOOL_GROUPS } from './groups.js?v=court1';
+import { TOOL_GROUPS } from './groups.js?v=sports7';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=court1';
 
@@ -39,6 +39,11 @@ const SYNONYMS = {
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
   'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',
   'device:scoreboard': '득점 경기 스코어 배구',
+  'device:eyecontact': '시선 바라보기 눈 마주침 로맨스',
+  'device:windowdraw': '창문그림 반쪽 하트 김 서린 창문 그리기',
+  'device:bench': '수건 물병 얼음팩 벤치 작전타임 보급 배구',
+  'device:catchball': '배구공 스포츠 캐치 반응 공잡기',
+  'device:mvpnote': '최우수 선수 경기 기록 MVP 후보 수첩',
   'talk:teamChat': '단체 채팅 단톡 개인톡 배구',
   'flow:courtLook': '관중석 경기 선택 배구',
   image: '이미지 업로드 회전 지그소 흐림 블러',

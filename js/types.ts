@@ -341,9 +341,52 @@ export interface MusicBlock extends BlockBase {
   endSec?: number;
 }
 
+export interface SportOutcome {
+  text?: string;
+  effects?: Effect[];
+  goto?: SceneId;
+}
+export interface EyecontactBlock extends BlockBase {
+  type: 'eyecontact';
+  prompt?: string;
+  seconds: number;
+  success?: SportOutcome;
+  fail?: SportOutcome;
+}
+export interface WindowDrawBlock extends BlockBase {
+  type: 'windowdraw';
+  prompt?: string;
+  hint?: string;
+  success?: SportOutcome;
+}
+export interface BenchBlock extends BlockBase {
+  type: 'bench';
+  prompt?: string;
+  time: number;
+  items: string[];
+  mode: 'order' | 'moving';
+  success?: SportOutcome;
+  fail?: SportOutcome;
+}
+export interface CatchballBlock extends BlockBase {
+  type: 'catchball';
+  prompt?: string;
+  durationMs: number;
+  success?: SportOutcome;
+  fail?: SportOutcome;
+}
+export interface MvpnoteBlock extends BlockBase {
+  type: 'mvpnote';
+  title?: string;
+  stats?: string;
+  prompt?: string;
+  options: (SportOutcome & { text: string })[];
+}
+
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock | MusicBlock
   | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
+  | EyecontactBlock | WindowDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
   | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 /** In-person dialogue uses a frameless, side-aligned layout; omitted means the original layout. */
