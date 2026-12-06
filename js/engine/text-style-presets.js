@@ -23,6 +23,9 @@ export const TEXT_STYLE_GROUPS = [
     { label: '인용선', key: 'layout', value: 'quote', className: 'fmt-layout-quote' },
     { label: '한 줄 표제', key: 'layout', value: 'heading', className: 'fmt-layout-heading' },
   ] },
+  { label: '등장', options: [
+    { label: '타자', key: 'anim', value: 'typewriter', className: '' },
+  ] },
 ];
 
 export const TEXT_STYLE_OPTIONS = TEXT_STYLE_GROUPS.flatMap(({options}) => options);
