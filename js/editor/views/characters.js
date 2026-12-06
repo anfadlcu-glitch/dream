@@ -11,10 +11,19 @@ export function charactersView(ctx) {
 
   for (const [id, c] of Object.entries(story.characters)) {
     const makeAvatar = () => avatar(c, story.assets?.[c.avatarAsset]);
-    const preview = el('span', { class: 'char-preview' }, makeAvatar());
-    const refreshAvatar = () => preview.replaceChildren(makeAvatar());
     const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/avif', 'aria-label': `${c.name} 프로필 사진` });
-    const photoStatus = el('small', { class: 'hint', role: 'status' });
+    file.hidden = true;
+    const openPhoto = () => file.click();
+    const preview = el('button', { type: 'button', class: 'char-preview', onclick: openPhoto });
+    const changePhoto = el('button', { type: 'button', class: 'btn small ghost', onclick: openPhoto });
+    const refreshAvatar = () => {
+      preview.replaceChildren(makeAvatar());
+      const label = c.avatarAsset ? '프사 바꾸기' : '프사 설정';
+      preview.setAttribute('aria-label', `${c.name || '캐릭터'} ${label}`);
+      changePhoto.textContent = label;
+    };
+    refreshAvatar();
+    const photoStatus = el('small', { class: 'hint char-photo-status', role: 'status' });
     const stillEditing = () => ctx.story === story && story.characters[id] === c;
     function setPhoto(asset) {
       const old = c.avatarAsset;
@@ -38,7 +47,7 @@ export function charactersView(ctx) {
     file.addEventListener('change', async () => {
       const picked = file.files?.[0];
       if (!picked || !stillEditing()) return;
-      file.disabled = removePhoto.disabled = true;
+      file.disabled = removePhoto.disabled = preview.disabled = changePhoto.disabled = true;
       photoStatus.textContent = '사진을 줄이는 중…';
       try {
         const { data } = await encodeWriterImage(picked, { avatar: true });
@@ -49,7 +58,7 @@ export function charactersView(ctx) {
         photoStatus.textContent = error?.message || '사진을 넣지 못했어요.';
       } finally {
         file.value = '';
-        file.disabled = removePhoto.disabled = false;
+        file.disabled = removePhoto.disabled = preview.disabled = changePhoto.disabled = false;
       }
     });
     const color = el('input', { type: 'color', 'aria-label': '아바타 색' });
@@ -61,7 +70,10 @@ export function charactersView(ctx) {
     const used = characterUsage(story, id);
 
     list.append(el('section', { class: 'card' },
-      el('div', { class: 'card-row' }, preview, el('strong', { class: 'grow', text: c.name || '(이름 없음)' }), el('label', { class: 'color-pick' }, color, el('span', { text: '색' }))),
+      el('div', { class: 'card-row char-card-head' }, preview, el('strong', { class: 'grow', text: c.name || '(이름 없음)' }),
+        el('div', { class: 'char-appearance' }, changePhoto, el('label', { class: 'color-pick' }, color, el('span', { text: '색' })))),
+      file,
+      photoStatus,
       field('이름', textInput(c.name, (v) => {
         // 메신저 이름을 따로 안 정했으면(이름과 같으면) 같이 바꿔 줌
         if (!c.messengerName || c.messengerName === c.name) {
@@ -74,9 +86,8 @@ export function charactersView(ctx) {
         ctx.changed();
       })),
       field('메신저에 보이는 이름', messengerInput),
-      field('카톡 프로필 사진', file),
-      el('div', { class: 'row-tools' }, removePhoto, photoStatus),
       el('div', { class: 'row-tools' },
+        removePhoto,
         affection
           ? el('span', { class: 'badge', text: `♥ ${affection[1].label} 있음` })
           : smallButton('♥ 호감도 만들기', () => {

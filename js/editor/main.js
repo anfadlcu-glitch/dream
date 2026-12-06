@@ -17,7 +17,7 @@ import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=paperfont1';
 import { homeView } from './views/home.js?v=import2';
 import { scenesView } from './views/scenes.js?v=chatprofile1';
-import { charactersView } from './views/characters.js?v=chatprofile1';
+import { charactersView } from './views/characters.js?v=charphoto2';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
