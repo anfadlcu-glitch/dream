@@ -18,7 +18,7 @@ import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js?v=insects1';
-import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=chatprofile1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
 
@@ -312,6 +312,7 @@ export function prepareStory(raw) {
       messengerName: String(c.messengerName || c.name || id),
       color: COLOR.test(c.color ?? '') ? c.color : DEFAULT_COLOR,
     };
+    if (typeof c.avatarAsset !== 'string' || !IMAGE_ID.test(c.avatarAsset)) delete story.characters[id].avatarAsset;
   }
 
   story.variables = isObject(story.variables) ? story.variables : {};

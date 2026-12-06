@@ -11,15 +11,15 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=paperfont1';
+import { prepareStory } from '../../engine/story.js?v=chatprofile1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=vault1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=quietmemo1';
+import { createReader } from '../../reader/renderer.js?v=chatprofile1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
-import { el, confirmButton, avatar } from '../../reader/dom.js';
-import { lookClasses } from '../../reader/blocks/messenger.js';
+import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=chatprofile1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=paperfont1';
@@ -32,14 +32,15 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=paperfont1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=writeravatar1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=copy1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
-import { loadImageAssets } from './image-assets.js';
-import { openImageLibrary } from './image-library.js';
+import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=chatprofile1';
+import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
+import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=paperfont1';
 import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=simple1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=paperfont1';
@@ -59,7 +60,7 @@ const WIDE = window.matchMedia('(min-width: 960px)');
 
 const state = {
   id: '',
-  /** @type {{ text: string, meta: any, reader: any, assets: Record<string, {data: string, alt: string}> }} */
+  /** @type {{ text: string, meta: any, reader: any, avatarRefs?: Record<string, string>, assets: Record<string, {data: string, alt: string}> }} */
   doc: { text: '', meta: {}, reader: null, assets: {} },
   parsed: null,
   tab: 'write',
@@ -86,6 +87,7 @@ function loadDoc(id) {
     meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
     reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null,
     assets: loadImageAssets(raw.assets),
+    avatarRefs: loadAvatarRefs(raw.avatarRefs),
   };
 }
 function myDocs() {
@@ -341,7 +343,7 @@ function writePane() {
         toolButton('작품 구조', 'w-structure-trigger', openStructure),
         toolButton('문법 사전', 'w-library-trigger', openSyntaxHelp)),
       el('details', { class: 'w-inline-setup' }, el('summary', { text: '인물·이전 선택 조건' }),
-        el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+        el('div', { class: 'w-row' }, refs.cond)),
       refs.suggestBar,
       el('div', { class: 'w-draft-tools' }, refs.suggest, reviewButton()),
       more,
@@ -354,6 +356,7 @@ function writePane() {
     el('div', { class: 'w-text-wrap' }, text),
     el('div', { class: 'w-simple-footer' },
       el('p', { class: 'hint', text: '한 줄에 커서를 두면 혼잣말, 타자, 미리보기를 바로 쓸 수 있어요.' }),
+      el('div', {}, refs.chips),
       selectionStyle, refs.undo,
       refs.info,
       toolButton('선택지 추가', 'w-branch-trigger', openSimpleBranch),
@@ -506,6 +509,7 @@ function openPhotoPicker() {
   const range = selectionRange();
   openImageLibrary({
     assets: doc.assets,
+    isAssigned: (id) => Object.values(doc.avatarRefs ?? {}).includes(id),
     text: range.original,
     pickedText: range.original.slice(range.start, range.end).trim(),
     onUpdate(assets, tag) {
@@ -545,6 +549,56 @@ function selectionRange() {
   return { textarea: t, original: t.value, start: t.selectionStart, end: t.selectionEnd };
 }
 
+function openWriterAvatar(name) {
+  if (!name || name === '나') return toast('프사를 넣을 상대 캐릭터를 먼저 골라 주세요.');
+  const doc = state.doc;
+  const preview = el('div', { class: 'row-tools' });
+  const upload = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/avif', 'aria-label': `${name} 프로필 사진 고르기` });
+  const remove = el('button', { type: 'button', class: 'btn ghost small', text: '사진 빼기' });
+  const status = el('p', { class: 'hint', role: 'status' });
+  const removeHost = el('div');
+  const holder = el('div', {},
+    preview,
+    el('p', { class: 'hint', text: '이 작품의 단톡·개인톡에 같은 사진을 써요. 방별로 사진을 숨길 수 있어요.' }),
+    el('label', { class: 'w-photo-file-label' }, el('strong', { text: '사진 고르기' }), upload),
+    removeHost, status);
+  const show = () => {
+    const photo = avatarForSpeaker(doc, name);
+    preview.replaceChildren(avatar({ name, color: '#4C7BE5' }, photo), el('strong', { text: name }));
+    removeHost.replaceChildren(...(photo ? [remove] : []));
+  };
+  const apply = (photo) => {
+    replaceWriterAvatar(doc, name, photo);
+    reparse();
+    changed();
+    refreshWriteInfo();
+    show();
+    return saveNow() !== false;
+  };
+  remove.addEventListener('click', () => {
+    if (state.doc !== doc) return;
+    status.textContent = apply(null) ? '기본 글자 아이콘으로 돌아갔어요.' : '임시로 바꿨어요. 저장 공간을 확인해 주세요.';
+  });
+  upload.addEventListener('change', async () => {
+    const file = upload.files?.[0];
+    if (!file || state.doc !== doc) return;
+    upload.disabled = remove.disabled = true;
+    status.textContent = '사진을 줄이는 중…';
+    try {
+      const { data } = await encodeWriterImage(file, { avatar: true });
+      if (state.doc !== doc || !holder.isConnected) return;
+      status.textContent = apply({ data, alt: `${name} 프로필 사진` }) ? '프사를 저장했어요.' : '임시로 저장했어요. 작품 JSON을 백업해 주세요.';
+    } catch (error) {
+      status.textContent = error?.message || '사진을 넣지 못했어요.';
+    } finally {
+      upload.value = '';
+      upload.disabled = remove.disabled = false;
+    }
+  });
+  show();
+  openSheet(`${name} · 프사 설정`, () => [holder]);
+}
+
 /** 글이 바뀔 때마다: 인물 칩, 조건 목록, 글자 수, 문제 목록 */
 function refreshWriteInfo() {
   const parsed = state.parsed;
@@ -554,13 +608,25 @@ function refreshWriteInfo() {
     class: 'line-chip', type: 'button', 'aria-pressed': String(name === state.speaker), text: name === '나' ? '나 (드림주)' : name,
     onpointerdown: (e) => e.preventDefault(),
     onclick: () => {
+      if (name !== '나' && state.speaker === name) return openWriterAvatar(name);
       state.speaker = name;
       edit((t, s, e) => (s !== e || t.slice(t.lastIndexOf('\n', s - 1) + 1, s).trim()
         ? applyTool(t, s, e, 'kakao', { speaker: name }) // 쓴 줄이 있으면 그 줄을 이 인물 말풍선으로
         : insertAtLineStart(t, s, `@${name}: `))); // 빈 줄이면 '@이름: '만 넣고 이어 쓰기
       refreshWriteInfo();
     },
-  })), el('small', { class: 'hint w-chip-hint', text: '새 인물: [대화: 이름] 또는 @이름:. 인물 칩은 카톡용이에요.' }));
+  })), ...(parsed.characters.length > 1 ? [el('button', {
+    class: 'line-chip', type: 'button', text: '프사 설정',
+    onpointerdown: (e) => e.preventDefault(),
+    onclick: () => {
+      const who = speakerAtCursor(refs.text.value, refs.text.selectionStart, state.parsed.characters, state.speaker);
+      if (who !== '나') return openWriterAvatar(who);
+      const candidates = state.parsed.characters.filter((name) => name !== '나');
+      if (candidates.length === 1) return openWriterAvatar(candidates[0]);
+      openSheet('프사 설정할 캐릭터', (close) => candidates.map((name) =>
+        el('button', { class: 'btn ghost', text: name, onclick: () => { close(); openWriterAvatar(name); } })));
+    },
+  })] : []), el('small', { class: 'hint w-chip-hint', text: '새 인물: @이름: · 고른 이름을 다시 누르면 프사 설정' }));
 
   const options = conditionOptions(parsed);
   refs.cond.replaceChildren(
@@ -841,7 +907,7 @@ const ROOM_CHOICES = [
 const ROOM_SWITCHES = [
   ['read', false, '숫자 1 숨기기', '내 말풍선 옆 1을 아예 안 보여요'],
   ['time', true, '보낸 시간 보이기', '말풍선 옆에 오후 3:12 같은 시간'],
-  ['avatar', false, '프로필 사진 숨기기', '상대 말풍선 왼쪽 동그라미를 빼요'],
+  ['avatar', false, '프로필 사진 숨기기', '이 방에서만 상대 프사를 숨겨요. 캐릭터에 등록한 사진은 남아요.'],
 ];
 
 /**
@@ -860,7 +926,7 @@ function openRoomSheet() {
     const look = spec.look;
     const other = { name: speaker === '나' ? '은우' : speaker, color: '#4C7BE5' };
     const row = (mine, text, extra) => el('div', { class: `m-row${mine ? ' mine' : ''}`, vars: mine ? undefined : { '--c': other.color } },
-      !mine && look.avatar !== false ? avatar(other) : null,
+      !mine && look.avatar !== false ? avatar(other, avatarForSpeaker(state.doc, other.name)) : null,
       el('div', { class: 'm-col' },
         !mine ? el('span', { class: 'm-name', text: other.name }) : null,
         el('div', { class: 'm-line' }, el('span', { class: 'm-bubble', text }),

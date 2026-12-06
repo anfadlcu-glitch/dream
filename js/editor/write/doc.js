@@ -10,7 +10,8 @@
  */
 import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=paperfont1';
 import { blackoutTag } from '../../engine/blackout.js';
-import { normalizeStoryImages } from '../../engine/image-assets.js';
+import { normalizeStoryImages } from '../../engine/image-assets.js?v=chatprofile1';
+import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
 
 /** 타임머신에 남기는 개수 */
 export const SNAPSHOT_MAX = 5;
@@ -18,7 +19,7 @@ export const SNAPSHOT_MAX = 5;
 export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
+ * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string, avatarRefs?: Record<string, string>, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
  * 작품 정보(제목·분류·테마·이름 칸)는 글과 따로 저장해요. 글을 고쳐도 사라지지 않게.
  * 제목은 작가가 정보 탭에서 직접 바꾸기 전까지는 첫 장면 이름을 따라가요 (autoTitle = 마지막으로 따라간 제목).
  */
@@ -30,6 +31,10 @@ export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 export function buildStory(doc, id) {
   const parsed = parseStory(doc.text, { id });
   const story = parsed.story;
+  const avatars = loadAvatarRefs(doc.avatarRefs);
+  for (const c of Object.values(story.characters)) {
+    if (Object.hasOwn(avatars, c.name) && Object.hasOwn(doc.assets ?? {}, avatars[c.name])) c.avatarAsset = avatars[c.name];
+  }
   // 블록에서 실제로 쓰는 사진만 작품에 전달. 메모나 지문에 ID만 쓴 사진은 로컬에 남아요.
   const assets = normalizeStoryImages(story, doc.assets);
   if (Object.keys(assets).length) Object.assign(story, { assets });

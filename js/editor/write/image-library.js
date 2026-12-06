@@ -6,7 +6,7 @@ import {
 } from './image-assets.js';
 
 /** 파일 후보와 본문 배치 양식을 고르는 시트. 업로드는 브라우저 로컬에만 남겨요. */
-export function openImageLibrary({ assets, text, pickedText, onUpdate }) {
+export function openImageLibrary({ assets, text, pickedText, isAssigned, onUpdate }) {
   let shelf = { ...assets };
   let selectedId = '';
   let selected = null;
@@ -102,7 +102,7 @@ export function openImageLibrary({ assets, text, pickedText, onUpdate }) {
     controls.querySelector('.w-photo-reuse').hidden = !id;
     store.textContent = id ? '설명 저장' : '보관만 하기';
     syncPreview();
-    const used = id && imageIsUsed(text, id);
+    const used = id && (imageIsUsed(text, id) || isAssigned?.(id));
     deleteArea.replaceChildren();
     if (used) {
       deleteArea.append(el('small', { class: 'hint', text: '이 사진은 현재 원고가 사용 중이에요. 사용한 곳을 지우기 전에는 삭제할 수 없어요.' }));

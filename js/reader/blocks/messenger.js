@@ -9,7 +9,7 @@
  * - readAfter(ms): 내 메시지의 '1'이 그만큼 뒤에 사라짐 ("(3초 뒤 읽음)")
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
-import { el, avatar, typeText } from '../dom.js';
+import { el, avatar, typeText } from '../dom.js?v=chatprofile1';
 import { MESSENGER_LOOK } from '../../engine/story.js';
 
 export const HESITATE_MS = 1200;
@@ -133,7 +133,7 @@ export async function drawMessenger(block, ctx) {
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
     cut.message(
       el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
-        !mine && !continued && look.avatar !== false ? avatar(who) : null,
+        !mine && !continued && look.avatar !== false ? avatar(who, ctx.story?.assets?.[who.avatarAsset]) : null,
         el('div', { class: 'm-col' },
           !mine ? el('span', { class: continued ? 'm-name m-cut-name' : 'm-name', text: who.messengerName }) : null,
           el('div', { class: 'm-line' },

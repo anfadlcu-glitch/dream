@@ -26,8 +26,13 @@ export function el(tag, props = {}, ...children) {
 }
 
 /** 캐릭터 이름 첫 글자로 만드는 동그란 아바타 */
-export function avatar(character) {
-  return el('span', { class: 'avatar', 'aria-hidden': 'true', vars: { '--c': character.color }, text: Array.from(character.name)[0] ?? '?' });
+export function avatar(character, photo = null) {
+  const node = el('span', { class: 'avatar', 'aria-hidden': 'true', vars: { '--c': character.color }, text: Array.from(character.name)[0] ?? '?' });
+  if (photo?.data) {
+    const img = el('img', { class: 'avatar-photo', src: photo.data, alt: '', onerror: () => img.remove() });
+    node.append(img);
+  }
+  return node;
 }
 
 /**
