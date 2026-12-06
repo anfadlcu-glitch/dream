@@ -689,7 +689,7 @@ export function prepareStory(raw) {
       }
       if (block.type === 'messenger') {
         for (const m of Array.isArray(block.messages) ? block.messages : []) {
-          if (m?.divider !== undefined) continue; // 날짜 구분선
+          if (m?.divider !== undefined || m?.readAll === true) continue; // 카톡 제어 줄
           if (m.from !== 'me' && !story.characters[m.from]) warnings.push(`${where}: 메신저 보낸 사람 "${m.from}"이(가) characters에 없어요.`);
         }
       }
@@ -1007,13 +1007,31 @@ function normalizeMessengerLook(b) {
     if (Object.keys(clean).length) b.look = clean;
     else delete b.look;
   }
-  for (const m of Array.isArray(b.messages) ? b.messages : []) {
-    if (!isObject(m)) continue;
-    if (m.cutAmbience !== true || m.divider !== undefined) delete m.cutAmbience;
-    if (m.readAfter === undefined) continue;
-    if (m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
-    else delete m.readAfter;
-  }
+  if (!Array.isArray(b.messages)) return;
+  let previousIsBubble = false;
+  let mineSinceRead = false;
+  b.messages = b.messages.filter((m) => {
+    if (!isObject(m)) { previousIsBubble = false; return false; }
+    if (m.readAll === true) {
+      const keep = mineSinceRead;
+      // Keep the previous anchor only if this invalid marker disappears.
+      if (keep) {
+        mineSinceRead = previousIsBubble = false;
+      }
+      return keep;
+    }
+    delete m.readAll;
+    const bubble = m.divider === undefined && typeof m.text === 'string';
+    if (m.withPrevious !== true || !bubble || !previousIsBubble) delete m.withPrevious;
+    previousIsBubble = bubble;
+    if (bubble && m.from === 'me') mineSinceRead = true;
+    if (m.cutAmbience !== true || !bubble) delete m.cutAmbience;
+    if (m.readAfter !== undefined) {
+      if (bubble && m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
+      else delete m.readAfter;
+    }
+    return true;
+  }).map(m => m.readAll === true ? { readAll: true } : m);
 }
 
 function clampInt(v, min, max, fallback) {

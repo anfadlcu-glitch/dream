@@ -11,31 +11,31 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=typingtone1';
+import { prepareStory } from '../../engine/story.js?v=chatbeat1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=vault1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=typingtone1';
+import { createReader } from '../../reader/renderer.js?v=chatbeat1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=chatprofile1';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=typingtone1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=chatbeat1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=vault1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=typingtone1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
 import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=typingtone1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=chatbeat1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=typingtone1';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=chatprofile1';
@@ -269,7 +269,34 @@ function writePane() {
   });
   const selectionStyle = el('button', { class: 'line-btn', type: 'button', 'aria-haspopup': 'dialog',
     text: '고른 글만 꾸미기', hidden: true, onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles });
-  const reflectSelection = () => { selectionStyle.hidden = !text.value.slice(text.selectionStart, text.selectionEnd).trim(); };
+  const together = el('input', { type: 'checkbox' });
+  const readLast = el('button', { class: 'line-btn', type: 'button', text: '여기서 1 없애기',
+    onpointerdown: (event) => event.preventDefault(), onclick: () => chatEdit('read') });
+  together.addEventListener('change', () => chatEdit('together', together.checked));
+  const chatTools = el('div', { class: 'w-row', role: 'group', 'aria-label': '카톡 말풍선 연출', hidden: true },
+    el('label', { class: 'w-copy-check' }, together, el('span', { text: '바로 위 메시지와 동시 발송' })),
+    readLast);
+  const reflectSelection = () => {
+    selectionStyle.hidden = !text.value.slice(text.selectionStart, text.selectionEnd).trim();
+    const info = state.parsed && state.doc.text === text.value && chatLineControls(state.parsed, text.value, text.selectionStart, text.selectionEnd);
+    chatTools.hidden = !info;
+    together.checked = info?.checked === true;
+    together.disabled = !info?.canGroup && !info?.checked;
+    readLast.disabled = !info?.readAtLine;
+  };
+  refs.reflectSelection = reflectSelection;
+  function chatEdit(mode, value) {
+    const range = selectionRange();
+    reparse();
+    const info = chatLineControls(state.parsed, range.original, range.start, range.end);
+    if (!edit((t, s, e) => mode === 'read' ? insertChatReadMarker(t, s, e, info) : toggleChatTogether(t, s, e, info, value), range)) {
+      reflectSelection();
+      return;
+    }
+    lastEffect = { ...range, id: state.id, after: refs.text.value };
+    updateUndo();
+    if (mode === 'read') toast('그 지점까지 남아 있던 1이 사라져요.');
+  }
   for (const event of ['select', 'selectionchange', 'pointerup', 'keyup']) text.addEventListener(event, reflectSelection);
   text.addEventListener('input', () => {
     reflectSelection();
@@ -357,7 +384,7 @@ function writePane() {
     el('div', { class: 'w-simple-footer' },
       el('p', { class: 'hint', text: '한 줄에 커서를 두면 혼잣말, 타자, 미리보기를 바로 쓸 수 있어요.' }),
       el('div', {}, refs.chips),
-      selectionStyle, refs.undo,
+      chatTools, selectionStyle, refs.undo,
       refs.info,
       toolButton('선택지 추가', 'w-branch-trigger', openSimpleBranch),
     ),
@@ -610,6 +637,7 @@ function openWriterAvatar(name) {
 function refreshWriteInfo() {
   const parsed = state.parsed;
   if (!parsed || !refs.chips) return;
+  refs.reflectSelection?.();
   if (!parsed.characters.includes(state.speaker)) state.speaker = '나';
   refs.chips.replaceChildren(...parsed.characters.map((name) => el('button', {
     class: 'line-chip', type: 'button', 'aria-pressed': String(name === state.speaker), text: name === '나' ? '나 (드림주)' : name,
@@ -991,6 +1019,8 @@ const SYNTAX = [
   ['@은우: 대사 / @나: 대사', '카톡 말풍선 (나는 오른쪽). 붙어 있는 @줄은 한 대화방'],
   ['[카톡] 또는 [메신저]', '새 대화방 (기본 모양). 같은 글에서 방을 여러 개 만들 때'],
   ['[카톡: 은우, 초록, 손글씨, 하늘 배경]', '방 이름 + 꾸미기. 말풍선 색: 노랑·초록·파랑·보라·분홍·흑백·어두운 방 / 글꼴: 고딕·둥근 글꼴·손글씨 / 배경: 하늘·회색·흰·어두운 배경 / 작은·큰 글씨 / 1 숨김 · 시간 보임 · 프로필 숨김. [카톡] 버튼으로 골라도 돼요'],
+  ['[동시 발송] @이름: 대사', '바로 위 메시지와 한꺼번에 보여요. 여러 줄을 연속해 묶을 수 있어요.'],
+  ['[마지막 읽음]', '같은 방에서 내 메시지 옆 1이 답장에도 남다가 이 줄에서 사라져요. 이 방의 개별 읽음 타이머 대신 적용돼요.'],
   ['@나: 자?(3초 뒤 읽음)', '이 말풍선 옆 1이 3초 뒤 사라짐 (내 말풍선만)'],
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
   ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],

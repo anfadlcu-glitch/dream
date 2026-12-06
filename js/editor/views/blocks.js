@@ -1783,6 +1783,27 @@ function messenger(ctx, block, body) {
   body.append(el('label', { class: 'toggle' }, el('span', { text: '이 방에서 프로필 사진 보이기' }), profile));
   const list = el('div', { class: 'msgs' });
   block.messages.forEach((msg, i) => {
+    const remove = () => {
+      block.messages.splice(i, 1);
+      ctx.changed();
+      ctx.refresh();
+    };
+    if (msg.readAll === true || msg.divider !== undefined) {
+      list.append(el('div', { class: 'msg' }, el('div', { class: 'msg-head' },
+        el('span', { class: 'grow', text: msg.readAll === true ? '마지막 읽음 · 여기서 1 없애기' : msg.divider }),
+        iconButton('↑', '위로', () => moveItem(block.messages, i, i - 1) && (ctx.changed(), ctx.refresh()), { disabled: i === 0 }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: remove }),
+      )));
+      return;
+    }
+    const canGroup = typeof block.messages[i - 1]?.text === 'string';
+    const together = el('input', { type: 'checkbox', disabled: !canGroup && msg.withPrevious !== true });
+    together.checked = msg.withPrevious === true;
+    together.addEventListener('change', () => {
+      if (together.checked) msg.withPrevious = true;
+      else delete msg.withPrevious;
+      ctx.changed();
+    });
     list.append(el('div', { class: `msg${msg.from === 'me' ? ' mine' : ''}` },
       el('div', { class: 'msg-head' },
         selectBox(speakerOptions(ctx.story, { blank: '— 보낸 사람 —' }), msg.from ?? '', (v) => {
@@ -1791,13 +1812,10 @@ function messenger(ctx, block, body) {
           ctx.refresh();
         }, { 'aria-label': '보낸 사람', class: msg.from ? '' : 'missing' }),
         iconButton('↑', '위로', () => moveItem(block.messages, i, i - 1) && (ctx.changed(), ctx.refresh()), { disabled: i === 0 }),
-        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
-          block.messages.splice(i, 1);
-          ctx.changed();
-          ctx.refresh();
-        } }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: remove }),
       ),
       textArea(msg.text, (v) => { msg.text = v; ctx.changed(); }, { rows: 1, placeholder: '메시지', 'aria-label': '메시지' }),
+      el('label', { class: 'w-copy-check' }, together, el('span', { text: '바로 위 메시지와 동시 발송' })),
       fold('고급: 시간', el('div', { class: 'inline' },
         textInput(msg.time, (v) => { msg.time = v || undefined; ctx.changed(); }, { placeholder: '표시 시각 (예: 오후 3:41)', 'aria-label': '표시 시각' }),
         numberInput(typeof msg.delay === 'number' ? msg.delay / 1000 : '', (v) => {
@@ -1808,12 +1826,19 @@ function messenger(ctx, block, body) {
       )),
     ));
   });
+  const latestRead = block.messages.findLastIndex((msg) => msg.readAll === true);
+  const canRead = block.look?.read !== false && block.messages.slice(latestRead + 1).some((msg) => msg.from === 'me');
   body.append(list, smallButton('+ 메시지', () => {
-    const last = block.messages[block.messages.length - 1];
+    const last = block.messages.findLast((msg) => typeof msg.text === 'string');
     // 보통 대화는 번갈아 하니까, 마지막 사람과 반대쪽으로
     const other = Object.keys(ctx.story.characters)[0] ?? 'me';
     block.messages.push({ from: last ? (last.from === 'me' ? other : 'me') : other, text: '' });
     ctx.changed();
     ctx.refresh({ focus: `[data-block] .msgs .msg:last-child textarea` });
-  }), talkEffects(ctx, block, '효과음: 글자가 써질 때 "토도독"'));
+  }), smallButton('+ 마지막 읽음', () => {
+    block.messages.push({ readAll: true });
+    ctx.changed();
+    ctx.refresh();
+  }, { disabled: !canRead }), talkEffects(ctx, block, '효과음: 글자가 써질 때 "토도독"'));
+  if (latestRead >= 0) body.append(el('p', { class: 'hint', text: '이 방에선 답장이 와도 1이 남고, 마지막 읽음에 도달할 때만 사라져요.' }));
 }

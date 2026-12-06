@@ -127,6 +127,8 @@ export interface MessengerMessage {
   delay?: number;
   /** [망설임]: 썼다 지웠다 '...'를 1.2초 보여 준 뒤 도착 */
   hesitate?: true;
+  /** 같은 방의 바로 위 말풍선과 한 번에 도착 */
+  withPrevious?: true;
   /** 내 메시지만: 이만큼(ms) 뒤 '1'이 사라짐. 글에서는 "(3초 뒤 읽음)" */
   readAfter?: number;
 }
@@ -150,10 +152,15 @@ export interface MessengerDivider {
   divider: string;
 }
 
+/** 이 지점까지 독자 쪽 말풍선에 남은 안 읽음 표시를 해제합니다. */
+export interface MessengerReadMarker {
+  readAll: true;
+}
+
 export interface MessengerBlock extends BlockBase {
   type: 'messenger';
   room?: string;
-  messages: Array<MessengerMessage | MessengerDivider>;
+  messages: Array<MessengerMessage | MessengerDivider | MessengerReadMarker>;
   /** 방 꾸미기 (방마다 다르게). 글에서는 [카톡: 은우, 초록, 손글씨, 하늘 배경] */
   look?: MessengerLook;
   typing?: true;

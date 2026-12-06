@@ -8,7 +8,7 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=typingtone1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=chatbeat1';
 import { blackoutTag } from '../../engine/blackout.js';
 import { normalizeStoryImages } from '../../engine/image-assets.js?v=chatprofile1';
 import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
@@ -170,10 +170,58 @@ export function pushSnapshot(list, text, now) {
   return [{ at: now, text }, ...valid].slice(0, SNAPSHOT_MAX);
 }
 
+const TOGETHER_TAG = /^(\s*)\[동시\s*발송\][ \t]*/;
+
+/** Match the current actual Kakao message, not a phone app or an Instagram DM. */
+export function chatLineControls(parsed, text, start, end = start) {
+  const [from, to] = lineRange(text, start, start);
+  if (end > to) return null;
+  const line = text.slice(0, from).split(/\r\n?|\n/).length;
+  const anchor = parsed.sourceAnchors.find((a) => a.line === line && a.messageAt !== undefined);
+  const block = anchor && parsed.story.scenes[anchor.sceneId]?.blocks[anchor.index];
+  if (block?.type !== 'messenger') return null;
+  const msg = block.messages[anchor.messageAt];
+  if (!msg || typeof msg.text !== 'string') return null;
+  let last = anchor.messageAt;
+  while (block.messages[last + 1]?.withPrevious === true) last++;
+  const lastAnchor = parsed.sourceAnchors.find((a) => a.sceneId === anchor.sceneId && a.index === anchor.index && a.messageAt === last);
+  const previous = block.messages[anchor.messageAt - 1];
+  const canRead = block.look?.read !== false && !!lastAnchor && !block.messages[last + 1]?.readAll &&
+    block.messages.slice(block.messages.slice(0, last + 1).findLastIndex((m) => m.readAll === true) + 1, last + 1).some((m) => m.from === 'me');
+  return {
+    from, to, checked: TOGETHER_TAG.test(text.slice(from, to)),
+    canGroup: typeof previous?.text === 'string',
+    readAtLine: canRead ? lastAnchor.line : null,
+  };
+}
+
+export function toggleChatTogether(text, start, end, info, on) {
+  if (!info || (on && !info.canGroup) || info.checked === on) return { text, start, end };
+  const row = text.slice(info.from, info.to);
+  const indent = row.match(/^[ \t]*/)?.[0] ?? '';
+  const tag = row.match(TOGETHER_TAG);
+  const originalPrefix = tag?.[0].length ?? indent.length;
+  const prefix = indent + (on ? '[동시 발송] ' : '');
+  const next = text.slice(0, info.from) + prefix + row.slice(originalPrefix) + text.slice(info.to);
+  const move = (index) => Math.max(info.from + prefix.length, index + prefix.length - originalPrefix);
+  return { text: next, start: move(start), end: move(end) };
+}
+
+export function insertChatReadMarker(text, start, end, info) {
+  if (!info?.readAtLine) return { text, start, end };
+  const rows = text.split('\n');
+  const index = info.readAtLine - 1;
+  const row = rows[index];
+  const indent = row.match(/^[ \t]*/)?.[0] ?? '';
+  const newline = text.match(/\r?\n/)?.[0] ?? '\n';
+  const at = rows.slice(0, index).reduce((n, value) => n + value.length + 1, 0) + row.replace(/\r$/, '').length;
+  return { text: text.slice(0, at) + newline + indent + '[마지막 읽음]' + text.slice(at), start, end };
+}
+
 /** [카톡] / [메신저: …] 로 시작하는 줄 */
 const ROOM_HEAD = /^(\s*)\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]/;
 /** 대화방 안에 있어도 되는 줄: @말풍선, [느림]·[빠름]·[망설임], [다음 날]·[날짜: …], 빈 줄, // 메모 */
-const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|다음 날|날짜\s*:)[^\]]*\])/;
+const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|동시\s*발송|마지막\s*읽음|다음 날|날짜\s*:)[^\]]*\])/;
 
 /**
  * 커서가 있는 대화방의 [카톡…] 줄 찾기 (커서 줄에서 위로, 대화방 줄만 따라 올라감)

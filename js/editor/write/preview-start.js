@@ -55,7 +55,11 @@ export function applyPreviewLocation(story, game, location) {
     block.text = rest.trimStart();
     if (block.textSpans) block.textSpans = sliceTextSpans(block.textSpans, start + rest.length - block.text.length);
   }
-  if (block.type === 'messenger' && messageAt !== undefined) block.messages = block.messages.slice(messageAt);
+  if (block.type === 'messenger' && messageAt !== undefined) {
+    let first = messageAt;
+    while (first > 0 && block.messages[first]?.withPrevious === true) first--;
+    block.messages = block.messages.slice(first);
+  }
   const selected = previewBeat(story.scenes[sceneId].blocks, index, block, true);
   story.scenes[sceneId].blocks = selected.blocks;
   game.sceneId = sceneId;
