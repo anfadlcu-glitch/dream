@@ -47,7 +47,7 @@ import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
-import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=paperfont1';
+import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=quietmemo1';
 import { drawStory } from './story.js';
 import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js';
 import { drawClock } from './clock.js';
