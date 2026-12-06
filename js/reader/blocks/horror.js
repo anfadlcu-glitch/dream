@@ -15,7 +15,6 @@
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { radio } from '../sfx.js';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -332,8 +331,8 @@ export function drawTune(block, ctx) {
   memo.hidden = true;
 
   const startNoise = () => {
-    if (noise || done) return;
-    noise = ctx.sound?.() ? radio() : null;
+    if (noise?.active || done) return;
+    noise = ctx.startRadio?.() ?? null;
   };
   const update = () => {
     const c = tuneCloseness(block, value);

@@ -7,7 +7,7 @@
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=insects1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=choicegesture1';
+import { createReader } from '../reader/renderer.js?v=real1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
@@ -16,7 +16,7 @@ import { createEmptyStory, randomWorkId } from './model.js?v=place1';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=repeat1';
 import { homeView } from './views/home.js?v=import2';
-import { scenesView } from './views/scenes.js?v=insects1';
+import { scenesView } from './views/scenes.js?v=real1';
 import { charactersView } from './views/characters.js';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';

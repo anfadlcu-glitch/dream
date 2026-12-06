@@ -1,8 +1,9 @@
 import { resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=real1';
 export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
 
 /**
- * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
+ * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.
  *
  * - tick(): 메신저 타이핑 "토도독" — 아주 짧은 '톡' 소리
  * - babble(글자, 목소리): 전화 대사 "알랄랄라" — 글자마다 짧은 '음절' 소리.
@@ -16,6 +17,31 @@ let audio = null;
 let lastTick = -Infinity;
 let unlocked = false;
 let resuming = null;
+let tickRecordingBus = null;
+
+const IMPLICIT_SOUNDS = {
+  call: ['vibration'], messenger: ['typing-key'], phone: ['typing-key'],
+  tally: ['court-whistle'], scoreboard: ['court-whistle'], referee: ['court-timeout', 'court-match-end'],
+  receive: ['receive-snap'], highfive: ['highfive-clap'], cheer: ['crowd-loop'],
+  tune: ['static'], crumple: ['paper-unfurl'], ambient: ['rain-loop'],
+};
+
+/** Read ahead silently: no AudioContext and no audio until the reader taps. */
+export function prefetchSceneSounds(scene) {
+  const ids = new Set();
+  for (const block of scene?.blocks ?? []) {
+    if (typeof block.sfx === 'string') ids.add(resolveSoundEffect(block.sfx));
+    if (block.fx === 'type' || block.format?.animation === 'typewriter') ids.add('typing-key');
+    for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
+  }
+  if (ids.has('knock')) { ids.add('knock-2'); ids.add('knock-3'); }
+  for (const id of [...ids].filter((id) => hasRecording(id)).slice(0, 15)) {
+    if (audio && hasRecording(id, audio)) {
+      const clip = loadRecording(audio, id);
+      if (clip && typeof clip.then === 'function') void clip.catch(() => {});
+    } else void prefetchRecording(id)?.catch(() => {});
+  }
+}
 
 function context() {
   if (!unlocked) return null;
@@ -83,6 +109,19 @@ export function tick() {
   const now = Date.now();
   if (now - lastTick < 45) return;
   lastTick = now;
+  if (hasRecording('typing-key', audio)) {
+    const clip = loadRecording(audio, 'typing-key');
+    if (!clip || typeof clip.then === 'function') { void clip?.catch(() => {}); return; }
+    try {
+      if (!tickRecordingBus) {
+        tickRecordingBus = audio.createGain();
+        tickRecordingBus.gain.value = 0.13 * recordingGain('typing-key');
+        tickRecordingBus.connect(audio.destination);
+      }
+      playSample(audio, clip, tickRecordingBus, audio.currentTime, 0.065);
+    } catch { /* the device may have suspended audio mid-tap */ }
+    return;
+  }
   blip({ type: 'triangle', hz: 1500 + Math.random() * 500, endHz: 900, ms: 28, gain: 0.05 });
 }
 
@@ -127,6 +166,20 @@ export function voicePitch(id) {
 export function rustle(ms = 140) {
   const a = context();
   if (!a || a.state !== 'running') return;
+  if (hasRecording('paper-unfurl', a)) {
+    const clip = loadRecording(a, 'paper-unfurl');
+    if (!clip || typeof clip.then === 'function') { void clip?.catch(() => {}); return; }
+    try {
+      const bus = a.createGain();
+      const length = Math.min(clip.duration, Math.max(0.07, ms / 1000));
+      const at = a.currentTime;
+      bus.gain.setValueAtTime(0.30, at);
+      bus.gain.linearRampToValueAtTime(0, at + length);
+      bus.connect(a.destination);
+      playSample(a, clip, bus, at, length).onended = () => bus.disconnect();
+    } catch { /* audio can be unavailable mid-gesture */ }
+    return;
+  }
   try {
     const t = a.currentTime;
     const length = Math.floor(a.sampleRate * (ms / 1000));
@@ -158,6 +211,9 @@ export function rustle(ms = 140) {
 export function radio() {
   const a = context();
   if (!a || a.state !== 'running') return null;
+  if (hasRecording('static', a)) {
+    return sampledLoop(a, 'static', { allowed: () => a.state === 'running', max: 0.34, fade: 0.05 });
+  }
   try {
     const length = a.sampleRate * 2;
     const buffer = a.createBuffer(1, length, a.sampleRate);
@@ -560,6 +616,7 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
   if (!id || !allowed() || !unlocked || !audio) return null;
   const a = audio;
   let bus;
+  const sources = [];
   let stopped = false;
   let cleanup;
   const count = [2, 3].includes(repeat) ? repeat : 1;
@@ -567,24 +624,50 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
     if (stopped) return;
     stopped = true;
     clearTimeout(cleanup);
+    for (const source of sources) { try { source.stop(); } catch { /* already ended */ } }
     try { bus?.disconnect(); } catch { /* 이미 분리됨 */ }
   };
-  const play = () => {
+  const play = (recorded = null) => {
     if (stopped || !allowed() || a.state !== 'running') return;
     try {
       bus = a.createGain();
       // 갑작스런 소리도 모바일 이어폰에서 지나치게 크지 않게 제한.
-      bus.gain.value = 0.48;
+      bus.gain.value = recorded ? 0.58 * recordingGain(id) : 0.48;
       bus.connect(a.destination);
       const beat = Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45;
-      const gap = effectCycle(id, beat);
       const start = a.currentTime;
-      for (let i = 0; i < count; i++) synthesize(a, bus, id, start + i * gap, beat);
-      cleanup = setTimeout(stop, (2500 + (count - 1) * gap * 1000));
+      if (recorded) {
+        const knock = id === 'knock';
+        const clips = Array.isArray(recorded) ? recorded : [recorded];
+        const duration = Math.max(...clips.map((clip) => clip.duration));
+        const hitLength = knock ? Math.min(beat, duration) : duration;
+        const clipLength = hitLength + (knock ? 2 * beat : 0);
+        const gap = clipLength + 0.15;
+        for (let i = 0; i < count; i++) {
+          for (let hit = 0; hit < (knock ? 3 : 1); hit++) {
+            sources.push(playSample(a, clips[hit % clips.length], bus, start + i * gap + hit * beat, hitLength));
+          }
+        }
+        cleanup = setTimeout(stop, (clipLength + (count - 1) * gap) * 1000 + 90);
+      } else {
+        const gap = effectCycle(id, beat);
+        for (let i = 0; i < count; i++) synthesize(a, bus, id, start + i * gap, beat);
+        cleanup = setTimeout(stop, 2500 + (count - 1) * gap * 1000);
+      }
     } catch { stop(); }
   };
-  if (a.state === 'running') play();
-  else if (resuming) void resuming.then(play);
+  const prepare = () => {
+    if (stopped || !allowed()) return;
+    const clip = loadRecording(a, id);
+    if (clip && id === 'knock') {
+      const clips = [clip, loadRecording(a, 'knock-2') || clip, loadRecording(a, 'knock-3') || clip];
+      if (clips.some((item) => typeof item.then === 'function')) void Promise.all(clips).then(play).catch(stop);
+      else play(clips);
+    } else if (clip && typeof clip.then === 'function') void clip.then(play).catch(stop);
+    else play(clip);
+  };
+  if (a.state === 'running') prepare();
+  else if (resuming) void resuming.then(prepare);
   else return null;
   return { stop };
 }
@@ -642,7 +725,7 @@ function rainTexture(a) {
 }
 
 /**
- * 외부 파일 없이 만든 약한 빗소리 배경. 독자 한 명당 호출자가 핸들 하나만 유지해요.
+ * 약한 빗소리 배경. 독자 한 명당 호출자가 핸들 하나만 유지해요.
  * 기본 stop()은 예약된 재생까지 취소하며, 배경만 즉시 잘라요.
  * @param {{ allowed?: () => boolean }} [options]
  * @returns {{ stop: (options?: { immediate?: boolean }) => void } | null}
@@ -650,6 +733,7 @@ function rainTexture(a) {
 export function startRain({ allowed = () => true } = {}) {
   if (!allowed() || !unlocked || !audio) return null;
   const a = audio;
+  if (hasRecording('rain-loop', a)) return sampledLoop(a, 'rain-loop', { allowed, max: 0.22, initial: 1, fade: 0.055, resume: resuming });
   let source;
   let bus;
   let stopped = false;
@@ -754,6 +838,7 @@ function crowdTexture(a) {
 export function startCheerCrowd({ allowed = () => true } = {}) {
   if (!allowed() || !unlocked || !audio) return null;
   const a = audio;
+  if (hasRecording('crowd-loop', a)) return sampledLoop(a, 'crowd-loop', { allowed, max: 0.38, resume: resuming });
   let source = null;
   let bus = null;
   let stopped = false;
