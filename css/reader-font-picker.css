@@ -1,0 +1,6 @@
+/* The font picker wraps independently of other segmented settings. */
+.reader-font-picks .seg {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+.reader-font-picks .seg button { min-height: 44px; }

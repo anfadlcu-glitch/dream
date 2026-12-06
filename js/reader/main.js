@@ -21,7 +21,8 @@ import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
 import { createReader } from './renderer.js?v=vault1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=reading1';
+import * as screens from './screens.js?v=reader5';
+import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
@@ -56,8 +57,7 @@ const settings = {
   reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
   textSize: savedSettings.textSize ?? 'm',
   leading: savedSettings.leading ?? 'normal',
-  // 예전 '명조'(serif)를 고른 독자는 둥근 글꼴로
-  font: savedSettings.font === 'serif' ? 'round' : (savedSettings.font ?? 'sans'),
+  font: normalizeReaderFont(savedSettings.font),
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
   sfxMuted: savedSettings.sfxMuted === true, // 메신저·전화 효과음 끄기
   vibrateOff: savedSettings.vibrateOff === true, // 경고 시스템창 진동 끄기
@@ -81,6 +81,7 @@ function applySettings() {
   document.body.dataset.size = settings.textSize;
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
+  ensureReaderFont(settings.font);
   applyMode(effectiveDark());
 }
 

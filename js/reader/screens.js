@@ -2,6 +2,7 @@
  * 화면들: 타이틀, 소리 고지, 이름 입력, 메뉴, 세이브, 엔딩 도감
  * 여기서는 '그리기'만 하고, 버튼을 누르면 main.js가 넘겨준 함수를 부릅니다.
  */
+import { FONTS, normalizeReaderFont } from './font-options.js';
 import { el, confirmButton } from './dom.js';
 import { fillText } from '../engine/names.js';
 import { SLOT_COUNT } from '../engine/saves.js';
@@ -163,14 +164,14 @@ function tile(label, onclick) {
 // ── 글자 설정 (크기·줄 간격·글꼴) ──
 export const TEXT_SIZES = [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']];
 export const LEADINGS = [['tight', '좁게'], ['normal', '보통'], ['loose', '넓게']];
-export const FONTS = [['sans', '고딕'], ['round', '둥근']];
+export { FONTS };
 
-function segmented(label, options, value, onPick) {
+function segmented(label, options, value, onPick, css = '') {
   const buttons = options.map(([v, text]) => el('button', { type: 'button', 'aria-pressed': String(v === value), text, onclick: (e) => {
     for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
     onPick(v);
   } }));
-  return el('div', { class: 'seg-group', role: 'group', 'aria-label': label },
+  return el('div', { class: `seg-group ${css}`.trim(), role: 'group', 'aria-label': label },
     el('span', { class: 'seg-label', text: label }),
     el('div', { class: 'seg' }, buttons),
   );
@@ -237,7 +238,7 @@ export function textSettingsSheet({ settings, onChange }) {
     el('p', { class: 'text-sample', text: '비가 그치자 골목에 고인 물웅덩이마다 하늘이 하나씩 담겼다. "같이 가자." 그 애가 말했다.' }),
     segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
-    segmented('글꼴', FONTS, settings.font ?? 'sans', (v) => onChange({ font: v })),
+    segmented('글꼴', FONTS, normalizeReaderFont(settings.font), (v) => onChange({ font: v }), 'reader-font-picks'),
     darkToggle(settings, onChange),
     segmented('읽는 방식', READ_WAYS, settings.readAll ? 'all' : settings.oneCut ? 'one' : 'line',
       (v) => onChange({ readAll: v === 'all', oneCut: v === 'one' })),
