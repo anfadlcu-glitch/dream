@@ -7,7 +7,7 @@
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=paperfont1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=lockerlight1';
+import { createReader } from '../reader/renderer.js?v=quietmemo1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';

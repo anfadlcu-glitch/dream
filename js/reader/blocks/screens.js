@@ -118,24 +118,23 @@ export function drawBoard(block, ctx) {
 
 // ─────────────────────────── 포스트잇 ───────────────────────────
 
-export async function drawPostit(block, ctx) {
+export function drawPostit(block, ctx) {
   const notes = Array.isArray(block.notes) ? block.notes : [];
-  // 꾸민 메모가 여러 장이면 휴대폰에서는 세로로 붙여 읽기 좋게 표시해요.
+  // Build the whole board before inserting it so notes don't take turns
+  // jumping into view or repeatedly moving the reader's scroll position.
   const authored = notes.some((note) => note.font || note.ink || note.tilt || note.label || note.align);
   const grid = el('div', { class: `pi-grid${notes.length === 1 ? ' single' : ''}${authored ? ' has-appearance' : ''}` });
-  ctx.append(el('section', { class: `b-postit${ctx.instant ? '' : ' enter'}`, 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
+  for (const note of notes) {
+    if (note.font) ensureReaderFont(note.font);
+    grid.append(el('p', {
+      class: `pi-note pi-${note.color}`,
+      'data-note-font': note.font, 'data-note-ink': note.ink, 'data-note-tilt': note.tilt, 'data-note-align': note.align,
+    }, note.label ? el('span', { class: 'pi-label', text: ctx.text(note.label) }) : null, ctx.text(note.text)));
+  }
+  ctx.append(el('section', { class: 'b-postit', 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
     block.name ? el('p', { class: 'pi-name', text: ctx.text(block.name) }) : null,
     grid,
   ));
-  for (const note of notes) {
-    if (!ctx.instant && !ctx.skipping?.()) await ctx.wait(ctx.reduceMotion ? 120 : 380);
-    if (note.font) ensureReaderFont(note.font);
-    grid.append(el('p', {
-      class: `pi-note pi-${note.color}${ctx.instant || ctx.reduceMotion ? '' : ' stick'}`,
-      'data-note-font': note.font, 'data-note-ink': note.ink, 'data-note-tilt': note.tilt, 'data-note-align': note.align,
-    }, note.label ? el('span', { class: 'pi-label', text: ctx.text(note.label) }) : null, ctx.text(note.text)));
-    ctx.scroll();
-  }
 }
 
 // ─────────────────────────── 안내문·벽보 ───────────────────────────
