@@ -312,7 +312,6 @@ function writePane() {
       toast(`${count}곳을 {이름}으로 바꿨어요 (조사 자동). 타임머신으로 되돌릴 수 있어요.`);
     } }),
     el('button', { class: 'btn small ghost', type: 'button', text: '타임머신', onclick: openTimeMachine }),
-    el('a', { class: 'btn small ghost', href: 'account.html', text: '응원 보관함' }),
     confirmButton({ label: '비우기', confirmLabel: '한 번 더 누르면 비워요', className: 'btn small ghost', onConfirm: () => {
       setText('', { snap: true });
       refs.text.focus();
