@@ -4,7 +4,7 @@
  *   로그인 O, 프로필 X → 닉네임 + 만 14세 확인 (= 가입)
  *   다 됨 → 닉네임 바꾸기, 내 작품 관리, 로그아웃
  */
-import { el, confirmButton } from '../reader/dom.js';
+import { el } from '../reader/dom.js';
 import { toast, formatDate } from '../editor/ui.js';
 import { createStorage } from '../engine/storage.js';
 import { openPublicationDraft, pausePublication, wasPausedHere } from '../editor/publication-management.js';
@@ -14,7 +14,8 @@ import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js';
 import { detectInApp } from './inapp.js';
 import { finishGoogleLogin } from './google-login.js';
-import * as api from './api.js?v=manage1';
+import * as api from './api.js?v=feedback1';
+import { authorFeedback } from './author-feedback.js';
 import { darkToggle } from '../reader/screens.js';
 import { setDark } from '../reader/mode.js';
 
@@ -116,7 +117,9 @@ async function profileView(me) {
   } });
 
   const list = el('ul', { class: 'my-works' }, el('li', { class: 'hint', text: '불러오는 중…' }));
-  const inbox = el('div', { class: 'inbox' });
+  const worksRequest = api.myWorks(me.user.id);
+  const inbox = authorFeedback(api, worksRequest);
+  const reports = el('div', { class: 'inbox' });
   const store = createStorage();
   page(me,
     next ? el('a', { class: 'btn primary big', href: next, text: '← 원래 보던 곳으로' }) : null,
@@ -127,21 +130,22 @@ async function profileView(me) {
         el('p', { class: 'hint', text: api.providerLabel(me.user) ? `${api.providerLabel(me.user)}로 로그인했어요` : '로그인했어요' }),
       ),
     ),
+    inbox,
     el('section', { class: 'panel' },
       el('span', { class: 'field-label', text: '닉네임 바꾸기' }),
       el('div', { class: 'inline-row' }, nick, save),
     ),
     el('h2', { class: 'section-title', text: '내가 올린 작품' }),
     list,
-    inbox,
+    reports,
     el('a', { class: 'btn', href: 'write.html', text: '글쓰기' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
   );
 
   try {
-    const works = await api.myWorks(me.user.id);
+    const works = await worksRequest;
     list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w, me.user.id, store)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
-    if (works.length) fillInbox(inbox, works);
+    if (works.length) fillStuckReports(reports, works);
   } catch (e) {
     list.replaceChildren(el('li', { class: 'form-error', text: e.message }));
   }
@@ -198,54 +202,32 @@ function myWorkItem(work, userId, store) {
   return item;
 }
 
-/**
- * 응원 보관함 + 막힘 제보 (내 작품에 온 것만. 서버 규칙이 남의 것은 안 줌)
- * 응원 쪽지는 보낸 사람이 안 보여요 (익명)
- */
-async function fillInbox(box, works) {
+/** Keep the existing author's reading-stuck reports separate from reader reactions. */
+async function fillStuckReports(box, works) {
   const titles = new Map(works.map((w) => [w.id, w.title]));
-  const titleOf = (id) => titles.get(id) ?? '지운 작품';
-  const [notes, stuck] = await Promise.all([api.cheerInbox().catch(() => null), api.stuckReports().catch(() => null)]);
-
-  const noteList = el('ul', { class: 'note-list' });
-  for (const n of notes ?? []) {
+  const stuck = await api.stuckReports().catch(() => []);
+  if (!box.isConnected || !stuck.length) return;
+  const list = el('ul', { class: 'note-list' });
+  const heading = el('h2', { class: 'section-title', text: `막힘 제보 ${stuck.length}` });
+  for (const s of stuck) {
+    if (!titles.has(s.work_id)) continue;
     const item = el('li', { class: 'panel note' },
-      el('p', { class: 'note-meta', text: `${titleOf(n.work_id)} · ${formatDate(new Date(n.created_at).getTime())}` }),
-      el('p', { class: 'note-body', text: n.body }));
-    item.append(confirmButton({ label: '지우기', confirmLabel: '한 번 더 누르면 지워요', className: 'btn small ghost', onConfirm: async () => {
-      try {
-        await api.deleteCheer(n.id);
-        item.remove();
-      } catch (e) {
-        toast(e.message);
-      }
-    } }));
-    noteList.append(item);
-  }
-  const stuckList = el('ul', { class: 'note-list' });
-  for (const s of stuck ?? []) {
-    const item = el('li', { class: 'panel note' },
-      el('p', { class: 'note-meta', text: `${titleOf(s.work_id)} · ${formatDate(new Date(s.last_at).getTime())}` }),
+      el('p', { class: 'note-meta', text: `${titles.get(s.work_id)} · ${formatDate(new Date(s.last_at).getTime())}` }),
       el('p', { class: 'note-body', text: `장면 「${s.scene_id}」의 ${s.block_index + 1}번째 블록 근처에서 막혔어요 (${s.reports}번 제보)` }));
     item.append(el('button', { class: 'btn small ghost', type: 'button', text: '고쳤어요 (지우기)', onclick: async () => {
       try {
         await api.deleteStuck(s.work_id, s.scene_id, s.block_index);
         item.remove();
+        heading.textContent = `막힘 제보 ${list.children.length}`;
+        if (!list.children.length) box.replaceChildren();
       } catch (e) {
         toast(e.message);
       }
     } }));
-    stuckList.append(item);
+    list.append(item);
   }
-  box.replaceChildren(...[
-    el('h2', { class: 'section-title', text: `응원 보관함 ${notes?.length ?? 0}` }),
-    el('p', { class: 'hint', text: '독자가 엔딩에서 보낸 비공개 쪽지예요. 나만 읽을 수 있고, 보낸 사람은 보이지 않아요.' }),
-    notes === null ? el('p', { class: 'form-error', text: '응원 쪽지를 불러오지 못했어요.' })
-      : notes.length ? noteList : el('p', { class: 'hint', text: '아직 받은 쪽지가 없어요.' }),
-    stuck?.length ? el('h2', { class: 'section-title', text: `막힘 제보 ${stuck.length}` }) : null,
-    stuck?.length ? el('p', { class: 'hint', text: '독자가 "여기서 막혔어요"를 누른 곳이에요. 에디터 검사 탭에서 연결을 확인해 보세요.' }) : null,
-    stuck?.length ? stuckList : null,
-  ].filter(Boolean)); // null이 "null" 글자로 들어가지 않게
+  if (list.children.length) box.replaceChildren(heading,
+    el('p', { class: 'hint', text: '독자가 읽다가 막혔다고 알려 준 곳이에요. 에디터에서 연결을 확인해 보세요.' }), list);
 }
 
 async function render() {

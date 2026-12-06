@@ -389,14 +389,33 @@ export async function deleteComment(id) {
   check(await need().from('comments').delete().eq('id', id));
 }
 
+export const AUTHOR_FEEDBACK_PAGE = 16;
+
+/** Comment inbox for the signed-in author. The ownership filter is part of the DB query. */
+export async function listReceivedComments({ workId, page = 0 } = {}) {
+  const user = await getUser();
+  if (!user?.id) throw new Error('로그인한 작가만 확인할 수 있어요.');
+  const first = page * AUTHOR_FEEDBACK_PAGE;
+  let query = need().from('comments')
+    .select('id, work_id, body, created_at, author:profiles!comments_user_id_fkey(nickname), work:works!comments_work_id_fkey!inner(author_id)')
+    .eq('work.author_id', user.id);
+  if (workId) query = query.eq('work_id', workId);
+  return check(await query.order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(first, first + AUTHOR_FEEDBACK_PAGE)) ?? [];
+}
+
 // ── 응원 쪽지 (작가만 읽음, 보낸 사람은 작가에게 익명) ──
 export async function sendCheer(workId, body, endingId = null) {
   // 보낸 사람은 다시 읽을 수 없어서, 넣은 뒤 돌려받지 않음(select 안 함)
   check(await need().from('cheer_notes').insert({ work_id: workId, body, ending_id: endingId }));
 }
 /** 내 작품들에 온 응원 쪽지 (서버 규칙상 내 작품 것만 옴) */
-export async function cheerInbox() {
-  return check(await need().from('cheer_notes').select('id, work_id, body, ending_id, created_at').order('created_at', { ascending: false }).limit(200)) ?? [];
+export async function cheerInbox({ workId, page = 0 } = {}) {
+  const first = page * AUTHOR_FEEDBACK_PAGE;
+  let query = need().from('cheer_notes').select('id, work_id, body, ending_id, created_at');
+  if (workId) query = query.eq('work_id', workId);
+  return check(await query.order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(first, first + AUTHOR_FEEDBACK_PAGE)) ?? [];
 }
 export async function deleteCheer(id) {
   check(await need().from('cheer_notes').delete().eq('id', id));
