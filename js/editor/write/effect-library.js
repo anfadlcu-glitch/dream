@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=court1';
-import { TOOL_GROUPS } from './groups.js?v=rally3';
+import { TOOL_GROUPS } from './groups.js?v=toolbar1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=court1';
 
@@ -11,7 +11,15 @@ export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
   ['notice', '공지'], ['talk', '대화'], ['paper', '종이·단서'],
   ['device', '사진·장치'], ['flow', '분기·엔딩'],
+  ['court', TOOL_GROUPS.find(({ id }) => id === 'court').label], ['fx', TOOL_GROUPS.find(({ id }) => id === 'fx').label],
 ];
+
+// Keep stored recent-use IDs and the existing custom-copy forms stable when moving a tool.
+function itemKey(group, id) {
+  if (group !== 'court') return `${group}:${id}`;
+  const previous = ['managerNote', 'wipeFog'].includes(id) ? 'paper' : id === 'courtLook' ? 'flow' : 'device';
+  return `${previous}:${id}`;
+}
 
 export const EFFECTS = [
   ...soundOptions(true).map(({ id, ...sound }) => ({ ...sound, id: `sound:${id}`, audio: id, category: 'sound' })),
@@ -26,8 +34,8 @@ export const EFFECTS = [
   ...NOTICE_TEMPLATES.map(({ mode, label, desc, line }) =>
     ({ id: `notice:${mode}`, category: 'notice', label, desc, forms: [{ label: '넣기', lines: [line] }] })),
   { id: 'image', category: 'device', label: '사진과 사진 퍼즐', desc: '사진을 올려 일반 사진, 흐린 사진, 찢어진 사진 등을 넣어요.', action: 'photo' },
-  ...TOOL_GROUPS.flatMap(({ id, items }) => items.filter((item) => !['sound', 'sceneCut'].includes(item.id)).map((item) =>
-    ({ ...item, id: `${id}:${item.id}`, category: ['system', 'warning'].includes(item.id) ? 'notice' : id === 'fx' ? 'screen' : id }))),
+  ...TOOL_GROUPS.flatMap(({ id, items }) => items.map((item) =>
+    ({ ...item, id: itemKey(id, item.id), category: id }))),
 ];
 
 const SYNONYMS = {
@@ -62,7 +70,10 @@ export function effectResults(category, query, recent = []) {
     const fields = [item.label, categoryLabel, item.desc, SYNONYMS[item.id], ...(item.forms ?? []).flatMap(({ label, lines }) => [label, ...lines])].map(fold);
     return words.every((word) => fields.some((field) => field.includes(word)));
   });
-  if (category !== 'home') return EFFECTS.filter((item) => item.category === category);
+  if (category !== 'home') return EFFECTS.filter((item) => item.category === category
+    || (category === 'notice' && ['fx:system', 'fx:warning'].includes(item.id))
+    || (category === 'screen' && item.category === 'fx' && !['fx:system', 'fx:warning', 'fx:sound', 'fx:sceneCut'].includes(item.id))
+    || (category === 'paper' && item.id === 'paper:wipeFog'));
   return [...new Set([...recent, ...RECOMMENDED])].slice(0, 8).map((id) => EFFECTS.find((item) => item.id === id)).filter(Boolean);
 }
 
@@ -111,12 +122,20 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     for (const button of filters.children) button.setAttribute('aria-pressed', String(!searching && button.dataset.category === category));
     counter.textContent = searching ? `전체 검색 · ${matches.length}개` : category === 'home'
       ? '최근 사용한 효과와 자주 쓰는 효과부터 보여 줘요.' : `${matches.length}개 연출`;
-    results.replaceChildren(...matches.map((item) => {
+    const collapse = !searching && ['court', 'fx', 'screen'].includes(category);
+    const renderItem = (item) => {
       const acts = [];
       if (item.audio) {
         acts.push(action('미리 듣기', (e) => { preview = previewSound(item.audio, e); }, false, `${item.label} 미리 듣기`));
         acts.push(action('넣기', () => select(item, 'sound'), true, `${item.label} 넣기`));
       }
+      if (item.action === 'sound') acts.push(action('효과음 고르기', () => {
+        search.value = '';
+        category = 'sound';
+        results.scrollTop = 0;
+        draw();
+        filters.querySelector('[data-category="sound"]')?.focus();
+      }, true));
       if (item.tool && picked) acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'cinematic'), true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
@@ -128,9 +147,9 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       }, true, `${item.label} 문구 직접 쓰기`));
       const forms = item.forms ?? [];
       if (forms.length) {
-        const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '예시 넣기' : label,
+        const formButton = ({ label, lines }) => action(forms.length === 1 ? category === 'notice' || item.category === 'notice' ? '넣기' : '예시 넣기' : label,
           () => select(item, 'form', lines), !acts.length && forms.length === 1,
-          forms.length === 1 ? `${item.label} ${item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
+          forms.length === 1 ? `${item.label} ${category === 'notice' || item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
         else acts.push(el('details', { class: 'w-library-forms' }, el('summary', { text: `양식 ${forms.length}개` }),
           el('div', { class: 'w-library-actions' }, forms.map(formButton))));
@@ -140,7 +159,14 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           item.fresh ? el('span', { class: 'w-library-new', text: '새 연출' }) : null,
           el('p', { text: item.desc })),
         el('div', { class: 'w-library-actions' }, acts));
-    }));
+    };
+    const main = collapse ? matches.filter((item) => !item.more) : matches;
+    const more = collapse ? matches.filter((item) => item.more) : [];
+    results.replaceChildren(...main.map(renderItem));
+    if (more.length) results.append(el('li', {},
+      el('details', { class: 'w-library-more' },
+        el('summary', { text: `그 밖에 (${more.length})` }),
+        el('ul', { class: 'w-library-more-list' }, more.map(renderItem)))));
     if (!results.childElementCount) results.append(el('li', { class: 'w-library-empty', text: '찾는 연출이 없어요. 짧은 단어로 다시 검색해 보세요.' }));
   };
   for (const [id, label] of EFFECT_CATEGORIES) filters.append(el('button', {

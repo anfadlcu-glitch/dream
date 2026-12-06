@@ -50,3 +50,22 @@ test('경기장 소리 5종을 보관함 검색에서 찾아 원고에 태그로
     assert.equal(story.scenes[story.start].blocks[0].sfx, id);
   }
 });
+
+test('경기·로맨스와 공포·연출의 기본·접힌 도구 및 기존 바로가기를 유지한다', () => {
+  const court = effectResults('court', '');
+  assert.deepEqual(court.filter(({ more }) => !more).map(({ label }) => label), [
+    '점수판 넘기기', '리시브 타이밍', '하이파이브', '응원 함성', '테이핑 해주기', '타임아웃·시합 종료',
+  ]);
+  assert.deepEqual(court.filter(({ more }) => more).map(({ label }) => label), [
+    '이어폰 나눠 끼기', '창문 김 닦기', '매니저 노트', '관중석 시선 선택', '눈맞춤', '창문에 이어 그리기',
+    '작전타임 보급', '날아오는 공 잡기', 'MVP 수첩',
+  ]);
+  assert.ok(court.every((item) => !effectResults('device', '').includes(item)));
+  assert.ok(effectResults('home', '반쪽 하트').some(({ id, more }) => id === 'device:windowdraw' && more));
+  assert.equal(effectResults('home', '', ['device:scoreboard'])[0].category, 'court');
+  assert.deepEqual(effectResults('fx', '').filter(({ more }) => !more).map(({ id }) => id),
+    ['system', 'warning', 'sound', 'type', 'blood', 'blackout', 'shake', 'spoiler'].map((id) => `fx:${id}`));
+  assert.ok(effectResults('fx', '').find(({ id }) => id === 'fx:sceneCut').more);
+  assert.ok(effectResults('notice', '').some(({ id }) => id === 'fx:warning'));
+  assert.ok(effectResults('paper', '').some(({ id }) => id === 'paper:wipeFog'));
+});

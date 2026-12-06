@@ -1,4 +1,4 @@
-// 글쓰기 에디터 5개 대분류 툴바: 예시가 모두 바로 읽히는지, 예전 버튼이 빠지지 않았는지
+// 글쓰기 에디터 6개 대분류 툴바: 예시가 모두 바로 읽히는지, 예전 버튼이 빠지지 않았는지
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseStory } from '../js/editor/parser.js';
@@ -9,16 +9,17 @@ import { LINE_TOOLS, WRAP_TOOLS, insertScreenTemplate } from '../js/editor/write
 
 const all = TOOL_GROUPS.flatMap((g) => g.items);
 
-test('대분류는 정해진 5개', () => {
-  assert.deepEqual(TOOL_GROUPS.map((g) => g.label), ['대화', '종이·단서', '장치·퍼즐', '공포·연출', '분기·흐름']);
+test('대분류는 정해진 6개', () => {
+  assert.deepEqual(TOOL_GROUPS.map((g) => g.label), ['대화', '종이·단서', '장치·퍼즐', '공포·연출', '분기·흐름', '경기·로맨스']);
 });
 
 test('요청한 항목이 모두 겉에 보임', () => {
   const shown = (gid) => TOOL_GROUPS.find((g) => g.id === gid).items.filter((i) => !i.more).map((i) => i.label);
   assert.deepEqual(shown('talk'), ['마주 보고 말하기', '카톡 대화', '전화 수신', 'DM 쪽지', '느리게 도착', '빠르게 도착', '망설임', '다음 날', '읽음 기다리기']);
-  assert.deepEqual(shown('paper'), ['안내문', '포스트잇', '매니저 노트', '접힌 쪽지', '구겨진 종이', '종이 뒷면', '눌린 글씨', '김 닦기', '비밀 잉크', '검열 긁기', '증거 수집', '두 기록 비교']);
-  assert.deepEqual(shown('device'), ['타임아웃·시합 종료', '테이핑 해주기', '점수판 넘기기', '리시브', '하이파이브', '응원 게이지', '눈맞춤', '창문에 이어 그리기', '작전타임 보급', '날아오는 공 잡기', 'MVP 수첩', '가상 휴대폰', '키패드 자물쇠', '다이얼 자물쇠', '라디오 주파수', '조각 퍼즐', '추리 보드']);
-  assert.deepEqual(shown('fx'), ['시스템창', '효과음', '빗소리 시작', '배경음 끊기', '남는 한 문장', '장면 전환', '경고창', '타자', '피 흐르는 글씨', '창문 글씨', '암전', '흔들림', '과호흡', '글자바뀜', '글리치', '스포 가림막']);
+  assert.deepEqual(shown('paper'), ['안내문', '포스트잇', '접힌 쪽지', '구겨진 종이', '종이 뒷면', '눌린 글씨', '비밀 잉크', '검열 긁기', '증거 수집', '두 기록 비교']);
+  assert.deepEqual(shown('device'), ['가상 휴대폰', '키패드 자물쇠', '다이얼 자물쇠', '라디오 주파수', '조각 퍼즐', '추리 보드']);
+  assert.deepEqual(shown('fx'), ['시스템창', '경고창', '효과음', '타자', '피 흐르는 글씨', '암전', '흔들림', '스포 가림막']);
+  assert.deepEqual(shown('court'), ['점수판 넘기기', '리시브 타이밍', '하이파이브', '응원 함성', '테이핑 해주기', '타임아웃·시합 종료']);
   assert.deepEqual(shown('flow'), ['선택지', '타이머', '침묵', '기억 조건', '엔딩']);
 });
 
