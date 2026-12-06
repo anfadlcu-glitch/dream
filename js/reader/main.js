@@ -12,8 +12,8 @@
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory, evidenceList } from '../engine/story.js?v=mono1';
-import { newGame } from '../engine/player.js?v=match1';
-import { restoreReplayCheckpoint } from '../engine/replay.js?v=match1';
+import { newGame } from '../engine/player.js?v=place1';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';

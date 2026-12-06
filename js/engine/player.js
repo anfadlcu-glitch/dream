@@ -14,6 +14,7 @@
  *   tries: { 'scene1:4': 2 },  // 잠금장치·추리에서 지금까지 틀린 횟수 (새로고침해도 이어짐. 풀면 지움)
  *   timers: { 'scene1:4': { at: 1700000000000 } | { used: 12000 } },  // 제한 시간: 실시간(at=시작 시각) / 보는 동안만(used=흐른 ms)
  *   calls: [{ from: 'c1', number, dir: 'in'|'out', result: 'answered'|'declined', scene }],  // 통화 기록 (휴대폰 통화 앱에 보임)
+ *   place: 'gym',      // 지금 장소 배경 (장면이 바뀌어도 남음. 없으면 기본 종이)
  * }
  */
 import { evaluate } from './conditions.js';
@@ -21,6 +22,7 @@ import { applyEffects, createVars } from './state.js';
 import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { phoneAttemptLimit } from './phone-lock.js';
+import { PLACE_MOODS } from './story.js?v=place1';
 
 export function newGame(story) {
   return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };
@@ -63,6 +65,11 @@ export function step(story, game) {
     if (block.type === 'ending') {
       next.endingId = block.endingId ?? null;
       if ('matchClock' in next) delete next.matchClock;
+    }
+    if (block.type === 'mood' && (PLACE_MOODS.includes(block.mood) || block.mood === 'none')) {
+      // 장소 배경은 세이브에 남겨서, 장면을 넘기거나 불러와도 그대로 깔려 있게
+      if (block.mood === 'paper' || block.mood === 'none') delete next.place;
+      else next.place = block.mood;
     }
     if (block.type === 'memory') {
       // 기억: 화면에 아무것도 안 그리고 변수만 바꿈 ([기억: 해원을_믿음])
