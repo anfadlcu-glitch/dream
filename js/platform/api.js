@@ -273,7 +273,7 @@ export async function myWorks(userId) {
 }
 
 // 발행 탭: 내 작업 연결과 실제 공개 범위만 확인해요. 큰 본문은 내려받지 않아요.
-const PUBLICATION_STATUS = 'id, title, visibility, blinded, cover_path, cover_source, format, genres, appearance, links, comments_off, updated_at';
+const PUBLICATION_STATUS = 'id, title, visibility, blinded, cover_path, cover_source, format, genres, appearance, links, comments_off, updated_at, reading_mode:story->meta->>readingMode';
 
 export async function getOwnWorkStatus(workId, userId) {
   if (!workId || !userId) return null;

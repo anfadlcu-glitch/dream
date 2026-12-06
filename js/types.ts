@@ -38,6 +38,7 @@ export interface StoryMeta {
   summary?: string;
   warnings?: string[];
   hasSound?: boolean;
+  readingMode?: 'dark' | 'light'; // 작가의 선택적 읽기 화면 추천
   theme?: string;
   genre?: string;
 }
