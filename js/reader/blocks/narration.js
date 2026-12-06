@@ -3,7 +3,7 @@
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
 import { el, formatClass, writeText, setMarkedText } from '../dom.js';
-import { drawEffect } from './effect.js';
+import { drawEffect } from './effect.js?v=flow1';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };

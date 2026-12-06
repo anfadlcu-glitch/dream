@@ -6,7 +6,8 @@
  */
 import { el } from '../dom.js';
 import { judgeDeduction } from '../../engine/player.js';
-import { openBoard } from '../board.js';
+import { openBoard } from '../board.js?v=flow1';
+import { evidenceList, earnedEvidenceNames } from '../../engine/story.js?v=flow1';
 
 const PARTIAL = '방향은 맞아. 하지만 아직 이어야 할 증거가 더 있다.';
 const WRONG = '연결이 맞지 않는다. 다시 생각해 보자.';
@@ -35,8 +36,9 @@ export function drawDeduce(block, ctx) {
 
   const max = block.maxTries ?? null;
   const used = () => ctx.tries?.() ?? 0;
+  const catalog = evidenceList(ctx.story);
   const ownedAll = () => {
-    const owned = new Set((ctx.items?.() ?? []).filter((it) => it.kind === 'evidence').map((it) => it.name));
+    const owned = earnedEvidenceNames(ctx.items?.(), catalog);
     return need.every((n) => owned.has(n));
   };
   let done = false;

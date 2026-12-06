@@ -4,7 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
-import { canPair } from '../../engine/block-pair.js';
+import { canPair } from '../../engine/block-pair.js?v=flow1';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
@@ -12,7 +12,7 @@ import { conditionEditor, effectsEditor } from './condition.js';
 import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, cleanFormat } from '../../engine/story.js';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=flow1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -435,9 +435,19 @@ function imageSceneBlock(ctx, block, body) {
 }
 
 function narration(ctx, block, body) {
+  const nameFor = (value) => (EFFECT_NAMES[value] ?? value).split(' (')[0];
+  const label = () => block.screenFx ? `화면 연출: ${nameFor(block.screenFx)}` : '+ 화면 연출 추가하기';
+  const styles = [{ value: '', label: '없음' }, ...INLINE_SCREEN_EFFECTS.map((value) => ({ value, label: EFFECT_NAMES[value] ?? value }))];
+  const screen = fold(label(), field('화면 연출', selectBox(styles, block.screenFx, (value) => {
+    if (value) block.screenFx = value;
+    else delete block.screenFx;
+    screen.querySelector('summary').textContent = label();
+    ctx.changed();
+  }, { 'aria-label': '지문에 넣을 화면 연출' }), '이 지문이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'));
   body.append(
     textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }),
     formatEditor(ctx, block),
+    screen,
     soundField(ctx, block, true),
   );
 }

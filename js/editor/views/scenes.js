@@ -2,8 +2,8 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textInput, selectBox, smallButton, toast, fold } from '../ui.js';
-import { blockCard, sceneOptions } from './blocks.js?v=pair1';
-import { pairedWithPrevious } from '../../engine/block-pair.js';
+import { blockCard, sceneOptions } from './blocks.js?v=flow1';
+import { pairedWithPrevious } from '../../engine/block-pair.js?v=flow1';
 import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=puzzlecopy1';
 import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js';
 import { openPasteSheet } from './paste.js';
