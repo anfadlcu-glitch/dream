@@ -11,7 +11,7 @@
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
-import { cleanTextSpans } from './text-spans.js';
+import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js?v=rally3';
@@ -178,6 +178,7 @@ export const TUNE_LIMITS = { freq: [1, 2000], tolerance: [0.05, 2] };
 export const BREATH_STRENGTHS = ['normal', 'strong'];
 
 export const TEXT_FORMAT = {
+  delivery: ['thought', 'aside'],
   size: ['small', 'large', 'xlarge'],
   align: ['center', 'right'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],

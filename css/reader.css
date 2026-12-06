@@ -3410,3 +3410,34 @@ body.reduce-motion .log > .cut-focus-line { animation: none; }
   to { opacity: 1; transform: perspective(15rem) rotateX(0); }
 }
 @media (prefers-reduced-motion: reduce) { .court-digit-flip { animation: none; } }
+
+/* Narration, not a chat bubble: one readable, softly edged island of text. */
+.reader :is(.fmt-delivery-thought, .fmt-delivery-aside) {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(100%, 36ch);
+  margin: .75em auto;
+  padding: .85em clamp(.85rem, 5vw, 1.85rem);
+  border: 0;
+  border-radius: 48% 38% 45% 42% / 39% 47% 38% 49%;
+  text-align: center;
+  color: var(--color-text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  background: radial-gradient(ellipse at 42% 45%,
+    color-mix(in srgb, var(--color-accent) 13%, var(--color-surface-muted)) 8%,
+    color-mix(in srgb, var(--color-accent) 8%, transparent) 55%, transparent 76%);
+}
+.reader .fmt-delivery-aside {
+  background: radial-gradient(ellipse at 50% 54%,
+    color-mix(in srgb, var(--color-text) 10%, transparent) 0%,
+    color-mix(in srgb, var(--color-text) 6%, transparent) 49%, transparent 74%);
+  transition: opacity 180ms ease-out;
+}
+.reader .fmt-delivery-aside.monologue-dismissed { opacity: 0; }
+.reader .onecut-history .fmt-delivery-aside.monologue-dismissed { opacity: 1; }
+body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reader .fmt-delivery-aside { transition: none; }
+}

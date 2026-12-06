@@ -2,13 +2,19 @@
  * 대사: 캐릭터 이름 + 말풍선. character가 "me"면 드림주(독자)의 대사
  * kind: say(보통) / thought(속마음: 점선 구름) / shout(외침: 크고 굵게) / whisper(속삭임: 작고 흐리게)
  */
-import { el, avatar, formatClass, writeText, styledTextParts } from '../dom.js?v=cinema1';
+import { el, avatar, formatClass, writeText, styledTextParts } from '../dom.js?v=mono1';
+import { drawNarration } from './narration.js?v=mono1';
 import { DIALOGUE_KINDS } from '../../engine/story.js';
 
 const KIND_NAMES = { thought: '속마음', shout: '', whisper: '속삭임', phone: '📞 전화 너머', echo: '메아리', sing: '♪' };
 const FACE_KINDS = { thought: '속마음', shout: '외침', whisper: '속삭임', phone: '전화 너머', echo: '메아리', sing: '노래' };
 
 export async function drawDialogue(block, ctx) {
+  const spans = block.textSpans ?? [];
+  const whole = spans.length > 0 && spans[0].format?.delivery && spans[0].start === 0 &&
+    spans.at(-1).end === block.text.length && spans.every((span, i) => span.format?.delivery === spans[0].format.delivery &&
+      (i === 0 || span.start === spans[i - 1].end));
+  if (block.format?.delivery || whole) return drawNarration(block, ctx);
   const who = ctx.character(block.character);
   const mine = block.character === 'me';
   const kind = DIALOGUE_KINDS.includes(block.kind) ? block.kind : 'say';
