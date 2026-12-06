@@ -16,7 +16,7 @@ import { createEmptyStory, randomWorkId } from './model.js';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=20261206-1';
 import { homeView } from './views/home.js';
-import { scenesView } from './views/scenes.js?v=studio1';
+import { scenesView } from './views/scenes.js?v=puzzlecopy1';
 import { charactersView } from './views/characters.js';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';

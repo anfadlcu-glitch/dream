@@ -32,7 +32,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=preview2';
-import { openEffectLibrary, wrapCutLine } from './effect-library.js?v=effects1';
+import { openEffectLibrary, wrapCutLine } from './effect-library.js?v=puzzlecopy1';
 import { insertSound } from './sound-edit.js';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=preview2';
 import { lineRange, reviewDraft } from './draft-review.js';

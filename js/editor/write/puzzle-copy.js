@@ -1,0 +1,73 @@
+import { el } from '../../reader/dom.js';
+import { openSheet } from '../../reader/screens.js';
+import { field } from '../ui.js';
+
+const FORM = {
+  'device:flashlight': [
+    ['text', '화면에 보일 설명', 500, 'multi'],
+    ['clue', '비춰서 찾을 단서', 200, 'required'],
+    ['taboo', '비추면 안 되는 대상 (선택)', 200],
+  ],
+  'device:jigsaw': [['title', '퍼즐 제목 (선택)', 60], ['text', '조각을 맞춘 뒤 보여 줄 문구', 600, 'required-multi']],
+  'device:tune': [['target', '정답 주파수 (MHz)', 6, 'number'], ['line', '주파수를 맞추면 나올 대사', 300, 'required']],
+  'fx:breath': [['text', '숨을 고르기 전에 보여 줄 문구', 1000, 'required']],
+};
+
+export const hasPuzzleCopy = (id) => Object.hasOwn(FORM, id);
+
+export function puzzleCopyLines(id, values) {
+  const split = (key, v) => String(v ?? '').split(/\r?\n/).filter((s) => s.trim()).map((s) => `${key}: ${s}`);
+  const target = String(values.target ?? '').trim() || '98.5';
+  switch (id) {
+    case 'device:flashlight':
+      if (!values.clue?.trim()) return null;
+      return ['[손전등]', ...split('설명', values.text), ...split('단서', values.clue), ...split('금기', values.taboo)];
+    case 'device:jigsaw':
+      if (!values.text?.trim() || /\]/.test(values.title ?? '')) return null;
+      return [values.title?.trim() ? `[조각퍼즐: ${values.title}]` : '[조각퍼즐]', ...split('내용', values.text)];
+    case 'device:tune':
+      if (!values.line?.trim() || !/^\d+(?:\.\d+)?$/.test(target) || Number(target) < 88 || Number(target) > 108) return null;
+      return [`[주파수: ${target}]`, ...split('성공대사', values.line)];
+    case 'fx:breath':
+      return values.text?.trim() ? [`[과호흡] ${values.text}`] : null;
+    default: return null;
+  }
+}
+
+export function openPuzzleCopy(item, onInsert) {
+  const controls = new Map();
+  const error = el('p', { class: 'form-error', role: 'alert' });
+  const fields = FORM[item.id].map(([key, label, limit, kind]) => {
+    const multiline = kind?.includes('multi');
+    const input = el(multiline ? 'textarea' : 'input', {
+      type: multiline ? null : kind === 'number' ? 'number' : 'text',
+      rows: multiline ? 3 : null, maxlength: kind === 'number' ? null : limit,
+      min: kind === 'number' ? 88 : null, max: kind === 'number' ? 108 : null, step: kind === 'number' ? 0.1 : null,
+      placeholder: kind === 'number' ? '98.5' : null, 'aria-label': label,
+    });
+    controls.set(key, input);
+    return field(label, input);
+  });
+  const form = el('form', { class: 'stack', novalidate: true }, fields, error,
+    el('button', { class: 'btn primary', type: 'submit', text: '내 문구 넣기' }));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if ([...controls.values()].some(input => input.validity.badInput)) {
+      error.textContent = '주파수는 88~108 사이 숫자로 써 주세요.';
+      return;
+    }
+    const lines = puzzleCopyLines(item.id, Object.fromEntries([...controls].map(([key, input]) => [key, input.value])));
+    if (!lines) {
+      error.textContent = item.id === 'device:tune' ? '대사를 쓰고, 주파수는 88~108 사이 숫자로 써 주세요.'
+        : item.id === 'device:jigsaw' ? '내용을 써 주세요. 제목에는 ]를 넣을 수 없어요.'
+        : '삽입할 문구를 먼저 써 주세요.';
+      return;
+    }
+    close();
+    onInsert(lines);
+  });
+  const close = openSheet(`${item.label} 문구 쓰기`, () => [
+    el('p', { class: 'hint', text: '입력한 문구만 원고에 넣어요. 예시를 자동으로 채우지 않아요.' }),
+    form,
+  ]);
+}

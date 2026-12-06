@@ -243,7 +243,7 @@ export function newBlock(type, story) {
     case 'callend': return { type };
     case 'rewrite': return { type, from: '', to: '' };
     case 'rename': return { type, from: '', to: '', ms: 2500 };
-    case 'redact': return { type, parts: [{ text: '보고서 내용: ' }, { secret: '비밀' }], effects: [] };
+    case 'redact': return { type, parts: [{ text: '' }, { secret: '' }], effects: [] };
     case 'tune': return { type, target: 98.5, min: 88, max: 108, tolerance: 0.3, line: '', correct: { effects: [] } };
     case 'flashlight': return { type, text: '', clue: '', correct: { effects: [] } };
     case 'jigsaw': return { type, title: '', text: '', correct: { effects: [] } };
