@@ -2589,7 +2589,7 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
   background: var(--color-dark-room); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: none; outline-offset: 4px;
 }
 .fl-room:focus-visible { outline: 2px solid var(--color-accent); }
-.fl-item { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); max-width: 44%; margin: 0; font-size: 0.9rem; line-height: 1.4; text-align: center; }
+.fl-item { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); min-inline-size: 44px; min-block-size: 44px; display: grid; place-items: center; font-size: 0.9rem; line-height: 1.4; text-align: center; }
 .fl-clue { color: var(--color-flash-clue); }
 .fl-taboo { color: var(--color-flash-taboo); font-weight: 700; }
 .fl-dark {
@@ -2598,11 +2598,17 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 }
 .fl-room:not(.lit) .fl-dark { background: var(--color-dark-room); }
 .fl-room.danger .fl-dark { background: radial-gradient(circle at var(--lx) var(--ly), transparent 0, transparent 40px, var(--color-flash-warn) 54px, var(--color-dark-room) 84px); }
-.fl-clue.seen, .b-flash.found .fl-clue { z-index: 2; text-decoration: underline 1px; text-underline-offset: 4px; }
-.b-flash.tripped .fl-taboo, .b-flash.saw-taboo .fl-taboo { z-index: 2; }
 .b-flash.flash .fl-room::after { content: ''; position: absolute; inset: 0; z-index: 3; background: var(--color-flash-white); pointer-events: none; animation: fl-flash 0.6s ease-out both; }
 @keyframes fl-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
-.fl-warn { margin: 10px 0 0; color: var(--color-redact-stamp); font-weight: 800; text-align: center; letter-spacing: 0.04em; }
+.fl-result {
+  margin: 10px 0 0; padding: 14px 16px;
+  color: var(--color-text); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-inline-start: 3px solid var(--color-accent-strong);
+  border-radius: var(--radius-card); text-align: start;
+}
+.fl-result-title { margin: 0 0 7px; font-weight: 800; font-size: 0.9rem; }
+.fl-result-text { margin: 0; font-size: 1rem; font-weight: 500; line-height: 1.7;
+  white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
 
 /* 조각 퍼즐: 돌아간 종이 4조각 → 한 장 */
 .b-jigsaw { margin: 18px 0; }

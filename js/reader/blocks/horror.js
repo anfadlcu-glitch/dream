@@ -413,18 +413,25 @@ export function flashSpots(block) {
 
 export function drawFlashlight(block, ctx) {
   const spots = flashSpots(block);
-  const clue = el('p', { class: 'fl-item fl-clue', text: ctx.text(block.clue ?? ''), vars: { '--x': `${spots.clue[0]}%`, '--y': `${spots.clue[1]}%` } });
-  const taboo = block.taboo ? el('p', { class: 'fl-item fl-taboo', text: ctx.text(block.taboo), vars: { '--x': `${spots.taboo[0]}%`, '--y': `${spots.taboo[1]}%` } }) : null;
+  const marker = (className, text, coordinates) => el('span', { class: `fl-item ${className}`, text, 'aria-hidden': 'true',
+    vars: { '--x': `${coordinates[0]}%`, '--y': `${coordinates[1]}%` } });
+  const clue = marker('fl-clue', '단서', spots.clue);
+  const taboo = block.taboo ? marker('fl-taboo', '주의', spots.taboo) : null;
   const dark = el('div', { class: 'fl-dark', 'aria-hidden': 'true' });
   const room = el('div', { class: 'fl-room', tabindex: '0', role: 'application', 'aria-label': '어두운 방. 손가락으로 불빛을 대고 잠깐 기다려 보세요. 키보드는 방향키로 움직이고 스페이스를 길게 누르세요.' }, clue, taboo, dark);
   const box = el('section', { class: 'b-flash' },
     block.text ? el('p', { class: 'fl-caption', text: ctx.text(block.text) }) : null,
     room);
 
+  function outcome(failed, announce = false) {
+    const content = ctx.text(failed ? block.taboo ?? '' : block.clue ?? '');
+    return el('div', { class: 'fl-result', role: announce ? 'status' : undefined, tabindex: announce ? '-1' : undefined },
+      el('p', { class: 'fl-result-title', text: failed ? '보면 안 되는 것을 비췄다.' : '발견한 단서' }),
+      content ? el('p', { class: 'fl-result-text', text: content }) : null);
+  }
+
   if (ctx.chosen !== undefined) {
-    room.removeAttribute('tabindex');
-    box.classList.add(ctx.chosen === 1 ? 'saw-taboo' : 'found');
-    if (ctx.chosen === 1) box.append(el('p', { class: 'fl-warn', text: '보면 안 되는 것을 비췄다.' }));
+    room.replaceWith(outcome(ctx.chosen === 1));
     ctx.append(box);
     return 1;
   }
@@ -443,18 +450,18 @@ export function drawFlashlight(block, ctx) {
     find();
   });
   box.append(status, el('div', { class: 'hr-actions' }, help), next);
-  clue.setAttribute('aria-hidden', 'true');
-  taboo?.setAttribute('aria-hidden', 'true');
-
   function find() {
     if (found || over) return;
+    const focused = document.activeElement === room || document.activeElement === help;
     found = true;
-    clue.classList.add('seen');
-    clue.removeAttribute('aria-hidden');
-    status.textContent = `단서를 찾았다: ${ctx.text(block.clue ?? '')}`;
+    off();
+    const result = outcome(false, true);
+    room.replaceWith(result);
+    status.remove();
     help.dataset.done = '1';
     help.hidden = true;
     next.hidden = false;
+    if (focused) result.focus({ preventScroll: true });
     ctx.vibrate?.(30);
   }
 
@@ -463,11 +470,9 @@ export function drawFlashlight(block, ctx) {
     over = true;
     next.hidden = true;
     help.hidden = true;
-    taboo?.removeAttribute('aria-hidden');
     box.classList.add('tripped');
     if (!ctx.reduceMotion) box.classList.add('flash'); // 한 번만 번쩍 (반복 없음)
-    status.textContent = '보면 안 되는 것을 비췄다.';
-    box.append(el('p', { class: 'fl-warn', role: 'alert', text: '보면 안 되는 것을 비췄다.' }));
+    status.replaceWith(outcome(true, true));
     ctx.vibrate?.([120, 60, 120]);
     setTimeout(() => { if (box.isConnected) ctx.onChoose(1); }, ctx.reduceMotion ? 900 : 1400);
   };
@@ -504,7 +509,7 @@ export function drawFlashlight(block, ctx) {
   function tick(now) {
     if (!room.isConnected || over || (pointer === null && !keyboard)) return;
     shine(now);
-    if (!over) frame = requestAnimationFrame(tick);
+    if (!over && !found) frame = requestAnimationFrame(tick);
   }
   const off = () => {
     cancelAnimationFrame(frame);
