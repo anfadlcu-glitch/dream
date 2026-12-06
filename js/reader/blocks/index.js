@@ -59,6 +59,8 @@ import { drawMvpnote } from './sports-note.js';
 import { drawReceive, drawCheer } from './sports-rally.js';
 import { drawHighfive } from './sports-highfive.js';
 
+import { drawVaultPuzzle } from './vault.js';
+
 export const DRAWERS = {
   receive: drawReceive,
   highfive: drawHighfive,
@@ -82,6 +84,7 @@ export const DRAWERS = {
   courtTaping: drawCourtTaping,
   scoreboard: drawScoreboard,
   dialogue: drawDialogue,
+  vaultPuzzle: drawVaultPuzzle,
   choice: drawChoice,
   messenger: drawMessenger,
   system: drawSystem,

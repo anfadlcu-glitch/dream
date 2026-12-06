@@ -1,0 +1,100 @@
+/* Physical props in the vault puzzle reader. */
+.vh-actions, .vh-pans, .vh-guess {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  margin-block: .55rem;
+}
+.vh-button, .vh-pan { min-height: 44px; touch-action: manipulation; }
+.vh-button:focus-visible, .vh-book:focus-visible, .vh-pan:focus-visible {
+  outline: 2px solid var(--color-accent-strong, currentColor);
+  outline-offset: 2px;
+}
+.vh-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
+  gap: .45rem;
+  padding: .55rem .55rem .75rem;
+  border: 1px solid currentColor;
+  border-bottom-width: .4rem;
+  border-radius: .45rem;
+}
+.vh-books .vh-book {
+  min-height: 4.2rem;
+  padding: .45rem;
+  border-inline-start: .35rem double currentColor;
+  border-radius: .3rem;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  transition: transform .15s;
+}
+.vh-book[aria-pressed="true"] {
+  color: var(--color-bg);
+  background: var(--color-text);
+  transform: translateY(-.22rem) scale(.94);
+}
+.vh-solved { box-shadow: 0 0 0 2px var(--color-accent-strong, currentColor); }
+.vh-pan-label { display: flex; min-width: 7.1rem; flex: 1 1 auto; gap: .25rem; flex-direction: column; }
+.vh-pan {
+  width: 100%;
+  background: var(--color-bg);
+  color: var(--color-text, inherit);
+  font: inherit;
+  border: 1px solid var(--color-border, currentColor);
+  border-radius: .35rem;
+  padding-inline: .45rem;
+}
+.vh-scale {
+  margin: .45rem auto;
+  width: min(85%, 18rem);
+  height: 4.3rem;
+  display: grid;
+  position: relative;
+  place-items: center;
+}
+.vh-scale::after { content: ''; position: absolute; bottom: .125rem; left: 50%; transform: translateX(-50%); width: 2.7rem; height: 1.6rem; border-radius: 95% 95% 0 0; border: .14rem solid currentColor; }
+.vh-beam {
+  width: 100%;
+  position: relative;
+  border-top: .15rem solid currentColor;
+  transition: transform .2s;
+}
+.vh-beam::before, .vh-beam::after {
+  content: '';
+  width: 1.65rem;
+  height: 1rem;
+  position: absolute;
+  border: .12rem solid currentColor;
+  border-radius: 0 0 50% 50%;
+}
+.vh-beam::after { right: 0; }
+.vh-scale[data-tilt="left"] .vh-beam { transform: rotate(-8deg); }
+.vh-scale[data-tilt="right"] .vh-beam { transform: rotate(8deg); }
+.vh-weigh-history { padding-inline-start: 1.6rem; }
+.vh-guess span { flex-basis: 100%; }
+.vh-lamp {
+  display: inline-flex;
+  gap: .45rem;
+  align-items: center;
+  border: 1px solid var(--color-border, currentColor);
+  border-radius: .7rem;
+  padding: .5rem .65rem;
+}
+.vh-lamp::before {
+  content: '';
+  border: 2px solid currentColor;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+}
+.vh-lamp:is([data-power="S"],[data-power="L"],[data-power="holding"])::before {
+  background: var(--color-vault-signal-on);
+  border-color: var(--color-vault-signal-edge);
+  box-shadow: 0 0 0 .15rem var(--color-vault-signal-halo);
+}
+.vh-key { touch-action: none; user-select: none; }
+.vh-transcript, .vh-entry { margin-block: .55rem; }
+@media (prefers-reduced-motion: reduce) {
+  .vh-beam, .vh-books .vh-book { transition: none; }
+}

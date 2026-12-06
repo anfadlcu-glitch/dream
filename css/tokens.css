@@ -1114,3 +1114,36 @@
   --place-vignette-cold: rgb(0 0 0 / 0.12);
   --place-tube: rgb(170 230 220 / 0.07);
 }
+
+/* Puzzle surfaces have their own lighting in both reading modes. */
+:root:is(html) {
+  --color-vault-film-table: #e6e4df;
+  --color-vault-film-border: #a6a8aa;
+  --color-vault-film-ink: #333237;
+  --color-vault-film-overlay-ink: #304291;
+  --color-vault-film-paper: #f8f2be;
+  --color-vault-film-overlay: #a6c7fb;
+  --color-vault-film-ready: #e3eadf;
+  --color-vault-film-ready-ink: #18451f;
+  --color-vault-wire-blue: #3858ad;
+  --color-vault-wire-red: #a0472a;
+  --color-vault-wire-green: #198564;
+  --color-vault-wire-purple: #823c89;
+  --color-vault-wire-gold: #996213;
+  --color-vault-wire-rose: #774054;
+  --color-vault-camera-bg: #40444b;
+  --color-vault-camera-border: #81848b;
+  --color-vault-camera-outline: #f9f6e0;
+  --color-vault-camera-hover: #ffffff24;
+  --color-vault-camera-found-outline: #fff5ae;
+  --color-vault-camera-found-bg: #fff5ae33;
+  --color-vault-camera-wall: #4b515b;
+  --color-vault-camera-floor: #303641;
+  --color-vault-camera-lines: #b1babf;
+  --color-vault-camera-object: #69727c;
+  --color-vault-camera-object-line: #e0e3e5;
+  --color-vault-camera-changed: #a4a8a5;
+  --color-vault-signal-on: #f0c063;
+  --color-vault-signal-edge: #80561c;
+  --color-vault-signal-halo: #c58e42;
+}

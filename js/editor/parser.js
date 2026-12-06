@@ -101,6 +101,7 @@ import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=simple1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
+import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -695,6 +696,29 @@ export function parseStory(source, options = {}) {
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
+    }
+
+    const vault = t.match(/^\[금고퍼즐\s*[:：]\s*([^\]]+)\]\s*(.*)$/);
+    if (vault) {
+      narr = chat = null;
+      const name = vault[1].trim();
+      const puzzle = VAULT_PUZZLES.find((id) => id === name || VAULT_LABELS[id] === name);
+      if (!puzzle) return fail(line, '장치·퍼즐 메뉴에서 금고 퍼즐 이름을 골라 주세요.');
+      const block = vaultExample(puzzle);
+      if (vault[2]) {
+        let spec;
+        try { spec = JSON.parse(vault[2]); }
+        catch { return fail(line, '퍼즐 설정은 예시와 같은 JSON 형식으로 써 주세요.'); }
+        if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return fail(line, '퍼즐 설정을 확인해 주세요.');
+        const data = vaultData(puzzle,spec.data ?? spec);
+        if (!data) return fail(line, '이 퍼즐에 맞지 않는 설정이에요. 장치·퍼즐 메뉴의 예시에서 시작해 보세요.');
+        block.data = data;
+        for (const key of ['title','prompt','hint']) if (typeof spec[key] === 'string') block[key] = spec[key];
+        if (typeof spec.success === 'string') block.success = {text:spec.success};
+      }
+      push(block,cond);
+      chars += block.prompt.length;
+      return;
     }
 
     const referee = t.match(/^\[(타임\s*아웃|시합\s*종료|경기\s*종료)\]\s*(.*)$/);

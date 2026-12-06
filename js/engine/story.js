@@ -22,6 +22,8 @@ import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-e
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
+import { normalizeVaultPuzzle } from './vault.js';
+
 export const CURRENT_SCHEMA_VERSION = 20;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
@@ -48,7 +50,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'sound', 'clock', 'notice',
   // 19버전: 장면 배경음·여운·이미지/기록 비교
   'ambient', 'echo', 'compare',
-  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', ...SPORT_BLOCKS];
+  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS];
 /** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
 export const BOARD_STYLES = ['anon', 'school'];
 /** 포스트잇 색 */
@@ -377,6 +379,7 @@ export function prepareStory(raw) {
       if (b.type === 'callend') { if (b.cut !== true) delete b.cut; }
       if (b.type === 'item') normalizeItem(b);
       if (b.type === 'deduce') normalizeDeduce(b);
+      if (b.type === 'vaultPuzzle') normalizeVaultPuzzle(b);
       if ((b.type === 'choice' || b.type === 'input') && b.timer !== undefined) normalizeTimer(b);
       if (!linkMatchClock(b)) delete b.matchClock;
       if (b.type === 'effect') {
@@ -628,6 +631,14 @@ export function prepareStory(raw) {
         for (const eff of block.effects) {
           const name = eff?.set ?? eff?.add;
           if (!story.variables[name]) warnings.push(`${where} 기억: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
+        }
+      }
+      if (block.type === 'vaultPuzzle') {
+        if (!block.data) errors.push(`${where}: 금고 퍼즐의 설정을 확인해 주세요.`);
+        if (block.success?.goto && !Object.hasOwn(story.scenes,block.success.goto)) errors.push(`${where}: 퍼즐 성공 후 이동할 장면이 없어요.`);
+        for (const eff of block.success?.effects ?? []) {
+          const name = eff.set ?? eff.add;
+          if (!Object.hasOwn(story.variables,name)) warnings.push(`${where}: 퍼즐이 바꾸는 변수 "${name}"을(를) 먼저 정의해 주세요.`);
         }
       }
       if (block.type === 'deduce') {
