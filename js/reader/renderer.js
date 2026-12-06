@@ -14,7 +14,7 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=place1';
+import { DRAWERS } from './blocks/index.js?v=mono1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -23,7 +23,7 @@ import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=rally3';
-import { knockBeats } from './blocks/narration.js?v=cinema1';
+import { knockBeats } from './blocks/narration.js?v=mono1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=place1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
@@ -218,8 +218,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     else advance();
   }
 
+  function dismissAsides() {
+    if (settings.readAll) return;
+    for (const node of log.querySelectorAll('.fmt-delivery-aside:not(.monologue-dismissed)')) {
+      node.classList.add('monologue-dismissed');
+    }
+  }
+
   /** 남겨 둔 다음 줄 하나 보여 주기 */
   function showPending() {
+    dismissAsides();
     const next = pending.shift();
     try {
       next?.();
@@ -533,6 +541,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   async function advance() {
     if (busy || finished || waitingChoice !== null) return;
     if (pending.length) return showPending();
+    dismissAsides();
     busy = true;
     fast = false;
     const all = Boolean(settings.readAll);

@@ -2,7 +2,7 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
-import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText } from '../dom.js?v=cinema1';
+import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=mono1';
 import { drawEffect } from './effect.js?v=cinema1';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
@@ -61,7 +61,7 @@ export async function drawNarration(block, ctx) {
   const parts = block.textSpans?.length ? styledTextParts(block,ctx) : null;
   const lines = parts ? splitStyledLines(parts) : text.split('\n');
   // 한 줄씩: 첫 줄만 보여 주고, 나머지 줄은 독자가 탭할 때마다 하나씩
-  if (ctx.later && !ctx.instant && lines.length > 1 && block.format?.anim !== 'typewriter') {
+  if (ctx.later && !ctx.instant && lines.length > 1 && !block.format?.delivery && block.format?.anim !== 'typewriter') {
     const line = (s, enter) => {
       const span = el('span', { class: `n-line${enter ? ' enter' : ''}` });
       if (parts) setStyledText(span,s);
@@ -230,16 +230,20 @@ async function drawFx(block, ctx) {
   ctx.append(node);
 
   const still = ctx.instant || ctx.reduceMotion;
+  const destination = monologueAppender(line, block.format?.delivery);
   let count = 0;
   const add = ({ch,format}, animate) => {
+    const {delivery, ...rest} = format ?? {};
+    const target = destination(delivery);
+    const cls = formatClass(rest);
     if (ch === '\n' || ch === ' ') {
-      line.append(format && ch !== '\n' ? el('span', {class: `fmt-inline ${formatClass(format)}`,text:ch}) : ch);
+      target.append(cls && ch !== '\n' ? el('span', {class: `fmt-inline ${cls}`,text:ch}) : ch);
       return;
     }
     count += 1;
     // 핏방울은 글자 몇 개에만 (늘 같은 자리: 다시 읽어도 같은 모양)
     const drip = fx === 'blood' && count % 3 === 2 ? ' drip' : '';
-    line.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}${format ? ' fmt-inline ' + formatClass(format) : ''}`, 'aria-hidden': 'true', text: ch }));
+    target.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}${cls ? ' fmt-inline ' + cls : ''}`, 'aria-hidden': 'true', text: ch }));
   };
   if (still) {
     for (const ch of characters) add(ch, false);

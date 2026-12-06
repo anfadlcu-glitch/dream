@@ -1,7 +1,8 @@
 /** Optional UTF-16 style intervals. The manuscript itself remains in block.text. */
-export const INLINE_STYLE_KEYS = ['bold', 'italic', 'underline', 'strike', 'highlight', 'face', 'tone', 'size'];
+export const INLINE_STYLE_KEYS = ['bold', 'italic', 'underline', 'strike', 'highlight', 'face', 'tone', 'size', 'delivery'];
 const BOOL = ['bold', 'italic', 'underline', 'strike'];
 const VALUES = {
+  delivery: ['thought', 'aside'],
   highlight: ['yellow', 'mint', 'lavender'], face: ['diary', 'archive'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'], size: ['small', 'large', 'xlarge'],
 };
