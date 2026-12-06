@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=sports7';
+import { CLOCK_TIME, prepareStory } from './story.js?v=rally3';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=sports7';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=rally3';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -101,7 +101,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if (b.type === 'call' && b.decline?.goto) linked.add(b.decline.goto);
       if (b.type === 'input') for (const k of ['correct', 'wrong']) if (b[k]?.goto) linked.add(b[k].goto);
       if (b.type === 'dice' || b.type === 'qte') for (const k of ['success', 'fail']) if (b[k]?.goto) linked.add(b[k].goto);
-      // 공통 선택지 계약: 눈맞춤·창문·작전 타임·공 잡기 결과와 MVP 후보도 여기서 연결돼요.
+      // 공통 선택지 계약: 눈맞춤·창문·작전 타임·공 잡기·리시브·응원 결과와 MVP 후보도 여기서 연결돼요.
       for (const o of blockOptions(b)) if (o?.goto) linked.add(o.goto);
       if (b.timer?.done) linked.add(b.timer.done);
       if (b.type === 'ending' && b.endingId) usedEndings.add(b.endingId);

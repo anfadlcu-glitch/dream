@@ -56,7 +56,13 @@ import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
 import { drawBench, drawCatchball } from './sports-games.js';
 import { drawMvpnote } from './sports-note.js';
 
+import { drawReceive, drawCheer } from './sports-rally.js';
+import { drawHighfive } from './sports-highfive.js';
+
 export const DRAWERS = {
+  receive: drawReceive,
+  highfive: drawHighfive,
+  cheer: drawCheer,
   eyecontact: drawEyecontact,
   windowdraw: drawWindowdraw,
   bench: drawBench,

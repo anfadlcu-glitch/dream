@@ -17,9 +17,9 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
 import { SPORT_LIMITS } from '../../engine/sports.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=sports7';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=rally3';
 import { describeCondition } from '../rules.js';
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=court1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=rally3';
 import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=cinema1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
@@ -181,7 +181,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -373,6 +373,36 @@ function courtOutcomes(ctx, block, outcomes) {
     )));
   }
   return panel;
+}
+
+function receiveBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'prompt', '리시브 안내 문구', SPORT_LIMITS.prompt),
+    courtNumber(ctx, block, 'speedMs', '공이 지나가는 시간 (밀리초)', ...SPORT_LIMITS.receiveMs),
+    courtOutcomes(ctx, block, [['perfect', '완벽하게 받았을 때'], ['good', '공을 살려냈을 때'], ['miss', '공을 놓쳤을 때']]));
+}
+
+function highFiveBlock(ctx, block, body) {
+  const partner = field('손을 맞댈 상대', textInput(block.character ?? '', (value) => {
+    if (value.trim()) block.character = value;
+    else delete block.character;
+    ctx.changed();
+  }, { 'aria-label': '손을 맞댈 상대', maxlength: 80 }), '캐릭터 이름이나 ID를 써요. 비워도 연출을 쓸 수 있어요.');
+  body.append(partner,
+    puzzleText(ctx, block, 'prompt', '하이파이브 안내 문구', SPORT_LIMITS.prompt),
+    puzzleText(ctx, block, 'text', '손이 맞닿은 뒤 대사', SPORT_LIMITS.prompt),
+    fold('호감도·기억 바꾸기', effectsEditor(ctx, {
+      get: () => block.effects,
+      set: (value) => { if (value?.length) block.effects = value; else delete block.effects; },
+    })));
+}
+
+function cheerBlock(ctx, block, body) {
+  body.append(
+    puzzleText(ctx, block, 'prompt', '응원 게이지 안내 문구', SPORT_LIMITS.prompt),
+    courtNumber(ctx, block, 'seconds', '응원 제한 시간 (초)', ...SPORT_LIMITS.cheerSeconds),
+    courtNumber(ctx, block, 'targetTaps', '목표 응원 횟수', ...SPORT_LIMITS.cheerTaps),
+    courtOutcomes(ctx, block, [['success', '응원이 닿았을 때'], ['fail', '시간이 다 됐을 때']]));
 }
 
 function eyeContactBlock(ctx, block, body) {

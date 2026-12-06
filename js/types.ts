@@ -383,10 +383,35 @@ export interface MvpnoteBlock extends BlockBase {
   options: (SportOutcome & { text: string })[];
 }
 
+export interface ReceiveBlock extends BlockBase {
+  type: 'receive';
+  prompt?: string;
+  speedMs: number;
+  perfect?: SportOutcome;
+  good?: SportOutcome;
+  miss?: SportOutcome;
+}
+export interface HighfiveBlock extends BlockBase {
+  type: 'highfive';
+  character?: string;
+  prompt?: string;
+  text?: string;
+  effects?: Effect[];
+}
+export interface CheerBlock extends BlockBase {
+  type: 'cheer';
+  prompt?: string;
+  seconds: number;
+  targetTaps: number;
+  success?: SportOutcome;
+  fail?: SportOutcome;
+}
+
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock | MusicBlock
   | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
   | EyecontactBlock | WindowDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
+  | ReceiveBlock | HighfiveBlock | CheerBlock
   | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 /** In-person dialogue uses a frameless, side-aligned layout; omitted means the original layout. */

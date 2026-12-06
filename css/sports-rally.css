@@ -1,0 +1,31 @@
+/* Volleyball rally controls: warm editorial, scoped to these two blocks. */
+.sr-card { padding: clamp(12px, 4vw, 20px); border: 1px solid var(--color-notice-rule); border-radius: 8px; background: var(--color-notice-paper); color: var(--color-notice-ink); }
+.sr-card [hidden] { display: none; }
+.sr-eyebrow, .sr-verdict { font: 750 .82rem / 1.45 var(--font-mono, monospace); letter-spacing: .08em; }
+.sr-eyebrow { margin: 0; }
+.sr-prompt { margin: 6px 0 12px; }
+.sr-status, .sr-response, .sr-verdict { margin: 9px 0 0; }
+.sr-status { min-height: 1.35rem; color: var(--color-notice-muted); font-size: .85rem; }
+.sr-status.sr-verdict, .sr-replay .sr-verdict { width: fit-content; padding: 3px 7px; border: 1px solid var(--color-notice-ink); color: var(--color-notice-ink); }
+.sr-card .sr-start, .sr-card .sr-cheer-button { width: auto; min-height: 44px; color: var(--color-notice-ink); border-color: var(--color-notice-line); }
+.sr-target {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  width: 100%; height: 174px; padding: 0;
+  border: 1px solid var(--color-notice-rule); border-radius: 5px;
+  background: transparent; color: var(--color-notice-ink);
+  touch-action: none; cursor: pointer;
+}
+.sr-inner, .sr-ring {
+  grid-area: 1 / 1; box-sizing: border-box;
+  display: block; width: 64px; height: 64px;
+  border: 1px solid currentColor; border-radius: 50%; pointer-events: none;
+}
+.sr-ring { transform: scale(var(--sr-scale, 2.5)); opacity: .56; }
+.sr-judged .sr-ring { opacity: 0; }
+.sr-cheer-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.sr-meter { height: 12px; overflow: hidden; border: 1px solid var(--color-notice-line); border-radius: 999px; }
+.sr-meter > span { display: block; height: 100%; width: var(--sr-fill, 0%); background: var(--color-notice-ink); }
+.sr-card .sr-cheer-button { margin-top: 10px; min-width: 96px; touch-action: none; user-select: none; }
+.reader.sr-collision .page, .sr-shake .sr-target { animation: sr-miss .2s ease-out; }
+@keyframes sr-miss { 25% { transform: translateX(3px); } 58% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .reader.sr-collision .page, .sr-shake .sr-target { animation: none; } }
