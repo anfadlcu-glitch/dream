@@ -9,10 +9,11 @@ test('통합 보관함에서 전체 검색, 최근 사용, 새 연출, 기존 8�
   assert.equal(EFFECTS.length, new Set(EFFECTS.map((effect) => effect.id)).size);
   assert.equal(effectResults('home', '독백')[0].id, 'fx:type');
   assert.equal(effectResults('talk', '전등 꺼짐')[0].id, 'sound:electrical-fade');
+  assert.equal(effectResults('talk', '풀벌레')[0].id, 'sound:night-insects');
   assert.equal(effectResults('home', '눈 뜨기')[0].id, 'cut:eyelids');
   assert.equal(effectResults('home', '', ['paper:crumple'])[0].id, 'paper:crumple');
   assert.equal(effectResults('notice', '').filter((item) => item.id.startsWith('notice:')).length, 8);
-  assert.equal(EFFECTS.filter(({ fresh }) => fresh).length, 11);
+  assert.equal(EFFECTS.filter(({ fresh }) => fresh).length, 12);
 });
 
 test('새 화면 전환 2종과 소리 3종이 텍스트에서 리더 블록까지 유지된다', () => {

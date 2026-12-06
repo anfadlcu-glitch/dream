@@ -28,6 +28,9 @@ test('효과음을 중첩해도 앞 소리를 잃지 않고 기존 1회 표기�
   assert.deepEqual([lead.type,lead.sfx,lead.sfxRepeat],['sound','shutter',2]);
   assert.equal(line.sfx,'thud');
   assert.equal(line.sfxRepeat,undefined);
+  const insects = parseStory('# 시작\n[소리: 풀벌레 소리 | 2회]');
+  assert.deepEqual(insects.issues, []);
+  assert.deepEqual(insects.story.scenes[insects.story.start].blocks[0], { type: 'sound', sfx: 'night-insects', sfxRepeat: 2 });
   const bad = parseStory('# 시작\n[소리: 물방울 | 100회] 비가 왔다.');
   assert.ok(bad.issues.some((x)=>x.message.includes('1~3회')));
   assert.equal(bad.story.scenes[bad.story.start].blocks[0].text,'비가 왔다.');
@@ -63,6 +66,14 @@ test('실제 합성기가 모든 효과음의 노드를 만들며 반복은 같�
     playEffect('click',{repeat:3})?.stop();
     assert.deepEqual([...new Set(starts)].map(x=>Math.round((x-10)*100)),[0,29,58]);
     assert.equal(Math.round(effectCycle('knock',.5)*100),139);
+    starts = [];
+    assert.equal(playEffect('풀벌레',{allowed:()=>false}),null);
+    assert.equal(starts.length,0);
+    playEffect('풀벌레',{repeat:3})?.stop();
+    const gap = effectCycle('night-insects');
+    for (let i=0; i<3; i++) {
+      assert.equal(starts.filter(t=>t>=10+i*gap && t<10+(i+1)*gap).length,34);
+    }
   } finally {
     if (before === undefined) delete globalThis.AudioContext;
     else globalThis.AudioContext = before;

@@ -1,5 +1,5 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=rally3';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=rally3';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
 
 /**
  * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
@@ -438,6 +438,20 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, at + 0.033, 0.083, 0.08 * strength, 3200 * scale, { q: 3, tailHz: 1480, attack: 0.011 });
       }
       break;
+    case 'night-insects':
+      // 서로 다른 높이에서 엇갈리는 짧은 울음. 음량은 발소리보다 낮게.
+      for (const [offset, pitch, strength, pulses] of [
+        [0.04, 3560, 1, 3], [0.40, 4530, 0.53, 2], [0.67, 3605, 0.86, 3],
+        [1.01, 4390, 0.57, 3], [1.34, 3540, 0.76, 4], [1.81, 4430, 0.46, 2],
+      ]) {
+        for (let i = 0; i < pulses; i++) {
+          const at = t + offset + i * 0.047;
+          const peak = 0.048 * strength * (i === 0 ? 0.78 : 1);
+          tone(a, bus, at, 0.041, peak, [pitch * 0.98, pitch * 1.014, pitch], 'sine', 0.009);
+          noise(a, bus, at, 0.039, peak * 0.38, pitch * 1.16, { q: 3.8, tailHz: pitch, attack: 0.008 });
+        }
+      }
+      break;
     case 'water-drop':
       [0, 0.37, 0.79].forEach((offset, i) => {
         const start = t + offset;
@@ -525,7 +539,7 @@ function synthesize(a, bus, id, t, spacing) {
 const REPEAT_GAP = new Map(Object.entries({
   click:.29, latch:.38, thud:.59, slam:.56, shutter:1.13, heartbeat:1.59,
   heels:1.03, 'heavy-step':.87, 'wet-step':1.05, creak:1.06, static:.66, vibration:.72,
-  'glass-scratch':.55, 'water-drop':1.20, 'key-jingle':.53, 'electrical-fade':.84,
+  'glass-scratch':.55, 'water-drop':1.20, 'key-jingle':.53, 'electrical-fade':.84, 'night-insects':2.14,
   'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
   'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
   'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,

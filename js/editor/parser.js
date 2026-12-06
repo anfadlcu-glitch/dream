@@ -103,7 +103,8 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
-import { resolveSoundEffect } from '../engine/sound-names.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';

@@ -33,8 +33,8 @@ test('기본 합성음 12종은 유지하고 통합 보관함은 모든 합성�
     '노크', '두근두근', '철컥', '딸깍', '지직', '진동',
   ]);
   assert.deepEqual(soundOptions(true).slice(12, 14).map(({ id }) => id), ['shutter', 'glass-scratch']);
-  assert.deepEqual(soundOptions(true).slice(-8).map(({ id }) => id), [
-    'water-drop', 'key-jingle', 'electrical-fade', 'court-whistle', 'court-timeout', 'court-match-end', 'volleyball-bounce', 'court-shoe-squeak',
+  assert.deepEqual(soundOptions(true).slice(-9).map(({ id }) => id), [
+    'water-drop', 'key-jingle', 'electrical-fade', 'night-insects', 'court-whistle', 'court-timeout', 'court-match-end', 'volleyball-bounce', 'court-shoe-squeak',
   ]);
   for (const option of soundOptions(true)) {
     assert.equal(resolveSoundEffect(option.label), option.id);

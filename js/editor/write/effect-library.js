@@ -5,7 +5,7 @@ import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=court1';
 import { TOOL_GROUPS } from './groups.js?v=place1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { soundOptions, previewSound } from './sound-picker.js?v=repeat1';
+import { soundOptions, previewSound } from './sound-picker.js?v=insects1';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
