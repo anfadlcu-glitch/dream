@@ -5,6 +5,7 @@
  * 장면·블록 추가/삭제/순서 바꾸기, 새 id 만들기, "이 장면을 어디서 쓰고 있나" 찾기 등.
  */
 import { REFEREE_CALLS } from '../engine/court.js';
+import { vaultExample } from '../engine/vault.js';
 import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
@@ -89,6 +90,7 @@ export const BLOCK_LABELS = {
   courtCall: { icon: '▸', label: '타임아웃·시합 종료' },
   courtTaping: { icon: '◇', label: '테이핑 해주기' },
   managerNote: { icon: '▤', label: '매니저 노트' },
+  vaultPuzzle: { icon: '◇', label: '금고 조작 퍼즐' },
   scoreboard: { icon: '▣', label: '점수판 넘기기' },
   imageScene: { icon: '▧', label: '사진 연출' },
 };
@@ -198,6 +200,7 @@ export function newBlock(type, story) {
     case 'courtCall': return { type, style: 'timeout', text: '', sfx: REFEREE_CALLS.timeout.sound };
     case 'courtTaping': return { type, target: 'wrist', text: '' };
     case 'managerNote': return { type, title: '연습 노트', pages: [''] };
+    case 'vaultPuzzle': return vaultExample('clockHands');
     case 'scoreboard': return { type, homeName: '우리 팀', awayName: '상대 팀', home: 24, away: 24, targetHome: 25 };
     case 'tactile': return { type, style: 'flip', front: '', back: '' };
     case 'receiptWait': return { type, text: '', ms: 3000 };
@@ -312,7 +315,7 @@ export function sceneUsage(story, sceneId) {
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
       if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
-      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'cheer'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
+      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'cheer', 'vaultPuzzle'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
       if (['dice', 'qte', 'eyecontact', 'bench', 'catchball', 'cheer'].includes(b.type) && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
       if (b.type === 'receive') {
         for (const [key, label] of [['perfect', '완벽'], ['good', '좋음'], ['miss', '놓침']]) {

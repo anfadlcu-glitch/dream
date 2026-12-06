@@ -6,11 +6,11 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js';
+import { checkStory } from '../../engine/check.js?v=vault1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=reading1';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=vault1';
 import * as api from '../../platform/api.js?v=reading1';
-import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=place1';
+import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=vault1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
 import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';

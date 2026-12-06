@@ -1,0 +1,37 @@
+.vp-face, .vp-mirror-board {
+  display: block;
+  inline-size: min(100%, 18rem);
+  block-size: auto;
+  margin-inline: auto;
+  color: var(--color-text);
+}
+.vp-face { touch-action: none; max-inline-size: 14rem; }
+.vp-clock-ring, .vp-mirror-wall { fill: var(--color-bg); stroke: var(--color-border); }
+.vp-clock-tick { stroke: currentColor; stroke-width: 1.3; }
+.vp-clock-index, .vp-mirror-index { fill: currentColor; font: bold 10px monospace; }
+.vp-clock-center, .vp-emitter { fill: currentColor; }
+.vp-hour-hand, .vp-minute-hand { stroke: currentColor; stroke-linecap: round; }
+.vp-hour-hand { stroke-width: 6px; }
+.vp-minute-hand { stroke: var(--color-accent-strong, currentColor); stroke-width: 3px; }
+.vp-precision-row, .vp-clock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+}
+.vp-control { min-block-size: 44px; min-inline-size: 44px; }
+.vp-clock-controls > span { min-inline-size: 3rem; }
+.vp-readout, .vp-instruction, .vp-mirror-info { display: block; margin: .5rem 0; }
+.vp-readout { font: bold 1.25rem monospace; letter-spacing: .05em; }
+.vp-compass-readout { overflow-wrap: anywhere; }
+.vp-compass-pad { display: grid; grid-template: repeat(3, auto) / repeat(3, auto); gap: .25rem; justify-content: center; margin-block: .5rem; }
+.vp-dir-u { grid-area: 1 / 2; }
+.vp-dir-r { grid-area: 2 / 3; }
+.vp-dir-d { grid-area: 3 / 2; }
+.vp-dir-l { grid-area: 2 / 1; }
+.vp-mirror { stroke: currentColor; stroke-width: 2.5px; stroke-linecap: round; }
+.vp-mirror-front { stroke: currentColor; stroke-width: 1px; stroke-dasharray: 2 1; }
+.vp-ray { stroke: var(--color-accent-strong, currentColor); stroke-width: 1.8px; stroke-dasharray: 3 1; }
+.vp-sensor { fill: none; stroke: currentColor; stroke-width: 1.5px; }
+.vp-sensor.is-lit { fill: var(--color-accent-strong, currentColor); stroke-width: 2.5px; }

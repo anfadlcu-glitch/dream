@@ -11,6 +11,7 @@
  * 이모지는 쓰지 않아요.
  */
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
+import { VAULT_PUZZLES, VAULT_LABELS, vaultExample } from '../../engine/vault.js';
 import { SCREEN_TEMPLATES } from './screen-templates.js';
 
 /** 「추가 도구」 예시를 그대로 가져오기 */
@@ -105,6 +106,11 @@ export const TOOL_GROUPS = [
   {
     id: 'device', label: '장치·퍼즐', hint: '휴대폰·자물쇠·라디오·퍼즐',
     items: [
+      { id: 'vaultPuzzle', label: '금고 조작 퍼즐', more: true, desc: '시곗바늘·방향·필름·전선·책장·저울·리듬·CCTV·거울 중에서 골라요.', forms:
+        VAULT_PUZZLES.map((id) => {
+          const {title, prompt, data} = vaultExample(id);
+          return {label:VAULT_LABELS[id], lines:[`[금고퍼즐: ${VAULT_LABELS[id]}] ${JSON.stringify({title,prompt,data})}`]};
+        }) },
       { id: 'youtubeMusic', label: '이어폰 나눠 끼기', desc: '곡을 고르고 들려줄 구간만 지정하는 유튜브 한 소절 카드', more: true, forms: [
         { label: '예시', lines: ['[유튜브노래: https://youtu.be/M7lc1UVf-VE | 12 | 24 | 곡 제목]'] },
       ] },

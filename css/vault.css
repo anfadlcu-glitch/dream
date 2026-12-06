@@ -1,0 +1,16 @@
+.b-vault-puzzle { inline-size: min(100%, 34rem); margin: 1rem auto; padding: clamp(12px,3vw,24px);
+  border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); color: var(--color-text); }
+.vp-header small { letter-spacing: .12em; font: 700 .72rem var(--font-mono, monospace); color: var(--color-text-muted); }
+.vp-header h3 { margin: .3rem 0; font: 700 1.2rem/1.35 var(--read-font, system-ui); }
+.vp-prompt, .vp-status { margin: .55rem 0; line-height: 1.55; }
+.vp-prompt, .vp-status, .vp-hint p { white-space: pre-line; }
+.vp-body { margin-block: .85rem; min-inline-size: 0; }
+.vp-body button { min-block-size: 44px; }
+.vp-body button:focus-visible, .vp-hint summary:focus-visible { outline: 2px solid var(--color-text); outline-offset: 3px; }
+.vp-hint { border-block-start: 1px solid var(--color-border); margin-block-start: .7rem; padding-block-start: .5rem; }
+.vp-hint summary { display: list-item; cursor:pointer; width: max-content; max-width: 100%; min-block-size: 44px; padding-block: .55rem; }
+.vp-status:empty { display:none; }
+.vp-solved .vp-status { font-weight:700; }
+@media (prefers-reduced-motion:reduce) {
+  .b-vault-puzzle *, .b-vault-puzzle *::before, .b-vault-puzzle *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

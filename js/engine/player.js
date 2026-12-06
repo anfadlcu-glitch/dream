@@ -100,7 +100,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', ...SPORT_BLOCKS];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -134,6 +134,7 @@ export function blockOptions(block) {
 }
 
 function baseOptions(block) {
+  if (block?.type === 'vaultPuzzle') return [{text:block.success?.text || '퍼즐 해결', effects:block.success?.effects, goto:block.success?.goto}];
   if (block?.type === 'mvpnote') return Array.isArray(block.options) ? block.options : [];
   if (block?.type === 'highfive') return [{ text: block.text || '하이파이브', effects: block.effects }];
   const outcomes = outcomeKeys(block?.type);
