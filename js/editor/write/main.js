@@ -22,7 +22,7 @@ import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=hold1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=simple1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
@@ -32,7 +32,7 @@ import { publishView } from '../views/publish.js?v=fan-shelf1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=hold1';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=simple1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=hold1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cinema1';
@@ -41,7 +41,8 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=import2';
-import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=mono1';
+import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=simple1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -64,6 +65,7 @@ const state = {
   tab: 'write',
   side: 'preview', // 넓은 화면의 오른쪽 칸
   speaker: '나',
+  moreEffects: false,
   lastSnapAt: 0,
   dirty: false,
   previewStale: true,
@@ -80,6 +82,7 @@ function loadDoc(id) {
   if (!raw || typeof raw.text !== 'string') return null;
   return {
     text: raw.text,
+    autoTitle: typeof raw.autoTitle === 'string' ? raw.autoTitle : undefined,
     meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
     reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null,
     assets: loadImageAssets(raw.assets),
@@ -95,6 +98,7 @@ function openDoc(id) {
   state.id = id;
   state.doc = doc;
   state.previewAt = state.returnToEdit = null;
+  state.moreEffects = false;
   state.lastSnapAt = Date.now();
   state.previewStale = true;
   storage.set('write:last', id);
@@ -140,6 +144,7 @@ function saveNow(force = false) {
   clearTimeout(saveTimer);
   if (!state.id || (!state.dirty && !force)) return;
   state.dirty = false;
+  if (parseTimer) { clearTimeout(parseTimer); parseTimer = 0; reparse(); }
   const ok = storage.set(docKey(state.id), state.doc);
   const preserveStudio = storage.get(studioEditKey(state.id)) === true;
   const copyOk = preserveStudio || saveWork(storage, state.parsed.story); // 고급 편집본은 명시적으로만 교체해요.
@@ -201,8 +206,6 @@ function render(activation) {
     el('a', { class: 'icon-btn', href: './', 'aria-label': '사이트 첫 화면으로', text: '‹' }),
     el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
       refs.title, refs.status),
-    el('button', { class: 'line-btn w-structure-trigger', type: 'button', text: '작품 구조', 'aria-haspopup': 'dialog', onclick: openStructure }),
-    el('button', { class: 'w-dict', type: 'button', text: '? 문법 사전', 'aria-label': '문법 사전 열기', onclick: openSyntaxHelp }),
   );
   const importJump = el('a', { class: 'line-btn w-json-import', href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
     const saved = saveNow();
@@ -247,56 +250,41 @@ WIDE.addEventListener('change', () => state.id && render());
 function writePane() {
   const text = el('textarea', {
     class: 'w-text', spellcheck: 'false', autocapitalize: 'off', 'aria-label': '원고',
-    placeholder: '여기에 쓰세요. 위 버튼으로 문법을 넣을 수 있어요.',
+    placeholder: '본문을 쓰거나 붙여넣어 보세요.',
   });
   text.value = state.doc.text;
   refs.text = text;
-  const selectedEffects = el('button', {
-    class: 'w-selected-sound-btn', type: 'button', text: '연출 넣기', 'aria-haspopup': 'dialog',
-    onpointerdown: (e) => e.preventDefault(), onclick: () => openLibrary(),
+  const title = el('input', {
+    class: 'w-draft-title', type: 'text', maxlength: 100,
+    placeholder: '제목을 써 주세요', autocomplete: 'off',
+    value: /^제목 없음$/.test(state.doc.meta.title ?? '') ? '' : state.doc.meta.title ?? '',
   });
-  const selectedSound = el('button', {
-    class: 'w-selected-sound-btn', type: 'button', text: '[효과음]', 'aria-haspopup': 'dialog',
-    onpointerdown: (e) => e.preventDefault(),
-    onclick: () => openLibrary('sound'),
+  title.addEventListener('input', () => {
+    state.doc.autoTitle = undefined;
+    state.doc.meta.title = title.value;
+    if (refs.title) refs.title.textContent = title.value || '제목 없음';
+    changed();
   });
-  const selectedTextStyles = el('button', {
-    class: 'w-selected-sound-btn', type: 'button', text: '글 꾸미기', 'aria-haspopup': 'dialog',
-    onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles,
-  });
-  const selectedPreview = el('button', {
-    class: 'w-selected-preview-btn', type: 'button', text: '여기서부터 미리보기',
-    onpointerdown: (e) => e.preventDefault(),
-    onclick: previewAtCaret,
-  });
-  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedEffects, selectedSound, selectedTextStyles, selectedPreview);
-  const showSelectionTools = () => {
-    const selection = text.value.slice(text.selectionStart, text.selectionEnd);
-    selectionTools.hidden = !selection.trim();
-  };
-  text.addEventListener('select', showSelectionTools);
-  text.addEventListener('selectionchange', showSelectionTools);
-  text.addEventListener('pointerup', showSelectionTools);
-  text.addEventListener('keyup', (e) => {
-    if (e.key === 'Escape') selectionTools.hidden = true;
-    else showSelectionTools();
-  });
+  const selectionStyle = el('button', { class: 'line-btn', type: 'button', 'aria-haspopup': 'dialog',
+    text: '고른 글만 꾸미기', hidden: true, onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles });
+  const reflectSelection = () => { selectionStyle.hidden = !text.value.slice(text.selectionStart, text.selectionEnd).trim(); };
+  for (const event of ['select', 'selectionchange', 'pointerup', 'keyup']) text.addEventListener(event, reflectSelection);
   text.addEventListener('input', () => {
-    showSelectionTools();
+    reflectSelection();
     updateUndo();
     state.doc.text = text.value;
     changed();
     clearTimeout(parseTimer);
-    parseTimer = window.setTimeout(() => { reparse(); refreshWriteInfo(); }, 250);
+    parseTimer = window.setTimeout(() => { parseTimer = 0; reparse(); refreshWriteInfo(); }, 250);
   });
 
   const toolButton = (label, css, action, dialog = true) => el('button', {
     class: `w-group ${css}`, type: 'button', text: label, 'aria-haspopup': dialog ? 'dialog' : null,
     onpointerdown: (e) => e.preventDefault(), onclick: action,
   });
-  const groupBar = el('div', { class: 'w-groups w-quickbar', role: 'group', 'aria-label': '글쓰기 빠른 도구' },
-    toolButton('연출 넣기', 'w-library-trigger', () => openLibrary()),
-    toolButton('공지', 'w-notice-trigger', () => openLibrary('notice')),
+  const quick = el('div', { class: 'w-groups w-quickbar', role: 'group', 'aria-label': '현재 줄 도구' },
+    toolButton('혼잣말', 'w-line-action', () => editQuickLine('aside'), false),
+    toolButton('타자', 'w-line-action', () => editQuickLine('type'), false),
     toolButton('여기서 미리보기', 'w-preview-trigger', previewAtCaret, false),
   );
 
@@ -313,13 +301,13 @@ function writePane() {
     if (tag) edit((t, s) => insertAtLineStart(t, s, tag));
   });
 
-  // 붙여 넣으면: 연출로 바꿀 만한 곳이 있는지 바로 알려 줌
+  refs.suggest = el('button', { class: 'line-btn w-suggest', type: 'button', text: '자동 연출 제안', onclick: openSuggestions });
+  refs.suggestBar = el('div', { class: 'w-suggest-bar', role: 'status', hidden: true });
   text.addEventListener('paste', () => setTimeout(() => {
+    if (!state.moreEffects || refs.text !== text) return;
     const n = suggestEffects(state.doc.text, { ignore: ignored }).length;
     if (n) showSuggestBar(`붙여 넣은 글에서 어울리는 연출 ${n}곳을 찾았어요.`);
   }, 0));
-  refs.suggest = el('button', { class: 'line-btn w-suggest', type: 'button', text: '자동 연출 제안', onclick: openSuggestions });
-  refs.suggestBar = el('div', { class: 'w-suggest-bar', role: 'status', hidden: true });
 
   const more = el('div', { class: 'w-more' },
     el('button', { class: 'btn small ghost', type: 'button', text: '드림주 일괄 치환', onclick: () => {
@@ -340,19 +328,38 @@ function writePane() {
   refs.issues = el('ul', { class: 'w-issues' });
   refs.issueCount = el('summary', { text: '문법 확인' });
   refs.issuePanel = el('details', { class: 'w-write-issues', hidden: true }, refs.issueCount, refs.issues);
+  refs.undo = el('button', { class: 'line-btn', type: 'button', text: '연출 삽입 취소', hidden: true, onclick: undoEffect });
+  const moreEffects = el('details', { class: 'w-effects-disclosure', open: state.moreEffects === true },
+    el('summary', { text: '더 많은 연출과 도구' }),
+    refs.tools = el('div', { class: 'w-tools' },
+      el('div', { class: 'w-row' },
+        toolButton('연출 넣기', 'w-library-trigger', () => openLibrary()),
+        toolButton('공지', 'w-notice-trigger', () => openLibrary('notice')),
+        photo, toolButton('효과음', 'w-library-trigger', () => openLibrary('sound')),
+        toolButton('글 꾸미기', 'w-library-trigger', editTextStyles)),
+      el('div', { class: 'w-row' },
+        toolButton('작품 구조', 'w-structure-trigger', openStructure),
+        toolButton('문법 사전', 'w-library-trigger', openSyntaxHelp)),
+      el('details', { class: 'w-inline-setup' }, el('summary', { text: '인물·이전 선택 조건' }),
+        el('div', { class: 'w-row' }, refs.chips, refs.cond)),
+      refs.suggestBar,
+      el('div', { class: 'w-draft-tools' }, refs.suggest, reviewButton()),
+      more,
+    ));
+  moreEffects.addEventListener('toggle', () => { state.moreEffects = moreEffects.open; });
   const pane = el('section', { class: 'w-pane w-write' },
-    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo,
-      el('button', { class: 'line-btn', type: 'button', 'aria-haspopup': 'dialog', text: '글 꾸미기',
-        onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles }), refs.undo = el('button', {
-      class: 'line-btn', type: 'button', text: '연출 삽입 취소', hidden: true, onclick: undoEffect,
-    })), el('details', { class: 'w-inline-setup' }, el('summary', { text: '인물·이전 선택 조건' }),
-    el('div', { class: 'w-row' }, refs.chips, refs.cond))),
-    refs.suggestBar,
-    el('div', { class: 'w-text-wrap' }, text, selectionTools),
-    el('div', { class: 'w-draft-tools' }, refs.suggest, reviewButton()),
-    refs.info,
+    el('label', { class: 'w-title-field' }, el('span', { text: '제목' }), title),
+    el('span', { class: 'w-body-label', text: '본문' }),
+    quick,
+    el('div', { class: 'w-text-wrap' }, text),
+    el('div', { class: 'w-simple-footer' },
+      el('p', { class: 'hint', text: '한 줄에 커서를 두면 혼잣말, 타자, 미리보기를 바로 쓸 수 있어요.' }),
+      selectionStyle, refs.undo,
+      refs.info,
+      toolButton('선택지 추가', 'w-branch-trigger', openSimpleBranch),
+    ),
     refs.issuePanel,
-    more,
+    moreEffects,
   );
   refreshWriteInfo();
   updateUndo();
@@ -376,11 +383,61 @@ function edit(fn, range = null) {
   return true;
 }
 
+function editQuickLine(action) {
+  const range = selectionRange();
+  reparse();
+  const next = simpleLineAction(state.parsed, range.original, range.start, range.end, action);
+  if (next.error) return toast(next.error);
+  if (!edit(() => next, range)) return toast('이미 이 줄에 적용돼 있어요.');
+  lastEffect = { ...range, id: state.id, after: refs.text.value };
+  updateUndo();
+}
+
+function openSimpleBranch() {
+  const range = selectionRange();
+  reparse();
+  const prompt = appendSimpleBranch(state.parsed, range.original, null);
+  if (prompt.error) {
+    return openSheet('선택지 추가', (close) => [
+      el('p', { text: prompt.error }),
+      el('button', { class: 'btn primary', type: 'button', text: '선택지 도구 열기', onclick: () => { close(); openLibrary('flow'); } }),
+    ]);
+  }
+  openSheet('선택지 추가', (close) => {
+    const choices = [1, 2].map((i) => el('input', { type: 'text', maxlength: 70, required: true, placeholder: i === 1 ? '예: 문을 연다' : '예: 뒤로 물러선다' }));
+    const error = el('p', { role: 'alert', class: 'form-error', hidden: true });
+    const form = el('form', { class: 'w-branch-form' },
+      el('p', { class: 'hint', text: '원고 마지막에 선택지 두 개를 놓고, 각각 이어지는 장면을 만들어요. 만들어진 장면의 끝 표시 위에 내용을 쓰면 돼요.' }),
+      choices.map((input, i) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: `선택지 ${i + 1}` }), input)),
+      error,
+      el('button', { class: 'btn primary', type: 'submit', text: '이어지는 장면 만들기' }));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const result = appendSimpleBranch(state.parsed, range.original, choices.map((choice) => choice.value));
+      if (result.error) { error.textContent = result.error; error.hidden = false; return; }
+      if (refs.text !== range.textarea || refs.text.value !== range.original) {
+        error.textContent = '원고가 바뀌었어요. 선택지 창을 다시 열어 주세요.';
+        error.hidden = false;
+        return;
+      }
+      close();
+      if (edit(() => result, range)) {
+        lastEffect = { ...range, id: state.id, after: refs.text.value };
+        updateUndo();
+        toast('두 갈래를 만들었어요. 첫 번째 장면의 내용을 써 보세요.');
+      }
+    });
+    return [form];
+  });
+}
+
 function previewAtCaret(event) {
   const { textarea, start, end, original: source } = selectionRange();
   reparse();
-  if (!previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
-  state.previewAt = { source, start };
+  if (!source.trim() || !previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
+  const line = source.slice(0, start).split(/\r\n?|\n/).length;
+  const fromLine = lineRange(source, line).start;
+  state.previewAt = { source, start: fromLine };
   state.returnToEdit = { source, start, end, scroll: textarea.scrollTop, pageScroll: window.scrollY };
   go('preview', event);
 }

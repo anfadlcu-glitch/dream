@@ -98,7 +98,7 @@ import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { decodeTextStyles } from '../engine/text-style-presets.js?v=mono1';
+import { decodeTextStyles } from '../engine/text-style-presets.js?v=simple1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';

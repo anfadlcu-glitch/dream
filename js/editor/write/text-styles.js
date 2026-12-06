@@ -1,6 +1,6 @@
 import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js?v=mono1';
 import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
-import { decodeTextStyles, TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
+import { decodeTextStyles, TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=simple1';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { normalizeDreamTokens } from '../dream.js';
