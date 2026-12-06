@@ -26,15 +26,13 @@ import { randomWorkId } from '../model.js';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=20261206-1';
 import { studioEditKey } from '../studio.js';
 import { infoView } from '../views/info.js';
-import { publishView } from '../views/publish.js';
+import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
-import { TOOL_GROUPS } from './groups.js';
+import { openEffectLibrary, wrapCutLine } from './effect-library.js?v=effects1';
 import { insertSound } from './sound-edit.js';
-import { soundOptions, previewSound } from './sound-picker.js';
-import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js';
 import { lineRange, reviewDraft } from './draft-review.js';
 import { openDraftReview, openSceneDirection } from './draft-panels.js';
@@ -197,8 +195,7 @@ function render() {
     el('a', { class: 'icon-btn', href: './', 'aria-label': '사이트 첫 화면으로', text: '‹' }),
     el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
       refs.title, refs.status),
-    el('a', { class: 'btn small ghost', href: 'account.html', text: '응원 보관함' }),
-    el('button', { class: 'btn small ghost', type: 'button', text: '고급 연출', onclick: openAdvanced }),
+    el('button', { class: 'line-btn w-structure-trigger', type: 'button', text: '작품 구조', 'aria-haspopup': 'dialog', onclick: openStructure }),
     el('button', { class: 'w-dict', type: 'button', text: '? 문법 사전', 'aria-label': '문법 사전 열기', onclick: openSyntaxHelp }),
   );
   const tabs = el('nav', { class: 'w-tabs', 'aria-label': '에디터 화면' }, TABS.map((t) => el('button', {
@@ -240,24 +237,21 @@ function writePane() {
   });
   text.value = state.doc.text;
   refs.text = text;
+  const selectedEffects = el('button', {
+    class: 'w-selected-sound-btn', type: 'button', text: '연출 넣기', 'aria-haspopup': 'dialog',
+    onpointerdown: (e) => e.preventDefault(), onclick: () => openLibrary(),
+  });
   const selectedSound = el('button', {
     class: 'w-selected-sound-btn', type: 'button', text: '[효과음]', 'aria-haspopup': 'dialog',
     onpointerdown: (e) => e.preventDefault(),
-    onclick: () => openSoundPicker({ extended: false }),
+    onclick: () => openLibrary('sound'),
   });
   const selectedPreview = el('button', {
     class: 'w-selected-preview-btn', type: 'button', text: '여기서부터 미리보기',
     onpointerdown: (e) => e.preventDefault(),
-    onclick: () => {
-      const { start, end, original: source } = selectionRange();
-      reparse(); // 250ms 입력 디바운스를 기다리지 않고, 방금 수정한 원고에서 찾아요.
-      if (!previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
-      state.previewAt = { source, start };
-      state.returnToEdit = { source, start, end, scroll: text.scrollTop, pageScroll: window.scrollY };
-      go('preview');
-    },
+    onclick: previewAtCaret,
   });
-  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedSound, selectedPreview);
+  const selectionTools = el('div', { class: 'w-selection-tools', role: 'toolbar', 'aria-label': '고른 글 연출', hidden: true }, selectedEffects, selectedSound, selectedPreview);
   const showSelectionTools = () => {
     const selection = text.value.slice(text.selectionStart, text.selectionEnd);
     selectionTools.hidden = !selection.trim();
@@ -271,35 +265,22 @@ function writePane() {
   });
   text.addEventListener('input', () => {
     showSelectionTools();
+    updateUndo();
     state.doc.text = text.value;
     changed();
     clearTimeout(parseTimer);
     parseTimer = window.setTimeout(() => { reparse(); refreshWriteInfo(); }, 250);
   });
 
-  // 툴바: 공지 팔레트와 5개 대분류 (휴대폰은 시트, 넓은 화면은 대분류 단추 아래)
-  const direction = el('button', {
-    class: 'line-btn w-direction-trigger', type: 'button', text: '장면 연출', 'aria-haspopup': 'dialog',
-    onpointerdown: (e) => e.preventDefault(),
-    onclick: () => {
-      const { original: source, start } = selectionRange();
-      closePop?.();
-      reparse();
-      openSceneDirection({ parsed: state.parsed, source, caret: start, onJump: jumpToDraft, onPreview: startPanelPreview });
-    },
+  const toolButton = (label, css, action, dialog = true) => el('button', {
+    class: `w-group ${css}`, type: 'button', text: label, 'aria-haspopup': dialog ? 'dialog' : null,
+    onpointerdown: (e) => e.preventDefault(), onclick: action,
   });
-  const groupBar = el('div', { class: 'w-groups', role: 'toolbar', 'aria-label': '문법 넣기 (글을 고른 뒤 누르면 그 글에 적용할 수도 있어요)' },
-    el('button', {
-      class: 'w-group w-notice-trigger', type: 'button', 'aria-haspopup': 'dialog', title: '공지·알림 양식',
-      onpointerdown: (e) => e.preventDefault(),
-      onclick: openNoticePicker,
-    }, '[공지]'),
-    TOOL_GROUPS.map((g) => el('button', {
-      class: 'w-group', type: 'button', title: g.hint, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-group': g.id,
-      // 버튼을 눌러도 원고 칸의 '고른 글'이 풀리지 않게
-      onpointerdown: (e) => e.preventDefault(),
-      onclick: (e) => openGroup(g, /** @type {HTMLElement} */ (e.currentTarget)),
-    }, g.label)));
+  const groupBar = el('div', { class: 'w-groups w-quickbar', role: 'group', 'aria-label': '글쓰기 빠른 도구' },
+    toolButton('연출 넣기', 'w-library-trigger', () => openLibrary()),
+    toolButton('공지', 'w-notice-trigger', () => openLibrary('notice')),
+    toolButton('여기서 미리보기', 'w-preview-trigger', previewAtCaret, false),
+  );
 
   const photo = el('button', {
     class: 'w-photo-trigger line-btn', type: 'button', 'aria-haspopup': 'dialog', text: '사진 넣기',
@@ -330,6 +311,7 @@ function writePane() {
       toast(`${count}곳을 {이름}으로 바꿨어요 (조사 자동). 타임머신으로 되돌릴 수 있어요.`);
     } }),
     el('button', { class: 'btn small ghost', type: 'button', text: '타임머신', onclick: openTimeMachine }),
+    el('a', { class: 'btn small ghost', href: 'account.html', text: '응원 보관함' }),
     confirmButton({ label: '비우기', confirmLabel: '한 번 더 누르면 비워요', className: 'btn small ghost', onConfirm: () => {
       setText('', { snap: true });
       refs.text.focus();
@@ -342,7 +324,10 @@ function writePane() {
   refs.issueCount = el('summary', { text: '문법 확인' });
   refs.issuePanel = el('details', { class: 'w-write-issues', hidden: true }, refs.issueCount, refs.issues);
   const pane = el('section', { class: 'w-pane w-write' },
-    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, direction, refs.chips, refs.cond)),
+    refs.tools = el('div', { class: 'w-tools' }, groupBar, el('div', { class: 'w-row' }, photo, refs.undo = el('button', {
+      class: 'line-btn', type: 'button', text: '연출 삽입 취소', hidden: true, onclick: undoEffect,
+    })), el('details', { class: 'w-inline-setup' }, el('summary', { text: '인물·이전 선택 조건' }),
+    el('div', { class: 'w-row' }, refs.chips, refs.cond))),
     refs.suggestBar,
     el('div', { class: 'w-text-wrap' }, text, selectionTools),
     el('div', { class: 'w-draft-tools' }, refs.suggest, reviewButton()),
@@ -351,15 +336,16 @@ function writePane() {
     more,
   );
   refreshWriteInfo();
+  updateUndo();
   return pane;
 }
 
 /** 원고 칸의 고른 범위로 바꾸고, 바뀐 뒤 고를 범위를 다시 잡아 줌 */
 function edit(fn, range = null) {
   const t = refs.text;
-  if (range && (range.textarea !== t || range.original !== t.value)) return;
+  if (range && (range.textarea !== t || range.original !== t.value)) return false;
   const result = fn(t.value, range?.start ?? t.selectionStart, range?.end ?? t.selectionEnd);
-  if (result.text === t.value) return;
+  if (result.text === t.value) return false;
   t.value = result.text;
   t.focus({ preventScroll: true });
   t.setSelectionRange(result.start, result.end);
@@ -367,52 +353,79 @@ function edit(fn, range = null) {
   reparse();
   changed();
   refreshWriteInfo();
-}
-function runTool(name) {
-  edit((text, start, end) => applyTool(text, start, end, name, { speaker: state.speaker }));
+  updateUndo();
+  return true;
 }
 
-// ───────── 대분류 고르기 창 ─────────
-const POP_WIDE = window.matchMedia('(min-width: 720px)');
-let closePop = null;
+function previewAtCaret() {
+  const { textarea, start, end, original: source } = selectionRange();
+  reparse();
+  if (!previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
+  state.previewAt = { source, start };
+  state.returnToEdit = { source, start, end, scroll: textarea.scrollTop, pageScroll: window.scrollY };
+  go('preview');
+}
 
-/** 대분류 하나를 열기: 넓은 화면은 단추 바로 아래 작은 창, 휴대폰은 아래에서 올라오는 시트 */
-function openGroup(group, button) {
-  const wasOpen = closePop?.group === group.id;
-  closePop?.();
-  if (wasOpen) return; // 같은 단추를 한 번 더 누르면 닫기만
-  if (!POP_WIDE.matches) {
-    openSheet(group.label, (close) => groupItems(group, close));
-    return;
-  }
-  const pop = el('div', { class: 'w-pop', role: 'dialog', 'aria-label': group.label });
-  const close = () => {
-    pop.remove();
-    button.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('pointerdown', onOutside, true);
-    document.removeEventListener('keydown', onKey);
-    closePop = null;
-  };
-  close.group = group.id;
-  const onOutside = (e) => { if (!pop.contains(e.target) && !button.contains(e.target)) close(); };
-  const onKey = (e) => { if (e.key === 'Escape') { close(); button.focus({ preventScroll: true }); } };
-  pop.append(el('p', { class: 'w-pop-hint', text: group.hint }), ...groupItems(group, close));
-  const box = refs.tools;
-  const left = Math.max(0, Math.min(button.offsetLeft, box.clientWidth - 460));
-  pop.style.setProperty('--pop-x', `${left}px`);
-  pop.style.setProperty('--pop-y', `${button.offsetTop + button.offsetHeight + 6}px`);
-  box.append(pop);
-  button.setAttribute('aria-expanded', 'true');
-  document.addEventListener('pointerdown', onOutside, true);
-  document.addEventListener('keydown', onKey);
-  closePop = close;
+function openStructure() {
+  const { start, original: source } = selectionRange();
+  openSheet('작품 구조', (close) => [
+    el('p', { text: '원고를 떠나지 않고 장면과 갈림길을 찾아보세요.' }),
+    el('button', { class: 'btn primary', type: 'button', text: '장면·경로 보기', onclick: () => {
+      close(); reparse();
+      openSceneDirection({ parsed: state.parsed, source, caret: start, onJump: jumpToDraft, onPreview: startPanelPreview });
+    } }),
+    el('button', { class: 'btn ghost', type: 'button', text: '분기·엔딩 삽입', onclick: () => { close(); openLibrary('flow'); } }),
+    el('button', { class: 'btn ghost', type: 'button', text: '블록 편집·백업', onclick: () => { close(); openAdvanced(); } }),
+    el('p', { class: 'hint', text: '타자, 소리, 공지, 사진은 이 글쓰기 화면에서 바로 넣을 수 있어요. 기존 스튜디오 편집본은 자동으로 덮어쓰지 않아요.' }),
+  ]);
+}
+
+let lastEffect = null;
+function updateUndo() {
+  if (refs.undo) refs.undo.hidden = !(lastEffect && lastEffect.id === state.id && lastEffect.after === refs.text.value);
+}
+function undoEffect() {
+  if (!lastEffect || lastEffect.id !== state.id || lastEffect.after !== refs.text.value) return;
+  const { original, start, end } = lastEffect;
+  lastEffect = null;
+  edit(() => ({ text: original, start, end }));
+  toast('방금 넣은 연출을 취소했어요.');
+}
+function openLibrary(category = 'home') {
+  const range = selectionRange();
+  const recentKey = 'write:recent-effects';
+  const saved = storage.get(recentKey, []);
+  const recent = Array.isArray(saved) ? saved.filter((id) => typeof id === 'string').slice(0, 5) : [];
+  const lineStart = range.start === 0 ? 0 : range.original.lastIndexOf('\n', range.start - 1) + 1;
+  const line = range.original.slice(lineStart).split('\n', 1)[0].trim();
+  openEffectLibrary({
+    category, recent, picked: Boolean(range.original.slice(range.start, range.end).trim()),
+    hasLine: Boolean(line && !/^[#?]|^\/\//.test(line)),
+    onUse(item, mode, lines) {
+      if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 넣을 문장에 커서를 두고 다시 열어 주세요.');
+      if (mode === 'photo' || mode === 'room') {
+        refs.text.setSelectionRange(range.start, range.end);
+        return mode === 'photo' ? openPhotoPicker() : openRoomSheet();
+      }
+      const apply = (text, start, end) => {
+        if (mode === 'sound') return insertSound(text, start, end, item.label);
+        if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
+        if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
+        return insertScreenTemplate(text, start, lines);
+      };
+      if (!edit(apply, range)) return toast('이미 적용되어 있거나 이 줄에는 넣을 수 없어요.');
+      lastEffect = { ...range, id: state.id, after: refs.text.value };
+      storage.set(recentKey, [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
+      updateUndo();
+      toast(`${item.label} 연출을 넣었어요.`);
+    },
+  });
 }
 
 /** 원고 파일을 직접 여는 대신 현 기기의 사진을 압축하고, 이미지 ID만 원고에 적어요. */
 function openPhotoPicker() {
   const doc = state.doc;
   const range = selectionRange();
-  closePop?.();
   openImageLibrary({
     assets: doc.assets,
     text: range.original,
@@ -432,95 +445,9 @@ function openPhotoPicker() {
   });
 }
 
-/** [공지] 전용 팔레트. 기존 [안내문]·[경고] 문법과 별도로 작동합니다. */
-function openNoticePicker() {
-  const range = selectionRange();
-  closePop?.();
-  const list = el('ul', { class: 'w-notice-list', 'aria-label': '공지·알림 8종' },
-    NOTICE_TEMPLATES.map(({ mode, label, desc, line }) =>
-      el('li', { class: 'w-notice-item', 'data-notice': mode },
-        el('div', { class: 'w-notice-copy' },
-          el('strong', { text: label }),
-          el('span', { text: desc })),
-        el('button', {
-          class: 'w-notice-add', type: 'button', text: '넣기', 'aria-label': `${label} 넣기`,
-          onclick: () => {
-            close();
-            edit((text, start) => insertScreenTemplate(text, start, [line]), range);
-          },
-        }))));
-  const close = openSheet('공지·알림', () => [list]);
-  list.closest('.sheet')?.classList.add('w-notice-sheet');
-}
-
-/** 미리 듣기는 선택한 글을 바꾸지 않아요. 목록을 열기 전의 고른 범위를 사용합니다. */
-function openSoundPicker({ extended, range = selectionRange() }) {
-  closePop?.();
-  let preview;
-  const list = el('ul', { class: 'w-sound-list', 'aria-label': '합성 효과음' }, soundOptions(extended).map(({ label, desc, id }) =>
-    el('li', { class: 'w-sound-row' },
-      el('button', {
-        class: 'w-sound-insert', type: 'button',
-        onpointerdown: (e) => e.preventDefault(),
-        onclick: () => {
-          close();
-          edit((text, start, end) => insertSound(text, start, end, label), range);
-        },
-      }, el('strong', { text: label }), el('small', { text: desc })),
-      el('button', {
-        class: 'w-sound-preview', type: 'button', text: '▶︎', 'aria-label': `${label} 미리 듣기`,
-        onpointerdown: (e) => e.preventDefault(),
-        onclick: (event) => { preview = previewSound(id, event); },
-      }))));
-  const close = openSheet('효과음', () => [
-    el('p', { class: 'w-sound-hint', text: '이름을 누르면 원고에 넣고, ▶를 누르면 소리만 들어요.' }),
-    list,
-  ]);
-  // 닫기·Esc·배경 탭으로 시트를 닫아도 미리 듣기를 멈춰요.
-  const watcher = new MutationObserver(() => {
-    if (list.isConnected) return;
-    watcher.disconnect();
-    preview?.stop();
-  });
-  watcher.observe(document.body, { childList: true });
-}
-
 function selectionRange() {
   const t = refs.text;
   return { textarea: t, original: t.value, start: t.selectionStart, end: t.selectionEnd };
-}
-
-/** 세부 항목 목록: 이름 + 1줄 설명 + [예시 넣기] (양식이 여러 개면 양식마다) */
-function groupItems(group, close) {
-  const range = selectionRange();
-  const hasSel = range.start !== range.end;
-  const act = (label, onclick, primary = false) => el('button', {
-    class: `line-btn w-item-btn${primary ? ' primary' : ''}`, type: 'button', text: label,
-    onpointerdown: (e) => e.preventDefault(),
-    onclick: () => { close(); onclick(); },
-  });
-  const row = (item) => el('li', { class: 'w-item' },
-    el('div', { class: 'w-item-text' },
-      el('strong', { text: item.label }),
-      el('span', { class: 'w-item-desc', text: item.desc })),
-    el('div', { class: 'w-item-acts' },
-      hasSel && item.tool ? act('고른 글에 적용', () => runTool(item.tool), true) : null,
-      item.action === 'room' ? act('대화방 꾸미기', openRoomSheet) : null,
-      item.action === 'sound' ? act('효과음 고르기', () => openSoundPicker({ extended: true, range }), true) : null,
-      ...item.forms.map((form) => act(item.forms.length === 1 ? '예시 넣기' : form.label, () => {
-        edit((text, start) => insertScreenTemplate(text, start, form.lines));
-        toast(`${item.label} 예시를 넣었어요. 글자만 바꾸면 돼요.`);
-      })),
-    ));
-  const main = group.items.filter((i) => !i.more);
-  const extra = group.items.filter((i) => i.more);
-  return [
-    hasSel ? el('p', { class: 'hint', text: '고른 글이 있어요. [고른 글에 적용]을 누르면 그 글이 바로 바뀌어요.' }) : null,
-    el('ul', { class: 'w-items' }, main.map(row)),
-    extra.length ? el('details', { class: 'w-items-more' },
-      el('summary', { text: `그 밖에 (${extra.length})` }),
-      el('ul', { class: 'w-items' }, extra.map(row))) : null,
-  ].filter(Boolean);
 }
 
 /** 글이 바뀔 때마다: 인물 칩, 조건 목록, 글자 수, 문제 목록 */
@@ -588,7 +515,6 @@ function reviewButton(extraClass = '') {
     class: `line-btn w-review-trigger ${extraClass}`.trim(), type: 'button',
     text: '발행 전 점검', 'aria-haspopup': 'dialog',
     onclick: () => {
-      closePop?.();
       reparse();
       openDraftReview({ result: reviewDraft(state.parsed, state.doc.text), onJump: jumpToDraft });
     },
@@ -745,6 +671,7 @@ function previewPane() {
   const bar = el('div', { class: 'w-preview-bar' },
     from,
     el('button', { class: 'btn small primary', type: 'button', text: '↻ 지금 글로 다시 보기', onclick: start }),
+    state.returnToEdit ? el('button', { class: 'btn small ghost', type: 'button', text: '편집 위치로 돌아가기', onclick: () => go('write') }) : null,
   );
   from.addEventListener('change', start);
   queueMicrotask(start);
@@ -891,11 +818,11 @@ const SYNTAX = [
   ['[창문] 내용', '김 서린 유리창에 손가락으로 쓴 손글씨가 문질러지듯 떠올라요'],
   ['[사진: 기본] img-… | 본문 설명', '사진 넣기에서 고른 파일은 이 기기에서 압축돼요. 기본·조각·흐림·서리·가림 효과를 고를 수 있어요. 발행과 작품 JSON에 사용한 사진이 포함되지만, 원고 글만 복사하면 사진 파일은 따라가지 않아요.'],
   ['[기록비교: 제목]\n  이전사진: img-…\n  이후사진: img-…', '사진 보관함에서 ID를 복사해 이전사진·이후사진에 쓸 수 있어요. 이전·이후 기록과 단서도 함께 써 주세요.'],
-  ['[전환: 문틈] / [전환: 시야] / [전환: 초점] / [전환: 정적]', '전환 다음 줄에 전환 뒤에 띄울 문장을 쓰세요. [전환: 날짜] 사고 당일 23:40처럼 날짜 전환에는 표시할 말도 적어요.'],
+  ['[전환: 문틈] / [전환: 눈뜨기] / [전환: 잔상] / [전환: 정적]', '전환 다음 줄에 전환 뒤에 띄울 문장을 쓰세요. [전환: 날짜] 사고 당일 23:40처럼 날짜 전환에는 표시할 말도 적어요.'],
   ['[종이뒷면] 앞 | 뒤 / [눌린글씨] 겉 | 글씨 / [김닦기] 겉 | 내용', '종이 뒤집기·눌린 글씨 읽기·김 닦기. | 앞은 처음부터 보이고, 뒤는 독자의 동작으로 드러나요.'],
   ['[읽음기다림: 3초] 먼저 가.', '읽음 표시를 기다리는 순간에 쓸 수 있어요.'],
   ['[소리: 노크] 똑. 똑. 똑.', '효과음 이름을 골라 빈 줄이나 문장 앞에 써요. 소리를 켠 독자가 탭으로 진행할 때 재생돼요.'],
-  ['[소리: 유리 긁기]', '공포·연출 → 효과음에서 미리 듣고 넣을 수 있어요.'],
+  ['[소리: 유리 긁기]', '연출 넣기 → 소리에서 미리 듣고 넣을 수 있어요.'],
   ['[배경음: 빗소리] / [배경음: 끊기]', '빗소리를 시작하거나 현재 배경음을 끊어요. [배경음: 끊기] @여진: 먼저 가.처럼 쓰면 그 말풍선이 도착할 때 끊어요.'],
   ['[여운] 먼저 가.', '다음 장면으로 넘어가기 전 남겨 둘 한 줄. # 장면 제목 바로 앞에 넣어 보세요.'],
   ['[기록비교: 당일과 오늘]', '다음 줄에 2칸 들여 쓰고 이전: 이름 | 설명, 이후: 이름 | 설명, 단서: 발견한 점을 적어요. 이전사진: / 이후사진:은 선택이에요. 종이·단서 → 두 기록 비교에서 예시를 넣을 수 있어요.'],

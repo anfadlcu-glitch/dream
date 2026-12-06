@@ -10,6 +10,7 @@
  * 모든 예시는 그대로 넣어도 경고 없이 읽혀요 (tests/write-groups.test.js가 확인)
  * 이모지는 쓰지 않아요.
  */
+import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { SCREEN_TEMPLATES } from './screen-templates.js';
 
 /** 「추가 도구」 예시를 그대로 가져오기 */
@@ -132,13 +133,11 @@ export const TOOL_GROUPS = [
       { id: 'linger', label: '남는 한 문장', desc: '장면을 넘기기 전에 남겨 둘 한 줄을 보여 줘요', forms: [
         { label: '예시', lines: ['[여운] 먼저 가.'] },
       ] },
-      { id: 'sceneCut', label: '장면 전환', desc: '시야·시간·정적이 바뀌는 순간을 다음 문장 앞에 넣어요', forms: [
-        { label: '문틈', lines: ['[전환: 문틈]', '문이 조금 열리자 복도의 불빛이 흘러들었다.'] },
-        { label: '시야', lines: ['[전환: 시야]', '눈을 떴는데 천장이 낯설었다.'] },
-        { label: '초점', lines: ['[전환: 초점]', '가까이 대고 보니 날짜 한 자리만 달랐다.'] },
-        { label: '날짜', lines: ['[전환: 날짜] 사고 당일 23:40', '그날 늦게까지 안내실에 남은 건 나뿐이었다.'] },
-        { label: '정적', lines: ['[전환: 정적]', '그 순간, 옆방의 소리가 들리지 않았다.'] },
-      ] },
+      { id: 'sceneCut', label: '장면 전환', desc: '시야·시간·정적이 바뀌는 순간을 다음 문장 앞에 넣어요', forms:
+        CUT_PRESETS.map(({ id, label, example }) => ({ label, lines: id === 'date'
+          ? [`[전환: ${label}] ${example}`, '그날 늦게까지 안내실에 남은 건 나뿐이었다.']
+          : [`[전환: ${label}]`, example] })),
+      },
       { id: 'warning', label: '경고창', desc: '붉은 경고 창 (휴대폰이 짧게 진동)', tool: 'warning', forms: [
         { label: '양식1: 경고', lines: ['[경고] 이 앞은 출입 금지 구역입니다.'] },
         { label: '양식2: 제목 있는 경고', lines: ['[경고: 위험] 뒤를 돌아보지 마십시오.'] },

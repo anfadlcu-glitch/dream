@@ -9,7 +9,8 @@ import { field, selectBox, toast, formatDate } from '../ui.js';
 import { checkStory } from '../../engine/check.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
-import * as api from '../../platform/api.js';
+import * as api from '../../platform/api.js?v=manage1';
+import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
@@ -64,14 +65,15 @@ function form(ctx, box, me, story, saved, initialStatus) {
   const entry = key(story);
   let publishState = initialStatus;
   const resolved = publishState.work;
+  let paused = wasPausedHere(storage, resolved);
   const s = {
     remoteId: resolved?.id ?? saved.remoteId ?? null,
     pendingInsert: Boolean(saved.pendingInsert && !resolved),
     passwordPending: saved.passwordPending === true,
     format: saved.format ?? resolved?.format ?? suggestFormat(story),
     genres: initialPublishGenres(saved, story.meta, resolved),
-    visibility: (saved.visibility ?? resolved?.visibility) === 'private' ? 'private' : 'public',
-    hadPassword: Boolean(saved.hadPassword),
+    visibility: (paused ? 'private' : resolved?.visibility ?? saved.visibility) === 'private' ? 'private' : 'public',
+    hadPassword: !paused && Boolean(saved.hadPassword),
     coverPath: Object.hasOwn(saved, 'coverPath') ? saved.coverPath : resolved?.cover_path ?? null,
     coverSource: saved.coverSource ?? resolved?.cover_source ?? '',
     appearance: (saved.appearance ?? resolved?.appearance) === 'described' ? 'described' : 'none',
@@ -170,23 +172,38 @@ function form(ctx, box, me, story, saved, initialStatus) {
     const busy = publishing.has(entry);
     publishBtn.disabled = busy || Boolean(errors.length) || !publishReady();
     publishBtn.textContent = busy ? '올리는 중…' : publishState.kind === 'verified'
-      ? '고친 내용 다시 올리기' : publishState.kind === 'new' ? '사이트에 올리기' : '서버 확인 후 올리기';
-    showPublication(result, publishState, s, () => ctx.refresh());
-    unpublishArea.hidden = publishState.kind !== 'verified';
+      ? paused ? '같은 작품 다시 발행하기' : '고친 내용 다시 올리기' : publishState.kind === 'new' ? '사이트에 올리기' : '서버 확인 후 올리기';
+    showPublication(result, publishState, s, () => ctx.refresh(), paused);
+    unpublishArea.hidden = publishState.kind !== 'verified' || paused || busy;
     unpublishArea.replaceChildren();
-    if (publishState.kind === 'verified') {
-      unpublishArea.append(confirmButton({
-        label: '사이트에서 내리기', confirmLabel: '독자가 더 이상 못 읽어요. 정말?', className: 'btn ghost',
+    if (publishState.kind === 'verified' && !paused && !busy) {
+      unpublishArea.append(
+        el('p', { class: 'hint', text: '발행을 취소해도 원고와 작품 주소는 그대로 남아요. 비공개 작품의 읽기 비밀번호는 해제됩니다.' }),
+        confirmButton({
+          label: '발행 취소', confirmLabel: '독자에게 숨기기 확인', className: 'btn ghost',
         onConfirm: async () => {
           if (publishing.has(entry)) return;
+          let done;
+          const pending = new Promise((resolve) => { done = resolve; });
+          publishing.set(entry, pending);
+          reflect();
           try {
-            const gone = await api.deleteWork(s.remoteId);
-            if (gone?.cover_path) await api.removeCover(gone.cover_path);
-            storage.remove(entry);
-            toast('사이트에서 내렸어요 (에디터의 글은 그대로예요)');
-            ctx.refresh();
+            const work = await pausePublication(api, storage, s.remoteId, me.user.id);
+            publishState = { kind: 'verified', work };
+            paused = true;
+            Object.assign(s, { visibility: 'private', hadPassword: false, passwordPending: false });
+            visibility.querySelector('input[value="private"]').checked = true;
+            password = pwInput.value = '';
+            pwInput.placeholder = '4~50자';
+            syncPw();
+            remember();
+            toast('발행을 취소했어요. 원고와 작품 주소는 유지돼요.');
           } catch (e) {
             toast(e.message);
+          } finally {
+            publishing.delete(entry);
+            done();
+            reflect();
           }
         },
       }));
@@ -232,17 +249,24 @@ function form(ctx, box, me, story, saved, initialStatus) {
         remember();
       }
       writeStarted = true;
-      const savedRow = isNew ? await api.insertWork(row) : await api.updateWork(prior.id, row);
+      const savedRow = isNew ? await api.insertWork(row) : await api.updateWork(prior.id, row, { userId: me.user.id, updatedAt: prior.updated_at });
       if (!validWorkId(savedRow?.id) || (!isNew && savedRow.id !== prior.id)) {
+        if (!isNew && !savedRow) {
+          publishState = { kind: 'unknown' };
+          showProblem('다른 곳에서 수정했거나 발행을 취소했어요. 서버 상태를 다시 확인해 주세요.');
+          return;
+        }
         throw new Error('서버에서 발행 결과를 확인하지 못했어요.');
       }
       rowSaved = true;
       const id = savedRow.id;
       const verified = {
         id, title: row.title, visibility: row.visibility, cover_path: row.cover_path,
-        blinded: prior?.blinded, updated_at: Date.now(),
+        blinded: prior?.blinded, updated_at: savedRow.updated_at,
       };
       publishState = { kind: 'verified', work: verified };
+      paused = false;
+      forgetPause(storage, id);
       Object.assign(s, { remoteId: id, pendingInsert: false, coverPath: row.cover_path, coverSource: row.cover_source ?? '' });
       s.passwordPending = row.visibility === 'private' && Boolean(chosenPassword);
       // 비밀번호 요청 실패나 새로고침이 있어도, 성공한 서버 작품 ID를 먼저 저장해요.
@@ -272,6 +296,14 @@ function form(ctx, box, me, story, saved, initialStatus) {
         catch { publishState = { kind: 'unknown' }; }
         if (publishState.kind === 'verified') {
           const work = publishState.work;
+          paused = wasPausedHere(storage, work);
+          if (work.visibility !== prior?.visibility) {
+            s.visibility = work.visibility;
+            s.hadPassword = false;
+            s.passwordPending = false;
+            visibility.querySelector(`input[value="${s.visibility}"]`).checked = true;
+            syncPw();
+          }
           s.remoteId = work.id;
           s.pendingInsert = false;
           s.coverPath = work.cover_path;
@@ -365,7 +397,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
   reflect();
 }
 
-function showPublication(result, status, draft, onRetry) {
+function showPublication(result, status, draft, onRetry, paused) {
   const work = status.work;
   const url = work && verifiedWorkUrl(work.id, location.href);
   if (!url) {
@@ -393,7 +425,7 @@ function showPublication(result, status, draft, onRetry) {
   }
   const isPrivate = work.visibility === 'private';
   const lastPublished = work.updated_at ? formatDate(work.updated_at) : '';
-  const title = work.blinded ? '사이트에 올렸어요 · 목록에서 숨겨짐'
+  const title = paused ? '발행을 취소했어요' : work.blinded ? '사이트에 올렸어요 · 목록에서 숨겨짐'
     : isPrivate ? '비공개로 올렸어요' : '공개로 올렸어요';
   const input = el('input', { type: 'url', readonly: true, value: url, 'aria-label': '작품 주소' });
   const copy = el('button', { class: 'btn small', type: 'button', text: '주소 복사', onclick: async () => {
@@ -413,7 +445,7 @@ function showPublication(result, status, draft, onRetry) {
       el('a', { class: 'btn primary small', href: url, target: '_blank', rel: 'noopener noreferrer', text: '작품 열기' }),
       copy),
     input,
-    draft.passwordPending && isPrivate
+    paused ? el('p', { class: 'hint', text: '지금은 독자가 열 수 없어요. 공개 범위를 고르고 다시 발행하면 같은 주소를 사용해요.' }) : draft.passwordPending && isPrivate
       ? el('p', { class: 'hint publish-status-caution', text: '주소는 생겼지만 비밀번호 설정을 확인하지 못했어요. 비밀번호를 입력하고 이 작품에 다시 올려 주세요.' })
       : isPrivate ? el('p', { class: 'hint', text: '독자는 작품 주소와 비밀번호가 모두 필요해요.' }) : null,
     lastPublished ? el('small', { class: 'hint', text: `마지막으로 올림: ${lastPublished}` }) : null,

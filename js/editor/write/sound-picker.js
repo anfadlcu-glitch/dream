@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',
@@ -15,16 +15,23 @@ const descriptions = {
   '진동': '책상 위 휴대폰 진동',
   '셔터': '낮게 긁히다가 쿵 하고 닫히는 셔터',
   '유리 긁기': '유리 표면을 느리게 긁는 소리',
+  '문 너머 목소리': '닫힌 문 너머로 흐릿하게 들리는 웅얼거림',
+  '문 안 목소리': '문이 열린 뒤 가까이서 들리는 웅얼거림',
+  '멀어지는 발소리': '복도 끝으로 점점 멀어지는 발걸음',
+  '복도 잔향': '문이 닫힌 뒤 벽을 타고 돌아오는 울림',
+  '테이프 떼기': '붙어 있던 테이프를 천천히 떼는 소리',
+  '봉투 뜯기': '마른 종이 봉투가 길게 찢어지는 소리',
+  '연필 긁기': '거친 종이 위를 긁는 연필',
+  '물방울': '고인 물 위로 떨어지는 물방울 세 번',
+  '열쇠 꾸러미': '여러 개의 열쇠가 부딪히는 가벼운 쇳소리',
+  '전등 꺼짐': '형광등이 웅웅거리다 마지막에 탁 꺼지는 소리',
 };
 
-const extendedSounds = [
-  { id: 'shutter', label: '셔터' },
-  { id: 'glass-scratch', label: '유리 긁기' },
-];
+const extendedSounds = [{ id: 'shutter', label: '셔터' }, ...EXTENDED_SOUND_EFFECTS];
 
 export function soundOptions(extended = false) {
   const sounds = extended ? [...SOUND_EFFECTS, ...extendedSounds] : SOUND_EFFECTS;
-  return sounds.map(({ id, label }) => ({ id, label, desc: descriptions[label] ?? '' }));
+  return sounds.map((entry) => ({ ...entry, desc: descriptions[entry.label] ?? '' }));
 }
 
 export function previewSound(id, event) {

@@ -295,12 +295,15 @@ export function coverUrl(path) {
 
 // ── 발행 ──
 export async function insertWork(row) {
-  return check(await need().from('works').insert(row).select('id').single());
+  return check(await need().from('works').insert(row).select('id, visibility, updated_at').single());
 }
 
 /** 고치기. 내 작품이 아니거나 없으면 null */
-export async function updateWork(id, row) {
-  return check(await need().from('works').update(row).eq('id', id).select('id').maybeSingle());
+export async function updateWork(id, row, { userId, updatedAt } = {}) {
+  let request = need().from('works').update(row).eq('id', id);
+  if (userId) request = request.eq('author_id', userId);
+  if (updatedAt) request = request.eq('updated_at', updatedAt);
+  return check(await request.select('id, visibility, updated_at').maybeSingle());
 }
 
 export async function deleteWork(id) {

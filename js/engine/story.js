@@ -8,6 +8,7 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
@@ -108,7 +109,7 @@ export function compareImagePath(value) {
   return /^(?:assets|stories)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|avif)$/i.test(url) ? url : '';
 }
 
-export const CUT_STYLES = ['door','adapt','focus','date','quiet'];
+export const CUT_STYLES = CUT_PRESETS.map(({ id }) => id);
 export const TACTILE_STYLES = ['flip','impress','glass'];
 export const NOTICE_STYLES = ['push', 'toast', 'widget', 'disaster', 'quest'];
 export const SYSTEM_STYLES = ['status', 'alert', 'quest', 'warning'];
