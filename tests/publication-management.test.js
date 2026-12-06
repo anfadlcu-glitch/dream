@@ -66,11 +66,35 @@ test('수정은 기존 초안을 다시 열고, 같은 발행 주소를 연결�
   assert.equal(store.get('editor:publish:draft_a').visibility, 'private');
 });
 
-test('같은 로컬 ID가 다른 서버 작품에 묶인 경우 덮어쓰지 않는다', () => {
+const workIdAt = (href) => new URL(href, 'https://example.test/').searchParams.get('id');
+
+test('원고 ID가 같아도 연결을 확인하지 못한 글과 발행 원고는 분리한다', () => {
+  for (const flavor of ['studio', 'writer-only', 'another-publication', 'list-only']) {
+    const store = fresh();
+    const work = remote();
+    if (flavor === 'studio') saveWork(store, parseStory('# 내 원고\n발행하지 않은 다른 글.', { id: 'draft_a' }).story);
+    if (flavor === 'writer-only') store.set('write:doc:draft_a', { text: '별도로 쓰던 글' });
+    if (flavor === 'another-publication') store.set('editor:publish:draft_a', { remoteId: 'another' });
+    if (flavor === 'list-only') store.set('editor:works', [{id:'draft_a', title:'기존 목록', updatedAt:1}]);
+    const untouched = ['editor:work:draft_a','write:doc:draft_a','editor:publish:draft_a'].map((key) => store.get(key));
+    const href = openPublicationDraft(store, work);
+    assert.match(href, /^editor[.]html[?]id=work-/);
+    const copy = workIdAt(href);
+    assert.notEqual(copy, 'draft_a');
+    assert.equal(loadWork(store, copy).meta.id, copy);
+    assert.equal(loadWork(store, copy).meta.title, work.story.meta.title);
+    assert.deepEqual(loadWork(store, copy).scenes, work.story.scenes);
+    assert.equal(work.story.meta.id, 'draft_a');
+    assert.equal(store.get('editor:publish:'+copy).remoteId, id);
+    assert.deepEqual(['editor:work:draft_a','write:doc:draft_a','editor:publish:draft_a'].map((key) => store.get(key)), untouched);
+    assert.equal(openPublicationDraft(store, work), href, '다음 수정부터는 같은 발행 작품의 전용 초안을 다시 엶');
+  }
+});
+
+test('같은 발행 작품에 연결된 텍스트 원고만 남아 있는 경우 내용을 보존한다', () => {
   const store = fresh();
-  const work = remote();
-  saveWork(store, work.story);
-  store.set('editor:publish:draft_a', { remoteId: 'another' });
-  assert.throws(() => openPublicationDraft(store, work), /다른 발행 작품/);
-  assert.equal(store.get('editor:publish:draft_a').remoteId, 'another');
+  store.set('write:doc:draft_a', { text:'아직 올리지 않은 수정' });
+  store.set('editor:publish:draft_a', { remoteId:id });
+  assert.equal(openPublicationDraft(store, remote()), 'write.html?id=draft_a');
+  assert.equal(store.get('write:doc:draft_a').text, '아직 올리지 않은 수정');
 });
