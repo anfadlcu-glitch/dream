@@ -32,9 +32,9 @@ export function openPreviewSheet(ctx, { sceneId = '', blockIndex = -1 } = {}) {
     varFields.length
       ? fold('변수 값 정해 두기 (예: 호감도 50인 상태로 테스트)', el('div', { class: 'inline wrap' }, varFields), false)
       : null,
-    el('button', { class: 'btn primary big', type: 'button', text: '▶ 미리보기 시작', onclick: () => {
+    el('button', { class: 'btn primary big', type: 'button', text: '▶ 미리보기 시작', onclick: (event) => {
       close();
-      ctx.startPreview({ sceneId: options.sceneId, blockIndex: options.blockIndex, vars: { ...options.vars } });
+      ctx.startPreview({ sceneId: options.sceneId, blockIndex: options.blockIndex, vars: { ...options.vars } }, event);
     } }),
     el('p', { class: 'hint', text: '드림주 이름은 기본값으로 나와요. 미리보기는 세이브·엔딩 도감에 기록되지 않아요.' }),
   ].filter(Boolean));

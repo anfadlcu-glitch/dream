@@ -15,7 +15,8 @@ import { prepareStory } from '../../engine/story.js';
 import { newGame } from '../../engine/player.js';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js';
+import { createReader } from '../../reader/renderer.js?v=preview2';
+import { previewSettings } from '../preview-effects.js';
 import { el, confirmButton, avatar } from '../../reader/dom.js';
 import { lookClasses } from '../../reader/blocks/messenger.js';
 import { openSheet } from '../../reader/screens.js';
@@ -30,12 +31,12 @@ import { publishView } from '../views/publish.js?v=manage1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js';
+import { buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=preview2';
 import { openEffectLibrary, wrapCutLine } from './effect-library.js?v=effects1';
 import { insertSound } from './sound-edit.js';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=preview2';
 import { lineRange, reviewDraft } from './draft-review.js';
-import { openDraftReview, openSceneDirection } from './draft-panels.js';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { loadImageAssets } from './image-assets.js';
 import { openImageLibrary } from './image-library.js';
 
@@ -187,7 +188,7 @@ function setStatus(text) {
   if (refs.status) refs.status.textContent = text;
 }
 
-function render() {
+function render(activation) {
   document.body.dataset.theme = 'default';
   refs.title = el('span', { class: 'w-title', text: state.doc.meta.title || '제목 없음' });
   refs.status = el('span', { class: 'ed-status', 'aria-live': 'polite', text: storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' });
@@ -200,12 +201,12 @@ function render() {
   );
   const tabs = el('nav', { class: 'w-tabs', 'aria-label': '에디터 화면' }, TABS.map((t) => el('button', {
     class: `w-tab w-tab-${t.id}`, type: 'button', 'aria-current': isShown(t.id) ? 'page' : null, text: t.label,
-    onclick: () => go(t.id),
+    onclick: (event) => go(t.id, event),
   })));
   refs.side = el('section', { class: 'w-pane w-side' });
   const body = el('div', { class: 'w-body', 'data-tab': state.tab }, writePane(), refs.side);
   app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, tabs), body));
-  renderSide();
+  renderSide(activation);
 }
 
 /** 지금 보이는 칸인지 (넓은 화면에서는 쓰기 + 오른쪽 칸) */
@@ -213,11 +214,11 @@ function isShown(id) {
   if (WIDE.matches) return id === 'write' || id === state.side;
   return id === state.tab;
 }
-function go(id) {
+function go(id, activation) {
   saveNow();
   if (id !== 'write') state.side = id;
   state.tab = id;
-  render();
+  render(activation);
   if (id === 'write' && state.returnToEdit && refs.text) {
     const { source, start, end, scroll, pageScroll } = state.returnToEdit;
     state.returnToEdit = null;
@@ -357,13 +358,13 @@ function edit(fn, range = null) {
   return true;
 }
 
-function previewAtCaret() {
+function previewAtCaret(event) {
   const { textarea, start, end, original: source } = selectionRange();
   reparse();
   if (!previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
   state.previewAt = { source, start };
   state.returnToEdit = { source, start, end, scroll: textarea.scrollTop, pageScroll: window.scrollY };
-  go('preview');
+  go('preview', event);
 }
 
 function openStructure() {
@@ -521,12 +522,12 @@ function reviewButton(extraClass = '') {
   });
 }
 
-function startPanelPreview(location) {
+function startPanelPreview(location, event) {
   const { original: source, start: selectedStart, end } = selectionRange();
   const { start } = lineRange(source, location.line);
   state.previewAt = { source, start, fromPanel: location };
   state.returnToEdit = { source, start: selectedStart, end, scroll: refs.text.scrollTop, pageScroll: window.scrollY };
-  go('preview');
+  go('preview', event);
 }
 
 // ───────── 자동 연출 제안 ─────────
@@ -586,7 +587,7 @@ const sideCtx = {
   go: (tab) => go(tab === 'check' ? 'write' : tab),
 };
 
-function renderSide() {
+function renderSide(activation) {
   previewReader?.destroy();
   previewReader = null;
   const side = WIDE.matches ? state.side : state.tab;
@@ -601,10 +602,10 @@ function renderSide() {
           : '로그인하기 전에 먼저 확인할 수 있어요.' })),
       publishView(sideCtx),
     );
-  } else refs.side.replaceChildren(previewPane());
+  } else refs.side.replaceChildren(previewPane(activation));
 }
 
-function previewPane() {
+function previewPane(activation) {
   const story = prepareStory(structuredClone(state.parsed.story));
   const scenes = story.story ? Object.entries(story.story.scenes) : [];
   const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
@@ -623,7 +624,10 @@ function previewPane() {
     contextHint.hidden = true;
     screen.replaceChildren(el('p', { class: 'hint', text: '원고가 바뀌었어요. 미리볼 위치를 다시 고르거나 시작할 장면을 골라 주세요.' }));
   }
-  const start = () => {
+  const savedSettings = storage.get('settings', {});
+  let muted = savedSettings.sfxMuted === true;
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = (event) => {
     previewReader?.destroy();
     previewReader = null;
     reparse();
@@ -646,19 +650,14 @@ function previewPane() {
     } else if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
     contextHint.hidden = from.value !== 'selected';
     screen.dataset.theme = ready.meta.theme ?? 'default';
-    const savedSettings = storage.get('settings', {});
     previewReader = createReader({
       story: ready,
       names: resolveNames(ready, {}),
       game,
-      settings: {
-        reduceMotion: Boolean(savedSettings.reduceMotion) || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        sfxMuted: savedSettings.sfxMuted === true,
-        readAll: savedSettings.readAll === true,
-      },
+      settings: previewSettings(savedSettings, reduced(), muted),
       scroller: screen,
       onMenu: () => openSheet('미리보기', (close) => [
-        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: () => { close(); from.value = ''; start(); } }),
+        el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: (event) => { close(); from.value = ''; start(event); } }),
       ]),
       onEnding: () => false,
       actions: { collection: () => toast('미리보기는 엔딩 도감에 기록되지 않아요'), restart: start, title: start },
@@ -666,17 +665,28 @@ function previewPane() {
     screen.replaceChildren(previewReader.root);
     screen.scrollTop = 0;
     state.previewStale = false;
-    previewReader.begin();
+    previewReader.begin(event);
   };
+  const soundButton = el('button', {
+    class: 'btn small ghost', type: 'button',
+    disabled: Boolean(savedSettings.reduceMotion) || reduced(),
+    text: Boolean(savedSettings.reduceMotion) || reduced() ? '연출 줄이기 켜짐' : muted ? '소리 켜고 다시 보기' : '소리 끄기',
+    onclick: (event) => {
+      muted = !muted;
+      soundButton.textContent = muted ? '소리 켜고 다시 보기' : '소리 끄기';
+      start(event);
+    },
+  });
   const bar = el('div', { class: 'w-preview-bar' },
     from,
     el('button', { class: 'btn small primary', type: 'button', text: '↻ 지금 글로 다시 보기', onclick: start }),
+    soundButton,
     state.returnToEdit ? el('button', { class: 'btn small ghost', type: 'button', text: '편집 위치로 돌아가기', onclick: () => go('write') }) : null,
   );
   from.addEventListener('change', start);
-  queueMicrotask(start);
+  queueMicrotask(() => start(activation));
   return el('div', { class: 'w-preview-wrap' }, bar, contextHint, screen,
-    el('p', { class: 'hint', text: '독자 화면과 똑같아요. 세이브·엔딩 도감에는 기록되지 않아요.' }));
+    el('p', { class: 'hint', text: '효과 확인용으로 한 단계씩 재생해요. 세이브·엔딩 도감에는 기록되지 않아요.' }));
 }
 
 // ───────── 시트들 ─────────

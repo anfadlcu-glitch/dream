@@ -98,7 +98,7 @@ export function scenesView(ctx) {
 
   const controls = el('div', { class: 'row-tools' },
     smallButton('원고 붙여넣기', () => openPasteSheet(ctx, sceneId)),
-    smallButton('이 장면 처음부터', () => ctx.startPreview({ sceneId })),
+    smallButton('이 장면 처음부터', (event) => ctx.startPreview({ sceneId }, event)),
     sceneId === story.start ? null : smallButton('시작 장면으로 지정', () => {
       story.start = sceneId;
       ctx.changed();
@@ -147,7 +147,7 @@ export function scenesView(ctx) {
     if (opened) item.append(el('div', { class: 'studio-block-expanded' },
       blockCard(ctx, scene, index, { studio: true }),
       el('div', { class: 'row-tools studio-block-actions' },
-        smallButton('이 블록부터 미리보기', () => ctx.startPreview({ sceneId, blockIndex: index, forceBlock: true })),
+        smallButton('이 블록부터 미리보기', (event) => ctx.startPreview({ sceneId, blockIndex: index, forceBlock: true }, event)),
         smallButton('이 블록 앞에 추가', () => addFromLibrary(ctx, scene, index)),
         smallButton('이 블록 뒤에 추가', () => addFromLibrary(ctx, scene, index + 1)),
       )));

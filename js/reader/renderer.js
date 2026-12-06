@@ -571,7 +571,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   /** 새 게임 시작 또는 불러온 게임 다시 그리기 */
-  function begin() {
+  function begin(activation) {
+    // Preview buttons live outside the reader. Still require that exact trusted click; never unlock on initial render.
+    if (activation?.type === 'click' && activation.isTrusted) awaken(activation);
     updateProgress();
     drawSceneTitle();
     const scene = story.scenes[state.sceneId];

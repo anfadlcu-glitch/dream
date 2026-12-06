@@ -68,7 +68,7 @@ export function openSceneDirection({ parsed, source, caret, onJump, onPreview })
     if (scene) { close(); onJump(scene.line); }
   });
   function openSource(line) { close(); onJump(line); }
-  function preview(location) { close(); onPreview(location); }
+  function preview(location, event) { close(); onPreview(location, event); }
   function renderCards() {
     const list = sceneCards(parsed, picker.value);
     count.textContent = list.length ? `원고에 연출 카드 ${list.length}개` : '원고에 내용이 추가되면 여기에 카드가 보여요.';
@@ -81,7 +81,7 @@ export function openSceneDirection({ parsed, source, caret, onJump, onPreview })
         excerpt ? el('p', { class: 'w-direction-excerpt', text: excerpt }) : null,
         el('div', { class: 'w-direction-actions' },
           el('button', { type: 'button', class: 'btn ghost small', text: '이 줄로 가기', 'aria-label': `원고 ${line}번째 줄로 가기`, onclick: () => openSource(line) }),
-          el('button', { type: 'button', class: 'btn ghost small', text: '여기부터 미리보기', onclick: () => preview(card) })),
+          el('button', { type: 'button', class: 'btn ghost small', text: '여기부터 미리보기', onclick: (event) => preview(card, event) })),
         routes.length ? el('ol', { class: 'w-direction-routes', 'aria-label': '이 장면의 갈래' },
           routes.map((route) => el('li', {},
             el('div', { class: 'w-direction-route-copy' },
@@ -92,7 +92,7 @@ export function openSceneDirection({ parsed, source, caret, onJump, onPreview })
               el('button', {
                 type: 'button', class: 'btn ghost small', text: '이 갈래 미리보기',
                 'aria-label': `${route.name} 갈래 미리보기`,
-                onclick: () => preview({ ...card, ...route, route: true }),
+                onclick: (event) => preview({ ...card, ...route, route: true }, event),
               }))))) : null);
       const details = el('details', { class: 'w-direction-card', name: 'dream-scene-cards' }, header, body);
       // 구형 브라우저에서는 details name의 단일 오픈 동작을 이벤트로 보완해요.
