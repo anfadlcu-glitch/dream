@@ -18,6 +18,8 @@ let lastTick = -Infinity;
 let unlocked = false;
 let resuming = null;
 let tickRecordingBus = null;
+let proseKeyBuffers = null;
+let proseKeyIndex = 0;
 
 const IMPLICIT_SOUNDS = {
   call: ['vibration'], messenger: ['typing-key'], phone: ['typing-key'],
@@ -31,7 +33,6 @@ export function prefetchSceneSounds(scene) {
   const ids = new Set();
   for (const block of scene?.blocks ?? []) {
     if (typeof block.sfx === 'string') ids.add(resolveSoundEffect(block.sfx));
-    if (block.format?.anim === 'typewriterSound') ids.add('typing-key');
     for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
   }
   if (ids.has('knock')) { ids.add('knock-2'); ids.add('knock-3'); }
@@ -127,6 +128,41 @@ export function tick({ fallbackIfLoading = false } = {}) {
     return;
   }
   blip({ type: 'triangle', hz: 1500 + Math.random() * 500, endHz: 900, ms: 28, gain: 0.05 });
+}
+
+// Original keycap transients for prose. No network fetch and no shared
+// 45 ms messenger throttle: each printed character gets its own brief impact.
+function makeProseKey(a, pitch, seed) {
+  const buffer = a.createBuffer(1, Math.ceil(a.sampleRate * 0.027), a.sampleRate);
+  const samples = buffer.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / a.sampleRate;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = (seed / 0x100000000) * 2 - 1;
+    low += 0.38 * (noise - low);
+    const body = (0.72 * Math.sin(2 * Math.PI * pitch * t) +
+      0.28 * Math.sin(2 * Math.PI * pitch * 2.12 * t)) * Math.exp(-t / 0.0043);
+    const impact = low * Math.exp(-t / 0.0025);
+    const releaseAt = t - 0.011;
+    const release = releaseAt < 0 ? 0 : low * Math.min(1, releaseAt / 0.0005) * Math.exp(-releaseAt / 0.0018);
+    const edge = Math.min(1, t / 0.0007, (samples.length - 1 - i) / (a.sampleRate * 0.003));
+    samples[i] = edge * (0.145 * body + 0.24 * impact + 0.075 * release);
+  }
+  return buffer;
+}
+
+export function proseTypingTick() {
+  const a = audio;
+  if (!unlocked || a?.state !== 'running') return;
+  try {
+    proseKeyBuffers ??= [660, 710, 630, 750].map((pitch, i) => makeProseKey(a, pitch, 0x6472 + i * 29));
+    const source = a.createBufferSource();
+    source.buffer = proseKeyBuffers[proseKeyIndex++ % proseKeyBuffers.length];
+    source.connect(a.destination);
+    source.onended = () => { try { source.disconnect(); } catch { /* already gone */ } };
+    source.start();
+  } catch { /* audio can be suspended by the device mid-line */ }
 }
 
 // 한글 모음 번호(0~20) → [소리 높이 배율, 울림(필터)] : ㅏ는 밝게, ㅜ·ㅗ는 둥글게, ㅣ는 높게
