@@ -43,8 +43,6 @@ DREAM은 이 파일을 자체 사이트에서 제공합니다. 재생할 때 외
 | `vibration.mp3` | [qubodup, #182857](https://freesound.org/people/qubodup/sounds/182857/) | Nokia 6060 vibrating on a hard plastic surface; recorded with a Zoom H2. 44.1 kHz mono MP3 at 80 kbps; edge fades and per-clip peak adjustment. |
 | `volleyball-bounce.mp3` | [Rinus_Marais, #655470](https://freesound.org/people/Rinus_Marais/sounds/655470/) | two close impacts from recorded volleyball bounces; description on https://freesound.org/people/Rinus_Marais/ confirms the ball type |
 | `water-drop.mp3` | [florianreichelt, #683102](https://freesound.org/people/florianreichelt/sounds/683102/) | Single recorded water drop repeated three times. Trimmed with fades; leveled and encoded to mono MP3. |
+| `sniffle.mp3` | [scottemoil, #196395](https://freesound.org/people/scottemoil/sounds/196395/) | A short nasal inhale trimmed from a real sniffing recording; high-pass, level adjustment, mono MP3 with short edge fades. |
+| `tear-drop.mp3` | [deleted_user_2104797, #166317](https://freesound.org/people/deleted_user_2104797/sounds/166317/) | Single studio water drop, lightly high-passed, leveled, and trimmed for the tear landing; mono MP3 with edge fades. |
 | `wet-step.mp3` | [Breviceps, #508179](https://freesound.org/people/Breviceps/sounds/508179/) | Wet footsteps. Trimmed with fades; leveled and encoded to mono MP3. |
-
-## 녹음 없이 만든 소리
-
-`훌쩍`(sniffle)과 `눈물 툭`(tear-drop)은 녹음 파일이 없습니다. 독자의 브라우저가 Web Audio로 잡음과 음을 걸러 그 자리에서 만들어요 (`js/reader/sfx.js`). 다른 사람의 녹음을 쓰지 않으므로 저작권이나 출처 표시가 필요 없습니다.

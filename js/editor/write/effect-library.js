@@ -5,7 +5,7 @@ import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=album1';
 import { TOOL_GROUPS } from './groups.js?v=organize1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { soundOptions, previewSound } from './sound-picker.js?v=heartbeatcue1';
+import { soundOptions, previewSound } from './sound-picker.js?v=journaldrops1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 
 export const EFFECT_CATEGORIES = [

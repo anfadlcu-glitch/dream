@@ -3655,6 +3655,7 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .b-journal[data-flip='up'] .journal-older { transform-origin: center top; }
 .journal-date { margin: 0 0 .1rem; font-family: var(--font-hand); font-size: 1.15rem; line-height: 2rem; color: var(--journal-date); }
 .journal-ink {
+  position: relative;
   margin: 0;
   font-family: var(--font-hand);
   font-size: 1.42rem;
@@ -3682,18 +3683,35 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .journal-strike.is-striking::after { animation: journal-strike .55s ease-in .15s forwards; }
 .journal-strike.is-struck::after { transform: scaleX(1) rotate(-1.5deg); }
 @keyframes journal-strike { to { transform: scaleX(1) rotate(-1.5deg); } }
-.journal-tear { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; }
-.journal-tear::before {
-  content: ''; position: absolute; left: -1.9em; top: -.45em; width: 2.6em; height: 2.1em; border-radius: 48% 52% 55% 45%;
-  background: radial-gradient(circle at 45% 45%, var(--journal-tear) 0 55%, var(--journal-tear-edge) 70%, transparent 74%);
-  -webkit-backdrop-filter: blur(1.6px); backdrop-filter: blur(1.6px);
-  pointer-events: none;
+.journal-tears { position: absolute; inset: 0; pointer-events: none; }
+.journal-tear {
+  position: absolute; left: var(--drop-x); top: var(--drop-y);
+  width: var(--drop-size, 1.75em); height: calc(var(--drop-size, 1.75em) * .8);
+  transform: translate(-50%, -50%); pointer-events: none;
 }
-.journal-tear.is-falling::before { animation: journal-tear-land .7s ease-out both; }
-@keyframes journal-tear-land {
-  0% { transform: translateY(-1.4em) scale(.25); opacity: 0; }
-  35% { transform: translateY(0) scale(.45); opacity: 1; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+.journal-tear::after {
+  content: ''; position: absolute; inset: 0; border-radius: 51% 49% 46% 54% / 52% 47% 53% 48%;
+  background: radial-gradient(ellipse at 48% 46%, var(--journal-tear) 0%, var(--journal-tear-edge) 52%, transparent 74%);
+  -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px);
+  -webkit-mask-image: radial-gradient(ellipse, black 28%, transparent 74%);
+  mask-image: radial-gradient(ellipse, black 28%, transparent 74%);
+}
+.journal-tear.is-falling::before {
+  content: ''; position: absolute; left: 47%; top: 36%; width: .24em; height: .36em; border-radius: 55%;
+  background: var(--journal-tear-edge); box-shadow: inset -1px -1px 1px var(--journal-tear);
+  animation: journal-tear-fall .23s ease-in both;
+}
+.journal-tear.is-falling::after { animation: journal-tear-spread .36s ease-out .23s both; }
+@keyframes journal-tear-fall {
+  0% { transform: translateY(-1.8em) scale(.8); opacity: 0; }
+  25% { opacity: 1; }
+  90% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(0) scaleX(1.6) scaleY(.55); opacity: 0; }
+}
+@keyframes journal-tear-spread {
+  0% { transform: scale(.27); opacity: 0; }
+  35% { opacity: .92; }
+  100% { transform: scale(1); opacity: 1; }
 }
 .journal-caret { display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; }
 .journal-pencil {
@@ -3739,7 +3757,8 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   .journal-turning { animation: none; }
   .journal-doodle { animation: none; }
   .journal-strike.is-striking::after { animation: none; transform: scaleX(1) rotate(-1.5deg); }
-  .journal-tear.is-falling::before { animation: none; }
+  .journal-tear.is-falling::before { display: none; }
+  .journal-tear.is-falling::after { animation: none; }
 }
 .journal-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

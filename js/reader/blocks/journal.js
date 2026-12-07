@@ -10,6 +10,8 @@ const HAND_FONTS = { loose: 'scribble', round: 'roundplay' };
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLIP_MS = 620;
+const TEAR_LAND_MS = 230;
+const TEAR_SETTLE_MS = 520;
 
 function pencilIcon() {
   const svg = document.createElementNS(NS, 'svg');
@@ -43,17 +45,68 @@ export function journalPace(length) {
  */
 function inkWriter(ink, text, tears) {
   const segments = journalSegments(text);
-  const chars = segments.flatMap((seg, s) => Array.from(seg.text).map((char) => ({ char, s })));
+  const chars = segments.flatMap((seg, s) => {
+    let offset = 0;
+    return Array.from(seg.text, (char) => {
+      const glyph = { char, s, offset };
+      offset += char.length;
+      return glyph;
+    });
+  });
   const spots = new Set(journalTearSpots(chars.map((c) => c.char).join(''), tears));
   const caret = el('span', { class: 'journal-caret', 'aria-hidden': 'true' });
   const nodes = segments.map((seg) => {
     const node = document.createTextNode('');
     return seg.strike ? { node, wrap: el('span', { class: 'journal-strike' }, node) } : { node, wrap: node };
   });
-  ink.append(caret);
+  const surface = el('span', { class: 'journal-tears', 'aria-hidden': 'true' });
+  ink.append(caret, surface);
+  const hits = [];
   let at = 0;
+  let landed = 0;
+  let seed = Array.from(text).reduce((hash, char) => Math.imul(hash ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  // Use earlier, already written ink as landing candidates. The insertion
+  // caret is never an anchor, and the drop is out of the line layout.
+  function land(animate) {
+    const box = ink.getBoundingClientRect();
+    const beforeCaret = Math.max(1, at - (animate ? 2 : 0));
+    const candidates = chars.slice(0, beforeCaret).filter(({ char }) => char.trim());
+    let best = null;
+    let bestScore = -Infinity;
+    for (let i = 0; candidates.length && i < 16; i++) {
+      const glyph = candidates[Math.floor(random() * candidates.length)];
+      const node = nodes[glyph.s].node;
+      if (glyph.offset + glyph.char.length > node.length) continue;
+      const range = document.createRange();
+      range.setStart(node, glyph.offset);
+      range.setEnd(node, glyph.offset + glyph.char.length);
+      const rect = range.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      const x = Math.min(Math.max(rect.left + rect.width / 2 - box.left, 5), Math.max(5, box.width - 5));
+      const y = rect.top + rect.height * (0.41 + random() * 0.17) - box.top;
+      const score = hits.length ? Math.min(...hits.map((spot) => Math.hypot(spot.x - x, spot.y - y))) : random();
+      if (score > bestScore) { bestScore = score; best = { x, y }; }
+    }
+    // In a very short line spread later drops close to the available ink
+    // rather than growing a single stain at exactly the same point.
+    let { x, y } = best ?? { x: 10 + landed * 12, y: 14 };
+    if (bestScore >= 0 && bestScore < 12 && hits.length) {
+      x = Math.min(Math.max(x + (landed % 2 ? 13 : -13), 5), Math.max(5, box.width - 5));
+      y += (landed % 2 ? -5 : 6);
+    }
+    hits.push({ x, y });
+    landed++;
+    surface.append(el('span', { class: `journal-tear${animate ? ' is-falling' : ''}`, vars: {
+      '--drop-x': `${x / Math.max(1, box.width) * 100}%`, '--drop-y': `${y}px`,
+      '--drop-size': `${(1.55 + random() * .48).toFixed(2)}em`,
+    } }));
+  }
   let opened = -1;
-  /** @returns {{ char: string, struck: boolean, tear: HTMLElement | null } | null} */
+  /** @returns {{ char: string, struck: boolean, tear: boolean } | null} */
   const step = (animate = true) => {
     if (at >= chars.length) return null;
     const { char, s } = chars[at];
@@ -69,14 +122,18 @@ function inkWriter(ink, text, tears) {
       const wrap = /** @type {HTMLElement} */ (nodes[s].wrap);
       wrap.classList.add(animate ? 'is-striking' : 'is-struck');
     }
-    let tear = null;
-    if (spots.has(at - 1)) {
-      tear = el('span', { class: `journal-tear${animate ? ' is-falling' : ''}`, 'aria-hidden': 'true' });
-      ink.insertBefore(tear, caret);
-    }
+    const tear = animate && spots.has(at - 1);
+    if (tear) land(true);
     return { char, struck, tear };
   };
-  const rest = () => { while (step(false)); caret.remove(); };
+  const rest = () => {
+    while (step(false));
+    caret.remove();
+    if (landed < spots.size) requestAnimationFrame(() => {
+      if (!ink.isConnected) return;
+      while (landed < spots.size) land(false);
+    });
+  };
   return { caret, chars, step, rest, done: () => at >= chars.length };
 }
 
@@ -128,8 +185,8 @@ export function drawJournal(block, ctx) {
 
   let stage = older ? 'older' : 'blank';
   let timer = 0;
-  let tearSounded = false;
-  const stop = ctx.onDispose?.(() => clearTimeout(timer));
+  let tearTimer = 0;
+  const stop = ctx.onDispose?.(() => { clearTimeout(timer); clearTimeout(tearTimer); });
 
   const label = () => {
     hint.textContent = stage === 'older' ? '탭해서 지난 장 넘기기'
@@ -145,6 +202,7 @@ export function drawJournal(block, ctx) {
   };
   const finish = () => {
     clearTimeout(timer);
+    clearTimeout(tearTimer);
     writer.rest();
     card.classList.remove('journal-writing');
     card.classList.add('journal-written');
@@ -164,10 +222,11 @@ export function drawJournal(block, ctx) {
     if (!wrote) return finish();
     movePencil();
     if (wrote.tear) {
-      // 눈물 소리는 한 장에 한 번만
-      if (!tearSounded) ctx.thrillerSound?.('tear-drop');
-      tearSounded = true;
-      timer = setTimeout(write, pace * 12);
+      // Match each short recorded drop to the moment it hits the paper.
+      tearTimer = setTimeout(() => {
+        if (stage === 'writing' && card.isConnected) ctx.thrillerSound?.('tear-drop');
+      }, TEAR_LAND_MS);
+      timer = setTimeout(write, Math.max(TEAR_SETTLE_MS, pace * 7));
       return;
     }
     const wait = wrote.struck ? pace * 12 : wrote.char === '\n' ? pace * 5 : /[.,!?…]/.test(wrote.char) ? pace * 3 : pace;

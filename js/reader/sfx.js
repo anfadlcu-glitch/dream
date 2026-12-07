@@ -1,5 +1,5 @@
 import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=heartbeatcue1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=journaldrops1';
 export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 
 /**
@@ -40,6 +40,7 @@ export function blockSound(block) {
 export function prefetchSceneSounds(scene) {
   const ids = new Set();
   for (const block of scene?.blocks ?? []) {
+    if (block.type === 'journal' && block.tears > 0) ids.add('tear-drop');
     const cue = blockSound(block);
     if (cue) ids.add(resolveSoundEffect(cue));
     for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);

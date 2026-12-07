@@ -34,6 +34,8 @@ export const RECORDINGS = Object.freeze({
   "receive-snap": "receive-snap.mp3",
   "shutter": "shutter.mp3",
   "slam": "slam.mp3",
+  "sniffle": "sniffle.mp3",
+  "tear-drop": "tear-drop.mp3",
   "static": {
     "file": "static.mp3",
     "gain": 0.67
