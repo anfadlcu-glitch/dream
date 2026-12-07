@@ -1,0 +1,97 @@
+/* First home only: warm paper, with the two doors from the approved reference. */
+.portal-landing {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--portal-paper);
+  color: var(--portal-ink);
+}
+.storefront-home .portal-landing .site-top {
+  position: relative; padding: 0; min-block-size: 62px;
+  margin-inline: auto; inline-size: calc(100% - 44px); max-inline-size: 620px;
+  background: var(--portal-paper); border-color: var(--portal-line); backdrop-filter: none;
+}
+.storefront-home .portal-landing .site-name {
+  font: bold 29px/1 Georgia, serif; letter-spacing: .01em; color: var(--portal-ink);
+}
+.portal-landing .site-name::before, .portal-landing .gnb-write, .portal-landing .site-nav .icon-filter { display: none; }
+.portal-landing .gnb-account {
+  min-inline-size: 44px; padding: 0; color: var(--portal-ink); position: relative;
+}
+.portal-landing .gnb-account .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.portal-landing .gnb-account::before {
+  content: ''; width: 21px; height: 21px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M3 21c1-8 17-8 18 0'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.portal-landing .site-nav .gnb-icon { color: var(--portal-ink); }
+.portal-landing .site-main.home { width: 100%; max-width: 664px; margin: 0 auto; padding: 25px 22px 17px; flex: 1; }
+.portal-intro p, .portal-landing h1, .portal-landing h2 { margin: 0; }
+.portal-kicker { font-size: 13px; font-weight: 600; }
+.portal-intro .portal-heading { font: 700 clamp(28px, 9.1vw, 38px)/1.17 var(--portal-display); letter-spacing: -.04em; margin-block: 13px 12px; }
+.portal-subtitle, .portal-note { color: var(--portal-muted); font-size: 13px; }
+.portal-doors { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.home-portal a { color: inherit; text-decoration: none; }
+.portal-doors a:focus-visible, .portal-write:focus-visible, .portal-resume-card:focus-visible, .portal-nav a:focus-visible {
+  outline: 2px solid var(--color-accent); outline-offset: 3px;
+}
+.home-portal svg, .portal-nav svg { inline-size: 22px; block-size: 22px; flex: none; }
+.home-portal .portal-door {
+  display: flex; flex-direction: column; border: 1px solid var(--portal-one-line);
+  border-radius: 8px; padding: 10px clamp(9px, 3.5vw, 15px); min-block-size: 156px;
+  background: var(--portal-one); color: var(--portal-ink); overflow-wrap: anywhere;
+}
+.home-portal .portal-door-fanfic {
+  background: var(--portal-two); color: var(--portal-two-ink); border-color: var(--portal-two-line);
+}
+.portal-index {
+  font: 700 12px/1.15 Georgia, serif;
+  border-bottom: 1px solid currentColor; padding-block-end: 8px; opacity: .72;
+}
+.portal-door-top, .portal-door-bottom { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
+.portal-door-top { margin-block-start: 10px; }
+.portal-door-top strong { font: 700 clamp(17px, 5.8vw, 25px)/1.18 var(--portal-display); letter-spacing: -.06em; }
+.portal-door-top svg { inline-size: clamp(16px, 5.6vw, 23px); block-size: 25px; opacity: .67; }
+.portal-door-desc { font-size: 12px; margin-block: 5px 10px; }
+.portal-door-bottom {
+  border-top: 1px solid var(--portal-line); padding-block-start: 7px; margin-top: auto;
+  font-size: clamp(10.5px, 3vw, 12px); font-weight: 700;
+}
+.portal-door-bottom svg { inline-size: 16px; block-size: 16px; }
+.portal-write, .portal-resume-card {
+  display: flex; gap: 11px; align-items: center; padding: 12px 14px;
+  border-radius: 8px; background: var(--portal-soft); border: 1px solid var(--portal-soft-line);
+}
+.portal-write { margin-top: 13px; min-block-size: 91px; }
+.portal-pen {
+  display: grid; align-items: center; justify-items: center; background: var(--portal-soft-line);
+  border-radius: 50%; width: 36px; height: 36px; flex: none;
+}
+.portal-write-copy, .portal-resume-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.portal-write-copy strong { font: 700 21px/1.25 var(--portal-display); }
+.portal-write-copy span, .portal-write-copy b, .portal-resume-copy span { font-size: 12px; }
+.portal-write-copy span { color: var(--portal-muted); margin-block: 3px; }
+.portal-resume { margin-top: 14px; }
+.portal-resume h2 { font-size: 13px; margin-bottom: 6px; }
+.portal-resume-card { min-height: 68px; }
+.portal-resume-cover { width: 36px; height: 48px; object-fit: cover; border-radius: 3px; }
+.portal-resume-copy strong { font-size: 15px; overflow-wrap: anywhere; }
+.portal-resume-copy span { color: var(--portal-muted); }
+.portal-resume-action { flex: none; border-radius: 16px; background: var(--portal-pill); padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.portal-note { margin: 10px 0 0; }
+.portal-nav-slot { position: sticky; bottom: 0; z-index: 4; background: var(--portal-paper, var(--dream-sheet)); border-top: 1px solid var(--portal-line, var(--dream-line)); }
+.portal-nav {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 620px; margin: 0 auto; padding-bottom: env(safe-area-inset-bottom);
+}
+.portal-nav a {
+  display: flex; min-height: 48px; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; text-decoration: none; font-size: 11px; color: var(--portal-muted, var(--dream-ink));
+}
+.portal-nav a[aria-current="page"] { color: var(--portal-ink, var(--dream-ink)); font-weight: 800; }
+.portal-nav a[aria-current="page"] svg { stroke-width: 2.3; }
+@media (min-width: 580px) {
+  .portal-landing .site-main.home { padding-block-start: 38px; }
+  .portal-intro .portal-heading br { display: none; }
+  .portal-intro .portal-heading br::after { content: ' '; }
+  .home-portal .portal-door { min-block-size: 170px; padding: 14px 18px; }
+}
