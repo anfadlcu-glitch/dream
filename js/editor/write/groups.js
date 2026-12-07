@@ -57,6 +57,9 @@ export const TOOL_GROUPS = [
       { id: 'readWait', label: '읽음 기다리기', desc: '보낸 말은 남아 있는데 답장이 오지 않는 여백을 만들어요', forms: [
         { label: '예시', lines: ['[읽음기다림: 3초] 먼저 가.'] },
       ] },
+      { id: 'fictionForum', label: '실시간 게시판', desc: '커뮤 스타일 2종. 새로고침·대댓글·독자 댓글을 연출해요', forms: [
+        tpl('communityTalk', '커뮤 토크'), tpl('fanLounge', '팬 라운지'),
+      ] },
       { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴', more: true, forms: [tpl('anon')] },
       { id: 'school', label: '학교게시판', desc: '학교 홈페이지 자유게시판', more: true, forms: [tpl('school')] },
       { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },

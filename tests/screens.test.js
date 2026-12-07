@@ -14,7 +14,7 @@ const first = (src) => {
 test('스키마 10버전 이상', () => assert.ok(CURRENT_SCHEMA_VERSION >= 10));
 
 test('추가 도구 예시는 모두 경고 없이 화면 블록이 된다', () => {
-  const types = { anon: 'board', school: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
+  const types = { anon: 'board', school: 'board', communityTalk: 'board', fanLounge: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
   for (const t of SCREEN_TEMPLATES) {
     const { r, block } = first(t.text.join('\n'));
     assert.deepEqual(r.issues, [], t.label);
@@ -106,4 +106,41 @@ test('안내문·벽보·공지: 머리말·제목·낡은 모양·줄 목록, �
     scenes: { s: { title: 's', blocks: [{ type: 'poster', label: '<b>', style: 'evil', title: 't', lines: ['a', 3, { x: 1 }] }] } } };
   const p = prepareStory(raw).story.scenes.s.blocks[0];
   assert.deepEqual(p, { type: 'poster', label: '안내문', style: 'clean', title: 't', lines: ['a'] });
+});
+
+test('실시간 게시판: 댓글 등록과 새로고침, 번호로 대댓글 연결', () => {
+  const { r } = first(`[커뮤게시판: 자유토크]
+  제목: 소문
+  말머리: 목격담
+  밤샘 #1: 봤어
+  [새로고침]
+  ㄴ [1] 새벽: 확실함?
+  [댓글 등록 후: 2초]
+  ㄴ [내댓글] 글쓴이: 사진 확인 중`);
+  assert.deepEqual(r.issues, []);
+  const { story, errors } = prepareStory(r.story);
+  assert.deepEqual(errors, []);
+  const [b] = story.scenes[story.start].blocks;
+  assert.equal(b.style, 'talk');
+  assert.equal(b.compose, true);
+  assert.equal(b.category, '목격담');
+  assert.deepEqual(b.pages.map((p) => p.comments.map((c) => [c.name, c.id, c.parent])), [
+    [['밤샘', '1', undefined]], [['새벽', undefined, '1']], [['글쓴이', undefined, 'reader']],
+  ]);
+  assert.equal(b.pages[2].afterPost, true);
+  assert.equal(b.pages[2].auto, 2000);
+  assert.equal(first('[팬게시판: 대기실]\n  제목: 소문').block.style, 'fan');
+  assert.equal(isPausing(b), false);
+});
+
+test('게시판: 등록 전에 내댓글을 대상으로 쓰거나 없는 번호를 연결하면 알려 준다', () => {
+  const { r } = first(`[익명게시판: 자유토크]
+  제목: 소문
+  ㄴ [내댓글] 작성자: a
+  ㄴ [missing] 작성자: b
+  익명 #1: 첫 댓글
+  익명 #1: 중복`);
+  assert.equal(r.issues.length, 3);
+  assert.match(r.issues[0].message, /대댓글 대상/);
+  assert.match(r.issues[2].message, /두 번/);
 });

@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=chatbeat1';
+import { prepareStory } from '../../engine/story.js?v=forum1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=vault1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=chatbeat1';
+import { createReader } from '../../reader/renderer.js?v=forum1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=chatbeat1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=forum1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=vault1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -32,8 +32,8 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=chatbeat1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=typingtone1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=forum1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=forum1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
 import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
@@ -43,7 +43,7 @@ import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor 
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=paperfont1';
 import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=typingtone1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=typingtone1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=forum1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -1077,7 +1077,8 @@ const SYNTAX = [
   ['[구겨진종이] 편지 내용', '탭·문지르기로 펴는 종이'],
   ['[비밀잉크: uv] 겉글 | 비밀 글', 'UV 빛(uv)이나 시약으로 비춰야 보이는 글. 오래 본 독자는 기억의 조각'],
   ['[봤다면: 비밀 글] 글', '비밀 잉크를 본 독자에게만'],
-  ['[익명게시판: 이름] / [학교게시판: 이름]', '게시판 화면. 아래 2칸 들여쓴 줄: 제목: · 본문: · 공감: · 익명1: 댓글 · ㄴ글쓴이: 대댓글. [새로고침] 아래 댓글은 독자가 새로고침을 누르면 올라와요 ([새로고침: 자동 5초]는 저절로)'],
+  ['[익명게시판] / [학교게시판] / [커뮤게시판] / [팬게시판]', '게시판 화면. 아래 2칸 들여쓴 줄: 제목: · 본문: · 공감: · 익명1: 댓글 · ㄴ글쓴이: 대댓글. [새로고침] 아래 댓글은 독자가 새로고침을 누르면 올라와요 ([새로고침: 자동 5초]는 저절로)'],
+  ['[댓글 쓰기] / [댓글 등록 후: 2초]', '게시판 안에 들여써요. 독자가 직접 쓰고, 등록 뒤 새 댓글이 올라와요. 익명1 #1: 내용 → ㄴ [1] 익명2: 답글. ㄴ [내댓글]은 독자가 쓴 댓글에 붙어요.'],
   ['[포스트잇: 이름]', '코르크판 포스트잇. 노랑: · 분홍: · 하늘: · 연두: · 보라: 메모 (색 없이 쓰면 노랑, [포스트잇: 분홍]이면 분홍). 한 장이면 크게 한 장'],
   ['노랑(글꼴=문예 명조, 잉크=연필, 기울기=왼쪽, 표지=2004년): 메모', '포스트잇 안에서 메모 한 장의 모양만 바꿔요. 정렬=왼쪽/가운데/오른쪽도 쓸 수 있어요.'],
   ['[중고거래: 앱 이름]', '중고거래 채팅. 물건: 이름 | 가격 | 동네 · 상태: 판매중/예약중/거래완료 · @은우: 대화 · 약속: 시간·장소'],

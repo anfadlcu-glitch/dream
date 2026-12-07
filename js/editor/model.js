@@ -52,7 +52,7 @@ export const BLOCK_LABELS = {
   poll: { icon: '🗳', label: '투표' },
   quote: { icon: '❝', label: '인용구' },
   phone: { icon: '📱', label: '가상 휴대폰' },
-  board: { icon: '📋', label: '게시판' },
+  board: { icon: '#', label: '게시판' },
   postit: { icon: '🗒', label: '포스트잇' },
   market: { icon: '🥕', label: '중고거래' },
   dm: { icon: '✈', label: 'DM' },
