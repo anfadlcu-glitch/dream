@@ -1,7 +1,7 @@
 // 캐릭터 시트: 이름, 아바타 색, 메신저 표시 이름
 import { el, avatar, confirmButton } from '../../reader/dom.js?v=chatprofile1';
-import { usedImageIds } from '../../engine/image-assets.js?v=chatprofile1';
-import { encodeWriterImage, newImageId, putImageAsset } from '../write/image-assets.js?v=chatprofile1';
+import { usedImageIds } from '../../engine/image-assets.js?v=album1';
+import { encodeWriterImage, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 import { textInput, field, smallButton, toast } from '../ui.js';
 import { addCharacter, removeCharacter, characterUsage, addAffection } from '../model.js';
 

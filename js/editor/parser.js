@@ -45,6 +45,7 @@
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [일지: 연습 노트 | 4월 12일 | 위]   아래 줄(빈 줄까지)이 그날 일지. 탭하면 연필로 써지고,
  *                           같은 이름의 일지를 또 쓰면 어제 장을 넘긴 뒤 써요 (방향: 왼쪽·위)
+ *   [사진첩: 네코마 3학년]   아래 줄(빈 줄까지): 사진: img-abc | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장의 글
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -106,14 +107,14 @@ import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1'
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=tears1';
+import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=tears1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS } from '../engine/story.js?v=album1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { resolveSoundEffect } from '../engine/sound-names.js?v=tears1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=album1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
@@ -766,6 +767,18 @@ export function parseStory(source, options = {}) {
       const block = push({ type: 'journal', book: book || '일지', ...(date ? { date } : {}), flip: flip ?? 'left', text: journal[2].trim() }, cond);
       chars += block.text.length;
       screen = { kind: 'journal', block, line, loose: true };
+      return;
+    }
+
+    // [사진첩: 제목] + 아래 줄(빈 줄까지) = 사진: img-… | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장에 적을 글
+    const album = t.match(/^\[(?:사진첩|앨범)(?:\s*[:：]\s*([^\]]*))?\]\s*$/);
+    if (album) {
+      narr = chat = null;
+      const title = (album[1] ?? '').trim();
+      if (title.length > ALBUM_LIMITS.title) return fail(line, `사진첩 제목은 ${ALBUM_LIMITS.title}자 이내로 써 주세요.`);
+      const block = push({ type: 'album', ...(title ? { title } : {}), photos: [] }, cond);
+      chars += title.length;
+      screen = { kind: 'album', block, line, loose: true };
       return;
     }
 
@@ -1969,6 +1982,26 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
+    if (kind === 'album') {
+      const part = t.match(/^(사진|마지막)\s*[:：]\s*(.*)$/);
+      if (!part) return warn(line, '사진첩에는 "사진: img-… | 메모", "사진: 글로 남긴 장면", "마지막: 글" 줄을 써 주세요.');
+      const value = part[2].trim();
+      if (part[1] === '마지막') {
+        if (value.length > ALBUM_LIMITS.last) return fail(line, `마지막 장의 글은 ${ALBUM_LIMITS.last}자 이내로 써 주세요.`);
+        if (value) block.last = value;
+        return;
+      }
+      const sep = value.indexOf('|');
+      const head = (sep < 0 ? value : value.slice(0, sep)).trim();
+      const asset = IMAGE_ID.test(head) ? head : '';
+      if (!asset && /^img-/i.test(head)) return fail(line, '사진 ID가 올바르지 않아요. 「사진 넣기」로 올린 뒤 나오는 img-… 를 그대로 써 주세요.');
+      const text = (asset ? (sep < 0 ? '' : value.slice(sep + 1)) : value).trim();
+      if (!asset && !text) return warn(line, '사진: 뒤에 사진 ID나 장면 글을 써 주세요.');
+      if (text.length > ALBUM_LIMITS.text) return fail(line, `사진 메모는 ${ALBUM_LIMITS.text}자 이내로 써 주세요.`);
+      if (block.photos.length >= ALBUM_LIMITS.photos) return warn(line, `사진첩은 ${ALBUM_LIMITS.photos}장까지예요.`);
+      block.photos.push(asset ? { asset, text } : { text });
+      return;
+    }
     // 눈물: 2  ← 일지를 쓰는 도중 눈물이 떨어져 글씨가 번져요 (1~5방울)
     const tearLine = kind === 'journal' ? t.match(/^눈물\s*[:：]\s*(\d+)\s*(?:방울)?$/) : null;
     if (tearLine) {
@@ -2161,6 +2194,10 @@ export function parseStory(source, options = {}) {
     }
     if (screen.kind === 'rewrite') {
       if (!block.from || !block.to) fail(line, '[화면변조] 아래에 "기존: 이미 나온 문장"과 "변경: 바뀔 문장"을 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'album') {
+      if (!block.photos.length) fail(line, '[사진첩] 다음 줄부터 "사진: img-… | 메모" 또는 "사진: 장면 글"을 한 줄 이상 써 주세요.');
       return;
     }
     if (screen.kind === 'journal') {

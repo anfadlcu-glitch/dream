@@ -1,5 +1,5 @@
 import { IMAGE_ID } from '../../engine/image-assets.js';
-import { imageIsUsed, newImageId, putImageAsset } from './image-assets.js?v=chatprofile1';
+import { imageIsUsed, newImageId, putImageAsset } from './image-assets.js?v=album1';
 
 export function loadAvatarRefs(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};

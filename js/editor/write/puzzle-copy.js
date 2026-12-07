@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
-import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=tears1';
+import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=album1';
 
 const FORM = {
   'device:youtubeMusic': [
@@ -40,6 +40,11 @@ const FORM = {
     ['tears', '눈물 방울 (선택, 1~5 · 쓰는 도중 글씨가 번져요)', 1, '', '2'],
     ['doodle', '지난 장에 남은 낙서 (선택, 한 줄에 하나 · 글씨: 흘림/동글/꾹꾹/빨간펜)', JOURNAL_LIMITS.doodles * (JOURNAL_LIMITS.doodle + 8), 'multi', '흘림 | 오야오야, 이 주장의 마음을 몰라주다니 슬퍼~'],
     ['up', '지난 장을 위로 넘기기 (안 고르면 왼쪽)', 0, 'check'],
+  ],
+  'paper:album': [
+    ['title', '사진첩 제목 (선택)', 40, '', '네코마 3학년'],
+    ['photos', '사진 (한 줄에 한 장 · img-… | 메모, 또는 사진 없이 장면 글)', 8 * 160, 'required-multi', 'img-abc123 | 합숙 마지막 날'],
+    ['last', '마지막 빈 장의 글 (선택)', 120, '', '다음 사진은, 우리가.'],
   ],
   'paper:poster': [
     ['title', '안내문 제목', 60, 'required', '예: 야간 경비 근무 수칙'],
@@ -126,6 +131,14 @@ export function puzzleCopyLines(id, values) {
       const notes = Object.entries(POSTIT_COLORS).flatMap(([key, word]) => rows(values[key]).map((s) => `  ${word}: ${s}`));
       if (!notes.length || notes.length > 12 || notes.some((s) => SYNTAX_START.test(s.slice(s.indexOf(':') + 2)))) return null;
       return [title ? `[포스트잇: ${title}]` : '[포스트잇]', ...notes];
+    }
+    case 'paper:album': {
+      const title = oneLine(values.title, '|]');
+      const photos = rows(values.photos);
+      const last = oneLine(values.last, '');
+      if (title === null || last === null || !photos.length || photos.length > 8 ||
+          photos.some((s) => SYNTAX_START.test(s) || s.length > 160)) return null;
+      return [title ? `[사진첩: ${title}]` : '[사진첩]', ...photos.map((s) => `사진: ${s}`), ...(last ? [`마지막: ${last}`] : [])];
     }
     case 'paper:journal': {
       const book = oneLine(values.book, '|]');

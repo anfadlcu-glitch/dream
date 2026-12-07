@@ -4,7 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=tears1';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=album1';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
@@ -16,17 +16,17 @@ import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
-import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=tears1';
+import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=album1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
 import { SPORT_LIMITS } from '../../engine/sports.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=vault1';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=album1';
 import { describeCondition } from '../rules.js';
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=tears1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=album1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=tears1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=album1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -192,7 +192,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, album: albumBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
     market: marketBlock, dm: dmBlock, story: storyScreenBlock, delivery: deliveryBlock, poster: posterBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
@@ -658,6 +658,34 @@ function tearyBlock(ctx, block, body) {
       (v) => { block.blinks = Number(v); ctx.changed(); })),
     el('p', { class: 'hint', text: '화면 가장자리가 눈물로 뿌옇게 번지고, 독자가 화면을 탭할 때마다 눈을 깜빡여 조금씩 걷혀요.' }),
   );
+}
+
+function albumBlock(ctx, block, body) {
+  const photos = Array.isArray(block.photos) ? block.photos : (block.photos = []);
+  const choices = [{ value: '', label: '사진 없이 글로 남기기' },
+    ...Object.entries(ctx.story.assets ?? {}).map(([value, asset]) => ({ value, label: asset.alt || value }))];
+  body.append(field('사진첩 제목', textInput(block.title, (v) => { block.title = v; ctx.changed(); }, { maxlength: ALBUM_LIMITS.title, placeholder: '네코마 3학년' })));
+  photos.forEach((photo, i) => {
+    body.append(el('div', { class: 'msg' },
+      el('div', { class: 'msg-head' },
+        selectBox(choices, photo.asset ?? '', (v) => {
+          if (v) photo.asset = v; else delete photo.asset;
+          ctx.changed();
+        }, { 'aria-label': `${i + 1}번째 사진` }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
+          photos.splice(i, 1);
+          ctx.changed(); ctx.refresh();
+        } })),
+      textInput(photo.text, (v) => { photo.text = v; ctx.changed(); },
+        { maxlength: ALBUM_LIMITS.text, placeholder: '사진 아래 메모 (사진이 없으면 그 장면을 글로)', 'aria-label': `${i + 1}번째 사진 메모` }),
+    ));
+  });
+  body.append(smallButton('+ 사진 한 장 더', () => {
+    photos.push({ text: '' });
+    ctx.changed(); ctx.refresh();
+  }, { disabled: photos.length >= ALBUM_LIMITS.photos }),
+  field('마지막 빈 장의 글 (선택)', textInput(block.last, (v) => { block.last = v; ctx.changed(); }, { maxlength: ALBUM_LIMITS.last, placeholder: '다음 사진은, 우리가.' })),
+  el('p', { class: 'hint', text: '사진은 「사진 넣기」로 먼저 올려요. 직접 찍었거나 그린 사진, 허락받은 그림만 넣어 주세요.' }));
 }
 
 function compareBlock(ctx, block, body) {

@@ -8,9 +8,9 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=tears1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=album1';
 import { blackoutTag } from '../../engine/blackout.js';
-import { normalizeStoryImages } from '../../engine/image-assets.js?v=chatprofile1';
+import { normalizeStoryImages } from '../../engine/image-assets.js?v=album1';
 import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
 
 /** 타임머신에 남기는 개수 */

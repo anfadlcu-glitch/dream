@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=tears1';
+import { CLOCK_TIME, prepareStory } from './story.js?v=album1';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=tears1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=album1';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -64,6 +64,12 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       if ((b.type === 'document' || b.type === 'cctv') && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 내용이 비어 있어요.`, id);
       if (b.type === 'imageScene' && (!b.asset || !story.assets?.[b.asset])) {
         add('error', 'missingImage', `${where}: 원고에 연결한 사진을 다시 넣어 주세요.`, id);
+      }
+      if (b.type === 'album') {
+        if (!b.photos?.length) add('warn', 'emptyText', `${where}: 사진첩에 사진이 한 장도 없어요.`, id);
+        if (b.photos?.some((photo) => photo.asset && !story.assets?.[photo.asset])) {
+          add('error', 'missingImage', `${where}: 사진첩에 연결한 사진을 다시 넣어 주세요.`, id);
+        }
       }
       if (b.type === 'compare') for (const asset of [b.beforeImage,b.afterImage]) if (asset?.startsWith('img-') && !story.assets?.[asset]) {
         add('error', 'missingImage', `${where}: 기록 비교에 연결한 사진을 다시 넣어 주세요.`, id);

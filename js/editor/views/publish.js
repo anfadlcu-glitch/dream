@@ -6,7 +6,7 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=vault1';
+import { checkStory } from '../../engine/check.js?v=album1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=vault1';
 import * as api from '../../platform/api.js?v=reading1';

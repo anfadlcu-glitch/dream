@@ -31,7 +31,8 @@ export function usedImageIds(story) {
   for (const scene of Object.values(story?.scenes ?? {})) {
     for (const b of Array.isArray(scene?.blocks) ? scene.blocks : []) {
       const refs = b?.type === 'imageScene' ? [b.asset]
-        : b?.type === 'compare' ? [b.beforeImage,b.afterImage] : [];
+        : b?.type === 'compare' ? [b.beforeImage,b.afterImage]
+          : b?.type === 'album' && Array.isArray(b.photos) ? b.photos.map((photo) => photo?.asset) : [];
       for (const id of refs) if (typeof id === 'string' && IMAGE_ID.test(id)) ids.add(id);
     }
   }

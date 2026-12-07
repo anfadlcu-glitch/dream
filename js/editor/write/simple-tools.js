@@ -1,6 +1,6 @@
 // Small writing shortcuts. Preserve raw prose, existing inline tags and selection offsets.
 import { editableStyleLines, styleSelectedLines } from './text-styles.js?v=typingtone1';
-import { parseStory } from '../parser.js?v=tears1';
+import { parseStory } from '../parser.js?v=album1';
 
 export function simpleLineAction(parsed, text, start, end, action) {
   const selected = editableStyleLines(parsed, text, start, end);

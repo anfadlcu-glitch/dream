@@ -14,12 +14,12 @@ export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
-import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=tears1';
+import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
 import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js?v=tears1';
-import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=chatprofile1';
+import { resolveSoundEffect } from './sound-names.js?v=album1';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
 
@@ -57,7 +57,11 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 손글씨 일지: 탭하면 연필로 써지고, 같은 노트는 지난 장을 넘기고 이어 써요
   'journal',
   // 젖은 시야: 눈물로 화면 가장자리가 뿌옇게 번지고, 독자가 눈을 깜빡여 걷어 내요
-  'teary'];
+  'teary',
+  // 사진첩: 표지를 펼치고 한 장씩 넘기는 앨범 (작가가 올린 사진 또는 글로 된 사진)
+  'album'];
+/** 사진첩 한도: 제목, 사진 장수, 사진 아래 메모, 마지막 빈 장의 글 */
+export const ALBUM_LIMITS = Object.freeze({ title: 40, photos: 8, text: 120, last: 120 });
 /** 젖은 시야에서 깜빡일 수 있는 횟수 */
 export const TEARY_BLINKS = Object.freeze([1, 5]);
 /** 작품 안에서 쓰는 가상 커뮤니티 화면. */
@@ -419,6 +423,17 @@ export function prepareStory(raw) {
       if (b.type === 'courtTaping') {
         if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
         b.text = str(b.text, 300);
+      }
+      if (b.type === 'album') {
+        b.title = str(b.title, ALBUM_LIMITS.title).trim();
+        b.photos = (Array.isArray(b.photos) ? b.photos : []).filter(isObject).slice(0, ALBUM_LIMITS.photos).map((photo) => {
+          const out = { text: str(photo.text, ALBUM_LIMITS.text).trim() };
+          if (typeof photo.asset === 'string' && IMAGE_ID.test(photo.asset)) out.asset = photo.asset;
+          return out;
+        }).filter((photo) => photo.asset || photo.text);
+        if (b.last !== undefined) b.last = str(b.last, ALBUM_LIMITS.last).trim();
+        if (!b.last) delete b.last;
+        if (!b.title) delete b.title;
       }
       if (b.type === 'teary') {
         b.text = str(b.text, 300);

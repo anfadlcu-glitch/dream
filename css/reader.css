@@ -3742,3 +3742,58 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   .journal-tear.is-falling::before { animation: none; }
 }
 .journal-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 사진첩: 표지를 펼치고 한 장씩 넘기는 앨범. 사진이 없으면 장면을 글로 남겨요. */
+.b-album { margin: 1.2rem auto; width: min(100%, 26rem); }
+.album-book {
+  display: grid; position: relative; min-height: 22rem; padding: 1.1rem;
+  background: var(--album-page); border: 1px solid var(--journal-paper-edge); border-radius: 6px 12px 12px 6px;
+  box-shadow: 0 8px 18px -10px var(--album-shadow); cursor: pointer; overflow: hidden; perspective: 900px;
+}
+.album-book:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.album-ended .album-book { cursor: default; }
+.album-cover, .album-page { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.album-cover {
+  margin: -1.1rem; padding: 2rem 1.4rem; gap: .5rem; position: relative;
+  background: var(--album-cover); border-left: 10px solid var(--album-cover-edge); color: var(--album-cover-ink);
+}
+.album-cover-tape { position: absolute; top: 1.4rem; width: 5.5rem; height: 1.4rem; background: var(--album-tape); transform: rotate(-3deg); }
+.album-cover-title { margin: 0; font-family: 'Dream Scribble', var(--font-hand); font-size: 2rem; line-height: 1.2; text-align: center; word-break: keep-all; }
+.album-cover-sub { margin: 0; font-size: var(--font-size-small); letter-spacing: .08em; opacity: .75; }
+.album-photo {
+  margin: 0; width: min(100%, 17rem); padding: .7rem .7rem 0; background: var(--album-frame);
+  box-shadow: 0 6px 14px -6px var(--album-shadow); transform: rotate(-1.2deg);
+}
+.album-page:nth-child(even) .album-photo { transform: rotate(1.4deg); }
+.album-img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--album-scene); }
+.album-memo, .album-last {
+  margin: 0; padding: .55rem .2rem .7rem; font-family: 'Dream Scribble', var(--font-hand);
+  font-size: 1.25rem; line-height: 1.35; color: var(--album-memo); text-align: center; word-break: keep-all;
+}
+.album-photo .album-memo { color: var(--album-scene-ink); }
+.album-photo.is-text { padding-bottom: .7rem; }
+.album-scene { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5; padding: 1.2rem; background: var(--album-scene); }
+.album-scene-text { margin: 0; font-family: 'Dream Scribble', var(--font-hand); font-size: 1.3rem; line-height: 1.45; color: var(--album-scene-ink); text-align: center; word-break: keep-all; }
+.album-blank { display: flex; align-items: center; justify-content: center; min-height: 18rem; padding: 1rem; }
+.album-last { font-size: 1.5rem; }
+.album-page.is-coming { animation: album-in .42s ease-out both; }
+.album-cover.is-leaving, .album-page.is-leaving { transform-origin: left center; animation: album-out .42s ease-in both; z-index: 1; }
+@keyframes album-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes album-out { to { transform: rotateY(-100deg); opacity: 0; } }
+.album-count { min-height: 1.2rem; margin: .45rem 0 0; text-align: center; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.album-hint { min-height: 1.4rem; margin: .1rem 0 0; text-align: center; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.album-done {
+  display: block; width: 100%; min-height: 44px; margin-top: .4rem; padding: .25rem .65rem;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-card);
+  background: var(--color-primary); color: var(--color-text-on-primary); font-size: .86rem; cursor: pointer;
+}
+.album-done[hidden] { display: none; }
+.album-title-line { margin: 0 0 .5rem; font-size: var(--font-size-small); font-weight: 700; color: var(--journal-date); }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .8rem; }
+.album-photo.is-small { width: 100%; padding: .4rem .4rem 0; }
+.album-photo.is-small .album-memo, .album-photo.is-small .album-scene-text { font-size: .95rem; }
+.album-photo.is-small .album-scene { padding: .5rem; }
+.album-last-line { margin: .7rem 0 0; font-family: 'Dream Scribble', var(--font-hand); font-size: 1.2rem; text-align: center; color: var(--album-memo); }
+@media (prefers-reduced-motion: reduce) {
+  .album-page.is-coming, .album-cover.is-leaving, .album-page.is-leaving { animation: none; }
+}
