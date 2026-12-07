@@ -50,9 +50,13 @@ export function blockSummary(block, story) {
   if (block.type === 'goto') excerpt = target(block.scene);
   if (block.type === 'ending') excerpt = story.endings[block.endingId]?.title ?? '';
   if (block.type === 'call') excerpt = story.characters[block.from]?.name || block.from || '';
+  if (block.type === 'market') excerpt = [block.item?.name, block.item?.price].filter(Boolean).join(' · ');
+  if (block.type === 'dm' || block.type === 'story') excerpt = block.account ? `@${block.account}` : '';
+  if (block.type === 'delivery') excerpt = block.store || '';
+  if ((block.type === 'market' || block.type === 'dm') && !excerpt) excerpt = block.messages?.find((m) => m.text)?.text ?? '';
   const details = [];
   if (block.type === 'choice' || block.type === 'random') details.push(`${block.options?.length ?? 0}갈래`);
-  if (block.type === 'messenger') details.push(`말풍선 ${block.messages?.length ?? 0}개`);
+  if (['messenger', 'market', 'dm'].includes(block.type)) details.push(`말풍선 ${block.messages?.length ?? 0}개`);
   if (block.type === 'goto' && !excerpt) details.push('연결 없음');
   if (block.if) details.push('조건');
   if (block.sfx) details.push('소리');

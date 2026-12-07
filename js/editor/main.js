@@ -16,7 +16,7 @@ import { createEmptyStory, randomWorkId } from './model.js?v=vault1';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=chatbeat1';
 import { homeView } from './views/home.js?v=import2';
-import { scenesView } from './views/scenes.js?v=forum1';
+import { scenesView } from './views/scenes.js?v=screens1';
 import { charactersView } from './views/characters.js?v=charphoto2';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
@@ -25,7 +25,7 @@ import { checkView } from './views/check.js?v=vault1';
 import { backupView } from './views/backup.js?v=paperfont1';
 import { publishView } from './views/publish.js?v=typingtone1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=place1';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=screens1';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },
