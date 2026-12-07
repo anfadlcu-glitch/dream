@@ -110,11 +110,11 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS } from '../engine/story.js?v=album1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS } from '../engine/story.js?v=heartbeatcue1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { resolveSoundEffect } from '../engine/sound-names.js?v=album1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';

@@ -229,7 +229,7 @@ test('추가 소리를 원고에서 선택할 수 있고 기존 12종은 유지'
   assert.deepEqual(EXTENDED_SOUND_EFFECTS.map(({ label }) => label), [
     '유리 긁기', '문 너머 목소리', '문 안 목소리', '멀어지는 발소리',
     '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기', '물방울', '열쇠 꾸러미', '전등 꺼짐', '풀벌레',
-    '호루라기', '타임아웃 휘슬', '경기 종료 휘슬', '배구공 탕 탕', '배구화 끼긱 끼긱', '훌쩍', '눈물 툭',
+    '호루라기', '관중 함성', '타임아웃 휘슬', '경기 종료 휘슬', '배구공 탕 탕', '배구화 끼긱 끼긱', '훌쩍', '눈물 툭',
   ]);
   for (const { label, id } of EXTENDED_SOUND_EFFECTS) {
     assert.equal(resolveSoundEffect(label), id);
@@ -449,4 +449,14 @@ test('소리 타자는 탭 이후 매 글자에 짧고 서로 다른 자체 키 
   assert.equal(Math.abs(key.at(-1)), 0);
   assert.ok(Math.max(...key.map(Math.abs)) > 0.08 && Math.max(...key.map(Math.abs)) < 0.4);
   assert.equal(calls.filter(([, kind]) => kind === 'start').length, 5);
+});
+
+test('두근 화면 연출과 지문 안의 두근에 녹음 큐를 기본으로 주되 작가가 지정한 소리를 우선한다', async () => {
+  const { blockSound } = await import('../js/reader/sfx.js');
+  assert.equal(blockSound({ type: 'effect', effect: 'heartbeat' }), 'heartbeat');
+  assert.equal(blockSound({ type: 'narration', text: '숨을 삼켰다.', screenFx: 'heartbeat' }), 'heartbeat');
+  assert.equal(blockSound({ type: 'effect', effect: 'heartbeat', sfx: 'heartbeat', sfxRepeat: 2 }), 'heartbeat');
+  assert.equal(blockSound({ type: 'effect', effect: 'heartbeat', sfx: 'latch' }), 'latch');
+  assert.equal(blockSound({ type: 'effect', effect: 'shake' }), null);
+  assert.equal(blockSound(null), null);
 });

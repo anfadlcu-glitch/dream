@@ -35,9 +35,10 @@ test('현재 문장 앞에 전환을 두거나 타자를 적용해도 원고 줄
   assert.equal(applyTool(text, start, start + 2, 'type').text, text.replace('  한 발', '  [타자] 한 발'));
 });
 
-test('경기장 소리 5종을 보관함 검색에서 찾아 원고에 태그로 쓸 수 있다', () => {
+test('경기장 소리 6종을 보관함 검색에서 찾아 원고에 태그로 쓸 수 있다', () => {
   const courtSounds = [
     ['호루라기', 'court-whistle'],
+    ['관중 함성', 'crowd-cheer'],
     ['타임아웃 휘슬', 'court-timeout'],
     ['경기 종료 휘슬', 'court-match-end'],
     ['배구공 탕 탕', 'volleyball-bounce'],

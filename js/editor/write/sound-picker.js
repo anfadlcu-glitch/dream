@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=album1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=heartbeatcue1';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',
@@ -26,6 +26,7 @@ const descriptions = {
   '열쇠 꾸러미': '여러 개의 열쇠가 부딪히는 가벼운 쇳소리',
   '풀벌레': '밤풀숲에서 가까이 또 멀리 들리는 잔잔한 울음',
   '전등 꺼짐': '형광등이 웅웅거리다 마지막에 탁 꺼지는 소리',
+  '관중 함성': '득점 순간 체육관 관중석에서 터지는 실제 함성',
   '호루라기': '체육관에 짧게 울리는 경기용 휘슬',
   '타임아웃 휘슬': '타임아웃을 알리는 짧고 또렷한 삑 한 번',
   '경기 종료 휘슬': '경기가 끝날 때 길게 울린 뒤 짧게 한 번 더',
