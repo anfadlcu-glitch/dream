@@ -2,11 +2,17 @@
 import { el } from '../dom.js';
 
 const GRADING_EPSILON = 1e-9;
-const LATE_SCALE = 0.65;
-const FLIGHT_END = (2.5 - LATE_SCALE) / 1.5;
+const APPROACH_RATE = 1.5;
+const APPROACH_JOIN = 0.7;
+const START_SCALE = 0.2;
+const FLIGHT_END = 1 + 0.35 / APPROACH_RATE;
+const BALL_SRC = new URL('../../../assets/illustrations/receive-volleyball.svg', import.meta.url).href;
 
 export function receiveScale(elapsed, speedMs) {
-  return 2.5 - 1.5 * Math.max(0, elapsed) / speedMs;
+  const progress = Math.max(0, elapsed) / speedMs;
+  // Ease in while distant, then preserve the existing ±15/35% timing windows.
+  if (progress < APPROACH_JOIN) return START_SCALE + 0.35 * (progress / APPROACH_JOIN) ** 3;
+  return 1 + APPROACH_RATE * (progress - 1);
 }
 
 export function gradeReceive(scale) {
@@ -109,9 +115,9 @@ export function drawReceive(block, ctx) {
   const untimed = ctx.reduceMotion || ctx.noTimer || ctx.timerOff;
   const start = el('button', { class: 'btn sr-start', type: 'button', text: '리시브 준비' });
   const inner = el('span', { class: 'sr-inner', 'aria-hidden': 'true' });
-  const ring = el('span', { class: 'sr-ring', 'aria-hidden': 'true' });
-  const field = el('button', { class: 'sr-target', type: 'button', 'aria-label': '리시브하기', hidden: true }, ring, inner);
-  const status = el('p', { class: 'sr-status', role: 'status', text: untimed ? '시간 제한 없어요. 준비한 뒤 원을 누르세요.' : '두 원이 겹칠 때 원을 누르세요.' });
+  const ball = el('img', { class: 'sr-ball', src: BALL_SRC, alt: '', draggable: 'false', 'aria-hidden': 'true' });
+  const field = el('button', { class: 'sr-target', type: 'button', 'aria-label': '리시브하기', hidden: true }, ball, inner);
+  const status = el('p', { class: 'sr-status', role: 'status', text: untimed ? '시간 제한 없어요. 준비한 뒤 공을 누르세요.' : '공이 원 크기와 딱 맞을 때 누르세요.' });
   const card = el('section', { class: 'sr-card sr-receive', 'aria-label': '리시브 타이밍' },
     el('p', { class: 'sr-eyebrow', text: '리시브' }),
     el('p', { class: 'sr-prompt', text: ctx.text(block.prompt || '타이밍에 맞춰 리시브하세요.') }),
@@ -128,12 +134,12 @@ export function drawReceive(block, ctx) {
     if (game.isDone() || start.hidden) return;
     start.hidden = true;
     field.hidden = false;
-    ring.style.setProperty('--sr-scale', String(untimed ? 1 : 2.5));
+    ball.style.setProperty('--sr-scale', String(untimed ? 1 : START_SCALE));
     field.focus({ preventScroll: true });
     ctx.scroll?.();
     if (!untimed) clock = activeClock((elapsed) => {
       if (elapsed >= limit) finish(2);
-      else ring.style.setProperty('--sr-scale', String(receiveScale(elapsed, speed)));
+      else ball.style.setProperty('--sr-scale', String(receiveScale(elapsed, speed)));
     });
   });
   field.addEventListener('click', () => {
