@@ -201,9 +201,9 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
-  const [entryAction, readerExtras] = story
+  const [entryAction, resumeNotice, readerExtras] = story
     ? (work.format === 'general' ? generalActions(story) : interactiveActions(story))
-    : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null];
+    : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null, null];
 
   page.replaceChildren(...[
     el('div', { class: 'detail-top' },
@@ -214,6 +214,7 @@ async function boot() {
       el('strong', { text: '읽기 전에 확인하세요' }),
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,
     entryAction,
+    resumeNotice,
     work.summary ? el('p', { class: 'detail-summary', text: work.summary }) : null,
     tags.length ? el('ul', { class: 'detail-tags', 'aria-label': '장르·태그' }, tags.map((t) => el('li', { text: t }))) : null,
     el('div', { class: 'detail-meta' }, metaBar(work, mine, needLogin)),
