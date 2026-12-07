@@ -1,13 +1,12 @@
 import { inkNode, inkSheet, inkView } from './court-hand-art.js';
 
-// The proof sheet has tape on its index finger. These small ink patches
-// restore bare skin for stage zero and for authors who choose another target.
-const INDEX_BARE = {
-  open: ['M619 244 L677 240 Q687 256 695 277 Q701 293 709 310 L711 322 Q678 309 645 333 Q637 317 632 297 Q625 272 619 244 Z',
-    'M619 244 Q626 274 632 297 Q637 319 645 333 M677 240 Q686 254 695 277 Q701 293 709 310 L711 322'],
-  closed: ['M1192 273 Q1208 260 1249 256 L1259 255 Q1281 273 1289 301 L1293 338 L1243 343 Q1228 309 1192 273 Z',
-    'M1192 273 Q1208 260 1249 256 L1259 255 M1243 343 Q1265 337 1293 338'],
-};
+// The open proof-sheet panel already includes a bandage. Only that frame
+// needs the legacy bare-skin cover. The closed pose is a clean redraw.
+const OPEN_BARE = [
+  'M619 244 L677 240 Q687 256 695 277 Q701 293 709 310 L711 322 Q678 309 645 333 Q637 317 632 297 Q625 272 619 244 Z',
+  'M619 244 Q626 274 632 297 Q637 319 645 333 M677 240 Q686 254 695 277 Q701 293 709 310 L711 322',
+];
+const FIST_ART = new URL('../../../assets/illustrations/court-fist-ink.png', import.meta.url).href;
 
 // Four coordinates describe the top and bottom edges of each wrap. Curves
 // follow the existing ink contours, instead of growing a generic white badge.
@@ -19,7 +18,7 @@ const OPEN = {
   wrist: [[695, 693], [933, 645], [951, 704], [751, 755]],
 };
 const CLOSED = {
-  index: [[1191, 273], [1258, 258], [1290, 334], [1242, 346]],
+  index: [[1201, 269], [1246, 270], [1274, 327], [1233, 337]],
   middle: [[1101, 363], [1144, 331], [1201, 415], [1176, 449]],
   ring: [[1075, 422], [1103, 394], [1176, 460], [1153, 506]],
   pinky: [[1057, 493], [1073, 464], [1147, 525], [1117, 557]],
@@ -38,17 +37,16 @@ function bandAt([[lx, ly], [rx, ry], [brx, bry], [blx, bly]], n) {
 }
 
 function pose(name, bounds, target) {
-  const [skin, edge] = INDEX_BARE[name];
-  const useOriginal = name === 'closed' && target === 'index';
-  const wraps = (name === 'open' ? OPEN : CLOSED)[target];
-  return inkView(bounds, `th-svg th-pose th-${name}`, inkSheet(),
-    ...(useOriginal ? [] : [
-      inkNode('path', { d: skin, class: 'th-bare' }),
-      inkNode('path', { d: edge, class: 'th-edge' }),
-      ...[0, 1, 2].map(n => inkNode('path', {
-        d: bandAt(wraps, n), class: `th-wrap th-wrap-${n + 1}`,
-      })),
-    ]));
+  const open = name === 'open';
+  const wraps = (open ? OPEN : CLOSED)[target];
+  const base = open ? inkSheet()
+    : inkNode('image', { href: FIST_ART, x: 1032, y: 70, width: 493, height: 894 });
+  return inkView(bounds, `th-svg th-pose th-${name}`, base,
+    ...(open ? [
+      inkNode('path', { d: OPEN_BARE[0], class: 'th-bare' }),
+      inkNode('path', { d: OPEN_BARE[1], class: 'th-edge' }),
+    ] : []),
+    ...[0, 1, 2].map(n => inkNode('path', { d: bandAt(wraps, n), class: `th-wrap th-wrap-${n + 1}` })));
 }
 
 export function createTapingHand(target) {
