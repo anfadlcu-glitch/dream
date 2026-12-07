@@ -32,31 +32,17 @@
 .sp-five-card[data-contact="true"] .sp-five-gesture { cursor: default; touch-action: auto; }
 .sp-five-art {
   display: block;
-  width: min(100%, 12rem);
+  width: min(100%, 7.85rem);
+  border-radius: .75rem;
   height: auto;
   pointer-events: none;
   transform: translateY(var(--sp-five-lift, 0px));
   transition: transform 150ms ease-out;
 }
 .sp-five-dragging .sp-five-art { transition: none; }
-.sp-five-palm {
-  fill: color-mix(in srgb, var(--color-paper) 88%, var(--color-gold));
-  stroke: var(--color-paper-ink);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-}
-.sp-five-shade { fill: color-mix(in srgb, var(--color-paper-edge) 88%, var(--color-gold)); opacity: .64; }
-.sp-five-seam, .sp-five-motion-line {
-  fill: none;
-  stroke: var(--color-paper-ink-soft);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  opacity: .74;
-}
-.sp-five-motion-line { stroke-width: 2.1; }
 .sp-five-ripple {
   position: absolute;
-  inset: 59% auto auto 58%;
+  inset: 53% auto auto 51%;
   width: 3.1rem;
   height: 3.1rem;
   margin: -1.55rem 0 0 -1.55rem;
