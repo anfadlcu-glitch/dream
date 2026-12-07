@@ -33,7 +33,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=heartbeatcue1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=journaldrops1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=journalpicker1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
 import { lineRange, reviewDraft } from './draft-review.js?v=album1';

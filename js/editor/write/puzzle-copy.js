@@ -37,7 +37,7 @@ const FORM = {
     ['book', '노트 이름', JOURNAL_LIMITS.book, 'required', '예: 연습 노트'],
     ['date', '날짜 (선택)', JOURNAL_LIMITS.date, '', '4월 12일'],
     ['text', '오늘 쓸 내용', JOURNAL_LIMITS.text, 'required-multi'],
-    ['tears', '눈물 방울 (선택, 1~5 · 쓰는 도중 글씨가 번져요)', 1, '', '2'],
+    ['tears', '눈물 뚝뚝', JOURNAL_LIMITS.tears, 'drop-count'],
     ['doodle', '지난 장에 남은 낙서 (선택, 한 줄에 하나 · 글씨: 흘림/동글/꾹꾹/빨간펜)', JOURNAL_LIMITS.doodles * (JOURNAL_LIMITS.doodle + 8), 'multi', '흘림 | 오야오야, 이 주장의 마음을 몰라주다니 슬퍼~'],
     ['up', '지난 장을 위로 넘기기 (안 고르면 왼쪽)', 0, 'check'],
   ],
@@ -203,6 +203,13 @@ export function openPuzzleCopy(item, onInsert) {
       const box = el('input', { type: 'checkbox', 'aria-label': label });
       controls.set(key, box);
       return el('label', { class: 'w-copy-check' }, box, el('span', { text: label }));
+    }
+    if (kind === 'drop-count') {
+      const count = el('select', { 'aria-label': label },
+        el('option', { value: '', text: '없음' }),
+        Array.from({ length: limit }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}방울` })));
+      controls.set(key, count);
+      return field(label, count, '쓰는 도중 눈물이 떨어져 글씨가 번져요.');
     }
     const multiline = kind?.includes('multi');
     const input = el(multiline ? 'textarea' : 'input', {

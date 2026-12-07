@@ -135,3 +135,14 @@ test('눈물: 줄과 ~~지운 말~~, [젖은 시야]를 읽고 정해진 범위�
   assert.deepEqual(puzzleCopyLines('fx:teary', { text: '흐렸다', blinks: '3' }), ['[젖은 시야: 3] 흐렸다']);
   assert.deepEqual(puzzleCopyLines('paper:journal', { book: '노트', text: '오늘', tears: '2' }), ['[일지: 노트]', '오늘', '눈물: 2']);
 });
+
+test('일지의 눈물 선택은 꺼짐 또는 작가가 고른 방울 수로 원고에 반영된다', () => {
+  for (const [value, count] of [['', undefined], ['2', 2], ['3', 3], ['5', 5]]) {
+    const lines = puzzleCopyLines('paper:journal', { book: '노트', text: '편지는 꺼내지 못했다.', tears: value });
+    const parsed = parseStory(lines.join('\n'));
+    assert.deepEqual(parsed.issues, []);
+    const journal = parsed.story.scenes[parsed.story.start].blocks[0];
+    assert.equal(journal.tears, count);
+    assert.equal(journal.text, '편지는 꺼내지 못했다.');
+  }
+});

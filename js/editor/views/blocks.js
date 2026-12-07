@@ -629,6 +629,12 @@ function journalBlock(ctx, block, body) {
     field('지난 장 넘기는 방향', selectBox([{ value: 'left', label: '왼쪽으로' }, { value: 'up', label: '위로' }],
       block.flip, (v) => { block.flip = v; ctx.changed(); })),
     field('오늘 쓸 내용', textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { maxlength: JOURNAL_LIMITS.text, rows: 5 })),
+    field('눈물 뚝뚝', selectBox([{ value: '', label: '없음' },
+      ...Array.from({ length: JOURNAL_LIMITS.tears }, (_, i) => ({ value: String(i + 1), label: `${i + 1}방울` }))],
+    String(block.tears || ''), (v) => {
+      if (v) block.tears = Number(v); else delete block.tears;
+      ctx.changed();
+    }, { 'aria-label': '눈물 뚝뚝' }), '쓰는 도중 눈물이 떨어져 글씨가 번져요.'),
   );
   const doodles = Array.isArray(block.doodles) ? block.doodles : [];
   doodles.forEach((doodle, i) => {
