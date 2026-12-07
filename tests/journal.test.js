@@ -1,0 +1,84 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseStory } from '../js/editor/parser.js';
+import { prepareStory } from '../js/engine/story.js';
+import { newGame, step, choose } from '../js/engine/player.js';
+import { rememberJournal } from '../js/engine/journal.js';
+import { puzzleCopyLines } from '../js/editor/write/puzzle-copy.js';
+import { effectResults } from '../js/editor/write/effect-library.js';
+import { journalPace } from '../js/reader/blocks/journal.js';
+
+const TWO_DAYS = `# 첫날
+[일지: 연습 노트 | 4월 12일]
+서브 연습 10회. 9회 성공.
+토스가 하나 더 올라왔다.
+
+그날 밤은 길었다.
+-> #둘째 날
+
+# 둘째 날
+[일지: 연습 노트 | 4월 13일 | 위]
+비가 왔다.
+[엔딩: 끝]`;
+
+test('[일지]는 노트 이름·날짜·넘김 방향과 빈 줄 전까지의 내용을 읽는다', () => {
+  const p = parseStory(TWO_DAYS);
+  assert.deepEqual(p.issues, []);
+  const { story, errors } = prepareStory(p.story);
+  assert.deepEqual(errors, []);
+  const [first, second] = Object.values(story.scenes).map((s) => s.blocks[0]);
+  assert.deepEqual(first, { type: 'journal', book: '연습 노트', date: '4월 12일', flip: 'left', text: '서브 연습 10회. 9회 성공.\n토스가 하나 더 올라왔다.' });
+  assert.equal(second.flip, 'up');
+  assert.equal(story.meta.hasSound, true);
+  assert.equal(Object.values(story.scenes)[0].blocks[1].type, 'narration', '빈 줄 뒤는 본문');
+});
+
+test('다 쓴 일지는 노트 이름별로 기억돼서, 다음 날 일지에서 지난 장으로 쓰인다', () => {
+  const { story } = prepareStory(parseStory(TWO_DAYS).story);
+  let game = newGame(story);
+  let r = step(story, game);
+  assert.equal(r.block.type, 'journal');
+  assert.equal(r.game.journals, undefined, '쓰기 전에는 지난 장이 없다');
+  game = choose(story, r.game, r.game.index, 0).game;
+  assert.deepEqual(game.journals, { '연습 노트': { text: '서브 연습 10회. 9회 성공.\n토스가 하나 더 올라왔다.', date: '4월 12일' } });
+  for (let i = 0; i < 5; i++) {
+    r = step(story, game);
+    game = r.game;
+    if (r.block?.type === 'journal') break;
+  }
+  assert.equal(r.block.date, '4월 13일');
+  assert.equal(game.journals['연습 노트'].date, '4월 12일', '오늘 장을 쓰는 동안 지난 장은 어제 것');
+  game = choose(story, game, game.index, 0).game;
+  assert.equal(game.journals['연습 노트'].text, '비가 왔다.');
+});
+
+test('노트는 12권까지만 기억하고, 잘못된 입력을 알려 준다', () => {
+  let j = {};
+  for (let i = 0; i < 15; i++) j = rememberJournal(j, { book: `노트${i}`, text: 'x' });
+  assert.equal(Object.keys(j).length, 12);
+  assert.ok(!('노트0' in j) && '노트14' in j);
+  assert.equal(parseStory('# 시작\n[일지: 노트]\n\n[엔딩: 끝]').issues[0].line, 2);
+  const flip = parseStory('# 시작\n[일지: 노트 | 1일 | 아래]\n글\n\n[엔딩: 끝]');
+  assert.equal(flip.issues[0].severity, 'warning');
+  assert.equal(flip.story.scenes[flip.story.start].blocks[0].flip, 'left');
+  assert.ok(parseStory(`# 시작\n[일지: ${'가'.repeat(41)}]\n글\n[엔딩: 끝]`).issues.length);
+});
+
+test('글쓰기 도구의 일지 양식과 직접 쓰기는 경고 없이 읽힌다', () => {
+  const item = effectResults('home', '일지').find(({ id }) => id === 'paper:journal');
+  assert.ok(item);
+  for (const { lines } of item.forms) assert.deepEqual(parseStory(['# 시작', ...lines, '', '[엔딩: 끝]'].join('\n')).issues, []);
+  const lines = puzzleCopyLines('paper:journal', { book: '교환일기', text: '오늘은 맑음\n내일은 비', up: true });
+  const p = parseStory(['# 시작', ...lines, '', '[엔딩: 끝]'].join('\n'));
+  assert.deepEqual(p.issues, []);
+  const block = p.story.scenes[p.story.start].blocks[0];
+  assert.deepEqual([block.book, block.flip, block.text], ['교환일기', 'up', '오늘은 맑음\n내일은 비']);
+  assert.equal(puzzleCopyLines('paper:journal', { book: '노트', text: '# 장면처럼' }), null);
+  assert.equal(puzzleCopyLines('paper:journal', { book: '노|트', text: '글' }), null);
+});
+
+test('손글씨 속도는 짧은 글은 천천히, 긴 글은 빠르게 (글자당 26~70ms)', () => {
+  assert.equal(journalPace(10), 70);
+  assert.equal(journalPace(600), 26);
+  assert.ok(journalPace(100) > 26 && journalPace(100) < 70);
+});

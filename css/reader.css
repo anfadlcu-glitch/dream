@@ -3597,3 +3597,84 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .reader .fmt-delivery-aside { transition: none; }
 }
+
+/* [일지]: 탭하면 연필이 움직이며 써지는 노트. 지난 장은 왼쪽(또는 위)으로 넘어가요. */
+.b-journal { margin: 1.2rem auto; width: min(100%, 30rem); }
+.journal-head { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .45rem; }
+.journal-book-name { font-size: var(--font-size-small); font-weight: 700; letter-spacing: .04em; color: var(--journal-date); }
+.journal-stack { display: grid; perspective: 70rem; cursor: pointer; border-radius: 4px 10px 10px 4px; }
+.journal-stack:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.journal-written .journal-stack { cursor: default; }
+.journal-page {
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: 11rem;
+  padding: .7rem 1rem 1.1rem 2.4rem;
+  background:
+    linear-gradient(90deg, transparent 1.75rem, var(--journal-margin) 1.75rem calc(1.75rem + 1px), transparent calc(1.75rem + 1px)),
+    repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--journal-rule) calc(2rem - 1px) 2rem),
+    var(--journal-paper);
+  background-position: 0 0, 0 .55rem, 0 0;
+  border: 1px solid var(--journal-paper-edge);
+  border-radius: 3px 10px 10px 3px;
+  box-shadow: 0 1px 0 var(--journal-paper-edge), 0 6px 14px -8px var(--journal-shadow);
+  backface-visibility: hidden;
+}
+.b-journal[data-flip='up'] .journal-page { border-radius: 10px 10px 3px 3px; }
+.journal-older { z-index: 1; transform-origin: left center; }
+.b-journal[data-flip='up'] .journal-older { transform-origin: center top; }
+.journal-date { margin: 0 0 .1rem; font-family: var(--font-hand); font-size: 1.15rem; line-height: 2rem; color: var(--journal-date); }
+.journal-ink {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.42rem;
+  line-height: 2rem;
+  color: var(--journal-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.journal-older .journal-ink { opacity: .9; }
+.journal-caret { display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; }
+.journal-pencil {
+  position: absolute;
+  left: var(--pen-x, 2.4rem);
+  top: var(--pen-y, 2.6rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  fill: none;
+  stroke: var(--journal-pencil);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-.15rem, -1.05rem);
+  transition: left .09s linear, top .16s ease-out, opacity .25s ease;
+}
+.journal-writing .journal-pencil { opacity: 1; animation: journal-scribble .32s ease-in-out infinite alternate; }
+@keyframes journal-scribble {
+  from { transform: translate(-.15rem, -1.05rem) rotate(-4deg); }
+  to { transform: translate(-.05rem, -1.15rem) rotate(3deg); }
+}
+.journal-turning { animation: journal-turn-left .62s cubic-bezier(.45, .05, .55, .95) forwards; }
+.b-journal[data-flip='up'] .journal-turning { animation-name: journal-turn-up; }
+@keyframes journal-turn-left {
+  0% { transform: rotateY(0); box-shadow: 0 6px 14px -8px var(--journal-shadow); }
+  100% { transform: rotateY(-115deg); opacity: 0; box-shadow: -18px 10px 24px -10px var(--journal-shadow); }
+}
+@keyframes journal-turn-up {
+  0% { transform: rotateX(0); }
+  100% { transform: rotateX(115deg); opacity: 0; }
+}
+.journal-hint { min-height: 1.4rem; margin: .45rem 0 0; text-align: center; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.journal-done {
+  display: block; width: 100%; min-height: 44px; margin-top: .4rem; padding: .25rem .65rem;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-card);
+  background: var(--color-primary); color: var(--color-text-on-primary); font-size: .86rem; cursor: pointer;
+}
+.journal-done[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .journal-pencil, .journal-writing .journal-pencil { display: none; animation: none; }
+  .journal-turning { animation: none; }
+}
+.journal-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

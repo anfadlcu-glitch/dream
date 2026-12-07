@@ -43,6 +43,8 @@
  *   [하이파이브: 상대 이름] 안내   대사:, 기억:
  *   [응원게이지: 6 | 15] 안내    초 | 목표 탭 수. 성공:, 실패:, 이동·기억
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
+ *   [일지: 연습 노트 | 4월 12일 | 위]   아래 줄(빈 줄까지)이 그날 일지. 탭하면 연필로 써지고,
+ *                           같은 이름의 일지를 또 쓰면 어제 장을 넘긴 뒤 써요 (방향: 왼쪽·위)
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -103,9 +105,10 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
+import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS } from '../engine/journal.js';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=forum1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=journal1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -745,6 +748,23 @@ export function parseStory(source, options = {}) {
       if (text.length > 300) return fail(line, '테이핑 뒤에 보여 줄 문장은 300자 이내로 써 주세요.');
       push({ type:'courtTaping', target, text }, cond);
       chars += text.length;
+      return;
+    }
+
+    // [일지: 연습 노트 | 4월 12일 | 위] + 아래 줄(빈 줄까지) = 오늘 쓸 일지. 같은 이름의 일지는 다음에 어제 장을 넘기고 써요.
+    const journal = t.match(/^\[(?:일지|연습\s*노트|일기장)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (journal) {
+      narr = chat = null;
+      const [book = '', date = '', flipWord = '', ...rest] = (journal[1] ?? '').split('|').map((s) => s.trim());
+      if (rest.length) warn(line, '일지에는 노트 이름 | 날짜 | 넘기는 방향(왼쪽·위) 세 칸만 써 주세요.');
+      if (book.length > JOURNAL_LIMITS.book || date.length > JOURNAL_LIMITS.date) {
+        return fail(line, `일지 이름은 ${JOURNAL_LIMITS.book}자, 날짜는 ${JOURNAL_LIMITS.date}자 이내로 써 주세요.`);
+      }
+      const flip = JOURNAL_FLIP_WORDS[flipWord.replace(/\s|으로|로|넘김|넘기기/g, '')];
+      if (flipWord && !flip) warn(line, '넘기는 방향은 "왼쪽" 또는 "위"로 써 주세요. (왼쪽으로 할게요)');
+      const block = push({ type: 'journal', book: book || '일지', ...(date ? { date } : {}), flip: flip ?? 'left', text: journal[2].trim() }, cond);
+      chars += block.text.length;
+      screen = { kind: 'journal', block, line, loose: true };
       return;
     }
 
@@ -1923,7 +1943,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
-    if (kind === 'address' || kind === 'systext') {
+    if (kind === 'address' || kind === 'systext' || kind === 'journal') {
       block.text = block.text ? `${block.text}\n${t}` : t;
       return;
     }
@@ -2093,6 +2113,11 @@ export function parseStory(source, options = {}) {
     }
     if (screen.kind === 'rewrite') {
       if (!block.from || !block.to) fail(line, '[화면변조] 아래에 "기존: 이미 나온 문장"과 "변경: 바뀔 문장"을 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'journal') {
+      if (!block.text.trim()) fail(line, '[일지] 다음 줄부터 그날 쓸 내용을 써 주세요. (빈 줄 전까지)');
+      else if (block.text.length > JOURNAL_LIMITS.text) fail(line, `일지 한 장은 ${JOURNAL_LIMITS.text}자 이내로 써 주세요.`);
       return;
     }
     if (screen.kind === 'address' || screen.kind === 'systext') {

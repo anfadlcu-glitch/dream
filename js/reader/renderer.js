@@ -14,17 +14,17 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=forum1';
+import { DRAWERS } from './blocks/index.js?v=journal1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=vault1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=journal1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=typingtone1';
 import { knockBeats } from './blocks/narration.js?v=typingtone1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=vault1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=journal1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';
@@ -488,6 +488,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
       items: () => (Array.isArray(state.items) ? state.items : []), // 모은 증거·단서 (추리 보드)
+      journal: (book) => state.journals?.[book] ?? null, // 같은 이름 일지의 지난 장 ([일지])
       posterShare,
       endingExtras, // 엔딩 아래에 붙일 것 (엔딩 카드·여운 키워드·응원 쪽지 등, main.js가 줌)
       vibrate: (pattern) => { // 짧은 진동 (독자가 끄면 조용, 지원 안 하는 휴대폰은 무시)

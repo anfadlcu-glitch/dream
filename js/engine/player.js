@@ -14,6 +14,7 @@
  *   tries: { 'scene1:4': 2 },  // 잠금장치·추리에서 지금까지 틀린 횟수 (새로고침해도 이어짐. 풀면 지움)
  *   timers: { 'scene1:4': { at: 1700000000000 } | { used: 12000 } },  // 제한 시간: 실시간(at=시작 시각) / 보는 동안만(used=흐른 ms)
  *   calls: [{ from: 'c1', number, dir: 'in'|'out', result: 'answered'|'declined', scene }],  // 통화 기록 (휴대폰 통화 앱에 보임)
+ *   journals: { '연습 노트': { date, text } }, // 다 쓴 일지의 마지막 장 (다음 일지에서 넘길 '어제 장')
  *   place: 'gym',      // 지금 장소 배경 (장면이 바뀌어도 남음. 없으면 기본 종이)
  * }
  */
@@ -22,7 +23,8 @@ import { applyEffects, createVars } from './state.js';
 import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=place1';
+import { PLACE_MOODS } from './story.js?v=journal1';
+import { rememberJournal } from './journal.js';
 
 export function newGame(story) {
   return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };
@@ -100,7 +102,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -188,7 +190,7 @@ function baseOptions(block) {
     }
     return options;
   }
-  if (['tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtTaping'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
+  if (['tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtTaping', 'journal'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
   // 호러·방탈출 기믹: 0번 = 해냄(계속). 손전등 금기는 1번 (독자에게 단추로 보이지 않음)
   if (block?.type === 'redact') return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
   if (block?.type === 'tune' || block?.type === 'jigsaw') return [{ text: block.type === 'tune' ? '주파수 맞춤' : '퍼즐 완성', effects: block.correct?.effects ?? [], goto: block.correct?.goto }];
@@ -447,6 +449,7 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
   const { vars, changes } = applyEffects(story, game.vars, effects);
   let next = {
     ...game,
+    ...(block.type === 'journal' ? { journals: rememberJournal(game.journals, block) } : {}),
     vars,
     items,
     tries,

@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=typingtone1';
+import { CLOCK_TIME, prepareStory } from './story.js?v=journal1';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=vault1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=journal1';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];

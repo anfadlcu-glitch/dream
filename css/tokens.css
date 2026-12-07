@@ -1195,3 +1195,25 @@
   --color-forum-talk: #a2562f;
   --color-forum-fan: #2e796b;
 }
+
+/* [일지] 손글씨 노트: 종이·줄·연필심 (밝게 / 어둡게) */
+:root {
+  --journal-paper: #FBF8F1;
+  --journal-paper-edge: #E7E0D1;
+  --journal-rule: rgb(96 122 160 / 0.22);
+  --journal-margin: rgb(196 92 92 / 0.32);
+  --journal-ink: #3D3F46;
+  --journal-date: #7A6F60;
+  --journal-pencil: #8A6A2E;
+  --journal-shadow: rgb(60 48 30 / 0.12);
+}
+:root[data-mode='dark'] {
+  --journal-paper: #211F1C;
+  --journal-paper-edge: #3A3631;
+  --journal-rule: rgb(170 182 205 / 0.14);
+  --journal-margin: rgb(214 120 120 / 0.26);
+  --journal-ink: #DAD5CB;
+  --journal-date: #A89C8A;
+  --journal-pencil: #D4AE6A;
+  --journal-shadow: rgb(0 0 0 / 0.4);
+}

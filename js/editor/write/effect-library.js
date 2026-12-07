@@ -39,6 +39,7 @@ const SYNONYMS = {
   'talk:face': '대면 육성 채팅 없이 왼쪽 오른쪽',
   'notice:시계': '시간 휴대폰 잠금화면',
   'paper:managerNote': '수첩 일지 연습 기록 배구',
+  'paper:journal': '일기 일지 노트 연습 노트 손글씨 연필 필기 다음 날 넘기기 배구 드림',
   'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
   'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',

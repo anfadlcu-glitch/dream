@@ -14,7 +14,7 @@
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=forum1';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=journal1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {

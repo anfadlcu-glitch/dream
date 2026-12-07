@@ -3,6 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
+import { JOURNAL_LIMITS } from '../../engine/journal.js';
 
 const FORM = {
   'device:youtubeMusic': [
@@ -29,6 +30,12 @@ const FORM = {
     ['sky', '하늘 포스트잇 (한 줄에 한 장)', 600, 'multi'],
     ['green', '연두 포스트잇 (한 줄에 한 장)', 600, 'multi'],
     ['purple', '보라 포스트잇 (한 줄에 한 장)', 600, 'multi'],
+  ],
+  'paper:journal': [
+    ['book', '노트 이름', JOURNAL_LIMITS.book, 'required', '예: 연습 노트'],
+    ['date', '날짜 (선택)', JOURNAL_LIMITS.date, '', '4월 12일'],
+    ['text', '오늘 쓸 내용', JOURNAL_LIMITS.text, 'required-multi'],
+    ['up', '지난 장을 위로 넘기기 (안 고르면 왼쪽)', 0, 'check'],
   ],
   'paper:poster': [
     ['title', '안내문 제목', 60, 'required', '예: 야간 경비 근무 수칙'],
@@ -110,6 +117,15 @@ export function puzzleCopyLines(id, values) {
       if (!notes.length || notes.length > 12 || notes.some((s) => SYNTAX_START.test(s.slice(s.indexOf(':') + 2)))) return null;
       return [title ? `[포스트잇: ${title}]` : '[포스트잇]', ...notes];
     }
+    case 'paper:journal': {
+      const book = oneLine(values.book, '|]');
+      const date = oneLine(values.date, '|]');
+      const body = rows(values.text);
+      if (!book || date === null || !body.length || body.some((s) => SYNTAX_START.test(s)) ||
+          body.join('\n').length > JOURNAL_LIMITS.text) return null;
+      const head = [book, date || (values.up ? '' : null), values.up ? '위' : null].filter((part) => part !== null);
+      return [`[일지: ${head.join(' | ')}]`, ...body];
+    }
     case 'paper:poster': {
       const title = oneLine(values.title, '],');
       const body = rows(values.lines);
@@ -185,6 +201,7 @@ export function openPuzzleCopy(item, onInsert) {
         : item.id === 'device:scoreboard' ? `24:24 -> 25처럼 목표를 적거나, 23:23처럼 한 줄에 한 점수씩 최대 ${COURT_PAGE_LIMIT}개 써 주세요. 팀 이름에는 ]나 | 를 넣을 수 없어요.`
         : item.id === 'device:youtubeMusic' ? '유튜브 주소, 곡 제목과 초를 확인해 주세요. 끝초는 시작초보다 커야 해요.'
         : item.id === 'paper:postit' ? '포스트잇을 한 장 이상 써 주세요 (모두 12장까지). 게시판 이름에는 ] 와 , 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.'
+        : item.id === 'paper:journal' ? `노트 이름과 내용을 써 주세요 (내용은 ${JOURNAL_LIMITS.text}자까지). 이름·날짜에는 | 와 ] 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.`
         : item.id === 'paper:poster' ? '제목과 내용을 써 주세요. 제목에는 ] 와 , 를 넣을 수 없고, 내용 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.'
         : item.id === 'notice:위젯' || item.id === 'notice:시계' ? '시간은 01:14처럼 24시간제로 쓰고, 나머지 칸도 확인해 주세요. | 는 넣을 수 없어요.'
         : item.id.startsWith('notice:') || item.id.startsWith('fx:') ? '빈 칸을 채워 주세요. 내용은 한 줄로 쓰고, 이름·제목에는 | 나 ] 를 넣을 수 없어요.'

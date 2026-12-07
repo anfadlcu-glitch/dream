@@ -6,7 +6,7 @@
  * 다음 장소 배경이 나올 때까지 장면이 바뀌어도 남아요. 'paper'·'none'이면 원래 종이로.
  * 화면에 따로 그리는 글은 없어요 (배경이 천천히 바뀜)
  */
-import { MOODS, PLACE_MOODS } from '../../engine/story.js?v=place1';
+import { MOODS, PLACE_MOODS } from '../../engine/story.js?v=journal1';
 
 export function drawMood(block, ctx) {
   if (PLACE_MOODS.includes(block.mood)) {

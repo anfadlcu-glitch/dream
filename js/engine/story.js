@@ -14,6 +14,7 @@ export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
+import { JOURNAL_LIMITS, JOURNAL_FLIPS } from './journal.js';
 import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
@@ -52,7 +53,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'sound', 'clock', 'notice',
   // 19버전: 장면 배경음·여운·이미지/기록 비교
   'ambient', 'echo', 'compare',
-  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS];
+  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS,
+  // 손글씨 일지: 탭하면 연필로 써지고, 같은 노트는 지난 장을 넘기고 이어 써요
+  'journal'];
 /** 작품 안에서 쓰는 가상 커뮤니티 화면. */
 export const BOARD_STYLE_LABELS = { anon: '익명게시판', school: '학교게시판', talk: '커뮤 토크', fan: '팬 라운지' };
 export const BOARD_STYLES = Object.keys(BOARD_STYLE_LABELS);
@@ -412,6 +415,14 @@ export function prepareStory(raw) {
       if (b.type === 'courtTaping') {
         if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
         b.text = str(b.text, 300);
+      }
+      if (b.type === 'journal') {
+        b.book = str(b.book, JOURNAL_LIMITS.book).trim() || '일지';
+        b.text = str(b.text, JOURNAL_LIMITS.text);
+        if (b.date !== undefined) b.date = str(b.date, JOURNAL_LIMITS.date);
+        if (!b.date) delete b.date;
+        if (!JOURNAL_FLIPS.includes(b.flip)) b.flip = 'left';
+        story.meta.hasSound = true;
       }
       if (b.type === 'managerNote') {
         b.title = str(b.title, 60);
