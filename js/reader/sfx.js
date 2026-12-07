@@ -501,6 +501,11 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, t + offset, i === 3 ? 0.21 : 0.085, 0.29, 1700 + i * 400, { tailHz: 910, attack: 0.004 });
       });
       break;
+    case 'crowd-cheer':
+      // Fallback for older audio engines without recorded-sample decoding.
+      noise(a, bus, t, 1.65, 0.18, 470, { q: 0.55, tailHz: 260, attack: 0.13 });
+      noise(a, bus, t + 0.12, 1.25, 0.13, 940, { q: 0.8, tailHz: 520, attack: 0.15 });
+      break;
     case 'court-whistle':
       // 숨이 붙는 소리, 약간 다른 두 공명 주파수, 체육관에서 돌아오는 짧은 울림.
       noise(a, bus, t, 0.13, 0.076, 2700, { q: 1.1, tailHz: 3500, attack: 0.029 });
@@ -658,7 +663,7 @@ const REPEAT_GAP = new Map(Object.entries({
   heels:1.03, 'heavy-step':.87, 'wet-step':1.05, creak:1.06, static:.66, vibration:.72,
   'glass-scratch':.55, 'water-drop':1.20, 'key-jingle':.53, 'electrical-fade':.84, 'night-insects':2.14,
   'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
-  'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
+  'crowd-cheer':1.8, 'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
   'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,
   sniffle:.95, 'tear-drop':.5,
 }));
