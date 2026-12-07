@@ -6,6 +6,17 @@
  */
 export const SLOT_COUNT = 3;
 const SAVE_FORMAT = 1;
+export const UNAVAILABLE_READING_POSITION = '읽던 위치를 찾을 수 없어요. 처음부터 읽거나 다른 저장 기록을 열어 주세요.';
+
+/** Saved positions use block indexes. Refuse impossible ones without modifying stored data. */
+export function canLoadPosition(story, game) {
+  const scenes = story?.scenes;
+  if (typeof game?.sceneId !== 'string' || !scenes || !Object.hasOwn(scenes, game.sceneId)) return false;
+  const blocks = scenes[game.sceneId]?.blocks;
+  if (!Array.isArray(blocks) || !Number.isSafeInteger(game.index) || game.index < 0 || game.index > blocks.length) return false;
+  return !Array.isArray(game.trail) || game.trail.every((entry) =>
+    Number.isSafeInteger(entry?.index) && entry.index >= 0 && entry.index < game.index);
+}
 
 const slotKey = (storyId, slot) => `save:${storyId}:${slot}`;
 const endingKey = (storyId) => `endings:${storyId}`;
@@ -64,13 +75,13 @@ export function autoSave(storage, storyId, { game, names }, now = Date.now()) {
 }
 
 /**
- * 자동 저장 꺼내기. 작가가 작품을 고쳐서 그 장면이 없어졌으면 없는 것으로 봐요
+ * 자동 저장 꺼내기. 작품이 주어지면 현재 원고에서 읽을 수 있는 위치인지 확인해요.
  * @param {{ scenes: Record<string, any> }} [story] 있으면 장면이 아직 있는지 확인
  */
 export function loadAuto(storage, storyId, story = null) {
   const data = storage.get(autoKey(storyId));
   if (!data || typeof data !== 'object' || !data.game || typeof data.game.sceneId !== 'string') return null;
-  if (story && !story.scenes?.[data.game.sceneId]) return null;
+  if (story && !canLoadPosition(story, data.game)) return null;
   if (!Array.isArray(data.game.trail)) data.game.trail = [];
   if (!Array.isArray(data.game.items)) data.game.items = [];
   if (!data.game.vars || typeof data.game.vars !== 'object') return null;

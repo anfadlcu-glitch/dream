@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStorage } from '../js/engine/storage.js';
-import { saveToSlot, loadSlot, listSlots, deleteSlot, recordEnding, seenEndings, SLOT_COUNT } from '../js/engine/saves.js';
+import { saveToSlot, loadSlot, listSlots, deleteSlot, recordEnding, seenEndings, SLOT_COUNT, loadAuto, autoSave, canLoadPosition } from '../js/engine/saves.js';
 
 const game = { sceneId: 'a', index: 2, vars: { love: 5 }, trail: [{ index: 0 }], endingId: null, items: [] };
 
@@ -48,4 +48,23 @@ test('엔딩 도감: 처음 본 엔딩만 새로 기록', () => {
   recordEnding(s, 'st', 'bad');
   assert.deepEqual(seenEndings(s, 'st'), ['happy', 'bad']);
   assert.deepEqual(seenEndings(s, 'other'), []);
+});
+
+test('원고에서 위치가 사라진 자동 기록은 건너뛰되 원본은 보존', () => {
+  const s = createStorage({ backend: null });
+  const make = (size) => ({ scenes: { a: { blocks: Array.from({ length: size }, () => ({})) } } });
+  autoSave(s, 'st', { game, names: { 이름: '여름' } }, 1000);
+  assert.ok(loadAuto(s, 'st', make(2)), '장면의 끝 위치는 정상');
+  assert.equal(loadAuto(s, 'st', make(1)), null, '잘린 장면의 잘못된 위치는 차단');
+  assert.equal(loadAuto(s, 'st', { scenes: {} }), null, '삭제된 장면은 차단');
+  assert.equal(loadAuto(s, 'st').savedAt, 1000, '실패해도 기록을 삭제하지 않음');
+});
+
+test('저장 위치 검증: 손상된 숫자·이력 차단, 첫 블록과 빈 장면은 허용', () => {
+  const story = { scenes: { a: { blocks: [] } } };
+  assert.equal(canLoadPosition(story, { sceneId: 'a', index: 0, trail: [] }), true);
+  assert.equal(canLoadPosition(story, { sceneId: 'a', index: -1 }), false);
+  assert.equal(canLoadPosition(story, { sceneId: 'a', index: '0' }), false);
+  assert.equal(canLoadPosition(story, { sceneId: 'a', index: 0, trail: [null] }), false);
+  assert.equal(canLoadPosition(story, { sceneId: 'a', index: 0, trail: [{ index: 0 }] }), false);
 });

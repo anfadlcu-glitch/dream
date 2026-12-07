@@ -7,7 +7,7 @@ import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=journal1';
-import { seenEndings, listSlots, loadAuto } from '../engine/saves.js';
+import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
 import { episodeList, endingProgress } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt, readingTime } from './work-row.js';
@@ -93,14 +93,16 @@ function interactiveActions(story) {
   const hasSaves = listSlots(storage, `w-${id}`).some(Boolean);
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
+  const stale = !auto && loadAuto(storage, `w-${id}`);
   return [
     el('div', { class: 'detail-actions' },
       resume
         ? el('a', { class: 'btn primary big', href: readHref('&continue=1'), text: '이어 읽기' })
-        : el('a', { class: 'btn primary big', href: readHref('&start=1'), text: auto ? '다시 읽기' : '읽기 시작' }),
+        : el('a', { class: 'btn primary big', href: readHref('&start=1'), text: stale ? '처음부터 읽기' : auto ? '다시 읽기' : '읽기 시작' }),
       resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null,
       hasSaves ? el('a', { class: 'btn', href: readHref(), text: '저장한 곳 불러오기' }) : null,
     ),
+    stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     endingBar(story),
   ];
 }
@@ -109,10 +111,12 @@ function generalActions(story) {
   const eps = episodeList(story);
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
+  const stale = !auto && loadAuto(storage, `w-${id}`);
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : '읽기 시작' }),
+      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : stale ? '처음부터 읽기' : '읽기 시작' }),
       resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null),
+    stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     eps.length > 1
       ? el('section', { class: 'ep-section', 'aria-label': '회차 목록' },
         el('h2', { class: 'section-label', text: `회차 ${eps.length}` }),
