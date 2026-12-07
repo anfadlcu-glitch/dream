@@ -22,7 +22,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=prosetick1';
+import * as sfx from './sfx.js?v=heartbeatcue1';
 import { knockBeats } from './blocks/narration.js?v=typingtone1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=album1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -433,7 +433,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       playOnce();
       if (!extra.instant && !extra.skipAutoscroll) scroll();
     };
-    const name = typeof block?.sfx === 'string' ? block.sfx : null;
+    const name = sfx.blockSound(block);
     const staggeredKnock = name === 'knock' && block.type === 'narration' && !block.spoiler && !settings.reduceMotion && !fast && knockBeats(block.text);
     let sounded = false;
     const playOnce = () => {
@@ -647,7 +647,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           const held = await drawPair(result, next, layerSound);
           if (held || destroyed) break;
           if (!needsReadingBeat(result.block) && !needsReadingBeat(next)) {
-            layerSound ||= typeof result.block.sfx === 'string' || typeof next.sfx === 'string';
+            layerSound ||= Boolean(sfx.blockSound(result.block) || sfx.blockSound(next));
             continue;
           }
           layerSound = false;
@@ -698,7 +698,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music' && !result.block.youtubeUrl) setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
         if (!needsReadingBeat(result.block)) {
-          layerSound ||= typeof result.block.sfx === 'string';
+          layerSound ||= Boolean(sfx.blockSound(result.block));
           continue;
         }
         layerSound = false;
@@ -787,7 +787,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         for (const dispose of cleanup) { dispose(); disposals.delete(dispose); }
         cleanup.clear();
       };
-      const extra = { layerSound: layerSound || (index === tail && typeof first.block.sfx === 'string'), later: null, animate: (fn) => fn(), onChoose: onChoose(index) };
+      const extra = { layerSound: layerSound || (index === tail && Boolean(sfx.blockSound(first.block))), later: null, animate: (fn) => fn(), onChoose: onChoose(index) };
       if (ahead) {
         extra.trackNode = (node) => nodes.push(node);
         extra.skipAutoscroll = true; // Keep the first puzzle in view when both cards open.

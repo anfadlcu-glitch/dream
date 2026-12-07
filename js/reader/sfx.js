@@ -28,11 +28,20 @@ const IMPLICIT_SOUNDS = {
   tune: ['static'], crumple: ['paper-unfurl'], ambient: ['rain-loop'],
 };
 
+// Explicit author sounds take priority; the heartbeat screen effect has a
+// built-in recorded cue, whether inserted standalone or attached to prose.
+export function blockSound(block) {
+  if (typeof block?.sfx === 'string') return block.sfx;
+  return (block?.type === 'effect' && block.effect === 'heartbeat') ||
+    (block?.type === 'narration' && block.screenFx === 'heartbeat') ? 'heartbeat' : null;
+}
+
 /** Read ahead silently: no AudioContext and no audio until the reader taps. */
 export function prefetchSceneSounds(scene) {
   const ids = new Set();
   for (const block of scene?.blocks ?? []) {
-    if (typeof block.sfx === 'string') ids.add(resolveSoundEffect(block.sfx));
+    const cue = blockSound(block);
+    if (cue) ids.add(resolveSoundEffect(cue));
     for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
   }
   if (ids.has('knock')) { ids.add('knock-2'); ids.add('knock-3'); }

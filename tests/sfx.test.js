@@ -450,3 +450,13 @@ test('소리 타자는 탭 이후 매 글자에 짧고 서로 다른 자체 키 
   assert.ok(Math.max(...key.map(Math.abs)) > 0.08 && Math.max(...key.map(Math.abs)) < 0.4);
   assert.equal(calls.filter(([, kind]) => kind === 'start').length, 5);
 });
+
+test('두근 화면 연출과 지문 안의 두근에 녹음 큐를 기본으로 주되 작가가 지정한 소리를 우선한다', async () => {
+  const { blockSound } = await import('../js/reader/sfx.js');
+  assert.equal(blockSound({ type: 'effect', effect: 'heartbeat' }), 'heartbeat');
+  assert.equal(blockSound({ type: 'narration', text: '숨을 삼켰다.', screenFx: 'heartbeat' }), 'heartbeat');
+  assert.equal(blockSound({ type: 'effect', effect: 'heartbeat', sfx: 'heartbeat', sfxRepeat: 2 }), 'heartbeat');
+  assert.equal(blockSound({ type: 'effect', effect: 'heartbeat', sfx: 'latch' }), 'latch');
+  assert.equal(blockSound({ type: 'effect', effect: 'shake' }), null);
+  assert.equal(blockSound(null), null);
+});
