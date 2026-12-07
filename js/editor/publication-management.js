@@ -1,6 +1,6 @@
-import { prepareStory } from '../engine/story.js?v=phone1';
+import { prepareStory } from '../engine/story.js?v=album1';
 import { randomWorkId } from './model.js';
-import { listWorks, loadWork, saveWork } from './works.js';
+import { listWorks, loadWork, saveWork } from './works.js?v=paperfont1';
 import { studioEditKey } from './studio.js';
 
 const linkKey = (id) => `editor:publish:${id}`;

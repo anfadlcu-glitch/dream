@@ -1,0 +1,86 @@
+/* Vault devices: neutral editorial tools with independently identifiable controls. */
+.vv-instruction, .vv-readout { margin-block: .45rem; color: var(--color-text-muted); }
+.vv-readout { display: block; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.vv-controls, .vv-undo { display: flex; gap: .35rem; flex-wrap: wrap; margin-block: .55rem; }
+.vv-btn, .vv-terminal {
+  font: inherit; color: var(--color-text); background: var(--color-bg);
+  border: 1px solid var(--color-border); border-radius: .38rem;
+  min-height: 44px; padding: .4rem .65rem; cursor: pointer;
+  overflow-wrap: anywhere; touch-action: manipulation;
+}
+.vv-btn:disabled, .vv-terminal:disabled { cursor: default; opacity: .65; }
+.vv-btn:focus-visible, .vv-terminal:focus-visible, .vv-film-stage:focus-visible {
+  outline: 2px solid var(--color-accent-strong); outline-offset: 2px;
+}
+.vv-btn[aria-pressed='true'], .vv-terminal[aria-pressed='true'] {
+  background: var(--color-text); color: var(--color-bg);
+}
+.vv-reveal {
+  padding: .55rem .65rem; margin-block: .4rem;
+  border: 1px solid var(--color-accent-strong); border-radius: .4rem;
+}
+.vv-reveal p { white-space: pre-line; margin-block: .15rem .55rem; }
+.vv-reveal[hidden] { display: none; }
+.vv-film-stage {
+  display: block; width: 100%; max-width: 25rem; margin: .25rem auto;
+  background: var(--color-vault-film-table); border: 1px solid var(--color-vault-film-border); border-radius: .5rem;
+  touch-action: none; cursor: grab; user-select: none;
+}
+.vv-film-stage:active { cursor: grabbing; }
+.vv-film-back { color: var(--color-vault-film-ink); }
+.vv-film-front { color: var(--color-vault-film-overlay-ink); }
+.vv-film-back .vv-film-page { fill: var(--color-vault-film-paper); fill-opacity: .55; }
+.vv-film-front .vv-film-page { fill: var(--color-vault-film-overlay); fill-opacity: .45; }
+.vv-film-page, .vv-film-ink, .vv-register { stroke: currentColor; }
+.vv-film-ink { stroke-width: 1.5; opacity: .7; fill: none; }
+.vv-register { stroke-width: 2; fill: none; }
+.vv-film-stage.is-aligned { background: var(--color-vault-film-ready); }
+.vv-film-stage.is-aligned .vv-film-front { color: var(--color-vault-film-ready-ink); }
+.vv-wiring {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(2.5rem, .5fr) minmax(0, 1fr);
+  align-items: stretch; margin-block: .35rem .6rem;
+}
+.vv-terminals { display: grid; grid-auto-rows: minmax(59px, 1fr); min-width: 0; }
+.vv-terminal {
+  position: relative; margin-block: 3px; font-size: .86rem; line-height: 1.15;
+  touch-action: none; min-width: 0; overflow-wrap: anywhere;
+}
+.vv-terminal::after {
+  position: absolute; top: 50%; width: .45rem; height: .45rem;
+  transform: translateY(-50%); border: 1px solid currentColor;
+  border-radius: 50%; background: var(--color-bg); content: '';
+}
+.vv-from::after { right: -.2rem; }
+.vv-to::after { left: -.2rem; }
+.vv-terminal.is-wired::after { background: var(--color-accent-strong); }
+.vv-wirelines { display: block; width: 100%; height: 100%; min-height: 0; pointer-events: none; overflow: visible; }
+.vv-link { fill: none; stroke: var(--color-vault-wire-blue); stroke-width: 2.8px; stroke-linecap: round; }
+.vv-link-1 { stroke: var(--color-vault-wire-red); stroke-dasharray: 6 3; }
+.vv-link-2 { stroke: var(--color-vault-wire-green); stroke-dasharray: 2 3; }
+.vv-link-3 { stroke: var(--color-vault-wire-purple); stroke-dasharray: 8 2 2 2; }
+.vv-link-4 { stroke: var(--color-vault-wire-gold); stroke-dasharray: 8 5; }
+.vv-link-5 { stroke: var(--color-vault-wire-rose); stroke-dasharray: 3 4 7 4; }
+.vv-link-pending { stroke: var(--color-text-muted); stroke-dasharray: 4 3; }
+.vv-undo:empty { display: none; }
+.vv-camera { position: relative; width: 100%; max-width: 30rem; margin-inline: auto; }
+.vv-camera-image { background: var(--color-vault-camera-bg); border: 1px solid var(--color-vault-camera-border); overflow: hidden; border-radius: .4rem; }
+.vv-camera-art { display: block; width: 100%; aspect-ratio: 320 / 190; }
+.vv-camera .vv-hit {
+  position: absolute; transform: translate(-50%, -50%); display: block;
+  height: 45px; width: 51px; min-height: 45px; padding: 0;
+  color: transparent; background: transparent; border: 1px dashed var(--color-vault-camera-outline);
+  text-shadow: none;
+}
+.vv-camera .vv-hit:focus-visible, .vv-camera .vv-hit:hover { background: var(--color-vault-camera-hover); outline-color: var(--color-vault-camera-outline); }
+.vv-camera .vv-hit-frame { left: 16.9%; top: 30%; }
+.vv-camera .vv-hit-lamp { left: 76.6%; top: 31.6%; }
+.vv-camera .vv-hit-drawer { left: 76.3%; top: 61%; }
+.vv-camera .vv-hit-tile { left: 29.4%; top: 79.5%; }
+.vv-found-frame .vv-hit-frame, .vv-found-lamp .vv-hit-lamp, .vv-found-drawer .vv-hit-drawer, .vv-found-tile .vv-hit-tile {
+  opacity: 1; border: 2px solid var(--color-vault-camera-found-outline); background: var(--color-vault-camera-found-bg);
+}
+.vv-wall { fill: var(--color-vault-camera-wall); }
+.vv-floor { fill: var(--color-vault-camera-floor); }
+.vv-room-lines { fill: none; stroke: var(--color-vault-camera-lines); stroke-width: 2; stroke-linejoin: round; }
+.vv-room-object, .vv-room-changed { fill: var(--color-vault-camera-object); stroke: var(--color-vault-camera-object-line); stroke-width: 2; stroke-linejoin: round; }
+.vv-room-changed { fill: var(--color-vault-camera-changed); }

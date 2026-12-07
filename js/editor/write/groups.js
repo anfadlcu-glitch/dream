@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * 글쓰기 에디터 툴바: 6개 대분류 → 누르면 세부 항목 고르기 창
+ * 글쓰기 에디터 툴바: 5개 대분류 → 누르면 세부 항목 고르기 창
  *
  * 항목 하나 = { id, label, desc(1줄 설명), forms: [{ label, lines }], tool?, action?, more? }
  *  - forms: [예시 넣기] 단추. 누르면 커서 자리에 그 줄들이 통째로 들어가요 (글자만 바꾸면 끝)
@@ -11,6 +11,7 @@
  * 이모지는 쓰지 않아요.
  */
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
+import { VAULT_PUZZLES, VAULT_LABELS, vaultExample } from '../../engine/vault.js';
 import { SCREEN_TEMPLATES } from './screen-templates.js';
 
 /** 「추가 도구」 예시를 그대로 가져오기 */
@@ -56,6 +57,9 @@ export const TOOL_GROUPS = [
       { id: 'readWait', label: '읽음 기다리기', desc: '보낸 말은 남아 있는데 답장이 오지 않는 여백을 만들어요', forms: [
         { label: '예시', lines: ['[읽음기다림: 3초] 먼저 가.'] },
       ] },
+      { id: 'fictionForum', label: '실시간 게시판', desc: '커뮤 스타일 2종. 새로고침·대댓글·독자 댓글을 연출해요', forms: [
+        tpl('communityTalk', '커뮤 토크'), tpl('fanLounge', '팬 라운지'),
+      ] },
       { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴', more: true, forms: [tpl('anon')] },
       { id: 'school', label: '학교게시판', desc: '학교 홈페이지 자유게시판', more: true, forms: [tpl('school')] },
       { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },
@@ -71,6 +75,15 @@ export const TOOL_GROUPS = [
         { label: '양식2: 낡은 벽보', lines: ['[벽보: 낡은, 실종 학생을 찾습니다]', '이름: 김해원 (17세)', '마지막으로 본 곳: 구관 4층', '「절대」 혼자 찾으러 가지 마세요.'] },
       ] },
       { id: 'postit', label: '포스트잇', desc: '색색의 메모가 붙은 게시판', forms: [tpl('postit')] },
+      { id: 'journal', label: '손글씨 일지', desc: '탭하면 연필로 써지고, 다음 날엔 지난 장을 넘기고 이어 써요', forms: [
+        { label: '양식1: 첫날', lines: ['[일지: 연습 노트 | 4월 12일]', '서브 연습 10회. 9회 성공.', '토스가 하나 더 올라왔다. 내 쪽으로.'] },
+        { label: '양식2: 다음 날 (위로 넘기기)', lines: ['[일지: 연습 노트 | 4월 13일 | 위]', '비가 와서 체육관이 눅눅했다.', '오늘은 아무 말도 못 했다.'] },
+        { label: '양식3: 지난 장에 누가 낙서', lines: ['[일지: 연습 노트 | 4월 14일]', '오늘은 블로킹 연습만 두 시간.', '낙서: 흘림 | 오야오야, 이 주장의 마음을 몰라주다니 슬퍼~'] },
+        { label: '양식4: 눈물 번짐과 지운 줄', lines: ['[일지: 연습 노트 | 3월 1일]', '~~선배들 없이 할 수 있을까~~', '할 거다.', '눈물: 2'] },
+      ] },
+      { id: 'album', label: '사진첩', desc: '표지를 펼치고 한 장씩 넘기는 앨범. 사진이 없으면 장면을 글로 남겨요', forms: [
+        { label: '예시 (사진을 올린 뒤 「사진:」 뒤에 img-… | 메모로 바꿔요)', lines: ['[사진첩: 우리 3학년]', '사진: 체육관 앞, 셋이 어깨동무. 한 명만 까치발.', '사진: 버스 창문에 기대 잠든 주장.', '마지막: 다음 사진은, 우리가.'] },
+      ] },
       { id: 'note', label: '접힌 쪽지', desc: '정한 방향으로 끌어야 펼쳐지는 쪽지', tool: 'note', forms: [
         { label: '양식1: 오른쪽으로 펴기', lines: ['[접힌쪽지: 오른쪽] 해원에게 | 4층 사물함, 비밀번호는 우리가 처음 만난 날.'] },
         { label: '양식2: 위로 펴기', lines: ['[접힌쪽지: 위] 열지 마 | 이걸 읽었다면 이미 늦었어.'] },
@@ -99,6 +112,11 @@ export const TOOL_GROUPS = [
   {
     id: 'device', label: '장치·퍼즐', hint: '휴대폰·자물쇠·라디오·퍼즐',
     items: [
+      { id: 'vaultPuzzle', label: '금고 조작 퍼즐', more: true, desc: '시곗바늘·방향·필름·전선·책장·저울·리듬·CCTV·거울 중에서 골라요.', forms:
+        VAULT_PUZZLES.map((id) => {
+          const {title, prompt, data} = vaultExample(id);
+          return {label:VAULT_LABELS[id], lines:[`[금고퍼즐: ${VAULT_LABELS[id]}] ${JSON.stringify({title,prompt,data})}`]};
+        }) },
       { id: 'phone', label: '가상 휴대폰', desc: '잠금을 풀고 앱을 여는 휴대폰. 오답 횟수별 힌트와 최대 시도를 정할 수 있어요', forms: [
         { label: '양식1: 잠긴 폰', lines: ['[폰: 1205]', '  힌트: 내 생일', '  메모: 4층 사물함 0417', '  기억: 사물함 번호'] },
         { label: '양식2: 잠금 없는 폰', lines: ['[폰]', '  메모: 오늘 밤 12시, 구관 4층', '  사진: 복도 끝 거울에 비친 그림자'] },
@@ -128,7 +146,10 @@ export const TOOL_GROUPS = [
       { id: 'sound', label: '효과음', desc: '노크·셔터·유리 긁기 등을 미리 듣고 문장이나 빈 줄에 넣어요', action: 'sound', forms: [
         { label: '노크 예시', lines: ['[소리: 노크] 똑. 똑. 똑.'] },
       ] },
-      { id: 'type', label: '타자', desc: '한 글자씩 탁탁 찍히는 글 + 깜빡이는 커서', tool: 'type', forms: [{ label: '예시', lines: ['[타자] 너를 보고 있어.'] }] },
+      { id: 'type', tool: 'type', label: '타자', desc: '한 글자씩 등장해요. 무음과 토도독 소리 중 고를 수 있어요.', forms: [
+        { label: '무음 타자', lines: ['[타자] 너를 보고 있어.'] },
+        { label: '소리 나는 타자', lines: ['[타자: 소리] 너를 보고 있어.'] },
+      ] },
       { id: 'blood', label: '피 흐르는 글씨', desc: '붉게 찍히며 핏방울이 흘러내리는 글', tool: 'blood', forms: [{ label: '예시', lines: ['[피] 나가'] }] },
       { id: 'blackout', label: '암전', desc: '화면이 잠깐 깜깜해졌다가 문장이 나와요', tool: 'blackout', forms: [{ label: '예시', lines: ['[암전] 불이 나갔다.'] }] },
       { id: 'shake', label: '흔들림', desc: '문장이 나오는 순간 화면이 흔들려요', tool: 'shake', forms: [{ label: '예시', lines: ['[흔들림] 쾅, 문이 닫혔다.'] }] },
@@ -149,6 +170,10 @@ export const TOOL_GROUPS = [
           : [`[전환: ${label}]`, example] })),
       },
       { id: 'window', label: '창문 글씨', desc: '김 서린 유리창에 손가락으로 쓴 글씨', tool: 'window', more: true, forms: [{ label: '예시', lines: ['[창문] 도와줘'] }] },
+      { id: 'teary', label: '젖은 시야', desc: '눈물로 화면 가장자리가 뿌옇게. 탭해서 눈을 깜빡이면 걷혀요', more: true, forms: [
+        { label: '예시', lines: ['[젖은 시야] 그 말을 듣는 순간, 참고 있던 게 전부 무너졌다.'] },
+        { label: '세 번 깜빡이기', lines: ['[젖은 시야: 3] 앞이 잘 보이지 않았다.'] },
+      ] },
       { id: 'breath', label: '과호흡', desc: '가장자리가 어두워지고 숨이 가빠져요. 길게 눌러 진정', more: true, forms: [
         { label: '양식1: 보통', lines: ['[과호흡] 숨을 *참는다*. 발소리가 바로 뒤에서 멈췄다.'] },
         tpl('breath', '양식2: 강함'),
@@ -189,11 +214,12 @@ export const TOOL_GROUPS = [
     ],
   },
   {
-    id: 'court', label: '경기·로맨스', hint: '경기장 연출·스포츠 미니게임·설레는 순간',
+    id: 'court', label: '경기·로맨스', hint: '경기장 연출과 설레는 순간',
     items: [
       { id: 'scoreboard', label: '점수판 넘기기', desc: '우리 팀 점수를 탭해 목표에 도달하거나, 정해진 점수를 순서대로 넘겨요', forms: [
         { label: '점수를 직접 올리기', lines: ['[점수판: 카라스노 | 아오바죠사이] 24:24 -> 25'] },
         { label: '정해 둔 점수 순서대로', lines: ['[점수판: 우리 팀 | 상대 팀] 23:23 | 24:23 | 25:23'] },
+        { label: '실시간으로 저절로 넘어가기', lines: ['[점수판: 우리 팀 | 상대 팀 | 자동] 22:23 | 22:24 | 23:24 | 23:25'] },
       ] },
       { id: 'receive', label: '리시브 타이밍', desc: '공이 표시된 위치에 닿을 때 눌러 완벽·좋음·놓침 반응을 나눠요', forms: [
         { label: '예시', lines: ['[리시브: 1800] 공이 닿는 순간 받아내세요.', '  완벽: 공이 세터 앞으로 반듯이 올라갔다.', '  좋음: 옆 선수가 공을 받아 이어갔다.', '  놓침: 공이 팔을 스치고 뒤로 굴러갔다.'] },
@@ -237,6 +263,13 @@ export const TOOL_GROUPS = [
       ] },
       { id: 'mvpnote', label: 'MVP 수첩', desc: '경기 기록을 읽고 오늘의 MVP 한 줄을 골라요', more: true, forms: [
         { label: '예시', lines: ['[MVP수첩: 오늘의 경기 기록지]', '  기록: 득점 25 : 23', '  질문: 오늘의 MVP 한 줄', '  후보: 마지막 공을 끝까지 받았던 사람', '  후보: 벤치에서도 목소리를 내준 사람'] },
+      ] },
+      { id: 'matchclock', label: '경기시계', desc: '헤더 아래에 경기 시간을 표시해요. 갱신 줄에 도달할 때만 시간이 바뀌어요.', more: true, forms: [
+        { label: '시작', lines: ['[경기시계: 시작 | 4Q | 00:18.4]'] },
+        { label: '시간 갱신', lines: ['[경기시계: 갱신 | 00:07.2]'] },
+        { label: '종료', lines: ['[경기시계: 종료]'] },
+        { label: '마지막 선택', lines: ['[경기시계: 시작 | 4Q | 00:05.0]', '[타이머: 마지막 공격, 5초]', '  경기시계: 예', '? 직접 슛한다', '? 빈 동료에게 패스한다', '', '[경기시계: 종료]'] },
+        { label: '버저비터 연타', lines: ['[경기시계: 시작 | 4Q | 00:05.0]', '[버저비터: 5 | 3] 휘슬이 울리기 전에 공을 올려요.', '  성공: 공이 림을 통과했다.', '  실패: 공이 손끝을 떠나기 전에 버저가 울렸다.', '', '[경기시계: 종료]'] },
       ] },
     ],
   },

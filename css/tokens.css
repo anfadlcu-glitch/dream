@@ -135,6 +135,9 @@
 
   /* ── 아날로그 종이 기믹 (접힌 쪽지·구겨진 종이·비밀 잉크) ── */
   --color-paper: #EDE6D6;
+  --color-paper-matchclock: #FAF9F6;
+  --color-ink-matchclock: #1C1C1E;
+  --color-ink-matchclock-critical: #B91C1C;
   --color-paper-back: #E2D9C4;
   --color-paper-edge: #CFC4AC;
   --color-paper-ink: #2B2620;
@@ -388,14 +391,8 @@
 /* =========================================================
    분위기 (장면 안에서 배경·글자색이 천천히 바뀜)
    ========================================================= */
-.reader[data-mood='night'] {
-  --color-bg: #141a2c; --color-surface: #1e2640; --color-text: #dfe4f3; --color-text-muted: #8e98b8; --color-border: #2c3657; --color-accent: #9fb0ff; --color-on-accent: #141a2c;
-}
 .reader[data-mood='dusk'] {
   --color-bg: #fbe3d2; --color-surface: #fff3ea; --color-text: #3e2430; --color-text-muted: #96707c; --color-border: #f0cdb9; --color-accent: #d9603f;
-}
-.reader[data-mood='rain'] {
-  --color-bg: #dfe5ea; --color-surface: #eef2f5; --color-text: #26323c; --color-text-muted: #6c7b87; --color-border: #c9d3db; --color-accent: #4c7395;
 }
 .reader[data-mood='memory'] {
   --color-bg: #efe3c8; --color-surface: #f8efdb; --color-text: #4a3b26; --color-text-muted: #8f7b5b; --color-border: #dccaa4; --color-accent: #9c7234;
@@ -797,6 +794,11 @@
   --color-postit-board: #C8A27A;
   --color-postit-frame: #8B6A4B;
   --color-postit-text: #2A2A2A;
+  --color-postit-ink-black: #232120;
+  --color-postit-ink-red: #7F221E;
+  --color-postit-ink-blue: #193B74;
+  --color-postit-ink-pencil: #4B443C;
+  --color-postit-label: #4A3D35;
   --color-postit-pin: #C0392B;
   --color-postit-shadow: rgb(0 0 0 / 0.20);
   --color-postit-yellow: #FFF3A3;
@@ -984,6 +986,44 @@
   --color-flash-taboo: #DC2626;
   --color-flash-warn: rgba(220, 38, 38, 0.38);
   --color-flash-white: rgba(255, 255, 255, 0.85);
+  /* Steel locker installation: its flashlight palette is the same in both reading modes. */
+  --color-locker-room: #101418;
+  --color-locker-rim: #292e32;
+  --color-locker-frame: #646969;
+  --color-locker-glint-wall: #808883;
+  --color-locker-frame-shade: #313b3b;
+  --color-locker-frame-edge: #67706a;
+  --color-locker-floor: #000;
+  --color-locker-inset: #242c2c;
+  --color-locker-grit: #111716;
+  --color-locker-seam: #ece9d806;
+  --color-locker-steel-light: #b5b6a8;
+  --color-locker-steel-edge: #747b70;
+  --color-locker-steel-mid: #92958a;
+  --color-locker-steel-shadow: #6d756e;
+  --color-locker-door-edge: #434e47;
+  --color-locker-door-highlight: #cfcabb85;
+  --color-locker-door-inset: #424a44;
+  --color-locker-door-shadow: #191c1b;
+  --color-locker-number-border: #303c38;
+  --color-locker-number-ink: #1b201c;
+  --color-locker-number-plate: #c7c7ad;
+  --color-locker-number-shadow: #252c28;
+  --color-locker-vent: #29312e;
+  --color-locker-vent-edge: #dad9c378;
+  --color-locker-handle-dark: #202c29;
+  --color-locker-handle-light: #b8beb3;
+  --color-locker-handle-mid: #434b45;
+  --color-locker-handle-edge: #303831;
+  --color-locker-handle-shadow: #202621;
+  --color-locker-dark-top: #070b10db;
+  --color-locker-dark-bottom: #090d12eb;
+  --color-locker-beam-core: #fff7c62e;
+  --color-locker-beam-inner: #fff4cc1a;
+  --color-locker-beam-mid: #202a3309;
+  --color-locker-beam-outer: #080d13ce;
+  --color-locker-beam-dark: #080b10ec;
+  --color-locker-glint: #fff5cb;
   --color-jigsaw-paper: #F3EFE4;
   --color-jigsaw-ink: #27272A;
   --color-jigsaw-tear: rgba(39, 39, 42, 0.22);
@@ -1068,4 +1108,161 @@
   --color-cine-film: rgb(226 117 52 / .43);
   --color-cine-camera-line: rgb(142 155 155 / .58);
   --color-cine-rec-strip: rgb(24 36 41 / .18);
+}
+
+/* =========================================================
+   장소 배경 8종 ([배경: 체육관] / mood: 'gym' …) — 본문 뒤에 아주 연하게
+   그림(선·점·빛)은 투명도 0.06~0.12. 본문 뒤에는 반투명 종이(--place-paper)가 받쳐 줘요.
+   night·rain은 예전의 진한 분위기 대신 이 장소 배경이에요.
+   ========================================================= */
+:root {
+  --place-paper: rgb(250 249 246 / 0.82);       /* 본문 뒤 반투명 종이 */
+  --place-ink: rgb(60 48 32 / 0.07);             /* 라인아트 선 */
+  --place-bg-gym: #FAF6EE;                       /* 체육관: 따뜻한 우드 */
+  --place-bg-classroom: #FDF4EC;                 /* 방과 후 교실: 노을빛 크림 */
+  --place-beam: rgb(255 196 140 / 0.12);         /* 창틀 빛줄기 */
+  --place-bg-bus: #F1F5F9;                       /* 비 오는 버스: 블루그레이 */
+  --place-bokeh-1: rgb(255 190 110 / 0.12);      /* 가로등 */
+  --place-bokeh-2: rgb(120 150 190 / 0.1);       /* 창밖 불빛 */
+  --place-bg-rain: #EEF0F1;                      /* 빗속: 서늘한 스톤 그레이 */
+  --place-rain-line: rgb(90 105 120 / 0.08);
+  --place-bg-cafe: #F7F0E6;                      /* 심야 카페·자취방: 웜 베이지 */
+  --place-lamp: rgb(255 200 130 / 0.12);         /* 조명 */
+  --place-vignette-warm: rgb(110 80 50 / 0.1);
+  --place-bg-night: #EEF0FA;                     /* 밤하늘·옥상: 옅은 인디고 */
+  --place-star: rgb(70 80 140 / 0.12);
+  --place-bg-corridor: #EEF1F2;                  /* 어두운 복도·지하: 서늘하게 */
+  --place-vignette-cold: rgb(30 40 50 / 0.12);
+  --place-tube: rgb(200 235 230 / 0.12);         /* 희미한 형광등 */
+  /* 라인아트 (선은 mask로만 씀: 색은 위 --place-ink) */
+  --place-art-gym: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='20' y='110' width='560' height='270'/%3E%3Cline x1='300' y1='110' x2='300' y2='380'/%3E%3Cline x1='200' y1='110' x2='200' y2='380'/%3E%3Cline x1='400' y1='110' x2='400' y2='380'/%3E%3Cline x1='300' y1='20' x2='300' y2='110'/%3E%3Cpath d='M300 30 L300 80 M300 30 H300' /%3E%3Cg stroke-width='1'%3E%3Crect x='170' y='30' width='260' height='50'/%3E%3Cpath d='M170 40H430M170 50H430M170 60H430M170 70H430M190 30V80M210 30V80M230 30V80M250 30V80M270 30V80M290 30V80M310 30V80M330 30V80M350 30V80M370 30V80M390 30V80M410 30V80'/%3E%3C/g%3E%3Cline x1='170' y1='30' x2='170' y2='110'/%3E%3Cline x1='430' y1='30' x2='430' y2='110'/%3E%3C/svg%3E");
+}
+:root[data-mode='dark'] {
+  --place-paper: rgb(9 9 11 / 0.82);
+  --place-ink: rgb(230 220 200 / 0.07);
+  --place-bg-gym: #17140F;
+  --place-bg-classroom: #1A1411;
+  --place-beam: rgb(255 170 110 / 0.08);
+  --place-bg-bus: #10151C;
+  --place-bokeh-1: rgb(255 180 90 / 0.1);
+  --place-bokeh-2: rgb(110 150 210 / 0.08);
+  --place-bg-rain: #121416;
+  --place-rain-line: rgb(170 185 200 / 0.08);
+  --place-bg-cafe: #17130E;
+  --place-lamp: rgb(255 190 110 / 0.08);
+  --place-vignette-warm: rgb(0 0 0 / 0.12);
+  --place-bg-night: #0B1024;                     /* 깊은 밤하늘 */
+  --place-star: rgb(220 228 255 / 0.12);
+  --place-bg-corridor: #0D0F11;
+  --place-vignette-cold: rgb(0 0 0 / 0.12);
+  --place-tube: rgb(170 230 220 / 0.07);
+}
+
+/* Puzzle surfaces have their own lighting in both reading modes. */
+:root:is(html) {
+  --color-vault-film-table: #e6e4df;
+  --color-vault-film-border: #a6a8aa;
+  --color-vault-film-ink: #333237;
+  --color-vault-film-overlay-ink: #304291;
+  --color-vault-film-paper: #f8f2be;
+  --color-vault-film-overlay: #a6c7fb;
+  --color-vault-film-ready: #e3eadf;
+  --color-vault-film-ready-ink: #18451f;
+  --color-vault-wire-blue: #3858ad;
+  --color-vault-wire-red: #a0472a;
+  --color-vault-wire-green: #198564;
+  --color-vault-wire-purple: #823c89;
+  --color-vault-wire-gold: #996213;
+  --color-vault-wire-rose: #774054;
+  --color-vault-camera-bg: #40444b;
+  --color-vault-camera-border: #81848b;
+  --color-vault-camera-outline: #f9f6e0;
+  --color-vault-camera-hover: #ffffff24;
+  --color-vault-camera-found-outline: #fff5ae;
+  --color-vault-camera-found-bg: #fff5ae33;
+  --color-vault-camera-wall: #4b515b;
+  --color-vault-camera-floor: #303641;
+  --color-vault-camera-lines: #b1babf;
+  --color-vault-camera-object: #69727c;
+  --color-vault-camera-object-line: #e0e3e5;
+  --color-vault-camera-changed: #a4a8a5;
+  --color-vault-signal-on: #f0c063;
+  --color-vault-signal-edge: #80561c;
+  --color-vault-signal-halo: #c58e42;
+}
+
+:root {
+  --color-forum-talk: #a2562f;
+  --color-forum-fan: #2e796b;
+}
+
+/* [일지] 손글씨 노트: 종이·줄·연필심 (밝게 / 어둡게) */
+:root {
+  --journal-paper: #FBF8F1;
+  --journal-paper-edge: #E7E0D1;
+  --journal-rule: rgb(96 122 160 / 0.22);
+  --journal-margin: rgb(196 92 92 / 0.32);
+  --journal-ink: #3D3F46;
+  --journal-date: #7A6F60;
+  --journal-pencil: #8A6A2E;
+  --journal-shadow: rgb(60 48 30 / 0.12);
+  --journal-doodle-blue: #2F5FA8;
+  --journal-doodle-pink: #C2507E;
+  --journal-doodle-red: #C8372D;
+  --journal-doodle-press: #26272B;
+  --journal-tear: rgb(120 160 210 / 0.20);
+  --journal-tear-edge: rgb(70 110 170 / 0.30);
+  --journal-strike: #3D3F46;
+  --album-cover: #2E4A6B;
+  --album-cover-edge: #22384F;
+  --album-cover-ink: #F4EFE4;
+  --album-tape: rgb(240 226 180 / 0.85);
+  --album-page: #F3EEE4;
+  --album-frame: #FFFFFF;
+  --album-scene: #E4DED2;
+  --album-scene-ink: #5B5448;
+  --album-memo: #2F3540;
+  --album-shadow: rgb(40 30 20 / 0.18);
+  --teary-wet: rgb(200 220 240 / 0.28);
+  --teary-shine: rgb(255 255 255 / 0.35);
+  --teary-lid: #0B0B0E;
+}
+:root[data-mode='dark'] {
+  --journal-paper: #211F1C;
+  --journal-paper-edge: #3A3631;
+  --journal-rule: rgb(170 182 205 / 0.14);
+  --journal-margin: rgb(214 120 120 / 0.26);
+  --journal-ink: #DAD5CB;
+  --journal-date: #A89C8A;
+  --journal-pencil: #D4AE6A;
+  --journal-shadow: rgb(0 0 0 / 0.4);
+  --journal-doodle-blue: #8DB4F0;
+  --journal-doodle-pink: #F09CC0;
+  --journal-doodle-red: #F0857B;
+  --journal-doodle-press: #F1EDE6;
+  --journal-tear: rgb(150 190 240 / 0.16);
+  --journal-tear-edge: rgb(150 190 240 / 0.30);
+  --journal-strike: #DAD5CB;
+  --album-cover: #1F3247;
+  --album-cover-edge: #142231;
+  --album-cover-ink: #E9E2D4;
+  --album-tape: rgb(200 186 140 / 0.55);
+  --album-page: #26231F;
+  --album-frame: #EDE8DE;
+  --album-scene: #D8D1C3;
+  --album-scene-ink: #4A443A;
+  --album-memo: #E4DED2;
+  --album-shadow: rgb(0 0 0 / 0.45);
+  --teary-wet: rgb(90 110 140 / 0.30);
+  --teary-shine: rgb(220 235 255 / 0.18);
+  --teary-lid: #000000;
+}
+
+/* Ink illustration overlay colors, matched to the hand artwork in both themes. */
+:root {
+  --color-court-ink-skin: #ffcfb4;
+  --color-court-ink-line: #542c20;
+  --color-court-tape-white: #fffdf6;
+  --color-court-tape-edge: #937369;
+  --color-court-tape-fold: #f5f0e7;
 }

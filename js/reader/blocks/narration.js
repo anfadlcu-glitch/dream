@@ -2,8 +2,9 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
-import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText } from '../dom.js?v=cinema1';
-import { drawEffect } from './effect.js?v=cinema1';
+import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=typingtone1';
+import { drawEffect } from './effect.js?v=hold1';
+import { blackoutTiming } from '../../engine/blackout.js';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
@@ -17,8 +18,8 @@ export function knockBeats(text) {
 async function drawKnocks(block, ctx, beats) {
   let dark;
   if (block.fx === 'blackout') {
-    dark = drawEffect({ effect: 'blackout' }, ctx);
-    await ctx.wait(700);
+    dark = drawEffect({ effect: 'blackout', blackoutHoldMs: block.blackoutHoldMs }, ctx);
+    await ctx.wait(blackoutTiming(block.blackoutHoldMs).reveal);
   }
   const p = el('p', {
     class: `b-narration knock-line ${formatClass(block.format)}${block.fx ? ` tx-${block.fx}` : ''}`.trim(),
@@ -39,7 +40,7 @@ async function drawKnocks(block, ctx, beats) {
       line.append(...item.childNodes);
     } else line.append(beats[i]);
     if (!skip) {
-      if (i === 0) ctx.thrillerSound?.('knock', { spacing: 0.5 });
+      if (i === 0) ctx.thrillerSound?.('knock', { spacing: 0.5, repeat: block.sfxRepeat });
       log?.classList.remove('knock-jolt');
       log?.getBoundingClientRect();
       log?.classList.add('knock-jolt');
@@ -61,7 +62,7 @@ export async function drawNarration(block, ctx) {
   const parts = block.textSpans?.length ? styledTextParts(block,ctx) : null;
   const lines = parts ? splitStyledLines(parts) : text.split('\n');
   // 한 줄씩: 첫 줄만 보여 주고, 나머지 줄은 독자가 탭할 때마다 하나씩
-  if (ctx.later && !ctx.instant && lines.length > 1 && block.format?.anim !== 'typewriter') {
+  if (ctx.later && !ctx.instant && lines.length > 1 && !block.format?.delivery && !['typewriter', 'typewriterSound'].includes(block.format?.anim)) {
     const line = (s, enter) => {
       const span = el('span', { class: `n-line${enter ? ' enter' : ''}` });
       if (parts) setStyledText(span,s);
@@ -201,8 +202,8 @@ async function drawSceneFx(block, ctx) {
   }
 
   if (fx === 'blackout' && !quiet) {
-    const dark = drawEffect({ effect: 'blackout' }, ctx); // 1.4초짜리 암전
-    await ctx.wait(700); // 가장 어두울 때 글을 넣고, 밝아지며 보이게
+    const dark = drawEffect({ effect: 'blackout', blackoutHoldMs: block.blackoutHoldMs }, ctx);
+    await ctx.wait(blackoutTiming(block.blackoutHoldMs).reveal); // 가장 어두울 때 글을 넣고, 밝아지며 보이게
     paint();
     ctx.append(p);
     await dark;
@@ -230,16 +231,20 @@ async function drawFx(block, ctx) {
   ctx.append(node);
 
   const still = ctx.instant || ctx.reduceMotion;
+  const destination = monologueAppender(line, block.format?.delivery);
   let count = 0;
   const add = ({ch,format}, animate) => {
+    const {delivery, ...rest} = format ?? {};
+    const target = destination(delivery);
+    const cls = formatClass(rest);
     if (ch === '\n' || ch === ' ') {
-      line.append(format && ch !== '\n' ? el('span', {class: `fmt-inline ${formatClass(format)}`,text:ch}) : ch);
+      target.append(cls && ch !== '\n' ? el('span', {class: `fmt-inline ${cls}`,text:ch}) : ch);
       return;
     }
     count += 1;
     // 핏방울은 글자 몇 개에만 (늘 같은 자리: 다시 읽어도 같은 모양)
     const drip = fx === 'blood' && count % 3 === 2 ? ' drip' : '';
-    line.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}${format ? ' fmt-inline ' + formatClass(format) : ''}`, 'aria-hidden': 'true', text: ch }));
+    target.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}${cls ? ' fmt-inline ' + cls : ''}`, 'aria-hidden': 'true', text: ch }));
   };
   if (still) {
     for (const ch of characters) add(ch, false);
@@ -253,7 +258,7 @@ async function drawFx(block, ctx) {
       break;
     }
     add(characters[i], true);
-    if (fx === 'type' && chars[i].trim()) ctx.sound()?.tick();
+    if (fx === 'type' && block.format?.anim === 'typewriterSound' && chars[i].trim()) ctx.typingTick?.();
     if (i % 4 === 0) ctx.scroll();
     await ctx.wait(chars[i] === '\n' ? FX_SPEED[fx] * 4 : FX_SPEED[fx]);
   }

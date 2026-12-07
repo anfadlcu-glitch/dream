@@ -1,7 +1,7 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
 import { visibleOptions, timeoutOption, silenceIndex, timerIndex } from '../../engine/player.js';
-import { mountTimer } from '../timer.js';
+import { mountTimer } from '../timer.js?v=place1';
 import { CHOICE_STYLES } from '../../engine/story.js';
 import { openCallCard } from './call.js';
 
@@ -46,18 +46,22 @@ export function drawChoice(block, ctx) {
 
   const options = visibleOptions(block, ctx.vars);
   const buttons = new Map();
+  let linkedTimer;
   for (const { option, index } of options) {
     const before = ctx.wasPicked?.(index);
     const button = el('button', { class: `c-option${special(option)}${before ? ' picked-before' : ''}`, type: 'button' }, label(option),
       before ? el('small', { class: 'c-before', text: '✓ 전에 골랐어요' }) : null);
     buttons.set(index, button);
     button.addEventListener('click', () => {
+      const left = ctx.matchClock && linkedTimer?.running() ? linkedTimer.remaining() : undefined;
+      if (left === 0) return; // the existing timeout branch owns zero
+      if (linkedTimer) linkedTimer.stop();
       for (const b of wrap.querySelectorAll('button')) {
         b.disabled = true;
         if (b !== button) b.classList.add('not-chosen');
       }
       button.classList.add('chosen');
-      ctx.onChoose(index);
+      ctx.onChoose(index, { matchClockMs: left });
     });
     wrap.append(button);
   }
@@ -79,10 +83,11 @@ export function drawChoice(block, ctx) {
         }
         wrap.append(el('p', { class: 'c-timeout-done chosen', text: '— 시간이 다 됐다 —' }));
         ctx.vibrate?.([100, 50, 100]);
-        ctx.onChoose(index);
+        ctx.onChoose(index, { matchClockMs: 0 });
       },
     });
-    wrap.addEventListener('click', () => { if (wrap.querySelector('.chosen')) timer.stop(); });
+    linkedTimer = timer;
+    ctx.onDispose?.(timer.stop);
     put(wrap);
     if (!ctx.quiet?.()) wrap.scrollIntoView?.({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
     return Math.max(options.length, 1);

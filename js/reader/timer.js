@@ -18,7 +18,7 @@ const clock = (ms) => {
  * @param {any} block
  * @param {any} ctx  pausing ctx (timer(), setTimer(), timerOff)
  * @param {{ place: (node: HTMLElement) => void, enable: (on: boolean) => void, onTimeout: () => void }} hooks
- * @returns {{ stop: () => void, running: () => boolean }}
+ * @returns {{ stop: () => void, running: () => boolean, remaining?: () => number }}
  */
 export function mountTimer(block, ctx, { place, enable, onTimeout }) {
   const tm = block.timer;
@@ -48,6 +48,7 @@ export function mountTimer(block, ctx, { place, enable, onTimeout }) {
   }
 
   const paint = (left) => {
+    ctx.matchClock?.(left);
     digits.textContent = clock(left);
     fill.style.setProperty('--p', String(Math.max(0, Math.min(1, left / tm.ms))));
     box.classList.toggle('warn', left <= tm.warn);
@@ -64,9 +65,11 @@ export function mountTimer(block, ctx, { place, enable, onTimeout }) {
   let unsaved = 0;
   const watching = () => document.visibilityState !== 'hidden' && !document.querySelector('.sheet-backdrop');
 
+  const remaining = () => timerLeft(block, state);
   const run = () => {
     enable(true);
     box.classList.add('running');
+    paint(remaining());
     tick = setInterval(() => {
       if (stopped) return;
       if (!box.isConnected) return stop();
@@ -93,7 +96,7 @@ export function mountTimer(block, ctx, { place, enable, onTimeout }) {
         digits.textContent = '00:00';
         onTimeout();
       }
-    }, 200);
+    }, ctx.matchClock ? 100 : 200);
   };
 
   const begin = () => {
@@ -124,5 +127,5 @@ export function mountTimer(block, ctx, { place, enable, onTimeout }) {
     box.append(go);
   } else begin();
 
-  return { stop, running: () => !stopped && tick !== 0 };
+  return { stop, remaining, running: () => !stopped && tick !== 0 };
 }

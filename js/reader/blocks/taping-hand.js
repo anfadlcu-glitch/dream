@@ -1,60 +1,63 @@
-// Original pen-and-ink hand drawing; all paths are static data, not manuscript HTML.
-const SVG_NS = 'http://www.w3.org/2000/svg';
-function svgNode(tag, attrs, ...children) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
+import { inkNode, inkSheet, inkView } from './court-hand-art.js';
+
+// The proof sheet has tape on its index finger. These small ink patches
+// restore bare skin for stage zero and for authors who choose another target.
+const INDEX_BARE = {
+  open: ['M619 244 L677 240 Q687 256 695 277 Q701 293 709 310 L711 322 Q678 309 645 333 Q637 317 632 297 Q625 272 619 244 Z',
+    'M619 244 Q626 274 632 297 Q637 319 645 333 M677 240 Q686 254 695 277 Q701 293 709 310 L711 322'],
+  closed: ['M1192 273 Q1208 260 1249 256 L1259 255 Q1281 273 1289 301 L1293 338 L1243 343 Q1228 309 1192 273 Z',
+    'M1192 273 Q1208 260 1249 256 L1259 255 M1243 343 Q1265 337 1293 338'],
+};
+
+// Four coordinates describe the top and bottom edges of each wrap. Curves
+// follow the existing ink contours, instead of growing a generic white badge.
+const OPEN = {
+  index: [[621, 264], [684, 250], [706, 301], [639, 326]],
+  middle: [[720, 244], [782, 233], [799, 289], [732, 307]],
+  ring: [[811, 269], [864, 258], [882, 306], [823, 324]],
+  pinky: [[879, 326], [935, 336], [937, 376], [882, 368]],
+  wrist: [[695, 693], [933, 645], [951, 704], [751, 755]],
+};
+const CLOSED = {
+  index: [[1191, 273], [1258, 258], [1290, 334], [1242, 346]],
+  middle: [[1101, 363], [1144, 331], [1201, 415], [1176, 449]],
+  ring: [[1075, 422], [1103, 394], [1176, 460], [1153, 506]],
+  pinky: [[1057, 493], [1073, 464], [1147, 525], [1117, 557]],
+  wrist: [[1201, 687], [1440, 607], [1476, 672], [1249, 757]],
+};
+
+function bandAt([[lx, ly], [rx, ry], [brx, bry], [blx, bly]], n) {
+  const at = (a, b, t) => Math.round(a + (b - a) * t);
+  const edge = (t) => [at(lx, blx, t), at(ly, bly, t), at(rx, brx, t), at(ry, bry, t)];
+  const [a, b, c, d] = edge(n / 3);
+  const [e, f, g, h] = edge((n + 1) / 3);
+  const bow = Math.min(29, Math.abs(c - a) * .22);
+  return `M${a} ${b} Q${(a + c) / 2} ${(b + d) / 2 - bow} ${c} ${d}
+    Q${(c + g) / 2 + 1} ${(d + h) / 2} ${g} ${h}
+    Q${(e + g) / 2} ${(f + h) / 2 - bow} ${e} ${f} Z`;
 }
-const path = (d, css) => svgNode('path', { d, class: css });
 
-const OPEN = [
-  ['M89 286 L91 242 C87 226 79 213 67 201 L43 177 Q31 164 36 153 Q41 145 53 148 L77 162 Q82 166 88 171 L77 102 L73 67 Q72 56 79 52 Q88 48 93 58 L108 119 L108 38 Q109 25 119 25 Q129 24 132 36 L137 117 L146 51 Q148 39 157 39 Q167 40 168 52 L167 130 L182 81 Q186 70 195 72 Q205 75 203 87 L194 164 Q193 190 181 212 L171 240 L168 286 Z', 'th-outline'],
-  ['M164 285 L166 238 L173 211 Q185 185 187 157 L194 92 Q195 86 200 82 L194 164 Q193 190 181 212 L171 240 L168 285 Z', 'th-shade'],
-  ['M88 171 Q106 183 112 209 M83 148 Q96 137 108 137 M116 130 Q126 125 138 128 M150 135 Q163 132 174 138 M110 157 Q136 151 159 163 M97 180 Q124 178 143 192 Q153 200 157 211 M117 222 Q132 219 148 224 M101 239 L137 241 M110 250 Q119 262 121 282 M158 235 Q152 252 152 278', 'th-lines'],
-  ['M77 65 L81 78 Q86 80 92 75 L89 61 Q85 56 80 58 Z M113 37 L115 53 Q121 56 128 52 L128 37 Q124 30 119 30 Q115 30 113 37 Z M151 52 L150 64 Q155 68 164 65 L164 52 Q163 45 158 44 Q154 44 151 52 Z M187 83 L182 96 Q187 101 198 100 L200 85 Q199 77 193 77 Z', 'th-nails'],
-  ['M43 155 Q47 152 53 155 L66 163 L59 170 Q48 170 42 165 M80 93 L99 91 M84 101 L99 100 M110 70 L132 70 M111 80 L133 79 M145 79 L165 82 M145 90 L165 92 M181 111 L199 115 M178 119 L197 124', 'th-lines th-faint'],
-];
-const CLOSED = [
-  ['M90 286 L92 246 Q92 225 77 212 L53 191 Q45 183 45 171 Q45 159 52 152 L67 139 Q70 128 81 126 L96 125 Q101 114 114 113 L134 115 Q140 108 152 111 L174 117 Q188 118 194 131 Q203 135 203 151 L199 183 Q196 204 180 223 Q172 234 171 247 L168 286 Z', 'th-outline'],
-  ['M166 285 L169 246 Q170 231 175 223 Q190 204 192 188 L197 147 L201 141 Q204 145 203 151 L199 183 Q196 204 180 223 Q172 234 171 247 L168 285 Z', 'th-shade'],
-  ['M68 144 Q78 138 89 140 L102 143 Q112 146 114 155 Q117 166 106 174 L81 177 M65 157 L80 150 Q87 148 99 152 L108 156 L105 164 L85 166 L77 164 Z M96 125 Q104 130 108 141 M134 115 Q140 123 140 138 L137 155 Q134 169 119 169 L114 168 M165 114 Q169 124 168 139 L164 161 Q162 172 147 172 Q138 170 135 164 M192 130 Q195 141 191 160 Q188 174 178 176 Q169 177 163 167 M59 178 Q64 187 79 184 L107 177 M76 198 Q93 196 111 201 L124 211 M108 239 L138 242 M110 252 Q119 263 121 281 M157 235 Q151 250 152 278', 'th-lines'],
-];
-const WRIST = [
-  'M88 241 Q128 247 173 240 L172 250 Q129 257 88 252 Z',
-  'M88 250 Q127 255 173 248 L172 259 Q130 265 88 261 Z',
-  'M88 258 Q128 264 173 256 L172 268 Q130 272 88 270 Z',
-];
-const OPEN_WRAPS = {
-  wrist: WRIST,
-  index: ['M84 120 L104 116 L107 123 L85 128 Z', 'M85 126 L107 122 L109 130 L87 135 Z', 'M87 133 L109 129 L111 136 L88 142 Z'],
-  middle: ['M108 108 L136 108 L137 116 L108 116 Z', 'M108 115 L137 115 L138 124 L108 123 Z', 'M108 122 L138 123 L138 132 L109 130 Z'],
-  ring: ['M140 110 L167 112 L167 120 L139 119 Z', 'M139 118 L167 119 L167 129 L137 127 Z', 'M137 126 L168 128 L168 136 L136 134 Z'],
-  pinky: ['M174 115 L201 121 L199 129 L172 123 Z', 'M172 122 L200 128 L199 136 L170 131 Z', 'M170 130 L199 135 L197 143 L168 138 Z'],
-};
-const CLOSED_WRAPS = {
-  wrist: WRIST,
-  index: ['M72 130 Q82 125 95 126 L98 130 Q84 130 71 134 Z', 'M71 133 Q84 128 97 130 L101 135 Q84 133 69 138 Z', 'M69 137 Q85 132 100 135 L103 141 Q84 137 68 142 Z'],
-  middle: ['M110 133 L139 136 L139 143 L111 141 Z', 'M111 140 L140 142 L139 150 L112 148 Z', 'M112 146 L139 149 L137 156 L113 155 Z'],
-  ring: ['M142 136 L169 140 L168 147 L141 144 Z', 'M141 143 L168 146 L167 154 L139 151 Z', 'M139 150 L167 153 L165 161 L137 158 Z'],
-  pinky: ['M170 139 L194 143 L193 150 L168 147 Z', 'M168 146 L193 149 L191 157 L167 154 Z', 'M167 153 L192 156 L191 164 L165 161 Z'],
-};
-
-function pose(name, drawing, wraps) {
-  return svgNode('g', { class: `th-pose th-${name}` },
-    ...drawing.map(([d, css]) => path(d, css)),
-    ...wraps.map((d, index) => path(d, `th-wrap th-wrap-${index + 1}`)));
+function pose(name, bounds, target) {
+  const [skin, edge] = INDEX_BARE[name];
+  const useOriginal = name === 'closed' && target === 'index';
+  const wraps = (name === 'open' ? OPEN : CLOSED)[target];
+  return inkView(bounds, `th-svg th-pose th-${name}`, inkSheet(),
+    ...(useOriginal ? [] : [
+      inkNode('path', { d: skin, class: 'th-bare' }),
+      inkNode('path', { d: edge, class: 'th-edge' }),
+      ...[0, 1, 2].map(n => inkNode('path', {
+        d: bandAt(wraps, n), class: `th-wrap th-wrap-${n + 1}`,
+      })),
+    ]));
 }
 
 export function createTapingHand(target) {
-  const key = Object.hasOwn(OPEN_WRAPS, target) ? target : 'wrist';
+  const key = Object.hasOwn(OPEN, target) ? target : 'wrist';
   const art = document.createElement('div');
   art.className = 'taping-hand';
   art.dataset.stage = '0';
   art.dataset.target = key;
   art.setAttribute('aria-hidden', 'true');
-  art.append(svgNode('svg', { viewBox: '0 0 240 294', focusable: 'false', class: 'th-svg' },
-    pose('open', OPEN, OPEN_WRAPS[key]),
-    pose('closed', CLOSED, CLOSED_WRAPS[key])));
+  art.append(pose('open', '517 70 493 894', key), pose('closed', '1032 70 493 894', key));
   return art;
 }

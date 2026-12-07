@@ -8,27 +8,45 @@
  * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
  */
 import { el } from './dom.js';
+import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
+import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
-import { refreshMessengerCuts } from './blocks/messenger.js';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
-import { captureReplayCheckpoint } from '../engine/replay.js';
-import { DRAWERS } from './blocks/index.js?v=rally3';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
+import { DRAWERS } from './blocks/index.js?v=inkhand1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=rally3';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=album1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=rally3';
-import { knockBeats } from './blocks/narration.js?v=cinema1';
-import { INLINE_SCREEN_EFFECTS } from '../engine/story.js?v=cinema1';
+import * as sfx from './sfx.js?v=album1';
+import { knockBeats } from './blocks/narration.js?v=typingtone1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=album1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
+
+const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .paper-zone, .onecut-history';
+
+export function attachReaderTap(root, { awaken, consume, tap }) {
+  const controlClicks = new WeakMap();
+  root.addEventListener('click', (event) => {
+    // 선택지는 자신의 클릭 핸들러에서 비활성화돼요. 누를 당시의 상태로 판단해야
+    // 선택과 글 넘기기가 겹치지 않으면서, 이전에 잠긴 버튼은 본문처럼 누를 수 있어요.
+    controlClicks.set(event, Boolean(event.target?.closest?.(READER_CONTROL)));
+    awaken(event);
+  }, true);
+  root.addEventListener('click', (event) => {
+    if (consume() || controlClicks.get(event)) return;
+    tap();
+  });
+}
 
 export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
   // onProgress(game): 진행이 바뀔 때마다 (자동 저장 → 새로고침해도 이어 읽기)
@@ -53,6 +71,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const activeThrillers = [];
   let rainRequested = false;
   let rain = null;
+  let radio = null;
   let crowd = null;
   let echoText = '';
   let echoTimer = 0;
@@ -115,7 +134,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
-  const root = el('div', { class: 'reader', tabindex: '-1' }, header, toasts, page, bgm);
+  const matchClock = createMatchClock(() => settings.reduceMotion || settings.readAll || fast || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const head = el('div', { class: 'reader-head' }, header, matchClock.node);
+  const root = el('div', { class: 'reader', tabindex: '-1' }, head, toasts, page, bgm);
+
+  function paintMatchClock(animate = false, liveMs = null) {
+    const cue = readMatchClock(state.matchClock);
+    root.classList.toggle('has-matchclock', Boolean(cue));
+    if (cue && Number.isFinite(liveMs)) cue.ms = liveMs;
+    matchClock.show(cue, { animate, live: liveMs !== null });
+  }
 
   function refreshOneCut() {
     root.classList.toggle('onecut', oneCut());
@@ -171,14 +199,15 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     syncRain();
   };
   root.addEventListener('pointerup', awaken, true);
-  root.addEventListener('click', awaken, true);
-  root.addEventListener('click', (event) => {
-    if (swallowClick) { // 길게 눌러 인용 카드를 연 직후의 탭은 '다음'으로 치지 않음
+  attachReaderTap(root, {
+    awaken,
+    consume() {
+      // 길게 눌러 인용 카드를 연 직후의 탭은 '다음'으로 치지 않아요.
+      if (!swallowClick) return false;
       swallowClick = false;
-      return;
-    }
-    if (event.target.closest('button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .paper-zone, .onecut-history')) return; // 다 쓴(잠긴) 입력칸을 눌러도 계속 진행
-    tap();
+      return true;
+    },
+    tap,
   });
 
   function onKey(event) {
@@ -207,8 +236,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     else advance();
   }
 
+  function dismissAsides() {
+    if (settings.readAll) return;
+    for (const node of log.querySelectorAll('.fmt-delivery-aside:not(.monologue-dismissed)')) {
+      node.classList.add('monologue-dismissed');
+    }
+  }
+
   /** 남겨 둔 다음 줄 하나 보여 주기 */
   function showPending() {
+    dismissAsides();
     const next = pending.shift();
     try {
       next?.();
@@ -312,9 +349,29 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     syncRain();
   }
 
+  function startRadio() {
+    if (destroyed || finished || !hasReaderGesture || document.hidden || settings.sfxMuted || settings.reduceMotion) return null;
+    if (radio?.active) return radio;
+    const noise = sfx.radio();
+    if (!noise) return null;
+    const handle = {
+      get active() { return radio === handle; },
+      set(level) { if (radio === handle) noise.set(level); },
+      stop() {
+        if (radio !== handle) return;
+        radio = null;
+        noise.stop();
+      },
+    };
+    radio = handle;
+    return handle;
+  }
+
   const onVisibility = () => {
     if (document.hidden) {
       syncRain();
+      stopThriller();
+      radio?.stop();
       crowd?.silence();
     }
   };
@@ -382,7 +439,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const playOnce = () => {
       if (sounded || extra.instant || staggeredKnock || !name) return;
       sounded = true;
-      thrillerSound(name, undefined, extra.layerSound);
+      thrillerSound(name, { repeat: block.sfxRepeat }, extra.layerSound);
     };
     return {
       story,
@@ -413,17 +470,37 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       insideScroller: Boolean(scroller),
       cinematicScroller: scroller,
       thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options, extra.layerSound); },
+      prepareHighfiveContact: () => {
+        if (!extra.instant && !settings.sfxMuted && !settings.reduceMotion) {
+          sfx.prefetchSceneSounds({ blocks: [{ type: 'highfive' }] });
+        }
+      },
+      playHighfiveContact: (event) => {
+        if (extra.instant || !event?.isTrusted || document.hidden || settings.sfxMuted || settings.reduceMotion) return;
+        // The alternative button stops bubbling. Unlock using the actual success
+        // event here, including pointer-up and keyboard button activation.
+        awaken(event);
+        thrillerSound('highfive-clap', undefined, true);
+      },
       playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)
       startCheerCrowd: () => extra.instant ? null : startCrowd(),
+      startRadio: () => extra.instant ? null : startRadio(),
       isSoundMuted: () => settings.sfxMuted === true,
+      typingTick: () => {
+        if (!extra.instant && !destroyed && !finished && hasReaderGesture && !document.hidden && !fast &&
+            !settings.sfxMuted && !settings.reduceMotion && !settings.readAll &&
+            !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) sfx.tick({ fallbackIfLoading: true });
+      },
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
+      setPlace,
       armEcho: (text) => { if (!extra.instant) echoText = text; },
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
       items: () => (Array.isArray(state.items) ? state.items : []), // 모은 증거·단서 (추리 보드)
+      journal: (book) => state.journals?.[book] ?? null, // 같은 이름 일지의 지난 장 ([일지])
       posterShare,
       endingExtras, // 엔딩 아래에 붙일 것 (엔딩 카드·여운 키워드·응원 쪽지 등, main.js가 줌)
       vibrate: (pattern) => { // 짧은 진동 (독자가 끄면 조용, 지원 안 하는 휴대폰은 무시)
@@ -434,7 +511,29 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     };
   }
 
+  /**
+   * 장소 배경 ([배경: 체육관]): 본문 뒤에 아주 연한 그림 한 장. 장면이 바뀌어도 다음 [배경]까지 남아요.
+   * 바뀔 때는 새 그림이 0.8초 동안 겹쳐 나타나고 예전 그림은 사라져요 (움직임 줄이기면 바로 바뀜)
+   */
+  let placeLayer = null;
+  function setPlace(place) {
+    const name = PLACE_MOODS.includes(place) && place !== 'paper' ? place : '';
+    if ((root.dataset.place ?? '') === name) return;
+    if (name) root.dataset.place = name;
+    else delete root.dataset.place;
+    const old = placeLayer;
+    placeLayer = name ? el('div', { class: `place-bg place-${name}${scroller ? ' in-preview' : ''}`, 'aria-hidden': 'true' }) : null;
+    if (placeLayer) root.prepend(placeLayer);
+    if (!old) return;
+    if (settings.reduceMotion) old.remove();
+    else {
+      old.classList.add('leaving');
+      setTimeout(() => old.remove(), 800);
+    }
+  }
+
   function drawSceneTitle() {
+    if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
     crowd?.stop();
     stopYouTubeMusic(root);
     setRain('cut');
@@ -465,6 +564,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function finish(message) {
     finished = true;
+    matchClock.show(null);
+    root.classList.remove('has-matchclock');
     setRain('cut');
     updateHint();
     if (message) {
@@ -498,6 +599,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   async function advance() {
     if (busy || finished || waitingChoice !== null) return;
     if (pending.length) return showPending();
+    dismissAsides();
     busy = true;
     fast = false;
     const all = Boolean(settings.readAll);
@@ -528,6 +630,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           continue;
         }
 
+        if (result.block.type === 'matchclock') {
+          paintMatchClock(result.block.action === 'set');
+          continue; // an author cue, not an extra reading tap
+        }
         if (result.block.type === 'ambient') {
           setRain(result.block.mode);
           continue;
@@ -557,7 +663,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           const sceneId = state.sceneId;
           const turn = {};
           choiceView = turn;
+          const linkedClock = linkMatchClock(result.block) && Boolean(readMatchClock(state.matchClock));
           const count = draw(result.block, makeContext({
+            matchClock: linkedClock ? (ms) => { if (choiceView === turn) paintMatchClock(false, ms); } : null,
             layerSound,
             onChoose: (optionIndex, extra) => {
               if (choiceView === turn) pick(blockIndex, optionIndex, extra);
@@ -577,7 +685,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
               state = setTimer(state, blockIndex, t);
               if (save) onProgress?.(state);
             },
-            timerOff: Boolean(settings.noTimer), // 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않음
+            timerOff: Boolean(settings.noTimer || (linkedClock && settings.reduceMotion)), // 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않음
             wasPicked: (optionIndex) => Boolean(picked?.has(`${sceneId}|${blockIndex}|${optionIndex}`)),
           }, result.block, unit));
           if (count === 0) finish('고를 수 있는 선택지가 없어요. (작가가 조건을 확인해야 해요)');
@@ -624,7 +732,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     return async (line, ctx) => {
       if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
       // Start with the paragraph, but leave the paragraph's own sound in charge of timing.
-      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx }, { ...ctx, playOnce: undefined });
+      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs }, { ...ctx, playOnce: undefined });
       await Promise.all([draw(line, ctx), visual]);
     };
   }
@@ -708,6 +816,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const result = choose(story, state, blockIndex, optionIndex, extra);
     if (checkpoint) result.game.replayCheckpoint = checkpoint;
     state = result.game;
+    paintMatchClock();
     choiceView = null;
     waitingChoice = null;
     showChanges(result.changes);
@@ -742,9 +851,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   /** 새 게임 시작 또는 불러온 게임 다시 그리기 */
   function begin(activation) {
     // Preview buttons live outside the reader. Still require that exact trusted click; never unlock on initial render.
-    if (activation?.type === 'click' && activation.isTrusted) awaken(activation);
+    if (activation?.isTrusted && (activation.type === 'click' ||
+      (activation.type === 'submit' && globalThis.navigator?.userActivation?.isActive))) awaken(activation);
     updateProgress();
     drawSceneTitle();
+    paintMatchClock();
+    setPlace(state.place); // 앞 장면에서 깔린 장소 배경 (세이브에 남아 있음)
     const scene = story.scenes[state.sceneId];
     let lastEntry = null;
     let lastUnit;
@@ -771,7 +883,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     getGame: () => state,
     refreshSound: () => {
       if (settings.sfxMuted) stopYouTubeMusic(root);
-      if (settings.sfxMuted || settings.reduceMotion) { stopThriller(); crowd?.silence(); }
+      if (settings.sfxMuted || settings.reduceMotion) { stopThriller(); radio?.stop(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
     },
@@ -781,6 +893,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     destroy: () => {
       stopYouTubeMusic(root);
       destroyed = true;
+      radio?.stop();
       crowd?.stop();
       for (const dispose of disposals) dispose();
       disposals.clear();

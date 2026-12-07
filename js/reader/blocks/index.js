@@ -1,25 +1,25 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=cinema1';
+import { drawNarration } from './narration.js?v=typingtone1';
 import { drawEcho } from './echo.js';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
-import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=flow1';
-import { drawDialogue } from './dialogue.js?v=cinema1';
-import { drawChoice } from './choice.js';
-import { drawMessenger } from './messenger.js';
+import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=lockerlight1';
+import { drawDialogue } from './dialogue.js?v=typingtone1';
+import { drawChoice } from './choice.js?v=place1';
+import { drawMessenger } from './messenger.js?v=chatbeat1';
 import { drawSystem } from './system.js';
 import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js';
 import { drawLetter } from './letter.js';
-import { drawEffect } from './effect.js?v=cinema1';
-import { drawMood } from './mood.js';
+import { drawEffect } from './effect.js?v=hold1';
+import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js';
-import { drawNotify } from './notify.js';
+import { drawNotify } from './notify.js?v=typingtone1';
 import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js';
@@ -36,7 +36,7 @@ import { drawCalendar } from './calendar.js';
 import { drawLocation } from './location.js';
 import { drawSearch } from './search.js';
 import { drawDice } from './dice.js';
-import { drawQte } from './qte.js';
+import { drawQte } from './qte.js?v=place1';
 import { drawRandomBlock } from './random.js';
 import { drawEmail } from './email.js';
 import { drawVoice } from './voice.js';
@@ -47,9 +47,12 @@ import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
-import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js';
+import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=forum1';
 import { drawStory } from './story.js';
-import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js';
+import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=inkhand1';
+import { drawJournal } from './journal.js?v=album1';
+import { drawTeary } from './teary.js?v=album1';
+import { drawAlbum } from './album.js?v=album1';
 import { drawClock } from './clock.js';
 
 import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
@@ -57,7 +60,9 @@ import { drawBench, drawCatchball } from './sports-games.js';
 import { drawMvpnote } from './sports-note.js';
 
 import { drawReceive, drawCheer } from './sports-rally.js';
-import { drawHighfive } from './sports-highfive.js';
+import { drawHighfive } from './sports-highfive.js?v=inkhand1';
+
+import { drawVaultPuzzle } from './vault.js';
 
 export const DRAWERS = {
   receive: drawReceive,
@@ -78,10 +83,12 @@ export const DRAWERS = {
   sound: (_, ctx) => ctx.playOnce(),
   clock: drawClock,
   managerNote: drawManagerNote,
+  journal: drawJournal,
   courtCall: drawCourtCall,
   courtTaping: drawCourtTaping,
   scoreboard: drawScoreboard,
   dialogue: drawDialogue,
+  vaultPuzzle: drawVaultPuzzle,
   choice: drawChoice,
   messenger: drawMessenger,
   system: drawSystem,
@@ -101,6 +108,8 @@ export const DRAWERS = {
   flashlight: drawFlashlight,
   jigsaw: drawJigsaw,
   breath: drawBreath,
+  teary: drawTeary,
+  album: drawAlbum,
   notify: drawNotify,
   notice: drawNotice,
   break: drawBreak,

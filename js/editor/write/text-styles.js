@@ -1,11 +1,19 @@
-import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js';
-import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js';
-import { decodeTextStyles, TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js';
+import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js?v=mono1';
+import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
+import { decodeTextStyles, TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=typingtone1';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { normalizeDreamTokens } from '../dream.js';
 
 const STYLE = /^([ \t]*)\[글\s*꾸미기\s*[:：]\s*([^\]]*)\][ \t]?/;
+
+const MONOLOGUE = /^([ \t]*)\[(독백|혼잣말)\][ \t]?/;
+function stylePrefix(line) {
+  const generic = line.match(STYLE);
+  if (generic) return generic;
+  const mono = line.match(MONOLOGUE);
+  return mono ? [mono[0], mono[1], mono[2] === '독백' ? '몽글한 독백' : '차가운 혼잣말'] : null;
+}
 
 export function editableStyleLines(parsed, source, start, end) {
   const selected = new Set();
@@ -37,7 +45,7 @@ export function styleSelectedLines(text, start, end, lines, changes, { clear = f
   let newEnd = end;
   const next = text.replace(/[^\r\n]*(?:\r\n?|\n|$)/g, (old, at) => {
     if (!lines.has(++line) || !old.trim()) return old;
-    const oldPrefix = old.match(STYLE);
+    const oldPrefix = stylePrefix(old);
     const indent = old.match(/^[ \t]*/)?.[0] ?? '';
     const { styles, unknown } = decodeTextStyles(oldPrefix?.[2] ?? '');
     const labels = clear ? [] : styleLabelList({ ...styles, ...changes }, unknown);
@@ -123,7 +131,7 @@ export function styleInlineSelection(source, start, end, ranges, changes, { clea
 export function openTextStyles({ source, lines, ranges, onApply }) {
   const first = ranges?.[0];
   const original = source.split(/\r\n?|\n/)[[...(lines ?? [])][0] - 1] ?? '';
-  const existing = first ? spanStyleAt(first.parsedBody.spans,first.from) : decodeTextStyles(original.match(STYLE)?.[2] ?? '').styles;
+  const existing = first ? spanStyleAt(first.parsedBody.spans,first.from) : decodeTextStyles(stylePrefix(original)?.[2] ?? '').styles;
   const choices = first ? INLINE_STYLE_GROUPS : TEXT_STYLE_GROUPS;
   return openStylePicker({
     existing, choices, onApply,

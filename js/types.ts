@@ -38,6 +38,7 @@ export interface StoryMeta {
   summary?: string;
   warnings?: string[];
   hasSound?: boolean;
+  readingMode?: 'dark' | 'light'; // 작가의 선택적 읽기 화면 추천
   theme?: string;
   genre?: string;
 }
@@ -46,6 +47,7 @@ export interface Character {
   name: string;
   messengerName?: string;
   color?: string; // #RRGGBB
+  avatarAsset?: string; // ID of an image in this story
 }
 
 export type Variable =
@@ -78,6 +80,8 @@ interface BlockBase {
   if?: Condition;
   /** Optional visual effect on a supported narration, photograph or CCTV block. */
   screenFx?: string;
+  /** Milliseconds spent fully black, excluding fade-in/out. */
+  blackoutHoldMs?: number;
   /** Compatible adjacent blocks start on the same reading beat. */
   withPrevious?: true;
 }
@@ -86,14 +90,15 @@ export interface TextFormat {
   bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean;
   size?: 'small' | 'large' | 'xlarge'; align?: 'center' | 'right';
   tone?: 'red' | 'blue' | 'gold' | 'gray' | 'accent';
-  anim?: 'typewriter' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
+  anim?: 'typewriter' | 'typewriterSound' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
   highlight?: 'yellow' | 'mint' | 'lavender';
   face?: 'diary' | 'archive';
   layout?: 'quote' | 'heading';
+  delivery?: 'thought' | 'aside';
 }
 
 /** Styling over untouched source text offsets (UTF-16). */
-type TextSpanFormat = Pick<TextFormat, 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'face' | 'tone' | 'size'>;
+type TextSpanFormat = Pick<TextFormat, 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'face' | 'tone' | 'size' | 'delivery'>;
 export type TextSpan = { start: number; end: number; format: TextSpanFormat };
 
 export interface NarrationBlock extends BlockBase {
@@ -103,6 +108,7 @@ export interface NarrationBlock extends BlockBase {
   textSpans?: TextSpan[];
   /** 합성 효과음 이름 */
   sfx?: string;
+  sfxRepeat?: 2 | 3;
   /** [스포] 줄: 독자가 눌러야 보이는 가림막 글 */
   spoiler?: true;
   /** 글자 연출: [타자]·[피]·[창문]·[암전]·[흔들림]·[크게]·[작게]·[글자바뀜] */
@@ -121,6 +127,8 @@ export interface MessengerMessage {
   delay?: number;
   /** [망설임]: 썼다 지웠다 '...'를 1.2초 보여 준 뒤 도착 */
   hesitate?: true;
+  /** 같은 방의 바로 위 말풍선과 한 번에 도착 */
+  withPrevious?: true;
   /** 내 메시지만: 이만큼(ms) 뒤 '1'이 사라짐. 글에서는 "(3초 뒤 읽음)" */
   readAfter?: number;
 }
@@ -144,10 +152,15 @@ export interface MessengerDivider {
   divider: string;
 }
 
+/** 이 지점까지 독자 쪽 말풍선에 남은 안 읽음 표시를 해제합니다. */
+export interface MessengerReadMarker {
+  readAll: true;
+}
+
 export interface MessengerBlock extends BlockBase {
   type: 'messenger';
   room?: string;
-  messages: Array<MessengerMessage | MessengerDivider>;
+  messages: Array<MessengerMessage | MessengerDivider | MessengerReadMarker>;
   /** 방 꾸미기 (방마다 다르게). 글에서는 [카톡: 은우, 초록, 손글씨, 하늘 배경] */
   look?: MessengerLook;
   typing?: true;
@@ -163,6 +176,7 @@ export interface ChoiceOption {
 
 export interface ChoiceBlock extends BlockBase {
   type: 'choice';
+  matchClock?: true;
   prompt?: string;
   options: ChoiceOption[];
 }
@@ -253,9 +267,27 @@ export interface ClockBlock extends BlockBase {
   status?: string;
 }
 
+export interface MatchClockBlock extends BlockBase {
+  type: 'matchclock';
+  action: 'start' | 'set' | 'end';
+  label?: string;
+  time?: string;
+}
+
+export interface BuzzerQteBlock extends BlockBase {
+  type: 'qte';
+  matchClock: true;
+  time: number;
+  taps: number;
+  prompt?: string;
+  success?: SportOutcome;
+  fail?: SportOutcome;
+}
+
 export interface SoundBlock extends BlockBase {
   type: 'sound';
   sfx: string;
+  sfxRepeat?: 2 | 3;
 }
 
 export interface NoticeBlock extends BlockBase {
@@ -412,7 +444,7 @@ export type TextBlock =
   | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
   | EyecontactBlock | WindowDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
   | ReceiveBlock | HighfiveBlock | CheerBlock
-  | PhoneBlock | ClockBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
+  | PhoneBlock | ClockBlock | MatchClockBlock | BuzzerQteBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 
 /** In-person dialogue uses a frameless, side-aligned layout; omitted means the original layout. */
 export interface DialogueBlock extends BlockBase {
@@ -424,8 +456,25 @@ export interface DialogueBlock extends BlockBase {
   format?: TextFormat;
   textSpans?: TextSpan[];
   sfx?: string;
+  sfxRepeat?: 2 | 3;
 }
-export type Block = TextBlock | DialogueBlock | (BlockBase & { type: string; [key: string]: unknown });
+export interface PostitNote {
+  color: 'yellow' | 'pink' | 'sky' | 'green' | 'purple';
+  text: string;
+  font?: 'classic' | 'linen' | 'clean' | 'roundplay' | 'scribble';
+  ink?: 'black' | 'red' | 'blue' | 'pencil';
+  tilt?: 'left' | 'right' | 'strong-right' | 'none';
+  label?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
+export interface PostitBlock extends BlockBase {
+  type: 'postit';
+  name?: string;
+  notes: PostitNote[];
+}
+
+export type Block = TextBlock | DialogueBlock | PostitBlock | (BlockBase & { type: string; [key: string]: unknown });
 
 // ─────────────────────── 텍스트 에디터 (parser.js) ───────────────────────
 

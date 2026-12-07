@@ -1,0 +1,44 @@
+/* Story-only community presets; no logos or external network. */
+.bd-talk { --forum-accent: var(--color-forum-talk); border-radius: 9px; }
+.bd-fan { --forum-accent: var(--color-forum-fan); }
+.bd-talk .bd-head, .bd-fan .bd-head {
+  background: color-mix(in srgb, var(--forum-accent) 15%, var(--color-app-bg));
+  border-bottom: 2px solid var(--forum-accent);
+}
+.bd-talk .bd-post { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+.bd-talk .bd-title, .bd-talk .bd-body { grid-column: 1 / -1; }
+.bd-talk .bd-meta { grid-column: 1 / -1; }
+.bd-talk .bd-author { grid-column: 2; grid-row: 1; }
+.bd-fan .bd-post { gap: 10px; }
+.bd-fan .bd-comments { background: var(--color-app-soft); }
+.bd-category {
+  justify-self: start; align-self: start; border-radius: 4px; padding: 2px 7px;
+  font-size: 0.78rem; font-weight: 700; color: var(--color-app-text);
+  background: color-mix(in srgb, var(--forum-accent) 15%, var(--color-app-bg));
+}
+.bd-replies { list-style: none; border-left: 2px solid var(--color-app-line); margin: 6px 0 0 4px; padding: 0; }
+.bd-replies .bd-c.reply { padding-left: 10px; }
+.bd-c-head { align-items: center; flex-wrap: wrap; }
+.bd-c-text, .bd-reply-context, .b-board .bd-title, .b-board .bd-body, .b-board .bd-head { overflow-wrap: anywhere; }
+.bd-compose { display: grid; gap: 6px; padding: 10px 14px 0; border-top: 1px solid var(--color-app-line); }
+.bd-compose textarea {
+  display: block; width: 100%; box-sizing: border-box; min-height: 58px; resize: vertical;
+  padding: 8px 10px; border: 1px solid var(--color-app-line); border-radius: 6px;
+  font: inherit; font-size: 16px; background: var(--color-app-bg); color: var(--color-app-text);
+}
+.bd-compose-target, .bd-compose-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bd-compose-target:not(:has(:not([hidden]):not(:empty))) { display: none; }
+.bd-compose-hint, .bd-reply-context { color: var(--color-app-muted); font-size: 0.77rem; }
+.bd-send, .bd-reply-link { font: inherit; font-size: 0.8rem; cursor: pointer; flex: none; }
+.bd-send {
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--color-app-text);
+  border-radius: 6px; background: var(--color-app-text); color: var(--color-app-bg); font-weight: 700;
+}
+.bd-reply-link { min-height: 36px; border: 0; background: transparent; color: var(--color-app-text); text-decoration: underline; }
+.bd-talk .bd-c.new, .bd-fan .bd-c.new, .bd-c.me.new { animation: forum-new 1.2s ease both; }
+@keyframes forum-new { from { background: var(--color-board-new); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .b-board .bd-c.new { animation: none !important; }
+}
+.b-board .bd-foot { flex-wrap: wrap; }
+.b-board .bd-c:focus-visible { outline: 2px solid var(--color-board-accent); outline-offset: 2px; }

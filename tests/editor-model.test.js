@@ -153,7 +153,12 @@ test('감정과 경기 블록의 결과·MVP 후보를 지우기 전에 연결�
   }
 });
 
-test('로맨스·드림 추천 첫 줄에 경기 도구와 폰 시계를 둔다', async () => {
-  const { blockMenu } = await import('../js/editor/model.js');
-  assert.deepEqual(blockMenu('romance').recommended.slice(0, 5), ['scoreboard', 'receive', 'highfive', 'cheer', 'clock']);
+test('고급 편집에서 앱 화면 블록(중고거래·DM·스토리·배달·안내문)도 직접 고칠 수 있다', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../js/editor/views/blocks.js', import.meta.url), 'utf8');
+  const registry = source.match(/const editors = \{([\s\S]*?)\n  \};/)?.[1] ?? '';
+  for (const type of ['market', 'dm', 'story', 'delivery', 'poster']) {
+    assert.match(registry, new RegExp(`\\b${type}:`), `${type} 편집칸`);
+  }
+  assert.doesNotMatch(source, /추가 도구에서 고쳐요/);
 });

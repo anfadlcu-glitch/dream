@@ -1,7 +1,8 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
-import { newGame } from '../engine/player.js?v=rally3';
+import { matchClockBefore } from '../engine/matchclock.js';
+import { newGame } from '../engine/player.js?v=album1';
 import { previewBeat } from './preview-effects.js?v=cinema1';
-import { BLOCK_LABELS, sceneLabel } from './model.js?v=rally3';
+import { BLOCK_LABELS, sceneLabel } from './model.js?v=album1';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
 export const studioPositionKey = (id) => `editor:studio-position:${id}`;
@@ -45,12 +46,17 @@ export function blockSummary(block, story) {
   let excerpt = block.text || block.title || block.summary || block.name || block.label || '';
   if (block.type === 'messenger') excerpt = block.messages?.find((entry) => entry.text)?.text || block.room || '';
   if (block.type === 'choice' || block.type === 'random') excerpt = (block.options ?? []).map((option) => option.text).filter(Boolean).slice(0, 2).join(' / ');
+  if (block.type === 'matchclock') excerpt = block.action === 'end' ? '숨기기' : [block.label, block.time].filter(Boolean).join(' · ');
   if (block.type === 'goto') excerpt = target(block.scene);
   if (block.type === 'ending') excerpt = story.endings[block.endingId]?.title ?? '';
   if (block.type === 'call') excerpt = story.characters[block.from]?.name || block.from || '';
+  if (block.type === 'market') excerpt = [block.item?.name, block.item?.price].filter(Boolean).join(' · ');
+  if (block.type === 'dm' || block.type === 'story') excerpt = block.account ? `@${block.account}` : '';
+  if (block.type === 'delivery') excerpt = block.store || '';
+  if ((block.type === 'market' || block.type === 'dm') && !excerpt) excerpt = block.messages?.find((m) => m.text)?.text ?? '';
   const details = [];
   if (block.type === 'choice' || block.type === 'random') details.push(`${block.options?.length ?? 0}갈래`);
-  if (block.type === 'messenger') details.push(`말풍선 ${block.messages?.length ?? 0}개`);
+  if (['messenger', 'market', 'dm'].includes(block.type)) details.push(`말풍선 ${block.messages?.length ?? 0}개`);
   if (block.type === 'goto' && !excerpt) details.push('연결 없음');
   if (block.if) details.push('조건');
   if (block.sfx) details.push('소리');
@@ -66,6 +72,8 @@ export function studioPreview(story, { sceneId, blockIndex, vars, forceBlock = f
   if (!first) return { story, game, label: sceneLabel(story, game.sceneId) };
   const beat = previewBeat(scene.blocks, blockIndex, first, forceBlock);
   game.index = beat.first;
+  const clock = matchClockBefore(scene.blocks, game.index, game.vars);
+  if (clock) game.matchClock = clock;
   const label = `${sceneLabel(story, game.sceneId)} · ${blockIndex + 1}번 ${blockSummary(first, story).label}`;
   return { story: { ...story, scenes: { ...story.scenes, [game.sceneId]: { ...scene, blocks: beat.blocks } } }, game, label };
 }

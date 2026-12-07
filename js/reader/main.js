@@ -11,29 +11,32 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=rally3';
-import { newGame } from '../engine/player.js?v=rally3';
-import { restoreReplayCheckpoint } from '../engine/replay.js';
+import { prepareStory, evidenceList } from '../engine/story.js?v=album1';
+import { newGame } from '../engine/player.js?v=album1';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
-import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
-import { createReader } from './renderer.js?v=rally3';
+import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
+import { createReader } from './renderer.js?v=inkhand1';
 import { el } from './dom.js';
-import * as screens from './screens.js';
+import * as screens from './screens.js?v=resume1';
+import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
 import { endingExtras } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
-import { applyMode } from './mode.js';
+import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
+import { prefetchSceneSounds } from './sfx.js?v=album1';
 import { recordRecent } from '../platform/recent.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
 let story = null;
+let workMode = null; // 이 작품에서 독자가 직접 고른 화면 (사이트 설정과 달라요)
 let names = {};
 let reader = null;
 let readingEpoch = 0; // 이전 리더의 늦은 저장이 새 진행을 덮지 않게 해요.
@@ -54,8 +57,7 @@ const settings = {
   reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
   textSize: savedSettings.textSize ?? 'm',
   leading: savedSettings.leading ?? 'normal',
-  // 예전 '명조'(serif)를 고른 독자는 둥근 글꼴로
-  font: savedSettings.font === 'serif' ? 'round' : (savedSettings.font ?? 'sans'),
+  font: normalizeReaderFont(savedSettings.font),
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
   sfxMuted: savedSettings.sfxMuted === true, // 메신저·전화 효과음 끄기
   vibrateOff: savedSettings.vibrateOff === true, // 경고 시스템창 진동 끄기
@@ -64,6 +66,8 @@ const settings = {
   readAll: savedSettings.readAll === true, // 한 번에 다 보기 (기본은 탭할 때마다 한 줄씩)
   oneCut: savedSettings.oneCut === true, // 독자가 켜면 지나온 장면은 접어 둡니다.
 };
+const readingModeKey = () => `reading-mode:${story.meta.id}`;
+const effectiveDark = () => workMode ? workMode === 'dark' : settings.dark;
 applySettings();
 
 function setReduceMotion(value) {
@@ -77,10 +81,16 @@ function applySettings() {
   document.body.dataset.size = settings.textSize;
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
-  applyMode(settings.dark);
+  ensureReaderFont(settings.font);
+  applyMode(effectiveDark());
 }
 
 function changeText(changes) {
+  // 기존 읽기 설정에서 화면 모드를 직접 바꾸면, 이 작품의 임시 선택보다 새 설정을 우선해요.
+  if ('dark' in changes && workMode) {
+    workMode = null;
+    if (story) storage.remove(readingModeKey());
+  }
   Object.assign(settings, changes);
   storage.set('settings', { ...storage.get('settings', {}), ...changes });
   applySettings();
@@ -102,7 +112,7 @@ function pickedStore(storyId) {
     },
   };
 }
-const openText = () => screens.textSettingsSheet({ settings, onChange: changeText });
+const openText = () => screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText });
 
 // ── 화면 전환 ──
 function show(node) {
@@ -113,8 +123,10 @@ function show(node) {
   window.scrollTo(0, 0);
 }
 
-function showTitle() {
+function showTitle({ fromContinue = false } = {}) {
   const id = story.meta.id;
+  const saved = loadAuto(storage, id, story);
+  const stale = !saved && loadAuto(storage, id);
   show(screens.titleScreen({
     story,
     seen: seenEndings(storage, id),
@@ -122,10 +134,12 @@ function showTitle() {
     hasSaves: listSlots(storage, id).some(Boolean),
     settings,
     // 새로고침·창을 닫았다 와도 읽던 자리에서 (자동 저장)
-    onContinue: loadAuto(storage, id, story) ? continueReading : null,
-    onStart: () => {
+    onContinue: saved ? continueReading : null,
+    resumeNotice: stale ? UNAVAILABLE_READING_POSITION
+      : fromContinue && !saved ? '이 브라우저에 이어 읽을 기록이 없어요.' : null,
+    onStart: (event) => {
       clearAuto(storage, id); // 처음부터 = 이전 진행(기억·수첩·잠금장치 기록) 지우기
-      beginReading();
+      beginReading(null, event);
     },
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
@@ -138,23 +152,34 @@ function showTitle() {
   }));
 }
 
-/** 읽기 시작: (소리 안내) → (이름 입력) → 본문. fromScene이 있으면 그 장면부터 */
-function beginReading(fromScene = null) {
+/** 읽기 시작: 소리 안내 → 권장 모드 → 이름 입력 → 본문 (해당하는 단계만). */
+function beginReading(fromScene = null, activation = null) {
   if (work) {
     online.countPlayOnce(storage, work.id);
     recordRecent(storage, work); // 첫 화면 '이어 읽던 작품'에 보이게
   }
-  const next = () => showNames(fromScene);
-  return story.meta.hasSound ? screens.soundNotice(next) : next();
+  const next = (event) => {
+    const recommended = normalizeReadingMode(story.meta.readingMode);
+    if (!recommended) return showNames(fromScene, event);
+    return screens.readingModeNotice(recommended, effectiveDark() === (recommended === 'dark'), (chosen, choiceEvent) => {
+      if (chosen) {
+        workMode = recommended;
+        storage.set(readingModeKey(), workMode);
+        applySettings();
+      }
+      showNames(fromScene, choiceEvent);
+    });
+  };
+  return story.meta.hasSound ? screens.soundNotice(next) : next(activation);
 }
 
 /** 자동 저장된 자리에서 이어 읽기 (이름도 그때 것으로) */
-function continueReading() {
+function continueReading(activation = null) {
   const saved = loadAuto(storage, story.meta.id, story);
-  if (!saved) return beginReading();
+  if (!saved) return showTitle({ fromContinue: true });
   if (work) recordRecent(storage, work);
   names = saved.names && typeof saved.names === 'object' ? saved.names : resolveNames(story, storage.get('names', {}));
-  startReading(saved.game);
+  startReading(saved.game, activation);
 }
 
 function firstGame(fromScene) {
@@ -162,26 +187,26 @@ function firstGame(fromScene) {
   return fromScene && story.scenes[fromScene] ? { ...game, sceneId: fromScene } : game;
 }
 
-function showNames(fromScene = null) {
+function showNames(fromScene = null, activation = null) {
   // 이름 칸이 없는 작품(일반 글)은 바로 시작
   if (Object.keys(story.reader.fields).length === 0) {
     names = {};
-    startReading(firstGame(fromScene));
+    startReading(firstGame(fromScene), activation);
     return;
   }
   show(screens.nameScreen({
     story,
     lastNames: storage.get('names', {}),
     onBack: showTitle,
-    onSubmit: (raw) => {
+    onSubmit: (raw, event) => {
       storage.set('names', raw); // 다음에 다시 입력 안 해도 되게
       names = resolveNames(story, raw);
-      startReading(firstGame(fromScene));
+      startReading(firstGame(fromScene), event);
     },
   }));
 }
 
-function startReading(game) {
+function startReading(game, activation = null) {
   const epoch = ++readingEpoch;
   reader?.destroy();
   const shareableRules = pickShareableRules(work, story);
@@ -212,7 +237,7 @@ function startReading(game) {
   });
   app.replaceChildren(reader.root);
   window.scrollTo(0, 0);
-  reader.begin();
+  reader.begin(activation);
 }
 
 /** 엔딩은 도감에 남기고, 본문 진행만 직전 의미 있는 선택지 앞에서 다시 엽니다. */
@@ -301,8 +326,8 @@ function openSaves(mode) {
     },
     onLoad: (slot) => {
       const data = loadSlot(storage, id, slot);
-      if (!data || !story.scenes[data.game.sceneId]) {
-        toast('이 기록은 불러올 수 없어요');
+      if (!data || !canLoadPosition(story, data.game)) {
+        toast('이 저장 기록의 위치를 지금 원고에서 찾을 수 없어요.');
         return;
       }
       names = resolveNames(story, data.names ?? {});
@@ -363,18 +388,23 @@ async function boot() {
     return;
   }
   story = result.story;
+  if (!settings.sfxMuted && !settings.reduceMotion) prefetchSceneSounds(story.scenes[story.start]);
   if (work) {
     // 저장·도감이 다른 작품과 섞이지 않게 서버 번호를 씀. 작가 이름은 사이트 닉네임으로 (사칭 방지)
     story.meta.id = `w-${work.id}`;
     story.meta.author = work.author?.nickname ?? '';
   }
+  workMode = normalizeReadingMode(storage.get(readingModeKey()));
+  applyMode(effectiveDark());
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
   const ep = params.get('ep');
-  if (params.has('continue') && loadAuto(storage, story.meta.id, story)) {
-    // 첫 화면·작품 상세의 [이어 읽기]: 읽던 자리로 바로
-    showTitle();
-    continueReading();
+  if (params.has('continue')) {
+    // 입구(홈)에서는 최신 원고를 모르므로 리더에서 저장 위치를 다시 확인해요.
+    if (loadAuto(storage, story.meta.id, story)) {
+      showTitle();
+      continueReading();
+    } else showTitle({ fromContinue: true });
     return;
   }
   if (!work && params.get('story') === 'sample' && params.get('demo') === '1') {

@@ -1,47 +1,41 @@
-/* Ink and shading use the platform's printed-paper colors even in dark mode. */
 .taping-hand {
+  position: relative;
   width: min(100%, 14rem);
   margin-inline: auto;
   pointer-events: none;
   user-select: none;
 }
-.th-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.th-pose { transform-box: view-box; transform-origin: 54% 83%; }
-.th-outline {
-  fill: color-mix(in srgb, var(--color-paper) 88%, var(--color-gold));
-  stroke: var(--color-paper-ink);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.th-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: .65rem;
+  overflow: hidden;
 }
-.th-shade { fill: color-mix(in srgb, var(--color-paper-edge) 85%, var(--color-gold)); opacity: .8; }
-.th-lines, .th-nails {
-  fill: none;
-  stroke: var(--color-paper-ink-soft);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: .72;
-}
-.th-nails { fill: var(--color-paper); opacity: .65; }
-.th-faint { opacity: .38; }
+.th-pose { transform-origin: 65% 83%; }
+.th-bare { fill: var(--color-court-ink-skin); }
+.th-edge { fill: none; stroke: var(--color-court-ink-line); stroke-width: 3.5; stroke-linecap: round; }
 .th-wrap {
   opacity: 0;
-  fill: color-mix(in srgb, var(--color-cover-text) 68%, var(--color-paper));
-  stroke: var(--color-paper-ink-soft);
-  stroke-width: 1.2;
+  fill: var(--color-court-tape-white);
+  stroke: var(--color-court-tape-edge);
+  stroke-width: 1.5;
   stroke-linejoin: round;
-  transition: opacity 150ms ease-out;
+  transition: opacity 120ms ease-out;
 }
-.th-wrap-2 { fill: color-mix(in srgb, var(--color-cover-text) 48%, var(--color-paper-back)); }
-.th-open { transition: opacity .17s ease-out, transform .23s ease-in; }
-.th-closed { opacity: 0; transform: translateY(-13px) rotate(-4deg); transition: opacity .17s ease-out .08s, transform .3s ease-out .08s; }
+.th-wrap-2 { fill: var(--color-court-tape-fold); }
+.th-open { transition: opacity .16s ease-out, transform .22s ease-out; }
+.th-closed { opacity: 0; transform: translateY(-6px) rotate(-2deg); transition: opacity .2s ease-out, transform .24s ease-out; }
 .taping-hand:is([data-stage="1"], [data-stage="2"], [data-stage="3"]) .th-wrap-1,
 .taping-hand:is([data-stage="2"], [data-stage="3"]) .th-wrap-2,
 .taping-hand[data-stage="3"] .th-wrap-3 { opacity: 1; }
-.taping-hand[data-stage="3"] .th-open { opacity: 0; transform: scaleY(.74) rotate(3deg); }
-.taping-hand[data-stage="3"] .th-closed { opacity: 1; transform: none; }
+.taping-hand[data-closed="true"] .th-open { opacity: 0; transform: scale(.92); }
+.taping-hand[data-closed="true"] .th-closed { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .taping-hand .th-pose, .taping-hand .th-wrap { transition: none; }
 }
 .taping-hand[data-reduced="true"] .th-pose, .taping-hand[data-reduced="true"] .th-wrap { transition: none; }
+
+.court-tape-hit { touch-action: manipulation; }

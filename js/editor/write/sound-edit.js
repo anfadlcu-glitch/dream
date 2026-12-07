@@ -4,14 +4,15 @@
  * @param {number} start
  * @param {number} end
  * @param {string} name 효과음 목록의 문법 이름
+ * @param {number} [repeat] 전체 클립 재생 횟수
  */
-export function insertSound(text, start, end, name) {
+export function insertSound(text, start, end, name, repeat = 1) {
   const lineStart = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
   const lineEnd = text.indexOf('\n', start);
   const line = text.slice(lineStart, lineEnd < 0 ? text.length : lineEnd);
   const indent = line.match(/^[\t ]*/)?.[0] ?? '';
   const position = lineStart + indent.length;
-  const tag = `[소리: ${name}]`;
+  const tag = `[소리: ${name}${[2, 3].includes(repeat) ? ` | ${repeat}회` : ''}]`;
   // 선택하지 않았다면 문장을 통째로 연출해요. 문법만 있는 빈 줄에도 사용 가능.
   if (start === end) {
     const oldTag = /^\[소리\s*:[^\]\r\n]*\][\t ]*/.exec(line.slice(indent.length))?.[0] ?? '';

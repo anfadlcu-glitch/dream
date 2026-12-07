@@ -1,29 +1,13 @@
-// A small offered palm, sketched in ink. Author text is never parsed as SVG.
+// An offered palm from the original pen-and-ink hand illustration.
 import { el } from '../dom.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import { inkSheet, inkView } from './court-hand-art.js';
 const SWIPE_UP_PX = 40;
-const CONTACT_MS = 230;
+const CONTACT_MS = 285;
 let sequence = 0;
 
 function palmDrawing() {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  for (const [key, value] of Object.entries({
-    viewBox: '0 0 220 210', class: 'sp-five-art', 'aria-hidden': 'true', focusable: 'false',
-  })) svg.setAttribute(key, value);
-  const paths = [
-    ['sp-five-palm', 'M130 208 L121 190 C110 184 91 176 77 162 L45 132 Q38 123 42 116 Q46 109 55 112 L80 128 Q84 131 87 128 L48 73 Q42 64 48 58 Q54 52 62 58 L100 101 L74 43 Q70 32 78 28 Q86 23 91 33 L118 86 L109 34 Q107 23 115 20 Q125 17 129 29 L145 88 L149 48 Q150 37 159 38 Q168 38 168 49 L169 109 Q169 115 175 115 L183 100 Q190 90 198 94 Q207 98 201 109 L185 144 Q181 157 175 170 L187 190 Z'],
-    ['sp-five-shade', 'M163 52 L168 49 L169 109 Q169 115 175 115 L183 100 Q190 90 198 94 Q203 96 203 101 Q195 104 193 109 L178 139 Q173 158 169 170 L181 191 L187 190 L175 170 Q181 157 185 144 L201 109 Q207 98 198 94 Q190 90 183 100 L175 115 Q169 115 169 109 L168 49 Q168 38 159 38 Q150 37 149 48 L145 88 L151 93 Z'],
-    ['sp-five-seam', 'M83 128 Q104 127 114 149 M90 118 Q106 111 117 113 M124 101 Q141 99 151 112 M112 124 Q135 112 151 122 M104 143 Q125 141 141 155 M169 118 Q159 137 159 157 M129 168 Q139 171 150 168 M123 187 Q148 183 176 172 M70 73 L67 82 M87 55 L83 64 M123 49 L113 52 M155 63 L167 66'],
-    ['sp-five-motion-line', 'M28 102 L15 95 M36 86 L26 69 M173 24 L184 16'],
-  ];
-  for (const [name, d] of paths) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('class', name);
-    svg.append(path);
-  }
-  return svg;
+  return inkView('0 55 500 910', 'sp-five-art', inkSheet());
 }
 
 export function drawHighfive(block, ctx) {
@@ -72,15 +56,15 @@ export function drawHighfive(block, ctx) {
     }
   }
 
-  function finish() {
+  function finish(event) {
     if (settled) return;
     settled = true;
     reset();
     const still = reduceMotion();
     markContact();
+    if (!ctx.readAll && !ctx.skipping?.()) ctx.playHighfiveContact?.(event);
     if (!still) {
       card.classList.add('sp-five-struck');
-      ctx.thrillerSound?.('highfive-clap');
       ctx.vibrate?.(25);
     }
     const advance = () => {
@@ -108,7 +92,7 @@ export function drawHighfive(block, ctx) {
     if (drag?.id !== event.pointerId) return;
     const dy = drag.y - event.clientY;
     const dx = Math.abs(drag.x - event.clientX);
-    if (dy >= SWIPE_UP_PX && dy >= dx * .65) finish();
+    if (dy >= SWIPE_UP_PX && dy >= dx * .65) finish(event);
     else reset();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -116,6 +100,7 @@ export function drawHighfive(block, ctx) {
   }
   gesture.addEventListener('contextmenu', (event) => event.preventDefault());
   alternate.addEventListener('click', finish);
+  ctx.prepareHighfiveContact?.();
   ctx.append(card);
   return 1;
 }

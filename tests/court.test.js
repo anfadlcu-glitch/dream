@@ -83,3 +83,25 @@ test('직접 점수 올리기 문법은 시작 점수와 목표를 JSON 형식 �
   });
   assert.equal(parseStory('# 시작\n[점수판] 24:24 → 24').issues[0].line, 2);
 });
+
+test('[점수판: 우리 | 상대 | 자동]은 점수가 저절로 넘어가는 실시간 점수판이 된다', async () => {
+  const { parseStory } = await import('../js/editor/parser.js');
+  const { prepareStory } = await import('../js/engine/story.js');
+  const p = parseStory(`# 경기
+[점수판: 네코마 | 카라스노 | 자동] 21:23 | 21:24 | 21:25
+[점수판: 네코마 | 카라스노 | 자동 2.5초] 0:0 | 1:0
+[점수판: 네코마 | 카라스노 | 자동 9초] 0:0 | 1:0
+[점수판: 네코마 | 카라스노] 0:0 | 1:0
+[엔딩: 끝]`);
+  const [a, b, c, d] = p.story.scenes[Object.keys(p.story.scenes)[0]].blocks;
+  assert.deepEqual([a.home, a.away, a.scores, a.auto], ['네코마', '카라스노', ['21:23', '21:24', '21:25'], 1600]);
+  assert.equal(b.auto, 2500);
+  assert.equal(c.auto, 1600, '범위를 넘으면 기본값');
+  assert.ok(p.issues.some((i) => /0.6초~5초/.test(i.message)));
+  assert.equal(d.auto, undefined);
+  const raw = { ...p.story, scenes: { s: { blocks: [{ type: 'scoreboard', home: 'a', away: 'b', scores: ['1:0'], auto: 99999 }, { type: 'ending', endingId: Object.keys(p.story.endings)[0] }] } }, start: 's' };
+  assert.equal(prepareStory(raw).story.scenes.s.blocks[0].auto, 5000);
+  const { puzzleCopyLines } = await import('../js/editor/write/puzzle-copy.js');
+  assert.deepEqual(puzzleCopyLines('device:scoreboard', { home: '네코마', away: '카라스노', scores: '24:24\n24:25', auto: true }),
+    ['[점수판: 네코마 | 카라스노 | 자동] 24:24 | 24:25']);
+});

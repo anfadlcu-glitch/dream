@@ -8,8 +8,10 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=rally3';
-import { normalizeStoryImages } from '../../engine/image-assets.js';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=album1';
+import { blackoutTag } from '../../engine/blackout.js';
+import { normalizeStoryImages } from '../../engine/image-assets.js?v=album1';
+import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
 
 /** 타임머신에 남기는 개수 */
 export const SNAPSHOT_MAX = 5;
@@ -17,7 +19,7 @@ export const SNAPSHOT_MAX = 5;
 export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
+ * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, autoTitle?: string, avatarRefs?: Record<string, string>, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
  * 작품 정보(제목·분류·테마·이름 칸)는 글과 따로 저장해요. 글을 고쳐도 사라지지 않게.
  * 제목은 작가가 정보 탭에서 직접 바꾸기 전까지는 첫 장면 이름을 따라가요 (autoTitle = 마지막으로 따라간 제목).
  */
@@ -29,6 +31,10 @@ export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 export function buildStory(doc, id) {
   const parsed = parseStory(doc.text, { id });
   const story = parsed.story;
+  const avatars = loadAvatarRefs(doc.avatarRefs);
+  for (const c of Object.values(story.characters)) {
+    if (Object.hasOwn(avatars, c.name) && Object.hasOwn(doc.assets ?? {}, avatars[c.name])) c.avatarAsset = avatars[c.name];
+  }
   // 블록에서 실제로 쓰는 사진만 작품에 전달. 메모나 지문에 ID만 쓴 사진은 로컬에 남아요.
   const assets = normalizeStoryImages(story, doc.assets);
   if (Object.keys(assets).length) Object.assign(story, { assets });
@@ -87,7 +93,7 @@ function lineRange(text, start, end) {
  * @param {number} start 고른 범위 시작 (커서만 있으면 start === end)
  * @param {number} end
  * @param {string} tool LINE_TOOLS·WRAP_TOOLS의 이름, 또는 'kakao'
- * @param {{ speaker?: string }} [options] kakao: 말하는 사람
+ * @param {{ speaker?: string, blackoutHoldMs?: number }} [options] kakao: 말하는 사람
  * @returns {{ text: string, start: number, end: number }} 바뀐 글과 다음에 고를 범위
  */
 export function applyTool(text, start, end, tool, options = {}) {
@@ -105,7 +111,7 @@ export function applyTool(text, start, end, tool, options = {}) {
     return picked ? { text: next, start: bodyAt + body.length, end: bodyAt + body.length } : { text: next, start: bodyAt, end: bodyAt + body.length };
   }
 
-  const prefix = tool === 'kakao' ? `@${(options.speaker ?? '나').trim() || '나'}: ` : LINE_TOOLS[/** @type {keyof typeof LINE_TOOLS} */ (tool)];
+  const prefix = tool === 'kakao' ? `@${(options.speaker ?? '나').trim() || '나'}: ` : tool === 'blackout' ? `${blackoutTag(options.blackoutHoldMs)} ` : LINE_TOOLS[/** @type {keyof typeof LINE_TOOLS} */ (tool)];
   if (!prefix) return { text, start, end };
   const [from, to] = lineRange(text, start, end);
   const lines = text.slice(from, to).split('\n');
@@ -114,6 +120,9 @@ export function applyTool(text, start, end, tool, options = {}) {
     if (tool === 'kakao') {
       const m = line.match(SPEAKER);
       return m ? m[1] + prefix + line.slice(m[0].length) : prefix + line.trimStart();
+    }
+    if (tool === 'blackout' && /^\s*\[암전(?:\s*[:：][^\]]*)?\]/.test(line)) {
+      return line.replace(/^(\s*)\[암전(?:\s*[:：][^\]]*)?\][\t ]*/, (_, indent) => indent + prefix);
     }
     if (line.trimStart().startsWith(prefix.trim())) return line; // 이미 붙어 있으면 또 붙이지 않음
     // 속도·망설임은 말풍선 앞, 그 밖에는 줄 맨 앞
@@ -161,10 +170,58 @@ export function pushSnapshot(list, text, now) {
   return [{ at: now, text }, ...valid].slice(0, SNAPSHOT_MAX);
 }
 
+const TOGETHER_TAG = /^(\s*)\[동시\s*발송\][ \t]*/;
+
+/** Match the current actual Kakao message, not a phone app or an Instagram DM. */
+export function chatLineControls(parsed, text, start, end = start) {
+  const [from, to] = lineRange(text, start, start);
+  if (end > to) return null;
+  const line = text.slice(0, from).split(/\r\n?|\n/).length;
+  const anchor = parsed.sourceAnchors.find((a) => a.line === line && a.messageAt !== undefined);
+  const block = anchor && parsed.story.scenes[anchor.sceneId]?.blocks[anchor.index];
+  if (block?.type !== 'messenger') return null;
+  const msg = block.messages[anchor.messageAt];
+  if (!msg || typeof msg.text !== 'string') return null;
+  let last = anchor.messageAt;
+  while (block.messages[last + 1]?.withPrevious === true) last++;
+  const lastAnchor = parsed.sourceAnchors.find((a) => a.sceneId === anchor.sceneId && a.index === anchor.index && a.messageAt === last);
+  const previous = block.messages[anchor.messageAt - 1];
+  const canRead = block.look?.read !== false && !!lastAnchor && !block.messages[last + 1]?.readAll &&
+    block.messages.slice(block.messages.slice(0, last + 1).findLastIndex((m) => m.readAll === true) + 1, last + 1).some((m) => m.from === 'me');
+  return {
+    from, to, checked: TOGETHER_TAG.test(text.slice(from, to)),
+    canGroup: typeof previous?.text === 'string',
+    readAtLine: canRead ? lastAnchor.line : null,
+  };
+}
+
+export function toggleChatTogether(text, start, end, info, on) {
+  if (!info || (on && !info.canGroup) || info.checked === on) return { text, start, end };
+  const row = text.slice(info.from, info.to);
+  const indent = row.match(/^[ \t]*/)?.[0] ?? '';
+  const tag = row.match(TOGETHER_TAG);
+  const originalPrefix = tag?.[0].length ?? indent.length;
+  const prefix = indent + (on ? '[동시 발송] ' : '');
+  const next = text.slice(0, info.from) + prefix + row.slice(originalPrefix) + text.slice(info.to);
+  const move = (index) => Math.max(info.from + prefix.length, index + prefix.length - originalPrefix);
+  return { text: next, start: move(start), end: move(end) };
+}
+
+export function insertChatReadMarker(text, start, end, info) {
+  if (!info?.readAtLine) return { text, start, end };
+  const rows = text.split('\n');
+  const index = info.readAtLine - 1;
+  const row = rows[index];
+  const indent = row.match(/^[ \t]*/)?.[0] ?? '';
+  const newline = text.match(/\r?\n/)?.[0] ?? '\n';
+  const at = rows.slice(0, index).reduce((n, value) => n + value.length + 1, 0) + row.replace(/\r$/, '').length;
+  return { text: text.slice(0, at) + newline + indent + '[마지막 읽음]' + text.slice(at), start, end };
+}
+
 /** [카톡] / [메신저: …] 로 시작하는 줄 */
 const ROOM_HEAD = /^(\s*)\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]/;
 /** 대화방 안에 있어도 되는 줄: @말풍선, [느림]·[빠름]·[망설임], [다음 날]·[날짜: …], 빈 줄, // 메모 */
-const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|다음 날|날짜\s*:)[^\]]*\])/;
+const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|동시\s*발송|마지막\s*읽음|다음 날|날짜\s*:)[^\]]*\])/;
 
 /**
  * 커서가 있는 대화방의 [카톡…] 줄 찾기 (커서 줄에서 위로, 대화방 줄만 따라 올라감)

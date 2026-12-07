@@ -1,8 +1,9 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=rally3';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=rally3';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=album1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=real1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=album1';
 
 /**
- * 효과음 (소리 파일 없이 브라우저가 직접 만들어 내는 소리)
+ * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.
  *
  * - tick(): 메신저 타이핑 "토도독" — 아주 짧은 '톡' 소리
  * - babble(글자, 목소리): 전화 대사 "알랄랄라" — 글자마다 짧은 '음절' 소리.
@@ -16,6 +17,31 @@ let audio = null;
 let lastTick = -Infinity;
 let unlocked = false;
 let resuming = null;
+let tickRecordingBus = null;
+
+const IMPLICIT_SOUNDS = {
+  call: ['vibration'], messenger: ['typing-key'], phone: ['typing-key'],
+  tally: ['court-whistle'], scoreboard: ['court-whistle'], referee: ['court-timeout', 'court-match-end'],
+  receive: ['receive-snap'], highfive: ['highfive-clap'], cheer: ['crowd-loop'],
+  tune: ['static'], crumple: ['paper-unfurl'], ambient: ['rain-loop'],
+};
+
+/** Read ahead silently: no AudioContext and no audio until the reader taps. */
+export function prefetchSceneSounds(scene) {
+  const ids = new Set();
+  for (const block of scene?.blocks ?? []) {
+    if (typeof block.sfx === 'string') ids.add(resolveSoundEffect(block.sfx));
+    if (block.format?.anim === 'typewriterSound') ids.add('typing-key');
+    for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
+  }
+  if (ids.has('knock')) { ids.add('knock-2'); ids.add('knock-3'); }
+  for (const id of [...ids].filter((id) => hasRecording(id)).slice(0, 15)) {
+    if (audio && hasRecording(id, audio)) {
+      const clip = loadRecording(audio, id);
+      if (clip && typeof clip.then === 'function') void clip.catch(() => {});
+    } else void prefetchRecording(id)?.catch(() => {});
+  }
+}
 
 function context() {
   if (!unlocked) return null;
@@ -31,7 +57,8 @@ function context() {
 
 /** 실제 클릭/탭의 이벤트 핸들러 안에서만 오디오 장치를 깨워요. */
 export function unlockAudio(event) {
-  if (event?.isTrusted !== true || !['click', 'pointerup', 'pointerdown', 'touchend'].includes(event.type)) return null;
+  if (event?.isTrusted !== true || !['click', 'pointerup', 'pointerdown', 'touchend', 'submit'].includes(event.type)) return null;
+  if (event.type === 'submit' && globalThis.navigator?.userActivation?.isActive !== true) return null;
   // 터치는 pointerdown 시 아직 브라우저의 사용자 활성화가 없을 수 있어요.
   if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return null;
   unlocked = true;
@@ -77,11 +104,28 @@ function blip({ type = 'sine', hz, endHz = hz, ms, gain, filterHz = null }) {
 }
 
 /** 메신저 "토도독": 너무 촘촘하면 시끄러우니 45ms에 한 번까지만 */
-export function tick() {
+export function tick({ fallbackIfLoading = false } = {}) {
   if (audio?.state !== 'running') return;
   const now = Date.now();
   if (now - lastTick < 45) return;
   lastTick = now;
+  if (hasRecording('typing-key', audio)) {
+    const clip = loadRecording(audio, 'typing-key');
+    if (!clip || typeof clip.then === 'function') {
+      void clip?.catch(() => {});
+      if (fallbackIfLoading) blip({ type: 'triangle', hz: 1700, endHz: 900, ms: 23, gain: 0.032 });
+      return;
+    }
+    try {
+      if (!tickRecordingBus) {
+        tickRecordingBus = audio.createGain();
+        tickRecordingBus.gain.value = 0.13 * recordingGain('typing-key');
+        tickRecordingBus.connect(audio.destination);
+      }
+      playSample(audio, clip, tickRecordingBus, audio.currentTime, 0.065);
+    } catch { /* the device may have suspended audio mid-tap */ }
+    return;
+  }
   blip({ type: 'triangle', hz: 1500 + Math.random() * 500, endHz: 900, ms: 28, gain: 0.05 });
 }
 
@@ -126,6 +170,20 @@ export function voicePitch(id) {
 export function rustle(ms = 140) {
   const a = context();
   if (!a || a.state !== 'running') return;
+  if (hasRecording('paper-unfurl', a)) {
+    const clip = loadRecording(a, 'paper-unfurl');
+    if (!clip || typeof clip.then === 'function') { void clip?.catch(() => {}); return; }
+    try {
+      const bus = a.createGain();
+      const length = Math.min(clip.duration, Math.max(0.07, ms / 1000));
+      const at = a.currentTime;
+      bus.gain.setValueAtTime(0.30, at);
+      bus.gain.linearRampToValueAtTime(0, at + length);
+      bus.connect(a.destination);
+      playSample(a, clip, bus, at, length).onended = () => bus.disconnect();
+    } catch { /* audio can be unavailable mid-gesture */ }
+    return;
+  }
   try {
     const t = a.currentTime;
     const length = Math.floor(a.sampleRate * (ms / 1000));
@@ -157,6 +215,9 @@ export function rustle(ms = 140) {
 export function radio() {
   const a = context();
   if (!a || a.state !== 'running') return null;
+  if (hasRecording('static', a)) {
+    return sampledLoop(a, 'static', { allowed: () => a.state === 'running', max: 0.34, fade: 0.05 });
+  }
   try {
     const length = a.sampleRate * 2;
     const buffer = a.createBuffer(1, length, a.sampleRate);
@@ -333,6 +394,18 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, step + 0.012, 0.21, 0.34, 590, { type: 'lowpass', tailHz: 280, attack: 0.018 });
       });
       break;
+    // 훌쩍: 코로 짧게 두 번 들이쉬는 숨. 녹음 없이 잡음만 걸러 만들어요.
+    case 'sniffle':
+      [[0, 0.2, 0.3], [0.3, 0.32, 0.24]].forEach(([offset, length, peak]) => {
+        noise(a, bus, t + offset, length, peak, 1100, { q: 1.4, tailHz: 2600, attack: 0.06 });
+        noise(a, bus, t + offset, length * 0.8, peak * 0.35, 420, { type: 'lowpass', tailHz: 300, attack: 0.05 });
+      });
+      break;
+    // 눈물 툭: 종이에 물방울이 떨어지는 아주 작은 소리
+    case 'tear-drop':
+      tone(a, bus, t, 0.09, 0.07, [980, 520]);
+      noise(a, bus, t, 0.05, 0.16, 1500, { type: 'lowpass', tailHz: 600, attack: 0.002 });
+      break;
     case 'wet-step':
       [0, 0.31, 0.65].forEach((offset) => {
         const step = t + offset;
@@ -437,6 +510,20 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, at + 0.033, 0.083, 0.08 * strength, 3200 * scale, { q: 3, tailHz: 1480, attack: 0.011 });
       }
       break;
+    case 'night-insects':
+      // 서로 다른 높이에서 엇갈리는 짧은 울음. 음량은 발소리보다 낮게.
+      for (const [offset, pitch, strength, pulses] of [
+        [0.04, 3560, 1, 3], [0.40, 4530, 0.53, 2], [0.67, 3605, 0.86, 3],
+        [1.01, 4390, 0.57, 3], [1.34, 3540, 0.76, 4], [1.81, 4430, 0.46, 2],
+      ]) {
+        for (let i = 0; i < pulses; i++) {
+          const at = t + offset + i * 0.047;
+          const peak = 0.048 * strength * (i === 0 ? 0.78 : 1);
+          tone(a, bus, at, 0.041, peak, [pitch * 0.98, pitch * 1.014, pitch], 'sine', 0.009);
+          noise(a, bus, at, 0.039, peak * 0.38, pitch * 1.16, { q: 3.8, tailHz: pitch, attack: 0.008 });
+        }
+      }
+      break;
     case 'water-drop':
       [0, 0.37, 0.79].forEach((offset, i) => {
         const start = t + offset;
@@ -520,50 +607,94 @@ function synthesize(a, bus, id, t, spacing) {
   }
 }
 
+// Seconds from the start of a full clip to the next repeat, including a short breath.
+const REPEAT_GAP = new Map(Object.entries({
+  click:.29, latch:.38, thud:.59, slam:.56, shutter:1.13, heartbeat:1.59,
+  heels:1.03, 'heavy-step':.87, 'wet-step':1.05, creak:1.06, static:.66, vibration:.72,
+  'glass-scratch':.55, 'water-drop':1.20, 'key-jingle':.53, 'electrical-fade':.84, 'night-insects':2.14,
+  'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
+  'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
+  'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,
+  sniffle:.95, 'tear-drop':.5,
+}));
+export function effectCycle(id, spacing = .45) {
+  return id === 'knock' ? 2 * spacing + .39 : REPEAT_GAP.get(id) ?? 2.45;
+}
+
 /**
  * 사용자 활성화 이후만 재생. allowed는 재생 직전에도 확인해요.
  * 노크 기본 간격은 0.45초, 글자 연출과 맞출 때는 0.5초로 지정.
  * @param {string} name
- * @param {{ spacing?: number, allowed?: () => boolean }} [options]
+ * @param {{ spacing?: number, repeat?: number, allowed?: () => boolean }} [options]
  * @returns {{ stop: () => void } | null}
  */
-export function playEffect(name, { spacing = 0.45, allowed = () => true } = {}) {
+export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => true } = {}) {
   const id = resolveSoundEffect(name);
   if (!id || !allowed() || !unlocked || !audio) return null;
   const a = audio;
   let bus;
+  const sources = [];
   let stopped = false;
   let cleanup;
+  const count = [2, 3].includes(repeat) ? repeat : 1;
   const stop = () => {
     if (stopped) return;
     stopped = true;
     clearTimeout(cleanup);
+    for (const source of sources) { try { source.stop(); } catch { /* already ended */ } }
     try { bus?.disconnect(); } catch { /* 이미 분리됨 */ }
   };
-  const play = () => {
+  const play = (recorded = null) => {
     if (stopped || !allowed() || a.state !== 'running') return;
     try {
       bus = a.createGain();
       // 갑작스런 소리도 모바일 이어폰에서 지나치게 크지 않게 제한.
-      bus.gain.value = 0.48;
+      bus.gain.value = recorded ? 0.58 * recordingGain(id) : 0.48;
       bus.connect(a.destination);
-      synthesize(a, bus, id, a.currentTime, Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45);
-      // 각 음원은 최대 2.25초에 끝나므로 빈 버스가 남아 있지 않도록 분리.
-      cleanup = setTimeout(stop, 2500);
+      const beat = Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45;
+      const start = a.currentTime;
+      if (recorded) {
+        const knock = id === 'knock';
+        const clips = Array.isArray(recorded) ? recorded : [recorded];
+        const duration = Math.max(...clips.map((clip) => clip.duration));
+        const hitLength = knock ? Math.min(beat, duration) : duration;
+        const clipLength = hitLength + (knock ? 2 * beat : 0);
+        const gap = clipLength + 0.15;
+        for (let i = 0; i < count; i++) {
+          for (let hit = 0; hit < (knock ? 3 : 1); hit++) {
+            sources.push(playSample(a, clips[hit % clips.length], bus, start + i * gap + hit * beat, hitLength));
+          }
+        }
+        cleanup = setTimeout(stop, (clipLength + (count - 1) * gap) * 1000 + 90);
+      } else {
+        const gap = effectCycle(id, beat);
+        for (let i = 0; i < count; i++) synthesize(a, bus, id, start + i * gap, beat);
+        cleanup = setTimeout(stop, 2500 + (count - 1) * gap * 1000);
+      }
     } catch { stop(); }
   };
-  if (a.state === 'running') play();
-  else if (resuming) void resuming.then(play);
+  const prepare = () => {
+    if (stopped || !allowed()) return;
+    const clip = loadRecording(a, id);
+    if (clip && id === 'knock') {
+      const clips = [clip, loadRecording(a, 'knock-2') || clip, loadRecording(a, 'knock-3') || clip];
+      if (clips.some((item) => typeof item.then === 'function')) void Promise.all(clips).then(play).catch(stop);
+      else play(clips);
+    } else if (clip && typeof clip.then === 'function') void clip.then(play).catch(stop);
+    else play(clip);
+  };
+  if (a.state === 'running') prepare();
+  else if (resuming) void resuming.then(prepare);
   else return null;
   return { stop };
 }
 
 /** 미리듣기 버튼의 실제 클릭을 이용. 재생 중이던 미리듣기는 끊어요. */
 let preview = null;
-export function previewEffect(name, event) {
+export function previewEffect(name, event, repeat = 1) {
   if (!unlockAudio(event)) return null;
   preview?.stop();
-  preview = playEffect(name);
+  preview = playEffect(name, { repeat });
   return preview;
 }
 
@@ -611,7 +742,7 @@ function rainTexture(a) {
 }
 
 /**
- * 외부 파일 없이 만든 약한 빗소리 배경. 독자 한 명당 호출자가 핸들 하나만 유지해요.
+ * 약한 빗소리 배경. 독자 한 명당 호출자가 핸들 하나만 유지해요.
  * 기본 stop()은 예약된 재생까지 취소하며, 배경만 즉시 잘라요.
  * @param {{ allowed?: () => boolean }} [options]
  * @returns {{ stop: (options?: { immediate?: boolean }) => void } | null}
@@ -619,6 +750,7 @@ function rainTexture(a) {
 export function startRain({ allowed = () => true } = {}) {
   if (!allowed() || !unlocked || !audio) return null;
   const a = audio;
+  if (hasRecording('rain-loop', a)) return sampledLoop(a, 'rain-loop', { allowed, max: 0.22, initial: 1, fade: 0.055, resume: resuming });
   let source;
   let bus;
   let stopped = false;
@@ -723,6 +855,7 @@ function crowdTexture(a) {
 export function startCheerCrowd({ allowed = () => true } = {}) {
   if (!allowed() || !unlocked || !audio) return null;
   const a = audio;
+  if (hasRecording('crowd-loop', a)) return sampledLoop(a, 'crowd-loop', { allowed, max: 0.38, resume: resuming });
   let source = null;
   let bus = null;
   let stopped = false;

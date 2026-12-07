@@ -228,8 +228,8 @@ test('추가 소리를 원고에서 선택할 수 있고 기존 12종은 유지'
   assert.equal(SOUND_EFFECTS.length, 12);
   assert.deepEqual(EXTENDED_SOUND_EFFECTS.map(({ label }) => label), [
     '유리 긁기', '문 너머 목소리', '문 안 목소리', '멀어지는 발소리',
-    '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기', '물방울', '열쇠 꾸러미', '전등 꺼짐',
-    '호루라기', '타임아웃 휘슬', '경기 종료 휘슬', '배구공 탕 탕', '배구화 끼긱 끼긱',
+    '복도 잔향', '테이프 떼기', '봉투 뜯기', '연필 긁기', '물방울', '열쇠 꾸러미', '전등 꺼짐', '풀벌레',
+    '호루라기', '타임아웃 휘슬', '경기 종료 휘슬', '배구공 탕 탕', '배구화 끼긱 끼긱', '훌쩍', '눈물 툭',
   ]);
   for (const { label, id } of EXTENDED_SOUND_EFFECTS) {
     assert.equal(resolveSoundEffect(label), id);

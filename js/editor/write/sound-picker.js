@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=court1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=album1';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',
@@ -24,12 +24,15 @@ const descriptions = {
   '연필 긁기': '거친 종이 위를 긁는 연필',
   '물방울': '고인 물 위로 떨어지는 물방울 세 번',
   '열쇠 꾸러미': '여러 개의 열쇠가 부딪히는 가벼운 쇳소리',
+  '풀벌레': '밤풀숲에서 가까이 또 멀리 들리는 잔잔한 울음',
   '전등 꺼짐': '형광등이 웅웅거리다 마지막에 탁 꺼지는 소리',
   '호루라기': '체육관에 짧게 울리는 경기용 휘슬',
   '타임아웃 휘슬': '타임아웃을 알리는 짧고 또렷한 삑 한 번',
   '경기 종료 휘슬': '경기가 끝날 때 길게 울린 뒤 짧게 한 번 더',
   '배구공 탕 탕': '마룻바닥에서 배구공이 두 번 튀는 소리',
   '배구화 끼긱 끼긱': '고무 밑창이 마루에 걸리며 두 번 미끄러지는 소리',
+  '훌쩍': '눈물을 참으며 코로 짧게 두 번 들이쉬는 소리 (녹음 없이 직접 만든 소리)',
+  '눈물 툭': '종이 위에 물방울이 작게 떨어지는 소리 (녹음 없이 직접 만든 소리)',
 };
 
 const extendedSounds = [{ id: 'shutter', label: '셔터' }, ...EXTENDED_SOUND_EFFECTS];
@@ -39,6 +42,6 @@ export function soundOptions(extended = false) {
   return sounds.map((entry) => ({ ...entry, desc: descriptions[entry.label] ?? '' }));
 }
 
-export function previewSound(id, event) {
-  return previewEffect(id, event);
+export function previewSound(id, event, repeat = 1) {
+  return previewEffect(id, event, repeat);
 }

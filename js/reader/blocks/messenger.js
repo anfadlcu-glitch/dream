@@ -7,9 +7,10 @@
  * - sfx: true → 글자가 써질 때 "토도독" 소리 (독자가 효과음을 끄면 조용)
  * - 메시지마다: delay(ms) = [느림]/[빠름], hesitate = [망설임] → "..."가 1.2초 떴다가 사라진 뒤 도착 (썼다 지웠다)
  * - readAfter(ms): 내 메시지의 '1'이 그만큼 뒤에 사라짐 ("(3초 뒤 읽음)")
+ * - withPrevious: 같은 묶음의 말풍선은 한 번에 도착. readAll 마커: 답장으로 1을 없애지 않고 이 지점에서 해제.
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
-import { el, avatar, typeText } from '../dom.js';
+import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
 import { MESSENGER_LOOK } from '../../engine/story.js';
 
 export const HESITATE_MS = 1200;
@@ -28,7 +29,8 @@ function makeMessageCut(room, list, older, ctx) {
   function update() {
     const compact = !!ctx.oneCut?.();
     if (!compact) opened = false;
-    const cutoff = compact ? Math.max(0, rows.length - KEEP_MESSAGES) : 0;
+    let cutoff = compact ? Math.max(0, rows.length - KEEP_MESSAGES) : 0;
+    while (cutoff > 0 && rows[cutoff]?.dataset.sameBeat === 'true') cutoff--;
     const clipped = cutoff > 0 && !opened;
     older.hidden = cutoff === 0;
     older.setAttribute('aria-expanded', String(opened && cutoff > 0));
@@ -84,18 +86,39 @@ export async function drawMessenger(block, ctx) {
   const cut = makeMessageCut(room, list, older, ctx);
   ctx.append(room);
 
+  const messages = Array.isArray(block.messages) ? block.messages : [];
+  const explicitRead = messages.some((msg) => msg?.readAll === true);
   let lastFrom = null;
-  for (const msg of Array.isArray(block.messages) ? block.messages : []) {
+  let bundled = false;
+  for (const [index, msg] of messages.entries()) {
+    if (msg?.readAll === true) {
+      const unread = [...list.querySelectorAll('.unread:not(.read)')];
+      if (unread.length && !ctx.instant && !ctx.reduceMotion && !ctx.skipping?.()) await ctx.wait(520);
+      for (const n of unread) {
+        if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) n.remove();
+        else {
+          n.setAttribute('aria-hidden', 'true');
+          n.classList.add('read');
+        }
+      }
+      if (unread.length && !ctx.instant && !ctx.reduceMotion && !ctx.skipping?.()) await ctx.wait(400);
+      bundled = false;
+      continue;
+    }
     if (msg?.divider !== undefined) { // [다음 날] / [날짜: …] 가운데 구분선
       cut.marker(el('div', { class: 'm-divider m-cut-record', role: 'separator', text: ctx.text(String(msg.divider)) }));
       lastFrom = null;
+      bundled = false;
       continue;
     }
+    const sameBeat = bundled && msg.withPrevious === true;
+    bundled = messages[index + 1]?.withPrevious === true && typeof messages[index + 1]?.text === 'string';
+    const group = sameBeat || bundled;
     const mine = msg.from === 'me';
     const text = ctx.text(msg.text);
     const delay = typeof msg.delay === 'number' ? msg.delay : mine ? 500 : Math.min(600 + text.length * 45, 2200);
 
-    if (msg.hesitate && !ctx.instant) {
+    if (!sameBeat && msg.hesitate && !ctx.instant) {
       const dots = el('div', { class: `m-row hesitate${mine ? ' mine' : ''}` },
         el('span', { class: 'm-bubble', role: 'img', 'aria-label': '망설이는 중' }, el('span', { class: 'hesitate-dots', 'aria-hidden': 'true', text: '...' })));
       list.append(dots);
@@ -105,7 +128,7 @@ export async function drawMessenger(block, ctx) {
       await ctx.wait(400);
     }
 
-    if (!ctx.instant) {
+    if (!ctx.instant && !sameBeat) {
       if (mine) {
         await ctx.wait(delay);
       } else {
@@ -118,22 +141,23 @@ export async function drawMessenger(block, ctx) {
     }
 
     // 상대가 말하면 내 메시지들은 '읽음' 처리 → 1 사라짐
-    if (!mine) for (const n of list.querySelectorAll('.unread')) n.remove();
+    if (!mine && !explicitRead) for (const n of list.querySelectorAll('.unread')) n.remove();
 
     const who = mine ? null : ctx.character(msg.from);
     const continued = lastFrom === msg.from; // 같은 사람이 연달아 보내면 이름 생략
     lastFrom = msg.from;
 
     const bubble = el('span', { class: 'm-bubble', text: block.typing ? '' : text });
+    if (block.typing && group) setMarkedText(bubble, text);
     // 안 읽음 '1': 방에서 숨겼으면 없음. (3초 뒤 읽음)이면 그 시간 뒤 사라짐 (불러오기·빨리감기에서는 이미 읽은 것으로)
-    const readAfter = mine && typeof msg.readAfter === 'number' ? msg.readAfter : null;
+    const readAfter = !explicitRead && mine && typeof msg.readAfter === 'number' ? msg.readAfter : null;
     const unread = mine && look.read !== false && !(readAfter !== null && ctx.instant)
       ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null;
     const popping = block.typing && !ctx.instant && !ctx.reduceMotion;
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
     cut.message(
-      el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined },
-        !mine && !continued && look.avatar !== false ? avatar(who) : null,
+      el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined, 'data-same-beat': sameBeat ? 'true' : null },
+        !mine && !continued && look.avatar !== false ? avatar(who, ctx.story?.assets?.[who.avatarAsset]) : null,
         el('div', { class: 'm-col' },
           !mine ? el('span', { class: continued ? 'm-name m-cut-name' : 'm-name', text: who.messengerName }) : null,
           el('div', { class: 'm-line' },
@@ -146,8 +170,9 @@ export async function drawMessenger(block, ctx) {
         ),
       ),
     );
-    ctx.scroll();
-    if (block.typing) {
+    if (!bundled) ctx.scroll();
+    if (group && !sameBeat && block.typing && block.sfx) ctx.typingTick?.();
+    if (block.typing && !group) {
       const sound = block.sfx ? ctx.sound?.() : null;
       await typeText(bubble, text, ctx, { onChar: sound ? () => sound.tick() : null, speed: 42 });
     }

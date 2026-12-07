@@ -17,10 +17,12 @@
  *   [시스템: 제목] 내용
  *   [경고] 내용 / [경고: 제목] 내용   붉은 경고 시스템창 (휴대폰이 짧게 진동, 독자가 끌 수 있음)
  *   [공지: 기본|경고|푸시|토스트|위젯|시계|재난|퀘스트] 내용 또는 라벨 | 내용
+ *   [알림: 카톡] 보낸 사람 | 메시지 | 시간(선택)  ← 대화방을 열지 않는 알림
  *   [접힌쪽지: 오른쪽] 겉면 | 안쪽     정한 방향(위/아래/오른쪽/왼쪽)으로 끌어야 펼쳐지는 쪽지
  *   [구겨진종이] 편지 내용              탭·문지르기로 단계적으로 펴지는 종이
  *   [비밀잉크: uv] 겉 글 | 비밀 글      UV 라이트(또는 시약)를 비춘 곳만 비밀 글이 보임.
  *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
+ *   [독백] 문장 / [혼잣말] “문장”      라벨 없는 가운데 독백 연출
  *   {{글꾸: 밑줄}}낱말{{/글꾸}}       선택한 낱말만 꾸미기 (본문에는 태그가 안 보여요)
  *   [글꾸미기: 밑줄, 민트 형광펜] 글   줄 전체의 글씨·표시·형광펜·문단 스타일
  *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
@@ -41,6 +43,9 @@
  *   [하이파이브: 상대 이름] 안내   대사:, 기억:
  *   [응원게이지: 6 | 15] 안내    초 | 목표 탭 수. 성공:, 실패:, 이동·기억
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
+ *   [일지: 연습 노트 | 4월 12일 | 위]   아래 줄(빈 줄까지)이 그날 일지. 탭하면 연필로 써지고,
+ *                           같은 이름의 일지를 또 쓰면 어제 장을 넘긴 뒤 써요 (방향: 왼쪽·위)
+ *   [사진첩: 네코마 3학년]   아래 줄(빈 줄까지): 사진: img-abc | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장의 글
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -64,7 +69,7 @@
  *   [침묵: 10초, 해원]  시간초과: #장면 / 재촉: 5초 | 대사 / 기억: … / 버튼: 예 / 자동: 아니오
  *     바로 아래 ? 줄들이 그 침묵의 선택지. 고르지 않고 기다리면 '침묵'
  *     → 자동 기억: 침묵횟수, 침묵_해원 (숫자). [침묵했다면] 글 = 바로 위 침묵에서 말없이 기다린 독자에게만
- *   [타자] 내용 / [피] 내용 / [창문] 내용   글자 연출: 한 글자씩 타이핑+커서 / 붉게 찍히며 흘러내림 / 김 서린 창문 손글씨
+ *   [타자] 내용 / [타자: 소리] 내용 / [피] 내용 / [창문] 내용   글자 연출: 한 글자씩 타이핑 (소리 선택 가능) / 붉게 찍히며 흘러내림 / 김 서린 창문 손글씨
  *   ── 화면 블록: 머리 줄 아래 2칸 들여쓴 줄이 그 화면의 내용 ──
  *   [익명게시판: 3학년 대나무숲] / [학교게시판: 한빛고 자유게시판]
  *     제목: … / 본문: … / 작성자: … / 공감: 41 / 조회: 304
@@ -89,17 +94,27 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { parseBlackoutHold } from '../engine/blackout.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
-import { decodeInlineText } from '../engine/inline-text.js';
-import { decodeTextStyles } from '../engine/text-style-presets.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
+import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
+import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS } from '../engine/story.js?v=album1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
-import { resolveSoundEffect } from '../engine/sound-names.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { resolveSoundEffect } from '../engine/sound-names.js?v=album1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
@@ -200,7 +215,18 @@ const READ_AFTER = /\s*[（(]\s*(\d+(?:\.\d+)?)\s*초\s*(?:뒤|후)?\s*읽음\s*
 
 /** @type {Record<string, PhoneAppKind>} */
 /** 화면 블록 머리 줄 낱말 → 블록 */
-export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+/** [배경: ○○] 장소 낱말 → 장소 배경 이름 (앞의 낱말이 대표, 뒤는 같은 뜻) */
+export const PLACE_WORDS = {
+  체육관: 'gym', 코트: 'gym',
+  교실: 'classroom', '방과 후 교실': 'classroom',
+  버스: 'bus', '차 안': 'bus',
+  빗속: 'rain', 비: 'rain',
+  카페: 'cafe', 자취방: 'cafe',
+  밤하늘: 'night', 옥상: 'night',
+  복도: 'corridor', 지하: 'corridor',
+  기본: 'paper', 종이: 'paper',
+};
+export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -301,7 +327,7 @@ export function parseStory(source, options = {}) {
   /** @type {any} [전화: 해원] ~ [전화종료] 사이 (통화 중) */
   let call = null;
   let callCount = 0;
-  /** @type {{ delay?: number, hesitate?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
+  /** @type {{ delay?: number, hesitate?: true, withPrevious?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
   const newScene = (title, line) => {
@@ -509,9 +535,18 @@ export function parseStory(source, options = {}) {
   };
 
   const startSport = (name, arg, prompt, line, cond) => {
-    const type = Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
+    const type = name === '버저비터' ? 'qte' : Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
     /** @type {any} */
     let block = { type, prompt, ...Object.fromEntries(outcomeKeys(type).map((key) => [key, { effects: [] }])) };
+    if (type === 'qte') {
+      const [time = '', taps = '', ...rest] = arg.split('|').map((v) => v.trim());
+      if (rest.length) fail(line, '버저비터는 [버저비터: 5 | 3]처럼 초와 탭 수를 적어요.');
+      block.matchClock = true;
+      block.time = sportTime(time, [...MATCH_FINAL_SECONDS, 5], line, '초', (v) => Number(v.replace(/\s*초$/, '')));
+      block.taps = sportTime(taps, [...MATCH_FINAL_TAPS, 3], line, '회', (v) => Number(v.replace(/\s*회$/, '')), '목표 탭 수');
+      block.success = { effects: [] };
+      block.fail = { effects: [] };
+    }
     if (type === 'receive') block.speedMs = sportTime(arg, SPORT_LIMITS.receiveMs, line, 'ms',
       (v) => v.endsWith('초') ? readDuration(v) : Number(v.replace(/\s*ms$/i, '')));
     if (type === 'highfive') {
@@ -665,10 +700,33 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|하이파이브|응원게이지)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
+    }
+
+    const vault = t.match(/^\[금고퍼즐\s*[:：]\s*([^\]]+)\]\s*(.*)$/);
+    if (vault) {
+      narr = chat = null;
+      const name = vault[1].trim();
+      const puzzle = VAULT_PUZZLES.find((id) => id === name || VAULT_LABELS[id] === name);
+      if (!puzzle) return fail(line, '장치·퍼즐 메뉴에서 금고 퍼즐 이름을 골라 주세요.');
+      const block = vaultExample(puzzle);
+      if (vault[2]) {
+        let spec;
+        try { spec = JSON.parse(vault[2]); }
+        catch { return fail(line, '퍼즐 설정은 예시와 같은 JSON 형식으로 써 주세요.'); }
+        if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return fail(line, '퍼즐 설정을 확인해 주세요.');
+        const data = vaultData(puzzle,spec.data ?? spec);
+        if (!data) return fail(line, '이 퍼즐에 맞지 않는 설정이에요. 장치·퍼즐 메뉴의 예시에서 시작해 보세요.');
+        block.data = data;
+        for (const key of ['title','prompt','hint']) if (typeof spec[key] === 'string') block[key] = spec[key];
+        if (typeof spec.success === 'string') block.success = {text:spec.success};
+      }
+      push(block,cond);
+      chars += block.prompt.length;
+      return;
     }
 
     const referee = t.match(/^\[(타임\s*아웃|시합\s*종료|경기\s*종료)\]\s*(.*)$/);
@@ -695,6 +753,35 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // [일지: 연습 노트 | 4월 12일 | 위] + 아래 줄(빈 줄까지) = 오늘 쓸 일지. 같은 이름의 일지는 다음에 어제 장을 넘기고 써요.
+    const journal = t.match(/^\[(?:일지|연습\s*노트|일기장)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (journal) {
+      narr = chat = null;
+      const [book = '', date = '', flipWord = '', ...rest] = (journal[1] ?? '').split('|').map((s) => s.trim());
+      if (rest.length) warn(line, '일지에는 노트 이름 | 날짜 | 넘기는 방향(왼쪽·위) 세 칸만 써 주세요.');
+      if (book.length > JOURNAL_LIMITS.book || date.length > JOURNAL_LIMITS.date) {
+        return fail(line, `일지 이름은 ${JOURNAL_LIMITS.book}자, 날짜는 ${JOURNAL_LIMITS.date}자 이내로 써 주세요.`);
+      }
+      const flip = JOURNAL_FLIP_WORDS[flipWord.replace(/\s|으로|로|넘김|넘기기/g, '')];
+      if (flipWord && !flip) warn(line, '넘기는 방향은 "왼쪽" 또는 "위"로 써 주세요. (왼쪽으로 할게요)');
+      const block = push({ type: 'journal', book: book || '일지', ...(date ? { date } : {}), flip: flip ?? 'left', text: journal[2].trim() }, cond);
+      chars += block.text.length;
+      screen = { kind: 'journal', block, line, loose: true };
+      return;
+    }
+
+    // [사진첩: 제목] + 아래 줄(빈 줄까지) = 사진: img-… | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장에 적을 글
+    const album = t.match(/^\[(?:사진첩|앨범)(?:\s*[:：]\s*([^\]]*))?\]\s*$/);
+    if (album) {
+      narr = chat = null;
+      const title = (album[1] ?? '').trim();
+      if (title.length > ALBUM_LIMITS.title) return fail(line, `사진첩 제목은 ${ALBUM_LIMITS.title}자 이내로 써 주세요.`);
+      const block = push({ type: 'album', ...(title ? { title } : {}), photos: [] }, cond);
+      chars += title.length;
+      screen = { kind: 'album', block, line, loose: true };
+      return;
+    }
+
     const court = t.match(/^\[(매니저\s*노트|점수판)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
     if (court) {
       narr = chat = null;
@@ -705,11 +792,23 @@ export function parseStory(source, options = {}) {
       }
       if (court[1] === '점수판') {
         const teams = label.split('|').map((part) => part.trim());
+        // [점수판: 우리 | 상대 | 자동] 또는 | 자동 2초 → 점수가 저절로 넘어가요
+        const autoWord = teams.length === 3 ? teams[2].match(/^(?:자동|실시간)(?:\s+(.+))?$/) : null;
+        let auto;
+        if (autoWord) {
+          teams.pop();
+          auto = autoWord[1] ? readDuration(autoWord[1].endsWith('초') ? autoWord[1] : `${autoWord[1]}초`) : 1600;
+          if (!Number.isFinite(auto) || auto < 600 || auto > 5000) {
+            warn(line, '자동 점수판은 0.6초~5초 사이로 써 주세요. (1.6초로 할게요)');
+            auto = 1600;
+          }
+        }
         if (label && (teams.length !== 2 || teams.some((part) => !part || part.length > 24))) {
           return fail(line, '팀 이름은 24자 이내로 [점수판: 우리 팀 | 상대 팀]처럼 두 개 적어 주세요.');
         }
         if (pages.length === 1 && /(?:→|->)/.test(pages[0])) {
           const goal = readCourtGoal(pages[0]);
+          if (auto) warn(line, '목표 점수판(-> 25)은 독자가 직접 올려서 자동으로 넘길 수 없어요.');
           if (!goal) return fail(line, '목표 점수는 시작 점수보다 크게 적어 주세요. 예: 24:24 -> 25 (0~99)');
           push({ type:'scoreboard', homeName:teams[0] || '우리 팀', awayName:teams[1] || '상대 팀', ...goal }, cond);
           return;
@@ -718,7 +817,7 @@ export function parseStory(source, options = {}) {
         if (scores.some((score) => score === null)) {
           return fail(line, '점수는 0~99를 써서 23:23 | 24:23처럼 적어 주세요.');
         }
-        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores }, cond);
+        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores, ...(auto ? { auto } : {}) }, cond);
       } else {
         if (label.length > 60 || pages.some((page) => page.length > COURT_NOTE_LIMIT)) {
           return fail(line, `노트 제목은 60자, 한 장은 ${COURT_NOTE_LIMIT}자 이내로 써 주세요.`);
@@ -777,7 +876,11 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/);
+    const typeBeforeMono = t.match(/^\[(타자기?(?:\s*[:：]\s*소리\s*)?)\]\s*(\[(?:독백|혼잣말)\])\s*(.*)$/);
+    if (typeBeforeMono) return handle(`${typeBeforeMono[2]} [${typeBeforeMono[1]}] ${typeBeforeMono[3]}`, line, cond);
+    const monologue = t.match(/^\[(독백|혼잣말)\]\s*(.*)$/);
+    const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/)
+      ?? (monologue ? [monologue[0], monologue[1] === '독백' ? '몽글한 독백' : '차가운 혼잣말', monologue[2]] : null);
     if (styled) {
       const { styles, unknown } = decodeTextStyles(styled[1]);
       if (unknown.length) warn(line, `[글꾸미기]에서 쓸 수 없는 스타일: ${unknown.join(', ')}`);
@@ -795,11 +898,15 @@ export function parseStory(source, options = {}) {
     }
 
     // 지문 연출과 소리는 어느 쪽을 먼저 써도 같은 문단에 붙어요.
-    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?|피|창문|암전|흔들림|크게|작게|독자호명|스포)|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
+    const fxBeforeSound = t.match(/^(\[(?:(?:타자기?)(?:\s*[:：]\s*소리\s*)?|(?:피|창문|흔들림|크게|작게|독자호명|스포)|암전(?:\s*[:：]\s*[^\]]*)?|글리치(?:\s*[:：]\s*[^\]]*)?)\])\s*(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
     if (fxBeforeSound) return handle(`${fxBeforeSound[2]} ${fxBeforeSound[1]} ${fxBeforeSound[3]}`, line, cond);
     const sound = t.match(/^\[소리\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
     if (sound) {
-      const name = resolveSoundEffect(sound[1].trim());
+      const [label, count, ...extra] = sound[1].split('|').map((value) => value.trim());
+      const name = resolveSoundEffect(label);
+      const repeat = count === undefined ? 1 : Number(count.replace(/\s*(?:회|번)$/, ''));
+      if (extra.length || ![1, 2, 3].includes(repeat)) warn(line, '효과음 반복은 1~3회로 적어 주세요. 예: [소리: 철컥 | 3회]');
+      const cue = { sfx: name, ...([2, 3].includes(repeat) && !extra.length ? { sfxRepeat: repeat } : {}) };
       const body = sound[2].trim();
       narr = chat = null;
       if (!name) {
@@ -809,14 +916,14 @@ export function parseStory(source, options = {}) {
       }
       flushDivider(line, cond);
       if (!body) {
-        push({ type: 'sound', sfx: name }, cond);
+        push({ type: 'sound', ...cue }, cond);
         return;
       }
       const start = scene.blocks.length;
       handle(body, line, cond);
-      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
-      if (target && !target.sfx) target.sfx = name;
-      else if (!target) scene.blocks.splice(start, 0, { type: 'sound', sfx: name, ...(cond ? { if: cond } : {}) });
+      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'notify', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
+      if (target && !target.sfx) Object.assign(target, cue);
+      else scene.blocks.splice(start, 0, { type: 'sound', ...cue, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
       narr = chat = null;
       return;
@@ -844,6 +951,24 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const matchClock = t.match(/^\[경기시계\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (matchClock) {
+      narr = chat = null;
+      const [name, ...args] = matchClock[1].split('|').map((v) => v.trim());
+      const action = { 시작: 'start', 갱신: 'set', 종료: 'end', 숨김: 'end' }[name];
+      const ms = action === 'end' ? null : matchClockMs(args.at(-1));
+      if (!action || args.length !== ({ start: 2, set: 1, end: 0 }[action]) || (action !== 'end' && ms === null) ||
+          (action === 'start' && (!args[0] || args[0].length > 24))) {
+        fail(line, '경기시계는 [경기시계: 시작 | 4Q | 00:18.4], [경기시계: 갱신 | 00:07.2], [경기시계: 종료]로 써 주세요.');
+      } else {
+        flushDivider(line, cond);
+        push({ type: 'matchclock', action, ...(action === 'start' ? { label: args[0] } : {}),
+          ...(ms === null ? {} : { time: formatMatchClock(ms) }) }, cond);
+      }
+      if (matchClock[2].trim()) handle(matchClock[2].trim(), line, cond);
+      return;
+    }
+
     const clockNotice = t.match(/^\[공지\s*[:：]\s*시계\s*\]\s*(.*)$/);
     const clock = t.match(/^\[시계(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/)
       ?? (clockNotice ? [clockNotice[0], clockNotice[1], ''] : null);
@@ -858,6 +983,30 @@ export function parseStory(source, options = {}) {
         push({ type: 'clock', time, ...(date ? { date: date.slice(0, 40) } : {}), ...(status ? { status: status.slice(0, 40) } : {}) }, cond);
       }
       if (clock[2].trim()) handle(clock[2].trim(), line, cond);
+      return;
+    }
+
+    if (/^\[마지막\s*읽음\]$/.test(t)) {
+      if (!chat || chat.key !== condKey(cond) || pending.room || pending.divider ||
+          !chat.block.messages.slice(chat.block.messages.findLastIndex((m) => m.readAll === true) + 1).some((m) => m.from === 'me')) {
+        warn(line, '[마지막 읽음]은 같은 대화방에서 @나: 말풍선을 보낸 뒤에 넣어 주세요.');
+      } else {
+        anchors.set(line, { sceneId: scene.id, block: chat.block });
+        chat.block.messages.push({ readAll: true });
+      }
+      return;
+    }
+
+    const together = t.match(/^\[동시\s*발송\]\s*(.*)$/);
+    if (together) {
+      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음)[^\]]*\]\s*)*@/.test(together[1])) {
+        warn(line, '[동시 발송]은 바로 위 말풍선과 함께 보낼 @이름: 줄에 붙여 주세요.');
+        if (together[1]) handle(together[1], line, cond);
+        return;
+      }
+      pending.withPrevious = true;
+      handle(together[1], line, cond);
+      delete pending.withPrevious;
       return;
     }
 
@@ -906,6 +1055,11 @@ export function parseStory(source, options = {}) {
       /** @type {any} */
       const msg = { from, text: said };
       if (cutOnBubble) msg.cutAmbience = true;
+      if (pending.withPrevious) {
+        const previous = chat.block.messages.at(-1);
+        if (previous && typeof previous.text === 'string') msg.withPrevious = true;
+        else warn(line, '동시 발송을 할 수 있는 바로 위 말풍선이 없어요. 날짜 구분선·마지막 읽음 다음에는 새 묶음이 시작돼요.');
+      }
       const readAfter = said.match(READ_AFTER);
       if (readAfter) {
         said = said.slice(0, readAfter.index);
@@ -959,9 +1113,31 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // 장소 배경: [배경: 체육관] → 다음 [배경]까지 본문 뒤에 아주 연한 장소 그림 ([배경: 기본]이면 원래 종이)
+    const place = t.match(/^\[배경\s*[:：]\s*([^\]]+)\]$/);
+    if (place) {
+      narr = null;
+      const word = place[1].replace(/\s+/g, ' ').trim();
+      const mood = PLACE_WORDS[/** @type {keyof typeof PLACE_WORDS} */ (word)] ?? (Object.values(PLACE_WORDS).includes(word) ? word : null);
+      if (mood) push({ type: 'mood', mood }, cond);
+      else warn(line, `[배경: ${word}]은 없는 장소예요. ${Object.keys(PLACE_WORDS).filter((_, i) => i % 2 === 0).join('·')} 중에서 골라 주세요.`);
+      return;
+    }
+
     if (t === '[멈춤]') {
       narr = null;
       push({ type: 'pause', ms: PAUSE_MS }, cond);
+      return;
+    }
+
+    const kakaoAlert = t.match(/^\[알림\s*[:：]\s*(?:카톡|카카오톡)\s*\]\s*(.*)$/);
+    if (kakaoAlert) {
+      narr = chat = null;
+      const [title, text, time, ...extra] = kakaoAlert[1].split('|').map((value) => value.trim());
+      if (!title || !text || extra.length) return fail(line, '카톡 알림은 [알림: 카톡] 보낸 사람 | 메시지 | 시간(선택)으로 써 주세요.');
+      if (time && !CLOCK_TIME.test(time)) return fail(line, '카톡 알림 시간은 17:05처럼 써 주세요.');
+      push({ type: 'notify', app: '카톡', title, text, ...(time ? { time } : {}) }, cond);
+      chars += title.length + text.length;
       return;
     }
 
@@ -1030,7 +1206,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1096,6 +1272,19 @@ export function parseStory(source, options = {}) {
       addRedact(parts, '', line, cond);
       return;
     }
+    // [젖은 시야] 글 / [젖은 시야: 3] 글 → 눈물로 화면이 뿌옇게, 독자가 탭해서 눈을 깜빡여 걷어 내요
+    const teary = t.match(/^\[(?:젖은\s*시야|눈물\s*시야)\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
+    if (teary) {
+      narr = chat = null;
+      const count = (teary[1] ?? '').match(/^(\d+)\s*(?:번|회)?$/);
+      if (teary[1] && !count) warn(line, '[젖은 시야: 3]처럼 깜빡일 횟수(1~5)를 써 주세요. (2번으로 할게요)');
+      const blinks = count ? Number(count[1]) : 2;
+      if (blinks < 1 || blinks > 5) warn(line, '깜빡일 횟수는 1~5번이에요.');
+      if (teary[2].length > 300) return fail(line, '젖은 시야 문장은 300자 이내로 써 주세요.');
+      push({ type: 'teary', text: teary[2].trim(), blinks: Math.min(5, Math.max(1, blinks)) }, cond);
+      chars += teary[2].length;
+      return;
+    }
     // [과호흡] 글 / [과호흡: 강함] 글 → 숨 막히는 연출, [길게 눌러 숨 고르기]로 진정
     const br = t.match(/^\[과호흡\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
     if (br) {
@@ -1138,6 +1327,29 @@ export function parseStory(source, options = {}) {
       const ms = rn[3] ? readDuration(rn[3]) : 2500;
       if (rn[3] && !Number.isFinite(ms)) warn(line, '이름바뀜 시간은 "3초"처럼 써 주세요.');
       push({ type: 'rename', from: rn[1].trim(), to: rn[2].trim(), ms: Number.isFinite(ms) ? ms : 2500 }, cond);
+      return;
+    }
+
+    const blackout = t.match(/^\[암전\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (blackout) {
+      narr = chat = null;
+      const hold = parseBlackoutHold(blackout[1]);
+      if (hold === null) warn(line, '암전 유지 시간은 0~10초로 적어 주세요. 예: [암전: 2.5초]');
+      const timing = hold === null ? {} : { blackoutHoldMs: hold };
+      if (blackout[2].trim()) {
+        push({ type: 'narration', text: blackout[2], fx: 'blackout', ...timing }, cond);
+        chars += blackout[2].length;
+      } else push({ type: 'effect', effect: 'blackout', ...timing }, cond);
+      return;
+    }
+
+    const typedSound = t.match(/^\[타자기?\s*[:：]\s*소리\s*\]\s*(.*)$/);
+    if (typedSound) {
+      if (!typedSound[1].trim()) return warn(line, '[타자: 소리] 다음에 글을 써 주세요.');
+      const start = scene.blocks.length;
+      handle(`[글꾸미기: 타자 소리] ${typedSound[1]}`, line, cond);
+      const target = scene.blocks.slice(start).find((block) => block.type === 'narration');
+      if (target && !target.fx) target.fx = 'type';
       return;
     }
 
@@ -1366,6 +1578,7 @@ export function parseStory(source, options = {}) {
       const prev = scene.blocks[scene.blocks.length - 1];
       if (prev?.type === 'choice' && prev.timer && !prev.options.length) {
         scene.blocks.pop();
+        if (prev.matchClock) fail(line, '경기시계에 연동하는 타이머 아래에는 잠금장치 대신 선택지를 써 주세요.');
         block.timer = prev.timer;
         if (prev.if && !cond) cond = prev.if;
         const t = timers.find((x) => x.block === prev);
@@ -1410,8 +1623,8 @@ export function parseStory(source, options = {}) {
       push(block, cond);
       return { kind, block, line, loose: true };
     }
-    if (kind === 'anon' || kind === 'school') {
-      block = { type: 'board', style: kind, name: arg || (kind === 'anon' ? '익명게시판' : '자유게시판'), title: '', body: '', pages: [{ comments: [] }] };
+    if (Object.hasOwn(BOARD_STYLE_LABELS, kind)) {
+      block = { type: 'board', style: kind, name: arg || (kind === 'school' ? '자유게시판' : BOARD_STYLE_LABELS[kind]), title: '', body: '', pages: [{ comments: [] }] };
     } else if (kind === 'market') block = { type: 'market', app: arg || '동네장터', item: { name: '', price: '', place: '', status: 'selling' }, messages: [] };
     else if (kind === 'dm') block = { type: 'dm', account: arg || 'unknown', messages: [] };
     else if (kind === 'story') {
@@ -1432,6 +1645,21 @@ export function parseStory(source, options = {}) {
   const addPostitLine = (t, line) => {
     const { block } = screen;
     const word = (s) => POSTIT_COLOR_WORDS[/** @type {keyof typeof POSTIT_COLOR_WORDS} */ (s.trim())];
+    const styledNote = t.match(/^(노랑|분홍|하늘|연두|보라)\s*\(([^)]{1,180})\)\s*[:：]\s*(.*)$/);
+    if (styledNote) {
+      if (block.notes.length >= 12) return warn(line, '포스트잇은 12장까지예요.');
+      const note = { color: word(styledNote[1]), text: styledNote[3].trim() };
+      for (const option of styledNote[2].split(/[,，]/)) {
+        const part = option.match(/^\s*([^=]+?)\s*=\s*(.*?)\s*$/);
+        const key = part && Object.hasOwn(POSTIT_STYLE_KEYS, part[1]) ? POSTIT_STYLE_KEYS[part[1]] : null;
+        const value = key === 'label' ? postitLabel(part[2]) : key ? postitStyleValue(key, part[2]) : undefined;
+        if (value) note[key] = value;
+        else warn(line, '포스트잇 모양은 글꼴=문예 명조, 잉크=연필처럼 정해진 값을 써 주세요.');
+      }
+      block.notes.push(note);
+      screen.open = note.text ? null : note;
+      return;
+    }
     const bare = word(t.replace(/[:：]\s*$/, ''));
     const kv = t.match(/^([^:：]{1,6})[:：]\s*(.*)$/);
     const color = bare ?? (kv ? word(kv[1]) : undefined);
@@ -1471,6 +1699,9 @@ export function parseStory(source, options = {}) {
       if (key === '시간') {
         const ms = readDuration(value);
         if (Number.isFinite(ms)) { tm.ms = ms; screen.hasTime = true; } else warn(line, '시간은 "30"(초) 또는 "1분 30초"처럼 써 주세요.');
+      } else if (key === '경기시계') {
+        if (yes || /^(켜기|연동)$/.test(value)) block.matchClock = true;
+        else delete block.matchClock;
       } else if (key === '시간초과' || key === '실패') sceneRef(tm, 'goto', value, line, '시간초과');
       else if (key === '완료' || key === '성공') sceneRef(tm, 'done', value, line, '완료');
       else if (key === '진행') {
@@ -1604,7 +1835,9 @@ export function parseStory(source, options = {}) {
   const finishTimer = () => {
     const { block, line } = screen;
     const tm = block.timer;
-    if (!screen.hasTime) warn(line, '타이머 시간을 써 주세요. 예: 시간: 30 (안 쓰면 30초)');
+    if (block.matchClock && !screen.hasTime) tm.ms = 5000;
+    if (block.matchClock && (tm.ms < 3000 || tm.ms > 10000)) fail(line, '경기시계와 연결하는 타이머는 3~10초로 써 주세요.');
+    if (!screen.hasTime && !block.matchClock) warn(line, '타이머 시간을 써 주세요. 예: 시간: 30 (안 쓰면 30초)');
     const base = `타이머_${safeName(tm.name || String(timers.length))}`;
     if (declareVar(`${base}_성공`, 'flag', line, `${tm.name || '타이머'} 시간 안에 해냄`)) tm.doneEffects.unshift({ set: `${base}_성공`, value: true });
     if (declareVar(`${base}_초과`, 'flag', line, `${tm.name || '타이머'} 시간 초과`)) tm.effects.unshift({ set: `${base}_초과`, value: true });
@@ -1706,9 +1939,10 @@ export function parseStory(source, options = {}) {
       return;
     }
     const route = key.match(/^(성공|실패|완벽|좋음|놓침)(이동|기억)?$/);
-    const slot = route && outcomeKeys(block.type).find((id) => SPORT_OUTCOMES[id] === route[1]);
+    const keys = block.type === 'qte' ? ['success', 'fail'] : outcomeKeys(block.type);
+    const slot = route && keys.find((id) => SPORT_OUTCOMES[id] === route[1]);
     if (!slot) {
-      const labels = outcomeKeys(block.type).map((id) => SPORT_OUTCOMES[id]);
+      const labels = keys.map((id) => SPORT_OUTCOMES[id]);
       return fail(line, `이 블록의 반응 이름은 ${labels.join('·')}예요. 뒤에 ‘이동’이나 ‘기억’을 붙일 수 있어요.`);
     }
     const outcome = block[slot];
@@ -1748,12 +1982,64 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
-    if (kind === 'address' || kind === 'systext') {
+    if (kind === 'album') {
+      const part = t.match(/^(사진|마지막)\s*[:：]\s*(.*)$/);
+      if (!part) return warn(line, '사진첩에는 "사진: img-… | 메모", "사진: 글로 남긴 장면", "마지막: 글" 줄을 써 주세요.');
+      const value = part[2].trim();
+      if (part[1] === '마지막') {
+        if (value.length > ALBUM_LIMITS.last) return fail(line, `마지막 장의 글은 ${ALBUM_LIMITS.last}자 이내로 써 주세요.`);
+        if (value) block.last = value;
+        return;
+      }
+      const sep = value.indexOf('|');
+      const head = (sep < 0 ? value : value.slice(0, sep)).trim();
+      const asset = IMAGE_ID.test(head) ? head : '';
+      if (!asset && /^img-/i.test(head)) return fail(line, '사진 ID가 올바르지 않아요. 「사진 넣기」로 올린 뒤 나오는 img-… 를 그대로 써 주세요.');
+      const text = (asset ? (sep < 0 ? '' : value.slice(sep + 1)) : value).trim();
+      if (!asset && !text) return warn(line, '사진: 뒤에 사진 ID나 장면 글을 써 주세요.');
+      if (text.length > ALBUM_LIMITS.text) return fail(line, `사진 메모는 ${ALBUM_LIMITS.text}자 이내로 써 주세요.`);
+      if (block.photos.length >= ALBUM_LIMITS.photos) return warn(line, `사진첩은 ${ALBUM_LIMITS.photos}장까지예요.`);
+      block.photos.push(asset ? { asset, text } : { text });
+      return;
+    }
+    // 눈물: 2  ← 일지를 쓰는 도중 눈물이 떨어져 글씨가 번져요 (1~5방울)
+    const tearLine = kind === 'journal' ? t.match(/^눈물\s*[:：]\s*(\d+)\s*(?:방울)?$/) : null;
+    if (tearLine) {
+      const n = Number(tearLine[1]);
+      if (n < 1 || n > JOURNAL_LIMITS.tears) return warn(line, `눈물은 1~${JOURNAL_LIMITS.tears}방울로 써 주세요.`);
+      block.tears = n;
+      return;
+    }
+    // 낙서: 흘림 | 글  ← 일지의 지난 장에 누가 몰래 남긴 낙서 (다른 글씨체)
+    const doodle = kind === 'journal' ? t.match(/^낙서\s*[:：]\s*(.*)$/) : null;
+    if (doodle) {
+      const parts = doodle[1].split('|').map((s) => s.trim());
+      const hand = parts.length > 1 ? JOURNAL_HAND_WORDS[/** @type {keyof typeof JOURNAL_HAND_WORDS} */ (parts[0].replace(/\s/g, ''))] : undefined;
+      if (parts.length > 1 && !hand) warn(line, `낙서 글씨는 ${Object.keys(JOURNAL_HAND_WORDS).join('·')} 중에 골라요. (흘림으로 할게요)`);
+      const text = (parts.length > 1 ? parts.slice(1).join(' | ') : parts[0]).trim();
+      if (!text) return warn(line, '낙서: 뒤에 남길 글을 써 주세요.');
+      if (text.length > JOURNAL_LIMITS.doodle) return fail(line, `낙서는 ${JOURNAL_LIMITS.doodle}자 이내로 써 주세요.`);
+      block.doodles ??= [];
+      if (block.doodles.length >= JOURNAL_LIMITS.doodles) return warn(line, `낙서는 한 장에 ${JOURNAL_LIMITS.doodles}개까지예요.`);
+      block.doodles.push({ hand: hand ?? 'loose', text });
+      return;
+    }
+    if (kind === 'address' || kind === 'systext' || kind === 'journal') {
       block.text = block.text ? `${block.text}\n${t}` : t;
       return;
     }
     if (['lock', 'silence', 'evidence', 'deduce', 'timer', 'glitch', 'rewrite', 'tune', 'flashlight', 'jigsaw'].includes(kind)) return addSettingLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
+    if (block.type === 'board' && t === '[댓글 쓰기]') {
+      block.compose = true;
+      return;
+    }
+    const afterPost = t.match(/^\[댓글 등록 후(?:\s*[:：]\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
+    if (block.type === 'board' && afterPost) {
+      block.compose = true;
+      block.pages.push({ comments: [], afterPost: true, auto: afterPost[1] ? Math.round(Number(afterPost[1]) * 1000) : 1000 });
+      return;
+    }
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
       if (block.type !== 'board') return warn(line, '[새로고침]은 게시판에만 써요.');
@@ -1792,14 +2078,20 @@ export function parseStory(source, options = {}) {
       if (key === '제목') block.title = value;
       else if (key === '본문') block.body = block.body ? `${block.body}\n${value}` : value;
       else if (key === '작성자') block.author = value;
+      else if (key === '말머리' && (block.style === 'talk' || block.style === 'fan')) block.category = value;
       else if (key === '공감') block.likes = won(value);
       else if (key === '조회') block.views = won(value);
       else {
         const reply = /^ㄴ\s*/.test(key);
-        const name = key.replace(/^ㄴ\s*/, '');
+        const rawName = key.replace(/^ㄴ\s*/, '');
+        const parent = reply ? rawName.match(/^\[([a-z0-9_-]{1,24}|내댓글)\]\s*/i) : null;
+        const tagged = (parent ? rawName.slice(parent[0].length) : rawName).match(/^(.*?)(?:\s+#([a-z0-9_-]{1,24}))?$/i);
+        const name = tagged[1];
         /** @type {any} */
         const c = { name, text: value };
         if (reply) c.reply = true;
+        if (parent) c.parent = parent[1] === '내댓글' ? 'reader' : parent[1];
+        if (tagged[2] && tagged[2] !== 'reader') c.id = tagged[2];
         if (name === '글쓴이' || name === '작성자') c.op = true;
         if (name === '나') c.me = true;
         if (/^[（(]\s*삭제된 댓글입니다\.?\s*[)）]$/.test(value)) { c.deleted = true; c.text = ''; }
@@ -1904,6 +2196,15 @@ export function parseStory(source, options = {}) {
       if (!block.from || !block.to) fail(line, '[화면변조] 아래에 "기존: 이미 나온 문장"과 "변경: 바뀔 문장"을 써 주세요.');
       return;
     }
+    if (screen.kind === 'album') {
+      if (!block.photos.length) fail(line, '[사진첩] 다음 줄부터 "사진: img-… | 메모" 또는 "사진: 장면 글"을 한 줄 이상 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'journal') {
+      if (!block.text.trim()) fail(line, '[일지] 다음 줄부터 그날 쓸 내용을 써 주세요. (빈 줄 전까지)');
+      else if (block.text.length > JOURNAL_LIMITS.text) fail(line, `일지 한 장은 ${JOURNAL_LIMITS.text}자 이내로 써 주세요.`);
+      return;
+    }
     if (screen.kind === 'address' || screen.kind === 'systext') {
       if (!block.text.trim()) warn(line, screen.kind === 'address' ? '[독자호명] 다음 줄에 독자에게 할 말을 써 주세요.' : '시스템창 내용이 비어 있어요.');
       return;
@@ -1916,7 +2217,26 @@ export function parseStory(source, options = {}) {
           : block.type === 'story' ? !block.slides.some((s) => s.text || s.alt || s.poll)
             : !block.items.length && !block.store;
     if (empty) warn(line, '화면 아래에 2칸 들여쓴 줄로 내용을 써 주세요. (「추가 도구」 버튼으로 예시를 넣을 수 있어요)');
-    if (block.type === 'board') block.pages = block.pages.filter((p, i) => i === 0 || p.comments.length);
+    if (block.type === 'board') {
+      block.pages = block.pages.filter((p, i) => i === 0 || p.comments.length);
+      if (block.compose || block.style === 'talk' || block.style === 'fan' ||
+          block.pages.some((p) => p.comments.some((c) => c.id || c.parent))) {
+        const seen = new Set();
+        let afterPost = false;
+        for (const page of block.pages) {
+          afterPost ||= page.afterPost === true;
+          for (const c of page.comments) {
+            if (c.parent === 'reader' ? !afterPost : c.parent && !seen.has(c.parent)) {
+              warn(screen.line, '대댓글 대상은 앞에 쓴 댓글 #번호를 써 주세요. [내댓글]은 [댓글 등록 후] 아래에서 써요.');
+            }
+            if (c.id) {
+              if (seen.has(c.id)) warn(screen.line, '댓글 #번호가 같은 게시판에 두 번 나왔어요.');
+              seen.add(c.id);
+            }
+          }
+        }
+      }
+    }
   };
 
   let lastLine = 0; // 바로 앞 (빈 줄·메모가 아닌) 줄 번호

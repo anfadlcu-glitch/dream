@@ -8,25 +8,31 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { blackoutHold } from './blackout.js';
+import { normalizePostitNote } from './postit.js';
+export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
-import { cleanTextSpans } from './text-spans.js';
+import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
+import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js?v=rally3';
-import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js';
+import { resolveSoundEffect } from './sound-names.js?v=album1';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
+
+import { normalizeVaultPuzzle } from './vault.js';
 
 export const CURRENT_SCHEMA_VERSION = 20;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
   // 4버전: 장르별 블록
-  'item', 'investigate', 'document', 'cctv', 'countdown', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
+  'item', 'investigate', 'document', 'cctv', 'countdown', 'matchclock', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
   // 5버전
   'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote',
   // 6버전: 가상 휴대폰
@@ -47,11 +53,22 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'sound', 'clock', 'notice',
   // 19버전: 장면 배경음·여운·이미지/기록 비교
   'ambient', 'echo', 'compare',
-  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', ...SPORT_BLOCKS];
-/** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
-export const BOARD_STYLES = ['anon', 'school'];
+  'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS,
+  // 손글씨 일지: 탭하면 연필로 써지고, 같은 노트는 지난 장을 넘기고 이어 써요
+  'journal',
+  // 젖은 시야: 눈물로 화면 가장자리가 뿌옇게 번지고, 독자가 눈을 깜빡여 걷어 내요
+  'teary',
+  // 사진첩: 표지를 펼치고 한 장씩 넘기는 앨범 (작가가 올린 사진 또는 글로 된 사진)
+  'album'];
+/** 사진첩 한도: 제목, 사진 장수, 사진 아래 메모, 마지막 빈 장의 글 */
+export const ALBUM_LIMITS = Object.freeze({ title: 40, photos: 8, text: 120, last: 120 });
+/** 젖은 시야에서 깜빡일 수 있는 횟수 */
+export const TEARY_BLINKS = Object.freeze([1, 5]);
+/** 작품 안에서 쓰는 가상 커뮤니티 화면. */
+export const BOARD_STYLE_LABELS = { anon: '익명게시판', school: '학교게시판', talk: '커뮤 토크', fan: '팬 라운지' };
+export const BOARD_STYLES = Object.keys(BOARD_STYLE_LABELS);
+export const BOARD_COMMENT_LENGTH = 300;
 /** 포스트잇 색 */
-export const POSTIT_COLORS = ['yellow', 'pink', 'sky', 'green', 'purple'];
 /** 스토리 배경 그림 (사진을 올리는 대신 정해진 그림) */
 export const STORY_BACKDROPS = ['night', 'rain', 'dusk', 'sea', 'snow', 'cafe', 'bloom'];
 /** 중고거래 상태 */
@@ -150,7 +167,11 @@ export const EFFECTS = [
 ];
 export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate'].includes(effect));
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
-export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep'];
+export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep',
+  // 장소 배경 (본문 뒤에 아주 연한 그림. 다음 장소 배경이 나올 때까지 장면이 바뀌어도 유지)
+  'gym', 'classroom', 'bus', 'cafe', 'corridor', 'paper'];
+/** 장소 배경 8종: 체육관 / 방과 후 교실 / 비 오는 버스 / 빗속 / 심야 카페 / 밤하늘·옥상 / 어두운 복도 / 기본 종이(원래대로) */
+export const PLACE_MOODS = ['gym', 'classroom', 'bus', 'rain', 'cafe', 'night', 'corridor', 'paper'];
 /** 대사 종류: 보통 / 속마음 / 외침 / 속삭임 */
 export const DIALOGUE_KINDS = ['say', 'thought', 'shout', 'whisper', 'phone', 'echo', 'sing'];
 /** 장면 나눔 모양: 구분선 / 점 세 개 / 시간 흐름 / 챕터 제목 */
@@ -178,6 +199,7 @@ export const TUNE_LIMITS = { freq: [1, 2000], tolerance: [0.05, 2] };
 export const BREATH_STRENGTHS = ['normal', 'strong'];
 
 export const TEXT_FORMAT = {
+  delivery: ['thought', 'aside'],
   size: ['small', 'large', 'xlarge'],
   align: ['center', 'right'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],
@@ -185,7 +207,7 @@ export const TEXT_FORMAT = {
   face: ['diary', 'archive'],
   layout: ['quote', 'heading'],
   // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
-  anim: ['typewriter', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
+  anim: ['typewriter', 'typewriterSound', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
 };
 export function cleanFormat(format) {
   if (!isObject(format)) return null;
@@ -242,6 +264,8 @@ const MIGRATIONS = {
   18: (story) => story,
   19: (story) => story,
 };
+
+import { MATCH_CLOCK_ACTIONS, MATCH_FINAL_SECONDS, matchClockMs, formatMatchClock, linkMatchClock } from './matchclock.js';
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const DEFAULT_COLOR = '#8a8a9a';
@@ -301,6 +325,7 @@ export function prepareStory(raw) {
       messengerName: String(c.messengerName || c.name || id),
       color: COLOR.test(c.color ?? '') ? c.color : DEFAULT_COLOR,
     };
+    if (typeof c.avatarAsset !== 'string' || !IMAGE_ID.test(c.avatarAsset)) delete story.characters[id].avatarAsset;
   }
 
   story.variables = isObject(story.variables) ? story.variables : {};
@@ -329,6 +354,12 @@ export function prepareStory(raw) {
       if (b.screenFx !== undefined && !(b.type === 'narration'
         ? INLINE_SCREEN_EFFECTS.includes(b.screenFx)
         : CINEMATIC_BLOCKS.includes(b.type) && cinematicEffect(b.screenFx))) delete b.screenFx;
+      if (b.blackoutHoldMs !== undefined) {
+        const hold = blackoutHold(b.blackoutHoldMs);
+        if (hold !== null && ((b.type === 'effect' && b.effect === 'blackout') ||
+            (b.type === 'narration' && (b.fx === 'blackout' || b.screenFx === 'blackout')))) b.blackoutHoldMs = hold;
+        else delete b.blackoutHoldMs;
+      }
       if (b.type === 'choice' && b.timeLimit !== undefined) {
         const t = Number(b.timeLimit);
         if (Number.isFinite(t) && t > 0) b.timeLimit = Math.min(TIME_LIMIT.max, Math.max(TIME_LIMIT.min, Math.round(t)));
@@ -336,9 +367,22 @@ export function prepareStory(raw) {
       }
       // 숫자 칸은 정해진 범위로 맞춤
       if (b.type === 'dice') b.chance = clampInt(b.chance, 1, 99, 50);
+      if (b.type === 'matchclock') {
+        if (!MATCH_CLOCK_ACTIONS.includes(b.action)) {
+          errors.push(`장면 "${id}"의 경기시계 동작은 start, set, end 중 하나여야 해요.`);
+          continue;
+        }
+        if (b.action !== 'end') {
+          const ms = matchClockMs(b.time);
+          if (ms === null) errors.push(`장면 "${id}"의 경기시계는 00:18.4처럼 시간을 적어 주세요.`);
+          else b.time = formatMatchClock(ms);
+        } else delete b.time;
+        if (b.action === 'start') b.label = str(b.label, 24).trim() || '경기';
+        else delete b.label;
+      }
       if (b.type === 'qte') {
         b.taps = clampInt(b.taps, ...QTE_LIMIT.taps, 10);
-        b.time = clampInt(b.time, ...QTE_LIMIT.time, 5);
+        b.time = clampInt(b.time, ...(b.matchClock === true ? MATCH_FINAL_SECONDS : QTE_LIMIT.time), 5);
       }
       if (b.type === 'choice' && b.style !== undefined && !CHOICE_STYLES.includes(b.style)) delete b.style;
       if (b.type === 'input' && b.style !== undefined && !INPUT_STYLES.includes(b.style)) delete b.style;
@@ -350,7 +394,9 @@ export function prepareStory(raw) {
       if (b.type === 'callend') { if (b.cut !== true) delete b.cut; }
       if (b.type === 'item') normalizeItem(b);
       if (b.type === 'deduce') normalizeDeduce(b);
+      if (b.type === 'vaultPuzzle') normalizeVaultPuzzle(b);
       if ((b.type === 'choice' || b.type === 'input') && b.timer !== undefined) normalizeTimer(b);
+      if (!linkMatchClock(b)) delete b.matchClock;
       if (b.type === 'effect') {
         if (b.strength !== undefined && !GLITCH_STRENGTHS.includes(b.strength)) delete b.strength;
         if (b.ms !== undefined) b.ms = clampInt(b.ms, 300, 5000, 1000); // 너무 오래 깜빡이지 않게 5초까지
@@ -378,6 +424,39 @@ export function prepareStory(raw) {
         if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
         b.text = str(b.text, 300);
       }
+      if (b.type === 'album') {
+        b.title = str(b.title, ALBUM_LIMITS.title).trim();
+        b.photos = (Array.isArray(b.photos) ? b.photos : []).filter(isObject).slice(0, ALBUM_LIMITS.photos).map((photo) => {
+          const out = { text: str(photo.text, ALBUM_LIMITS.text).trim() };
+          if (typeof photo.asset === 'string' && IMAGE_ID.test(photo.asset)) out.asset = photo.asset;
+          return out;
+        }).filter((photo) => photo.asset || photo.text);
+        if (b.last !== undefined) b.last = str(b.last, ALBUM_LIMITS.last).trim();
+        if (!b.last) delete b.last;
+        if (!b.title) delete b.title;
+      }
+      if (b.type === 'teary') {
+        b.text = str(b.text, 300);
+        b.blinks = clampInt(b.blinks, TEARY_BLINKS[0], TEARY_BLINKS[1], 2);
+      }
+      if (b.type === 'journal') {
+        b.book = str(b.book, JOURNAL_LIMITS.book).trim() || '일지';
+        b.text = str(b.text, JOURNAL_LIMITS.text);
+        if (b.date !== undefined) b.date = str(b.date, JOURNAL_LIMITS.date);
+        if (!b.date) delete b.date;
+        if (!JOURNAL_FLIPS.includes(b.flip)) b.flip = 'left';
+        if (b.tears !== undefined) {
+          b.tears = clampInt(b.tears, 0, JOURNAL_LIMITS.tears, 0);
+          if (!b.tears) delete b.tears;
+        }
+        if (b.doodles !== undefined) {
+          b.doodles = (Array.isArray(b.doodles) ? b.doodles : []).filter(isObject).slice(0, JOURNAL_LIMITS.doodles)
+            .map((d) => ({ hand: JOURNAL_HANDS.includes(d.hand) ? d.hand : 'loose', text: str(d.text, JOURNAL_LIMITS.doodle).trim() }))
+            .filter((d) => d.text);
+          if (!b.doodles.length) delete b.doodles;
+        }
+        story.meta.hasSound = true;
+      }
       if (b.type === 'managerNote') {
         b.title = str(b.title, 60);
         b.pages = (Array.isArray(b.pages) ? b.pages : []).slice(0, COURT_PAGE_LIMIT)
@@ -396,6 +475,7 @@ export function prepareStory(raw) {
         b.away = str(b.away, 24).trim();
         b.scores = (Array.isArray(b.scores) ? b.scores : []).slice(0, COURT_PAGE_LIMIT)
           .map(courtScoreFrame).filter(Boolean);
+        if (b.auto !== undefined) b.auto = clampInt(b.auto, 600, 5000, 1600);
       }
       if (b.type === 'receiptWait') {
         b.text = str(b.text, 260);
@@ -466,6 +546,7 @@ export function prepareStory(raw) {
         if (effect) { b.sfx = effect; story.meta.hasSound = true; }
         else delete b.sfx;
       }
+      if (typeof b.sfx !== 'string' || ![2, 3].includes(b.sfxRepeat)) delete b.sfxRepeat;
       if (b.type === 'clock') {
         const time = str(b.time, 30).trim();
         b.time = CLOCK_TIME.test(time) ? time : '–:–';
@@ -601,6 +682,14 @@ export function prepareStory(raw) {
           if (!story.variables[name]) warnings.push(`${where} 기억: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
+      if (block.type === 'vaultPuzzle') {
+        if (!block.data) errors.push(`${where}: 금고 퍼즐의 설정을 확인해 주세요.`);
+        if (block.success?.goto && !Object.hasOwn(story.scenes,block.success.goto)) errors.push(`${where}: 퍼즐 성공 후 이동할 장면이 없어요.`);
+        for (const eff of block.success?.effects ?? []) {
+          const name = eff.set ?? eff.add;
+          if (!Object.hasOwn(story.variables,name)) warnings.push(`${where}: 퍼즐이 바꾸는 변수 "${name}"을(를) 먼저 정의해 주세요.`);
+        }
+      }
       if (block.type === 'deduce') {
         const all = evidenceList(story).map((e) => e.name);
         for (const n of block.need) if (!all.includes(n)) warnings.push(`${where} 추리: 증거 "${n}"을(를) 모으는 곳이 없어요.`);
@@ -647,7 +736,7 @@ export function prepareStory(raw) {
       }
       if (block.type === 'messenger') {
         for (const m of Array.isArray(block.messages) ? block.messages : []) {
-          if (m?.divider !== undefined) continue; // 날짜 구분선
+          if (m?.divider !== undefined || m?.readAll === true) continue; // 카톡 제어 줄
           if (m.from !== 'me' && !story.characters[m.from]) warnings.push(`${where}: 메신저 보낸 사람 "${m.from}"이(가) characters에 없어요.`);
         }
       }
@@ -847,7 +936,7 @@ function normalizeTimer(b) {
     return;
   }
   const out = {
-    ms: clampInt(t.ms, ...TIMER_LIMITS.ms, 30000),
+    ms: clampInt(t.ms, ...((b.type === 'choice' && b.matchClock === true) ? [3000, 10000] : TIMER_LIMITS.ms), b.matchClock === true && b.type === 'choice' ? 5000 : 30000),
     mode: TIMER_MODES.includes(t.mode) ? t.mode : 'real',
     start: TIMER_STARTS.includes(t.start) ? t.start : 'auto',
     effects: Array.isArray(t.effects) ? t.effects.filter(isObject) : [],
@@ -885,13 +974,20 @@ function normalizeScreen(b) {
     if (!BOARD_STYLES.includes(b.style)) b.style = 'anon';
     for (const k of ['name', 'title', 'author']) b[k] = str(b[k], 200);
     b.body = str(b.body);
+    if (b.compose !== true) delete b.compose;
+    if (!str(b.category, 32)) delete b.category;
+    else b.category = str(b.category, 32);
     for (const k of ['likes', 'views']) if (b[k] !== undefined) b[k] = clampInt(b[k], 0, 9999999, 0);
     b.pages = list(b.pages, L.pages).map((p, i) => {
       const page = { comments: list(p.comments, L.comments).map((c) => {
         const out = { name: str(c.name, 40), text: str(c.text, 1000) };
         for (const k of ['reply', 'op', 'me', 'deleted']) if (c[k] === true) out[k] = true;
+        for (const k of ['id', 'parent']) {
+          if (typeof c[k] === 'string' && /^[a-z0-9_-]{1,24}$/i.test(c[k])) out[k] = c[k];
+        }
         return out;
       }) };
+      if (i > 0 && b.compose && p.afterPost === true) page.afterPost = true;
       if (i > 0 && p.auto !== undefined) page.auto = clampInt(p.auto, ...L.autoMs, 5000);
       return page;
     });
@@ -899,7 +995,7 @@ function normalizeScreen(b) {
   }
   if (b.type === 'postit') {
     b.name = str(b.name, 100);
-    b.notes = list(b.notes, L.notes).map((n) => ({ color: POSTIT_COLORS.includes(n.color) ? n.color : 'yellow', text: str(n.text, 200) }));
+    b.notes = list(b.notes, L.notes).map(normalizePostitNote);
   }
   if (b.type === 'market' || b.type === 'dm') {
     b.messages = list(b.messages, L.messages).map((m) => {
@@ -965,13 +1061,31 @@ function normalizeMessengerLook(b) {
     if (Object.keys(clean).length) b.look = clean;
     else delete b.look;
   }
-  for (const m of Array.isArray(b.messages) ? b.messages : []) {
-    if (!isObject(m)) continue;
-    if (m.cutAmbience !== true || m.divider !== undefined) delete m.cutAmbience;
-    if (m.readAfter === undefined) continue;
-    if (m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
-    else delete m.readAfter;
-  }
+  if (!Array.isArray(b.messages)) return;
+  let previousIsBubble = false;
+  let mineSinceRead = false;
+  b.messages = b.messages.filter((m) => {
+    if (!isObject(m)) { previousIsBubble = false; return false; }
+    if (m.readAll === true) {
+      const keep = mineSinceRead;
+      // Keep the previous anchor only if this invalid marker disappears.
+      if (keep) {
+        mineSinceRead = previousIsBubble = false;
+      }
+      return keep;
+    }
+    delete m.readAll;
+    const bubble = m.divider === undefined && typeof m.text === 'string';
+    if (m.withPrevious !== true || !bubble || !previousIsBubble) delete m.withPrevious;
+    previousIsBubble = bubble;
+    if (bubble && m.from === 'me') mineSinceRead = true;
+    if (m.cutAmbience !== true || !bubble) delete m.cutAmbience;
+    if (m.readAfter !== undefined) {
+      if (bubble && m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
+      else delete m.readAfter;
+    }
+    return true;
+  }).map(m => m.readAll === true ? { readAll: true } : m);
 }
 
 function clampInt(v, min, max, fallback) {

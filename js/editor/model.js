@@ -5,6 +5,7 @@
  * 장면·블록 추가/삭제/순서 바꾸기, 새 id 만들기, "이 장면을 어디서 쓰고 있나" 찾기 등.
  */
 import { REFEREE_CALLS } from '../engine/court.js';
+import { vaultExample } from '../engine/vault.js';
 import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
@@ -51,7 +52,7 @@ export const BLOCK_LABELS = {
   poll: { icon: '🗳', label: '투표' },
   quote: { icon: '❝', label: '인용구' },
   phone: { icon: '📱', label: '가상 휴대폰' },
-  board: { icon: '📋', label: '게시판' },
+  board: { icon: '#', label: '게시판' },
   postit: { icon: '🗒', label: '포스트잇' },
   market: { icon: '🥕', label: '중고거래' },
   dm: { icon: '✈', label: 'DM' },
@@ -77,6 +78,7 @@ export const BLOCK_LABELS = {
   jigsaw: { icon: '▦', label: '조각 퍼즐' },
   breath: { icon: '◌', label: '과호흡' },
   sound: { icon: '≋', label: '합성 효과음' },
+  matchclock: { icon: '◴', label: '경기시계' },
   clock: { icon: '◷', label: '폰 시계 확인' },
   notice: { icon: '▱', label: '공지 연출' },
   ambient: { icon: '≈', label: '장면 배경음' },
@@ -88,6 +90,10 @@ export const BLOCK_LABELS = {
   courtCall: { icon: '▸', label: '타임아웃·시합 종료' },
   courtTaping: { icon: '◇', label: '테이핑 해주기' },
   managerNote: { icon: '▤', label: '매니저 노트' },
+  journal: { icon: '✎', label: '손글씨 일지' },
+  teary: { icon: '◍', label: '젖은 시야' },
+  album: { icon: '▣', label: '사진첩' },
+  vaultPuzzle: { icon: '◇', label: '금고 조작 퍼즐' },
   scoreboard: { icon: '▣', label: '점수판 넘기기' },
   imageScene: { icon: '▧', label: '사진 연출' },
 };
@@ -103,7 +109,7 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['scoreboard', 'receive', 'highfive', 'cheer', 'clock', 'managerNote', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    blocks: ['journal', 'teary', 'album', 'managerNote', 'scoreboard', 'receive', 'highfive', 'cheer', 'clock', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
     effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
@@ -123,7 +129,7 @@ export const GENRE_INFO = {
   },
   daily: {
     icon: '☕', label: '일상·학원', desc: '메신저, SNS, 알림, 달력, 검색 화면, 쪽지', theme: 'default',
-    blocks: ['managerNote', 'scoreboard', 'messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
+    blocks: ['journal', 'teary', 'album', 'managerNote', 'scoreboard', 'messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
     effects: ['confetti', 'petals', 'leaves', 'snow', 'rain', 'bubbles', 'sparkle'],
   },
 };
@@ -187,6 +193,7 @@ export function newBlock(type, story) {
   switch (type) {
     case 'narration': return { type, text: '' };
     case 'sound': return { type, sfx: 'knock' };
+    case 'matchclock': return { type, action: 'start', label: '4Q', time: '00:18.4' };
     case 'clock': return { type, time: '01:14' };
     case 'notice': return { type, style: 'toast', text: '' };
     case 'ambient': return { type, mode: 'rain' };
@@ -196,6 +203,10 @@ export function newBlock(type, story) {
     case 'courtCall': return { type, style: 'timeout', text: '', sfx: REFEREE_CALLS.timeout.sound };
     case 'courtTaping': return { type, target: 'wrist', text: '' };
     case 'managerNote': return { type, title: '연습 노트', pages: [''] };
+    case 'journal': return { type, book: '연습 노트', date: '', flip: 'left', text: '' };
+    case 'teary': return { type, text: '', blinks: 2 };
+    case 'album': return { type, title: '', photos: [{ text: '' }] };
+    case 'vaultPuzzle': return vaultExample('clockHands');
     case 'scoreboard': return { type, homeName: '우리 팀', awayName: '상대 팀', home: 24, away: 24, targetHome: 25 };
     case 'tactile': return { type, style: 'flip', front: '', back: '' };
     case 'receiptWait': return { type, text: '', ms: 3000 };
@@ -310,7 +321,7 @@ export function sceneUsage(story, sceneId) {
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
       if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
-      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'cheer'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
+      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'cheer', 'vaultPuzzle'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
       if (['dice', 'qte', 'eyecontact', 'bench', 'catchball', 'cheer'].includes(b.type) && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
       if (b.type === 'receive') {
         for (const [key, label] of [['perfect', '완벽'], ['good', '좋음'], ['miss', '놓침']]) {

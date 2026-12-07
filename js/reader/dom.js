@@ -6,7 +6,7 @@
  *
  * 사용 예: el('button', { class: 'btn', text: '시작', onclick: start })
  */
-import { sliceTextSpans, textSpanChunks } from '../engine/text-spans.js';
+import { sliceTextSpans, textSpanChunks } from '../engine/text-spans.js?v=mono1';
 
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -26,8 +26,13 @@ export function el(tag, props = {}, ...children) {
 }
 
 /** 캐릭터 이름 첫 글자로 만드는 동그란 아바타 */
-export function avatar(character) {
-  return el('span', { class: 'avatar', 'aria-hidden': 'true', vars: { '--c': character.color }, text: Array.from(character.name)[0] ?? '?' });
+export function avatar(character, photo = null) {
+  const node = el('span', { class: 'avatar', 'aria-hidden': 'true', vars: { '--c': character.color }, text: Array.from(character.name)[0] ?? '?' });
+  if (photo?.data) {
+    const img = el('img', { class: 'avatar-photo', src: photo.data, alt: '', onerror: () => img.remove() });
+    node.append(img);
+  }
+  return node;
 }
 
 /**
@@ -64,7 +69,7 @@ export function formatClass(format) {
   if (!format) return '';
   const out = [];
   for (const key of ['bold', 'italic', 'underline', 'strike']) if (format[key]) out.push(`fmt-${key}`);
-  for (const key of ['size', 'align', 'tone', 'anim', 'highlight', 'face', 'layout']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
+  for (const key of ['size', 'align', 'tone', 'anim', 'highlight', 'face', 'layout', 'delivery']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);
   return out.join(' ');
 }
 
@@ -73,7 +78,8 @@ export function formatClass(format) {
  * 연출 끄기·불러오기 중에는 바로 전부 보여 줌
  */
 export async function writeText(node, text, format, ctx, parts = null) {
-  if (format?.anim !== 'typewriter' || ctx.instant || ctx.reduceMotion) {
+  const withSound = format?.anim === 'typewriterSound';
+  if ((!withSound && format?.anim !== 'typewriter') || ctx.instant || ctx.reduceMotion) {
     if (parts) setStyledText(node, parts);
     else setMarkedText(node, text);
     return;
@@ -86,8 +92,10 @@ export async function writeText(node, text, format, ctx, parts = null) {
     if (ctx.skipping?.()) break;
     if (parts) setStyledText(node, parts, i);
     else node.textContent = chars.slice(0, i).join('');
+    const ch = chars[i - 1];
+    if (withSound && ch.trim()) ctx.typingTick?.();
     if (i % 2 === 0) ctx.scroll();
-    await ctx.wait(chars[i - 1] === '\n' ? 220 : 38);
+    await ctx.wait(ch === '\n' ? 220 : 38);
   }
   node.classList.remove('typing');
   if (parts) setStyledText(node, parts);
@@ -127,8 +135,24 @@ export function splitStyledLines(parts) {
   return lines;
 }
 
+// Adjacent styled fragments of one monologue share a single background.
+export function monologueAppender(target, inherited = null) {
+  let active, wrapper;
+  return (style) => {
+    if (style !== active) { active = style; wrapper = null; }
+    if (!style || style === inherited) return target;
+    if (!wrapper) {
+      wrapper = el('span', { class: `fmt-delivery-${style}` });
+      target.append(wrapper);
+    }
+    return wrapper;
+  };
+}
+
 export function setStyledText(node, parts, limit = Infinity) {
   const result = document.createDocumentFragment();
+  const addTo = monologueAppender(result, node.closest('.fmt-delivery-thought') ? 'thought'
+    : node.closest('.fmt-delivery-aside') ? 'aside' : null);
   let remaining = limit;
   for (const {format,text} of parts) {
     if (remaining <= 0) break;
@@ -138,9 +162,12 @@ export function setStyledText(node, parts, limit = Infinity) {
       if (plain.length > remaining) written = plain.slice(0,remaining).join('');
       remaining -= plain.length;
     }
-    const span = el('span', { class: format ? `fmt-inline ${formatClass(format)}` : undefined });
+    const { delivery, ...rest } = format ?? {};
+    if (!written) continue;
+    const cls = formatClass(rest);
+    const span = el('span', { class: cls ? `fmt-inline ${cls}` : undefined });
     setMarkedText(span,written);
-    result.append(...(format ? [span] : span.childNodes));
+    addTo(delivery).append(...(cls ? [span] : span.childNodes));
   }
   node.replaceChildren(result);
 }

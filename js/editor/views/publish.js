@@ -6,12 +6,14 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js';
+import { checkStory } from '../../engine/check.js?v=album1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js';
-import * as api from '../../platform/api.js?v=manage1';
-import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=vault1';
+import * as api from '../../platform/api.js?v=reading1';
+import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=typingtone1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
+import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
+import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
 const publishing = new Map(); // 탭을 바꿔 발행 화면을 다시 띄워도 같은 요청을 또 보내지 않아요.
@@ -72,6 +74,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
     passwordPending: saved.passwordPending === true,
     format: saved.format ?? resolved?.format ?? suggestFormat(story),
     genres: initialPublishGenres(saved, story.meta, resolved),
+    readingMode: initialReadingRecommendation(saved, story.meta, resolved),
     visibility: (paused ? 'private' : resolved?.visibility ?? saved.visibility) === 'private' ? 'private' : 'public',
     hadPassword: !paused && Boolean(saved.hadPassword),
     coverPath: Object.hasOwn(saved, 'coverPath') ? saved.coverPath : resolved?.cover_path ?? null,
@@ -96,7 +99,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
   };
   updateGenreNote();
   // 장르: 눌러서 켜고 끄는 단추
-  const genreBoxes = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '장르' }, GENRES.map((g) => {
+  const genreChips = (genres) => genres.map((g) => {
     const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s.genres.includes(g)), text: g });
     chip.addEventListener('click', () => {
       const on = s.genres.includes(g);
@@ -111,7 +114,12 @@ function form(ctx, box, me, story, saved, initialStatus) {
       remember();
     });
     return chip;
-  }));
+  });
+  const fanWork = FAN_CATEGORIES.includes(story.meta.category);
+  const genreBoxes = el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '장르' },
+    genreChips(fanWork ? GENRES.filter((g) => g !== 'BL' && g !== 'GL') : GENRES));
+  const fanChips = fanWork ? el('div', { class: 'chip-wrap', role: 'group', 'aria-label': '2차 창작 탭' },
+    genreChips(['BL', 'GL'])) : null;
 
   // ── 공개 범위 ──
   const pwInput = el('input', { type: 'password', autocomplete: 'new-password', maxlength: 50, placeholder: s.hadPassword ? '비워 두면 지금 비밀번호 그대로' : '4~50자' });
@@ -263,6 +271,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       const verified = {
         id, title: row.title, visibility: row.visibility, cover_path: row.cover_path,
         blinded: prior?.blinded, updated_at: savedRow.updated_at,
+        reading_mode: row.story.meta.readingMode ?? null,
       };
       publishState = { kind: 'verified', work: verified };
       paused = false;
@@ -348,7 +357,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('h2', { class: 'section-title', text: '분류' }),
       el('dl', { class: 'meta-list' },
         el('dt', { text: '분류' }), el('dd', { text: CATEGORIES[story.meta.category] ?? CATEGORIES.original }),
-        ['fanfic', 'dream'].includes(story.meta.category) ? [el('dt', { text: '원작' }), el('dd', { text: normalizeFandom(story.meta.fandom) || '(안 씀) 작품 정보 탭에서 쓸 수 있어요' })] : null,
+        fanWork ? [el('dt', { text: '원작' }), el('dd', { text: normalizeFandom(story.meta.fandom) || '(안 씀) 작품 정보 탭에서 쓸 수 있어요' })] : null,
         el('dt', { text: '지뢰 태그' }), el('dd', { text: (story.meta.warnings ?? []).join(', ') || '없음' }),
       ),
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
@@ -358,12 +367,26 @@ function form(ctx, box, me, story, saved, initialStatus) {
         '독자가 거르기에서 "외모 묘사 없음"만 골라 볼 수 있어요.'),
       el('span', { class: 'ed-label', text: `장르 (최대 ${MAX_GENRES}개)` }),
       genreBoxes,
+      fanWork ? el('span', { class: 'ed-label', text: '2차 창작 탭' }) : null,
+      fanChips,
+      fanWork ? el('small', { class: 'hint', text: story.meta.category === 'dream'
+        ? '드림 탭에는 자동으로 보여요. BL·GL은 함께 고를 수 있고, 장르 개수에 포함돼요.'
+        : '2차 전체에는 자동으로 보여요. BL·GL은 함께 고를 수 있고, 장르 개수에 포함돼요. 드림 탭에 올리려면 작품 분류를 드림으로 골라 주세요.' }) : null,
       genreNote,
     ),
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '공개 범위' }),
       visibility,
       pwField,
+    ),
+    el('section', { class: 'card' },
+      el('h2', { class: 'section-title', text: '읽기 화면 추천' }),
+      field('권장 모드', selectBox([
+        { value: 'none', label: '추천 안 함' },
+        { value: 'dark', label: '다크 모드 추천' },
+        { value: 'light', label: '라이트 모드 추천' },
+      ], s.readingMode, (v) => { s.readingMode = v; remember(); }),
+      '독자가 읽기 전에 권장 모드로 바꾸거나 지금 화면으로 읽을 수 있어요. 사이트 전체 설정은 바뀌지 않아요.'),
     ),
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '독자와 소통' }),

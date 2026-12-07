@@ -6,8 +6,8 @@
 import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js';
-import { seenEndings, listSlots, loadAuto } from '../engine/saves.js';
+import { prepareStory } from '../engine/story.js?v=album1';
+import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
 import { episodeList, endingProgress } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt, readingTime } from './work-row.js';
@@ -93,14 +93,16 @@ function interactiveActions(story) {
   const hasSaves = listSlots(storage, `w-${id}`).some(Boolean);
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
+  const stale = !auto && loadAuto(storage, `w-${id}`);
   return [
     el('div', { class: 'detail-actions' },
       resume
         ? el('a', { class: 'btn primary big', href: readHref('&continue=1'), text: '이어 읽기' })
-        : el('a', { class: 'btn primary big', href: readHref('&start=1'), text: auto ? '다시 읽기' : '읽기 시작' }),
+        : el('a', { class: 'btn primary big', href: readHref('&start=1'), text: stale ? '처음부터 읽기' : auto ? '다시 읽기' : '읽기 시작' }),
       resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null,
       hasSaves ? el('a', { class: 'btn', href: readHref(), text: '저장한 곳 불러오기' }) : null,
     ),
+    stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     endingBar(story),
   ];
 }
@@ -109,10 +111,12 @@ function generalActions(story) {
   const eps = episodeList(story);
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
+  const stale = !auto && loadAuto(storage, `w-${id}`);
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : '읽기 시작' }),
+      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : stale ? '처음부터 읽기' : '읽기 시작' }),
       resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null),
+    stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     eps.length > 1
       ? el('section', { class: 'ep-section', 'aria-label': '회차 목록' },
         el('h2', { class: 'section-label', text: `회차 ${eps.length}` }),
@@ -197,9 +201,9 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
-  const [entryAction, readerExtras] = story
+  const [entryAction, resumeNotice, readerExtras] = story
     ? (work.format === 'general' ? generalActions(story) : interactiveActions(story))
-    : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null];
+    : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null, null];
 
   page.replaceChildren(...[
     el('div', { class: 'detail-top' },
@@ -210,6 +214,7 @@ async function boot() {
       el('strong', { text: '읽기 전에 확인하세요' }),
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,
     entryAction,
+    resumeNotice,
     work.summary ? el('p', { class: 'detail-summary', text: work.summary }) : null,
     tags.length ? el('ul', { class: 'detail-tags', 'aria-label': '장르·태그' }, tags.map((t) => el('li', { text: t }))) : null,
     el('div', { class: 'detail-meta' }, metaBar(work, mine, needLogin)),

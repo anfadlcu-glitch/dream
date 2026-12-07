@@ -3,7 +3,7 @@
  *
  *   board    { style: 'anon'|'school', name, title, author, body, likes, views, pages: [{ comments, auto? }] }
  *            → 첫 묶음 댓글만 보이고, [새로고침]을 누를 때마다 다음 묶음이 '방금' 올라옴 (auto = 몇 ms 뒤 저절로)
- *   postit   { name, notes: [{ color, text }] }
+ *   postit   { name, notes: [{ color, text, font?, ink?, tilt?, label?, align? }] }
  *   market   { app, item: { name, price, place, status }, manner, meet, messages: [{ from, text | photo }] }
  *   dm       { account, messages: [{ from, text | photo, heart? }], seen? }
  *   delivery { app, store, items: [{ name, qty, price }], fee, request, rider, eta, step }
@@ -13,7 +13,8 @@
  * 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { DELIVERY_STEPS } from '../../engine/story.js';
+import { ensureReaderFont } from '../font-options.js';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=album1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {
@@ -35,101 +36,178 @@ const REFRESH_ICON = ['M20 11a8 8 0 1 0-2.3 5.7', 'M20 4v7h-7'];
 // ─────────────────────────── 게시판 ───────────────────────────
 
 export function drawBoard(block, ctx) {
-  const school = block.style === 'school';
+  const style = Object.hasOwn(BOARD_STYLE_LABELS, block.style) ? block.style : 'anon';
+  const school = style === 'school';
+  const community = style === 'talk' || style === 'fan';
+  const compose = block.compose === true;
   const pages = Array.isArray(block.pages) && block.pages.length ? block.pages : [{ comments: [] }];
+  const threaded = community || compose || pages.some((p) => p.comments?.some((c) => c.id || c.parent));
   const me = ctx.character('me').name;
-  let shown = ctx.instant ? pages.length : 1; // 불러오기·다시 그리기에서는 다 올라온 상태
+  const gated = pages.findIndex((p, i) => i > 0 && p.afterPost);
+  let shown = ctx.instant ? (gated < 0 ? pages.length : gated) : 1;
   let views = block.views ?? (school ? 120 : 0);
-  const list = el('ul', { class: 'bd-comments', 'aria-live': 'polite' });
+  let count = 0, posted = false, timer = 0;
+  let replyTo = null, latest = null;
+  const anchors = new Map();
+  const list = el('ul', { class: 'bd-comments' });
   const countText = el('span', {});
   const viewText = el('span', {});
-  const status = el('span', { class: 'bd-status', 'aria-live': 'polite' });
+  const status = el('span', { class: 'bd-status', role: 'status' });
+  let firstNew = null;
+  const jump = el('button', {
+    class: 'bd-reply-link', type: 'button', text: '새 댓글 보기', hidden: true, onclick: () => {
+      firstNew?.focus({ preventScroll: true });
+      firstNew?.scrollIntoView({ block: 'nearest' });
+    },
+  });
+  const composerHint = el('span', { class: 'bd-compose-hint', text: '작품 속에만 표시되며 다른 독자에게 공개되지 않아요.' });
+  const input = /** @type {HTMLTextAreaElement} */ (el('textarea', {
+    'aria-label': '작품 속 댓글', placeholder: '여기에 댓글을 남겨 보세요', rows: 2, maxlength: BOARD_COMMENT_LENGTH,
+  }));
+  const replyContext = el('span', { class: 'bd-reply-context', role: 'status' });
+  const clearTarget = el('button', { type: 'button', class: 'bd-reply-link', text: '대댓글 취소', hidden: true, onclick: () => target(null) });
 
   const commentName = (c) => {
     if (c.me) return school ? me : '익명(나)';
-    if (c.op) return school ? (block.author || '작성자') : '익명(글쓴이)';
+    if (c.op) return school || community ? ctx.text(block.author || '글쓴이') : '익명(글쓴이)';
     return ctx.text(c.name);
   };
-  const commentNode = (c, fresh) => el('li', { class: `bd-c${c.reply ? ' reply' : ''}${c.op ? ' op' : ''}${c.me ? ' me' : ''}${c.deleted ? ' deleted' : ''}${fresh && !ctx.reduceMotion ? ' new' : ''}` },
-    el('div', { class: 'bd-c-head' },
-      el('span', { class: 'bd-c-name', text: `${c.reply ? 'ㄴ ' : ''}${commentName(c)}` }),
-      fresh ? el('span', { class: 'bd-c-time', text: '방금' }) : null),
-    el('p', { class: 'bd-c-text', text: c.deleted ? '삭제된 댓글입니다.' : ctx.text(c.text) }),
-  );
-  const total = () => pages.slice(0, shown).reduce((n, p) => n + (p.comments?.length ?? 0), 0);
+  const target = (next) => {
+    replyTo = next;
+    replyContext.textContent = next ? `${next.name}에게 답글 쓰기` : '';
+    clearTarget.hidden = !next;
+    input.focus();
+  };
+  const appendComment = (c, fresh, options = {}) => {
+    const parent = options.target || (c.parent ? anchors.get(c.parent) : null) || (c.reply ? latest : null);
+    const nested = Boolean(threaded && (parent || c.reply));
+    const name = commentName(c);
+    const entry = el('li', { tabindex: fresh && threaded ? '-1' : undefined, class: `bd-c${nested || c.reply ? ' reply' : ''}${c.op ? ' op' : ''}${c.me ? ' me' : ''}${c.deleted ? ' deleted' : ''}${fresh && !ctx.reduceMotion ? ' new' : ''}` },
+      el('div', { class: 'bd-c-head' },
+        el('span', { class: 'bd-c-name', text: `${nested || c.reply ? 'ㄴ ' : ''}${name}` }),
+        fresh ? el('span', { class: 'bd-c-time', text: '방금' }) : null),
+      el('p', { class: 'bd-c-text', text: c.deleted ? '삭제된 댓글입니다.' : options.literal ? c.text : ctx.text(c.text) }),
+    );
+    const thread = parent?.thread ?? { root: entry, replies: null };
+    if (parent && threaded) {
+      if (!thread.replies) {
+        thread.replies = el('ul', { class: 'bd-replies', 'aria-label': `${parent.name}의 대댓글` });
+        thread.root.append(thread.replies);
+      }
+      thread.replies.append(entry);
+    } else list.append(entry);
+    const anchor = { name, thread };
+    if (!c.reply && !options.target && !options.literal) latest = anchor;
+    if (options.literal && !anchors.has('reader')) anchors.set('reader', anchor);
+    if (c.id && c.id !== 'reader' && !anchors.has(c.id)) anchors.set(c.id, anchor);
+    if (compose && !c.deleted && !options.literal) {
+      entry.querySelector('.bd-c-head').append(el('button', {
+        class: 'bd-reply-link', type: 'button', 'aria-label': `${name}에게 답글`, text: '답글', onclick: () => target(anchor),
+      }));
+    }
+    count++;
+    return entry;
+  };
   const refreshCounts = () => {
-    countText.textContent = `댓글 ${total()}`;
+    countText.textContent = `댓글 ${count}`;
     viewText.textContent = school || block.views !== undefined ? `조회 ${views.toLocaleString('ko-KR')}` : '';
   };
 
-  for (const page of pages.slice(0, shown)) for (const c of page.comments ?? []) list.append(commentNode(c, false));
+  for (const page of pages.slice(0, shown)) for (const c of page.comments ?? []) appendComment(c, false);
   refreshCounts();
 
-  let timer = 0;
+  const scheduleAuto = () => {
+    const next = pages[shown];
+    if (next?.auto && (!next.afterPost || posted) && (!ctx.instant || compose)) {
+      timer = window.setTimeout(reveal, next.auto);
+    }
+  };
   const reveal = () => {
     clearTimeout(timer);
-    if (!section.isConnected && shown > 1) return;
-    if (shown >= pages.length) {
-      views += 1;
-      refreshCounts();
+    if (!section.isConnected) return;
+    const page = pages[shown];
+    if (!page || (page.afterPost && !posted)) {
+      if (!page) { views += 1; refreshCounts(); }
       status.textContent = '새 댓글이 없어요';
       return;
     }
-    const page = pages[shown];
-    shown += 1;
+    shown++;
     views += 1 + Math.floor(Math.random() * 3);
-    for (const c of page.comments ?? []) list.append(commentNode(c, true));
+    const entries = (page.comments ?? []).map((c) => appendComment(c, true));
+    if (threaded && entries.length) {
+      firstNew = entries[0];
+      jump.hidden = false;
+    }
     status.textContent = `새 댓글 ${page.comments?.length ?? 0}개`;
     refreshCounts();
-    ctx.scroll();
+    if (!compose && !community) ctx.scroll();
     scheduleAuto();
   };
-  const scheduleAuto = () => {
-    const next = pages[shown];
-    if (!ctx.instant && next?.auto) timer = window.setTimeout(reveal, next.auto);
-  };
 
+  const form = compose ? el('form', { class: 'bd-compose', onsubmit: (event) => {
+    event.preventDefault();
+    const value = input.value.trim();
+    if (!value) { status.textContent = '댓글 내용을 써 주세요.'; input.focus(); return; }
+    appendComment({ text: value.slice(0, BOARD_COMMENT_LENGTH), me: true }, true, { literal: true, target: replyTo });
+    input.value = '';
+    replyTo = null;
+    replyContext.textContent = '';
+    clearTarget.hidden = true;
+    status.textContent = '댓글을 남겼어요.';
+    refreshCounts();
+    if (!posted) {
+      posted = true;
+      if (pages[shown]?.afterPost) scheduleAuto();
+    }
+  } }, el('div', { class: 'bd-compose-target' }, replyContext, clearTarget), input,
+  el('div', { class: 'bd-compose-bottom' }, composerHint, el('button', { class: 'bd-send', type: 'submit', text: '등록' }))) : null;
   const refresh = pages.length > 1
     ? el('button', { class: 'bd-refresh', type: 'button', onclick: reveal }, icon(REFRESH_ICON, 16), '새로고침')
     : null;
-
+  const displayName = ctx.text(block.name || BOARD_STYLE_LABELS[style]);
   const head = school
-    ? el('div', { class: 'bd-head' }, icon(['M3 10l9-6 9 6', 'M5 10v9h14v-9', 'M10 19v-5h4v5']), el('b', { text: ctx.text(block.name || '자유게시판') }))
-    : el('div', { class: 'bd-head' }, el('b', { text: ctx.text(block.name || '익명게시판') }), el('span', { text: '익명게시판' }));
+    ? el('div', { class: 'bd-head' }, icon(['M3 10l9-6 9 6', 'M5 10v9h14v-9', 'M10 19v-5h4v5']), el('b', { text: displayName }))
+    : el('div', { class: 'bd-head' }, el('b', { text: displayName }), el('span', { text: BOARD_STYLE_LABELS[style] }));
 
-  const section = el('section', { class: `b-board bd-${school ? 'school' : 'anon'}${ctx.instant ? '' : ' enter'}`, 'aria-label': school ? '학교 게시판' : '익명 게시판' },
+  const section = el('section', { class: `b-board bd-${style}${ctx.instant ? '' : ' enter'}`, 'aria-label': BOARD_STYLE_LABELS[style] },
     head,
     el('article', { class: 'bd-post' },
+      community && block.category ? el('span', { class: 'bd-category', text: ctx.text(block.category) }) : null,
       el('div', { class: 'bd-author' },
-        school ? null : el('span', { class: 'bd-avatar', 'aria-hidden': 'true', text: '?' }),
-        el('b', { text: school ? ctx.text(block.author || '작성자') : '익명' }),
+        style === 'anon' ? el('span', { class: 'bd-avatar', 'aria-hidden': 'true', text: '?' }) : null,
+        el('b', { text: school || community ? ctx.text(block.author || '작성자') : '익명' }),
       ),
       block.title ? el('h3', { class: 'bd-title', text: ctx.text(block.title) }) : null,
       block.body ? el('p', { class: 'bd-body', text: ctx.text(block.body) }) : null,
       el('div', { class: 'bd-meta' }, block.likes !== undefined ? el('span', { text: `공감 ${block.likes}` }) : null, countText, viewText),
     ),
-    list,
-    refresh ? el('div', { class: 'bd-foot' }, refresh, status) : null,
+    list, form,
+    refresh || compose ? el('div', { class: 'bd-foot' }, refresh, status, jump) : null,
   );
   ctx.append(section);
-  scheduleAuto();
+  if (!ctx.instant) scheduleAuto();
+  ctx.onDispose?.(() => clearTimeout(timer));
 }
 
 // ─────────────────────────── 포스트잇 ───────────────────────────
 
-export async function drawPostit(block, ctx) {
+export function drawPostit(block, ctx) {
   const notes = Array.isArray(block.notes) ? block.notes : [];
-  // 한 장이면 크게 한 장, 두 장부터 2열
-  const grid = el('div', { class: `pi-grid${notes.length === 1 ? ' single' : ''}` });
-  ctx.append(el('section', { class: `b-postit${ctx.instant ? '' : ' enter'}`, 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
+  // Build the whole board before inserting it so notes don't take turns
+  // jumping into view or repeatedly moving the reader's scroll position.
+  const authored = notes.some((note) => note.font || note.ink || note.tilt || note.label || note.align);
+  const grid = el('div', { class: `pi-grid${notes.length === 1 ? ' single' : ''}${authored ? ' has-appearance' : ''}` });
+  for (const note of notes) {
+    if (note.font) ensureReaderFont(note.font);
+    grid.append(el('p', {
+      class: `pi-note pi-${note.color}`,
+      'data-note-font': note.font, 'data-note-ink': note.ink, 'data-note-tilt': note.tilt, 'data-note-align': note.align,
+    }, note.label ? el('span', { class: 'pi-label', text: ctx.text(note.label) }) : null, ctx.text(note.text)));
+  }
+  ctx.append(el('section', { class: 'b-postit', 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
     block.name ? el('p', { class: 'pi-name', text: ctx.text(block.name) }) : null,
     grid,
   ));
-  for (const note of notes) {
-    if (!ctx.instant && !ctx.skipping?.()) await ctx.wait(ctx.reduceMotion ? 120 : 380);
-    grid.append(el('p', { class: `pi-note pi-${note.color}${ctx.instant || ctx.reduceMotion ? '' : ' stick'}`, text: ctx.text(note.text) }));
-    ctx.scroll();
-  }
 }
 
 // ─────────────────────────── 안내문·벽보 ───────────────────────────

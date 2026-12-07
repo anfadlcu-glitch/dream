@@ -5,6 +5,7 @@
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { storyChars, storyHook } from '../engine/summary.js';
 import { normalizeStoryImages } from '../engine/image-assets.js';
+import { normalizeReadingMode } from '../reader/mode.js?v=reading1';
 
 /** @returns 문제 설명 또는 null(괜찮음) */
 export function validateNickname(nickname) {
@@ -40,7 +41,7 @@ export function suggestFormat(story) {
 
 /**
  * 발행할 작품 한 줄(row) 만들기 + 검사
- * settings: { format, genres, visibility, password, coverPath, coverSource, hasNewCover, isNew, hadPassword, appearance }
+ * settings: { format, genres, visibility, password, coverPath, coverSource, hasNewCover, isNew, hadPassword, appearance, readingMode }
  * 첫 문장(hook)·분량(chars)은 작품 본문에서 자동으로 계산해요
  */
 export function buildWorkRow(story, settings) {
@@ -74,7 +75,10 @@ export function buildWorkRow(story, settings) {
   const linkResult = normalizeLinks(settings.links);
   errors.push(...linkResult.errors);
 
-  const published = { ...story };
+  const published = { ...story, meta: { ...meta } };
+  const readingMode = normalizeReadingMode(settings.readingMode ?? meta.readingMode);
+  if (readingMode) published.meta.readingMode = readingMode;
+  else delete published.meta.readingMode;
   const photos = normalizeStoryImages(story, story.assets, (message) => errors.push(message));
   if (Object.keys(photos).length) published.assets = photos;
   else delete published.assets;
