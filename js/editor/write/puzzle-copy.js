@@ -11,7 +11,8 @@ const FORM = {
   ],
   'paper:managerNote': [['title', '노트 제목 (선택)', 60], ['pages', '노트 내용 (한 줄에 한 장)', COURT_PAGE_LIMIT * (COURT_NOTE_LIMIT + 1), 'required-multi']],
   'device:scoreboard': [['home', '왼쪽 팀 이름 (선택)', 24], ['away', '오른쪽 팀 이름 (선택)', 24],
-    ['scores', '점수 순서 (한 줄에 하나) 또는 24:24 -> 25', COURT_PAGE_LIMIT * 15, 'required-multi']],
+    ['scores', '점수 순서 (한 줄에 하나) 또는 24:24 -> 25', COURT_PAGE_LIMIT * 15, 'required-multi'],
+    ['auto', '점수 순서가 저절로 넘어가게 (실시간 중계)', 0, 'check']],
 
   'device:flashlight': [
     ['text', '화면에 보일 설명', 500, 'multi'],
@@ -98,7 +99,7 @@ export function puzzleCopyLines(id, values) {
       if (goal) return [`[점수판: ${home} | ${away}] ${goal.home}:${goal.away} -> ${goal.targetHome}`];
       const scores = scoreLines.map(courtScoreFrame);
       if (!scores.length || scores.length > COURT_PAGE_LIMIT || scores.some((score) => score === null)) return null;
-      return [`[점수판: ${home} | ${away}] ${scores.join(' | ')}`];
+      return [`[점수판: ${home} | ${away}${values.auto ? ' | 자동' : ''}] ${scores.join(' | ')}`];
     }
     case 'device:flashlight':
       if (!values.clue?.trim()) return null;

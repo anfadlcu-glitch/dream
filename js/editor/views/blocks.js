@@ -4,7 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=journal2';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=live1';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
@@ -26,7 +26,7 @@ import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=insects1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=journal2';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=live1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -725,6 +725,18 @@ function courtBlock(ctx, block, body) {
   for (const [key, label, limit] of note ? [['title', '노트 제목', 60]] :
     [['home', '왼쪽 팀 이름', 24], ['away', '오른쪽 팀 이름', 24]]) {
     body.append(field(label, textInput(block[key], (value) => { block[key] = value; ctx.changed(); }, { maxlength: limit })));
+  }
+  if (!note) {
+    body.append(field('넘기는 방법', selectBox([
+      { value: '', label: '독자가 한 장씩 넘기기' },
+      { value: '1000', label: '저절로 · 빠르게 (1초)' },
+      { value: '1600', label: '저절로 · 보통 (1.6초)' },
+      { value: '2500', label: '저절로 · 천천히 (2.5초)' },
+    ], block.auto ? String(block.auto) : '', (value) => {
+      if (value) block.auto = Number(value);
+      else delete block.auto;
+      ctx.changed();
+    }), '저절로 넘기면 실시간 중계처럼 점수가 바뀌고, 끝나면 이어서 읽어요.'));
   }
   const key = note ? 'pages' : 'scores';
   const hint = el('p', { class: 'hint', 'aria-live': 'polite' });

@@ -108,7 +108,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=journal2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=live1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -778,11 +778,23 @@ export function parseStory(source, options = {}) {
       }
       if (court[1] === '점수판') {
         const teams = label.split('|').map((part) => part.trim());
+        // [점수판: 우리 | 상대 | 자동] 또는 | 자동 2초 → 점수가 저절로 넘어가요
+        const autoWord = teams.length === 3 ? teams[2].match(/^(?:자동|실시간)(?:\s+(.+))?$/) : null;
+        let auto;
+        if (autoWord) {
+          teams.pop();
+          auto = autoWord[1] ? readDuration(autoWord[1].endsWith('초') ? autoWord[1] : `${autoWord[1]}초`) : 1600;
+          if (!Number.isFinite(auto) || auto < 600 || auto > 5000) {
+            warn(line, '자동 점수판은 0.6초~5초 사이로 써 주세요. (1.6초로 할게요)');
+            auto = 1600;
+          }
+        }
         if (label && (teams.length !== 2 || teams.some((part) => !part || part.length > 24))) {
           return fail(line, '팀 이름은 24자 이내로 [점수판: 우리 팀 | 상대 팀]처럼 두 개 적어 주세요.');
         }
         if (pages.length === 1 && /(?:→|->)/.test(pages[0])) {
           const goal = readCourtGoal(pages[0]);
+          if (auto) warn(line, '목표 점수판(-> 25)은 독자가 직접 올려서 자동으로 넘길 수 없어요.');
           if (!goal) return fail(line, '목표 점수는 시작 점수보다 크게 적어 주세요. 예: 24:24 -> 25 (0~99)');
           push({ type:'scoreboard', homeName:teams[0] || '우리 팀', awayName:teams[1] || '상대 팀', ...goal }, cond);
           return;
@@ -791,7 +803,7 @@ export function parseStory(source, options = {}) {
         if (scores.some((score) => score === null)) {
           return fail(line, '점수는 0~99를 써서 23:23 | 24:23처럼 적어 주세요.');
         }
-        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores }, cond);
+        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores, ...(auto ? { auto } : {}) }, cond);
       } else {
         if (label.length > 60 || pages.some((page) => page.length > COURT_NOTE_LIMIT)) {
           return fail(line, `노트 제목은 60자, 한 장은 ${COURT_NOTE_LIMIT}자 이내로 써 주세요.`);

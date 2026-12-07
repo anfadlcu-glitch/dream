@@ -448,6 +448,7 @@ export function prepareStory(raw) {
         b.away = str(b.away, 24).trim();
         b.scores = (Array.isArray(b.scores) ? b.scores : []).slice(0, COURT_PAGE_LIMIT)
           .map(courtScoreFrame).filter(Boolean);
+        if (b.auto !== undefined) b.auto = clampInt(b.auto, 600, 5000, 1600);
       }
       if (b.type === 'receiptWait') {
         b.text = str(b.text, 260);

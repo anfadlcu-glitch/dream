@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=journal2';
+import { prepareStory } from '../../engine/story.js?v=live1';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=journal2';
+import { newGame } from '../../engine/player.js?v=live1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=journal2';
+import { createReader } from '../../reader/renderer.js?v=live1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=journal2';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=live1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=vault1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';

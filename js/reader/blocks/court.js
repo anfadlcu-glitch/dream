@@ -121,8 +121,74 @@ function drawGoalScoreboard(block, ctx) {
   return 1;
 }
 
+/** 실시간 점수판: 정해 둔 점수가 저절로 하나씩 넘어가고, 끝나면 잠깐 멈췄다가 이어서 읽어요. 탭하면 끝까지. */
+function drawLiveScoreboard(block, ctx) {
+  const names = [ctx.text(block.home || '우리 팀'), ctx.text(block.away || '상대 팀')];
+  const scores = block.scores;
+  const last = scores.length - 1;
+  const still = Boolean(ctx.instant || ctx.reduceMotion || ctx.readAll || ctx.skipping?.() ||
+    globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  let at = still ? last : 0;
+  let timer = 0;
+  let finished = false;
+  const digits = [el('strong', { class: 'court-score' }), el('strong', { class: 'court-score' })];
+  const spoken = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
+  const hint = el('p', { class: 'court-goal-hint' });
+  const card = el('section', { class: 'b-court court-scoreboard court-live', 'aria-label': '경기 점수판' },
+    el('header', { class: 'court-head' },
+      el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: 'LIVE / SCORE' }),
+      el('h3', { text: '경기 점수판' })),
+    el('div', { class: 'court-score-pair' }, names.map((name, i) =>
+      el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: name }), digits[i]))),
+    ctx.instant ? null : hint, spoken);
+  const show = (animate) => {
+    const parts = scores[at].split(':');
+    digits.forEach((digit, i) => {
+      if (digit.textContent === parts[i]) return;
+      digit.textContent = parts[i];
+      if (animate) {
+        digit.classList.remove('court-digit-flip');
+        digit.getBoundingClientRect();
+        digit.classList.add('court-digit-flip');
+      }
+    });
+    spoken.textContent = `${names[0]} ${parts[0]} 대 ${names[1]} ${parts[1]}`;
+    hint.textContent = at < last ? '탭하면 바로 끝까지' : '';
+  };
+  const stop = ctx.onDispose?.(() => clearTimeout(timer));
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    at = last;
+    show(false);
+    timer = setTimeout(() => {
+      stop?.();
+      if (card.isConnected) ctx.onChoose(0);
+    }, still ? 0 : Math.max(900, block.auto ?? 1600));
+  };
+  const tick = () => {
+    if (!card.isConnected) return;
+    if (at >= last) return finish();
+    at++;
+    show(true);
+    timer = setTimeout(tick, block.auto ?? 1600);
+  };
+  card.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!finished && !ctx.instant) finish();
+  });
+  show(false);
+  ctx.append(card);
+  if (ctx.instant) return 1;
+  if (still || at >= last) finish();
+  else timer = setTimeout(tick, block.auto ?? 1600);
+  return 1;
+}
+
 export function drawScoreboard(block, ctx) {
   if (block.targetHome !== undefined) return drawGoalScoreboard(block, ctx);
+  if (block.auto && block.scores?.length) return drawLiveScoreboard(block, ctx);
   const names = [ctx.text(block.home || '우리 팀'), ctx.text(block.away || '상대 팀')];
   const scores = block.scores?.length ? block.scores : ['–:–'];
   const render = (score) => el('div', { class: 'court-score-pair' }, names.map((name, i) =>
