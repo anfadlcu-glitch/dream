@@ -18,10 +18,10 @@ import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
-import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto } from '../engine/saves.js';
+import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
 import { createReader } from './renderer.js?v=journal1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=reader5';
+import * as screens from './screens.js?v=resume1';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
@@ -123,8 +123,10 @@ function show(node) {
   window.scrollTo(0, 0);
 }
 
-function showTitle() {
+function showTitle({ fromContinue = false } = {}) {
   const id = story.meta.id;
+  const saved = loadAuto(storage, id, story);
+  const stale = !saved && loadAuto(storage, id);
   show(screens.titleScreen({
     story,
     seen: seenEndings(storage, id),
@@ -132,7 +134,9 @@ function showTitle() {
     hasSaves: listSlots(storage, id).some(Boolean),
     settings,
     // 새로고침·창을 닫았다 와도 읽던 자리에서 (자동 저장)
-    onContinue: loadAuto(storage, id, story) ? continueReading : null,
+    onContinue: saved ? continueReading : null,
+    resumeNotice: stale ? UNAVAILABLE_READING_POSITION
+      : fromContinue && !saved ? '이 브라우저에 이어 읽을 기록이 없어요.' : null,
     onStart: (event) => {
       clearAuto(storage, id); // 처음부터 = 이전 진행(기억·수첩·잠금장치 기록) 지우기
       beginReading(null, event);
@@ -172,7 +176,7 @@ function beginReading(fromScene = null, activation = null) {
 /** 자동 저장된 자리에서 이어 읽기 (이름도 그때 것으로) */
 function continueReading(activation = null) {
   const saved = loadAuto(storage, story.meta.id, story);
-  if (!saved) return beginReading(null, activation);
+  if (!saved) return showTitle({ fromContinue: true });
   if (work) recordRecent(storage, work);
   names = saved.names && typeof saved.names === 'object' ? saved.names : resolveNames(story, storage.get('names', {}));
   startReading(saved.game, activation);
@@ -322,8 +326,8 @@ function openSaves(mode) {
     },
     onLoad: (slot) => {
       const data = loadSlot(storage, id, slot);
-      if (!data || !story.scenes[data.game.sceneId]) {
-        toast('이 기록은 불러올 수 없어요');
+      if (!data || !canLoadPosition(story, data.game)) {
+        toast('이 저장 기록의 위치를 지금 원고에서 찾을 수 없어요.');
         return;
       }
       names = resolveNames(story, data.names ?? {});
@@ -395,10 +399,12 @@ async function boot() {
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
   const ep = params.get('ep');
-  if (params.has('continue') && loadAuto(storage, story.meta.id, story)) {
-    // 첫 화면·작품 상세의 [이어 읽기]: 읽던 자리로 바로
-    showTitle();
-    continueReading();
+  if (params.has('continue')) {
+    // 입구(홈)에서는 최신 원고를 모르므로 리더에서 저장 위치를 다시 확인해요.
+    if (loadAuto(storage, story.meta.id, story)) {
+      showTitle();
+      continueReading();
+    } else showTitle({ fromContinue: true });
     return;
   }
   if (!work && params.get('story') === 'sample' && params.get('demo') === '1') {

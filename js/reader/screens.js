@@ -61,7 +61,7 @@ export function storageWarning() {
 }
 
 // ── 타이틀 화면 ──
-export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onContinue = null, onLoad, onCollection, onMotion, onText, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
+export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onContinue = null, resumeNotice = null, onLoad, onCollection, onMotion, onText, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
   const total = Object.keys(story.endings).length;
   return el('div', { class: 'screen title-screen' },
     top,
@@ -74,6 +74,7 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
       ? el('ul', { class: 'tags', 'aria-label': '주의 태그' }, story.meta.warnings.map((w) => el('li', { class: 'tag warn', text: `⚠ ${w}` })))
       : null,
     story.meta.hasSound ? el('p', { class: 'tag', text: '🔊 소리가 있는 작품' }) : null,
+    resumeNotice ? el('p', { class: 'warn-banner', role: 'note', text: resumeNotice }) : null,
     el('div', { class: 'menu-buttons' },
       onContinue ? el('button', { class: 'btn primary big', type: 'button', text: '이어 읽기', onclick: onContinue }) : null,
       el('button', { class: `btn ${onContinue ? '' : 'primary big'}`.trim(), type: 'button', text: '처음부터 읽기', onclick: onStart }),
