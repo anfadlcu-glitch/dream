@@ -4,7 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=journal1';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=journal2';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
@@ -16,7 +16,7 @@ import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
-import { JOURNAL_LIMITS } from '../../engine/journal.js';
+import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
@@ -26,7 +26,7 @@ import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=insects1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=journal1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=journal2';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -630,6 +630,25 @@ function journalBlock(ctx, block, body) {
       block.flip, (v) => { block.flip = v; ctx.changed(); })),
     field('오늘 쓸 내용', textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { maxlength: JOURNAL_LIMITS.text, rows: 5 })),
   );
+  const doodles = Array.isArray(block.doodles) ? block.doodles : [];
+  doodles.forEach((doodle, i) => {
+    body.append(el('div', { class: 'msg' },
+      el('div', { class: 'msg-head' },
+        selectBox(JOURNAL_HANDS.map((value) => ({ value, label: JOURNAL_HAND_LABELS[value] })), doodle.hand ?? 'loose',
+          (v) => { doodle.hand = v; ctx.changed(); }, { 'aria-label': '낙서 글씨' }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
+          doodles.splice(i, 1);
+          if (!doodles.length) delete block.doodles;
+          ctx.changed(); ctx.refresh();
+        } })),
+      textInput(doodle.text, (v) => { doodle.text = v; ctx.changed(); }, { maxlength: JOURNAL_LIMITS.doodle, placeholder: '지난 장에 남은 낙서', 'aria-label': '낙서 내용' }),
+    ));
+  });
+  body.append(smallButton('+ 지난 장에 낙서 남기기', () => {
+    (block.doodles ??= []).push({ hand: 'loose', text: '' });
+    ctx.changed(); ctx.refresh();
+  }, { disabled: doodles.length >= JOURNAL_LIMITS.doodles }),
+  el('p', { class: 'hint', text: '낙서는 독자가 지난 장을 넘기기 전에, 다른 사람 글씨로 지난 장에 보여요.' }));
 }
 
 function compareBlock(ctx, block, body) {

@@ -6,7 +6,7 @@
 import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=journal1';
+import { prepareStory } from '../engine/story.js?v=journal2';
 import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
 import { episodeList, endingProgress } from '../engine/summary.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';

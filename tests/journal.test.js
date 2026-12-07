@@ -82,3 +82,26 @@ test('손글씨 속도는 짧은 글은 천천히, 긴 글은 빠르게 (글자�
   assert.equal(journalPace(600), 26);
   assert.ok(journalPace(100) > 26 && journalPace(100) < 70);
 });
+
+test('낙서: 줄은 지난 장에 보일 다른 글씨 낙서가 되고, 정해진 글씨만 남는다', () => {
+  const p = parseStory(`# 하루
+[일지: 매니저 노트 | 4월 14일]
+블로킹 연습 두 시간.
+낙서: 흘림 | 오야오야, 이 주장의 마음을 몰라주다니 슬퍼~
+낙서: 빨간펜 | 물 마셔라.
+낙서: 리에프 왔다감
+낙서: 무지개 | 이건 흘림으로
+[엔딩: 끝]`);
+  const block = p.story.scenes[Object.keys(p.story.scenes)[0]].blocks[0];
+  assert.equal(block.text, '블로킹 연습 두 시간.');
+  assert.deepEqual(block.doodles, [
+    { hand: 'loose', text: '오야오야, 이 주장의 마음을 몰라주다니 슬퍼~' },
+    { hand: 'red', text: '물 마셔라.' },
+    { hand: 'loose', text: '리에프 왔다감' },
+  ]);
+  assert.ok(p.issues.some((i) => /3개까지/.test(i.message)), '네 번째 낙서는 경고');
+  const { story } = prepareStory({ ...p.story, scenes: { a: { blocks: [{ type: 'journal', book: 'x', text: 'y', doodles: [{ hand: 'css', text: '  hi ' }, { text: '' }, 'bad'] }, { type: 'ending', endingId: Object.keys(p.story.endings)[0] }] } }, start: 'a' });
+  assert.deepEqual(story.scenes.a.blocks[0].doodles, [{ hand: 'loose', text: 'hi' }]);
+  const lines = puzzleCopyLines('paper:journal', { book: '매니저 노트', date: '', text: '오늘', doodle: '꾹꾹 | 켄마 왔다감\n그냥 낙서' });
+  assert.deepEqual(lines, ['[일지: 매니저 노트]', '오늘', '낙서: 꾹꾹 | 켄마 왔다감', '낙서: 그냥 낙서']);
+});

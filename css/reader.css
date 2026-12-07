@@ -3634,6 +3634,16 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   overflow-wrap: anywhere;
 }
 .journal-older .journal-ink { opacity: .9; }
+.journal-doodle {
+  margin: .2rem .4rem 0 auto; width: fit-content; max-width: 88%;
+  line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+  animation: journal-doodle-in .5s ease-out .35s both;
+}
+.journal-doodle[data-hand='loose'] { font-family: 'Dream Scribble', var(--font-hand); font-size: 1.22rem; color: var(--journal-doodle-blue); transform: rotate(-4deg); }
+.journal-doodle[data-hand='round'] { font-family: 'Dream Beads', var(--font-round); font-size: .98rem; color: var(--journal-doodle-pink); transform: rotate(2.5deg); margin-right: 1.4rem; }
+.journal-doodle[data-hand='press'] { font-family: var(--font-hand); font-size: 1.72rem; color: var(--journal-doodle-press); transform: rotate(-1.5deg); text-shadow: .4px .3px 0 currentColor; margin-left: 2.2rem; margin-right: auto; }
+.journal-doodle[data-hand='red'] { font-family: var(--font-hand); font-size: 1.45rem; color: var(--journal-doodle-red); transform: rotate(3deg); }
+@keyframes journal-doodle-in { from { opacity: 0; } to { opacity: 1; } }
 .journal-caret { display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; }
 .journal-pencil {
   position: absolute;
@@ -3676,5 +3686,6 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .journal-pencil, .journal-writing .journal-pencil { display: none; animation: none; }
   .journal-turning { animation: none; }
+  .journal-doodle { animation: none; }
 }
 .journal-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

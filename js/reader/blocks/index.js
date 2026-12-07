@@ -50,7 +50,7 @@ import { drawPhone } from './phone.js?v=phone1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=forum1';
 import { drawStory } from './story.js';
 import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js';
-import { drawJournal } from './journal.js?v=journal1';
+import { drawJournal } from './journal.js?v=journal2';
 import { drawClock } from './clock.js';
 
 import { drawEyecontact, drawWindowdraw } from './sports-touch.js';

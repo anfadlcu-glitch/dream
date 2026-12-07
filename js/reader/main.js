@@ -11,15 +11,15 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=journal1';
-import { newGame } from '../engine/player.js?v=journal1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=journal2';
+import { newGame } from '../engine/player.js?v=journal2';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
-import { createReader } from './renderer.js?v=journal1';
+import { createReader } from './renderer.js?v=journal2';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=resume1';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';

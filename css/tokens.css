@@ -1206,6 +1206,10 @@
   --journal-date: #7A6F60;
   --journal-pencil: #8A6A2E;
   --journal-shadow: rgb(60 48 30 / 0.12);
+  --journal-doodle-blue: #2F5FA8;
+  --journal-doodle-pink: #C2507E;
+  --journal-doodle-red: #C8372D;
+  --journal-doodle-press: #26272B;
 }
 :root[data-mode='dark'] {
   --journal-paper: #211F1C;
@@ -1216,4 +1220,8 @@
   --journal-date: #A89C8A;
   --journal-pencil: #D4AE6A;
   --journal-shadow: rgb(0 0 0 / 0.4);
+  --journal-doodle-blue: #8DB4F0;
+  --journal-doodle-pink: #F09CC0;
+  --journal-doodle-red: #F0857B;
+  --journal-doodle-press: #F1EDE6;
 }

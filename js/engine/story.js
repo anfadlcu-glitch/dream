@@ -14,7 +14,7 @@ export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
-import { JOURNAL_LIMITS, JOURNAL_FLIPS } from './journal.js';
+import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js';
 import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
@@ -422,6 +422,12 @@ export function prepareStory(raw) {
         if (b.date !== undefined) b.date = str(b.date, JOURNAL_LIMITS.date);
         if (!b.date) delete b.date;
         if (!JOURNAL_FLIPS.includes(b.flip)) b.flip = 'left';
+        if (b.doodles !== undefined) {
+          b.doodles = (Array.isArray(b.doodles) ? b.doodles : []).filter(isObject).slice(0, JOURNAL_LIMITS.doodles)
+            .map((d) => ({ hand: JOURNAL_HANDS.includes(d.hand) ? d.hand : 'loose', text: str(d.text, JOURNAL_LIMITS.doodle).trim() }))
+            .filter((d) => d.text);
+          if (!b.doodles.length) delete b.doodles;
+        }
         story.meta.hasSound = true;
       }
       if (b.type === 'managerNote') {

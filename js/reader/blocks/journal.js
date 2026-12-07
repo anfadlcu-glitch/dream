@@ -1,6 +1,11 @@
 // [일지]: 탭하면 연필이 움직이며 손글씨로 써지는 노트.
 // 같은 이름의 노트를 전에 썼다면, 먼저 그 장(어제 장)이 보이고 탭하면 넘어간 뒤 오늘 장을 써요.
 import { el } from '../dom.js';
+import { ensureReaderFont } from '../font-options.js';
+import { JOURNAL_HANDS } from '../../engine/journal.js';
+
+/** 낙서 글씨마다 필요한 글꼴 (사이트에 있는 OFL 글꼴만) */
+const HAND_FONTS = { loose: 'scribble', round: 'roundplay' };
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLIP_MS = 620;
@@ -60,6 +65,14 @@ export function drawJournal(block, ctx) {
   let older = null;
   if (prev && typeof prev.text === 'string') {
     older = page('older', ctx.text(prev.date ?? ''), el('p', { class: 'journal-ink', text: ctx.text(prev.text) }));
+    // 지난 장에 누가 몰래 남긴 낙서 (오늘 일지 블록에 적어 둔 것)
+    const doodles = Array.isArray(block.doodles) ? block.doodles : [];
+    for (const doodle of doodles) {
+      const hand = JOURNAL_HANDS.includes(doodle.hand) ? doodle.hand : 'loose';
+      if (HAND_FONTS[hand]) ensureReaderFont(HAND_FONTS[hand]);
+      older.append(el('p', { class: 'journal-doodle', 'data-hand': hand, text: ctx.text(doodle.text ?? '') }));
+    }
+    if (doodles.length) spoken.textContent = `지난 장에 누가 적어 둔 글: ${doodles.map((d) => ctx.text(d.text ?? '')).join(' / ')}`;
     stack.append(older);
   }
   const hint = el('p', { class: 'journal-hint', 'aria-live': 'polite' });

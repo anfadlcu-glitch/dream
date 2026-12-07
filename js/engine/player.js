@@ -23,7 +23,7 @@ import { applyEffects, createVars } from './state.js';
 import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=journal1';
+import { PLACE_MOODS } from './story.js?v=journal2';
 import { rememberJournal } from './journal.js';
 
 export function newGame(story) {

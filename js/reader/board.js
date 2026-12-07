@@ -8,7 +8,7 @@
  */
 import { el } from './dom.js';
 import { openSheet } from './screens.js';
-import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=journal1';
+import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=journal2';
 
 export const EVIDENCE_ICONS = { photo: '📷', document: '📄', object: '🔑', record: '🗂', testimony: '🗣' };
 const CATEGORY_LABELS = { photo: '사진', document: '문서', object: '물건', record: '기록', testimony: '증언' };

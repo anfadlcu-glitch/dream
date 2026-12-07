@@ -105,10 +105,10 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
-import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS } from '../engine/journal.js';
+import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=journal1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=journal2';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -1943,6 +1943,20 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
+    // 낙서: 흘림 | 글  ← 일지의 지난 장에 누가 몰래 남긴 낙서 (다른 글씨체)
+    const doodle = kind === 'journal' ? t.match(/^낙서\s*[:：]\s*(.*)$/) : null;
+    if (doodle) {
+      const parts = doodle[1].split('|').map((s) => s.trim());
+      const hand = parts.length > 1 ? JOURNAL_HAND_WORDS[/** @type {keyof typeof JOURNAL_HAND_WORDS} */ (parts[0].replace(/\s/g, ''))] : undefined;
+      if (parts.length > 1 && !hand) warn(line, `낙서 글씨는 ${Object.keys(JOURNAL_HAND_WORDS).join('·')} 중에 골라요. (흘림으로 할게요)`);
+      const text = (parts.length > 1 ? parts.slice(1).join(' | ') : parts[0]).trim();
+      if (!text) return warn(line, '낙서: 뒤에 남길 글을 써 주세요.');
+      if (text.length > JOURNAL_LIMITS.doodle) return fail(line, `낙서는 ${JOURNAL_LIMITS.doodle}자 이내로 써 주세요.`);
+      block.doodles ??= [];
+      if (block.doodles.length >= JOURNAL_LIMITS.doodles) return warn(line, `낙서는 한 장에 ${JOURNAL_LIMITS.doodles}개까지예요.`);
+      block.doodles.push({ hand: hand ?? 'loose', text });
+      return;
+    }
     if (kind === 'address' || kind === 'systext' || kind === 'journal') {
       block.text = block.text ? `${block.text}\n${t}` : t;
       return;

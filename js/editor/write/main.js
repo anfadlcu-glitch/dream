@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=journal1';
+import { prepareStory } from '../../engine/story.js?v=journal2';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=journal1';
+import { newGame } from '../../engine/player.js?v=journal2';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=journal1';
+import { createReader } from '../../reader/renderer.js?v=journal2';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=journal1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=journal2';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=vault1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -1097,7 +1097,7 @@ const SYNTAX = [
   ['[공잡기: 2200] 안내', '2200밀리초 동안 다가오는 공을 탭해요. 아래에 성공:, 실패:, 성공이동:, 실패이동:을 붙일 수 있어요.'],
   ['[MVP수첩: 기록지 제목]', '아래에 기록:, 질문:, 후보: 이름을 들여 써요. 후보마다 -> #장면이나 다음 줄에 후보 기억:을 붙일 수 있어요.'],
   ['[매니저 노트: 연습 일지] 첫 장 | 둘째 장', '노트 장을 | 로 나눠 쓰면 독자가 직접 넘겨요. 최대 8장.'],
-  ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요.'],
+  ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요. 내용 아래 「낙서: 흘림 | 글」을 쓰면 넘기기 전 지난 장에 다른 글씨체 낙서가 보여요 (흘림·동글·꾹꾹·빨간펜).'],
   ['[점수판: 우리 팀 | 상대 팀] 24:24 -> 25', '우리 팀 숫자를 탭하면 1점씩 올라가고, 목표 점수에서 자동 진행해요.'],
   ['[점수판: 우리 팀 | 상대 팀] 23:23 | 24:23', '팀 이름과 점수를 순서대로 적으면 점수판을 직접 넘겨요. 최대 8장.'],
   ['[엔딩: 제목]', '엔딩'],

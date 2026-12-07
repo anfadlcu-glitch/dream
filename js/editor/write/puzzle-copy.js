@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
-import { JOURNAL_LIMITS } from '../../engine/journal.js';
+import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js';
 
 const FORM = {
   'device:youtubeMusic': [
@@ -35,6 +35,7 @@ const FORM = {
     ['book', '노트 이름', JOURNAL_LIMITS.book, 'required', '예: 연습 노트'],
     ['date', '날짜 (선택)', JOURNAL_LIMITS.date, '', '4월 12일'],
     ['text', '오늘 쓸 내용', JOURNAL_LIMITS.text, 'required-multi'],
+    ['doodle', '지난 장에 남은 낙서 (선택, 한 줄에 하나 · 글씨: 흘림/동글/꾹꾹/빨간펜)', JOURNAL_LIMITS.doodles * (JOURNAL_LIMITS.doodle + 8), 'multi', '흘림 | 오야오야, 이 주장의 마음을 몰라주다니 슬퍼~'],
     ['up', '지난 장을 위로 넘기기 (안 고르면 왼쪽)', 0, 'check'],
   ],
   'paper:poster': [
@@ -123,8 +124,13 @@ export function puzzleCopyLines(id, values) {
       const body = rows(values.text);
       if (!book || date === null || !body.length || body.some((s) => SYNTAX_START.test(s)) ||
           body.join('\n').length > JOURNAL_LIMITS.text) return null;
+      const doodles = rows(values.doodle).map((s) => {
+        const [first, ...more] = s.split('|').map((part) => part.trim());
+        return more.length && Object.hasOwn(JOURNAL_HAND_WORDS, first) ? { hand: first, text: more.join(' | ') } : { hand: '', text: s };
+      });
+      if (doodles.length > JOURNAL_LIMITS.doodles || doodles.some((d) => !d.text || d.text.length > JOURNAL_LIMITS.doodle)) return null;
       const head = [book, date || (values.up ? '' : null), values.up ? '위' : null].filter((part) => part !== null);
-      return [`[일지: ${head.join(' | ')}]`, ...body];
+      return [`[일지: ${head.join(' | ')}]`, ...body, ...doodles.map((d) => `낙서: ${d.hand ? `${d.hand} | ` : ''}${d.text}`)];
     }
     case 'paper:poster': {
       const title = oneLine(values.title, '],');
@@ -201,7 +207,7 @@ export function openPuzzleCopy(item, onInsert) {
         : item.id === 'device:scoreboard' ? `24:24 -> 25처럼 목표를 적거나, 23:23처럼 한 줄에 한 점수씩 최대 ${COURT_PAGE_LIMIT}개 써 주세요. 팀 이름에는 ]나 | 를 넣을 수 없어요.`
         : item.id === 'device:youtubeMusic' ? '유튜브 주소, 곡 제목과 초를 확인해 주세요. 끝초는 시작초보다 커야 해요.'
         : item.id === 'paper:postit' ? '포스트잇을 한 장 이상 써 주세요 (모두 12장까지). 게시판 이름에는 ] 와 , 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.'
-        : item.id === 'paper:journal' ? `노트 이름과 내용을 써 주세요 (내용은 ${JOURNAL_LIMITS.text}자까지). 이름·날짜에는 | 와 ] 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.`
+        : item.id === 'paper:journal' ? `노트 이름과 내용을 써 주세요 (내용은 ${JOURNAL_LIMITS.text}자까지, 낙서는 ${JOURNAL_LIMITS.doodles}개·${JOURNAL_LIMITS.doodle}자까지). 이름·날짜에는 | 와 ] 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.`
         : item.id === 'paper:poster' ? '제목과 내용을 써 주세요. 제목에는 ] 와 , 를 넣을 수 없고, 내용 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.'
         : item.id === 'notice:위젯' || item.id === 'notice:시계' ? '시간은 01:14처럼 24시간제로 쓰고, 나머지 칸도 확인해 주세요. | 는 넣을 수 없어요.'
         : item.id.startsWith('notice:') || item.id.startsWith('fx:') ? '빈 칸을 채워 주세요. 내용은 한 줄로 쓰고, 이름·제목에는 | 나 ] 를 넣을 수 없어요.'
