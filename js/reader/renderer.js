@@ -470,6 +470,18 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       insideScroller: Boolean(scroller),
       cinematicScroller: scroller,
       thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options, extra.layerSound); },
+      prepareHighfiveContact: () => {
+        if (!extra.instant && !settings.sfxMuted && !settings.reduceMotion) {
+          sfx.prefetchSceneSounds({ blocks: [{ type: 'highfive' }] });
+        }
+      },
+      playHighfiveContact: (event) => {
+        if (extra.instant || !event?.isTrusted || document.hidden || settings.sfxMuted || settings.reduceMotion) return;
+        // The alternative button stops bubbling. Unlock using the actual success
+        // event here, including pointer-up and keyboard button activation.
+        awaken(event);
+        thrillerSound('highfive-clap', undefined, true);
+      },
       playOnce,
       animate,
       skipping: () => fast, // 탭해서 빨리감기 중인지 (타이핑 효과는 바로 끝내요)

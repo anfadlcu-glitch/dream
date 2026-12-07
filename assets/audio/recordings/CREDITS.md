@@ -21,7 +21,7 @@ DREAM은 이 파일을 자체 사이트에서 제공합니다. 재생할 때 외
 | `heartbeat.mp3` | [JonasTisell, #670465](https://freesound.org/people/JonasTisell/sounds/670465/) | Andy Jack self-recorded his resting heartbeat; uploaded by JonasTisell. 44.1 kHz mono MP3 at 80 kbps; edge fades and per-clip peak adjustment. |
 | `heavy-step.mp3` | [jtnewlin13, #349865](https://freesound.org/people/jtnewlin13/sounds/349865/) | Heavy boot footsteps. Trimmed with fades; leveled and encoded to mono MP3. |
 | `heels.mp3` | [akisloukas, #329703](https://freesound.org/people/akisloukas/sounds/329703/) | Hard heel footsteps. Trimmed with fades; leveled and encoded to mono MP3. |
-| `highfive-clap.mp3` | [olehenriksen, #771247](https://freesound.org/people/olehenriksen/sounds/771247/) | one clap extracted from 0.621s to 0.861s |
+| `highfive-clap.mp3` | [olehenriksen, #771247](https://freesound.org/people/olehenriksen/sounds/771247/) | one clap extracted from 0.621s to 0.861s; level raised with short edge fades |
 | `key-jingle.mp3` | [quantumriver, #552161](https://freesound.org/people/quantumriver/sounds/552161/) | Keys jingling. Trimmed with fades; leveled and encoded to mono MP3. |
 | `knock-1.mp3` | [jankooiker, #237937](https://freesound.org/people/jankooiker/sounds/237937/) | One isolated knock from the three recorded knocks. Short de-click fades, peak normalization, mono MP3 encoding. |
 | `knock-2.mp3` | [jankooiker, #237937](https://freesound.org/people/jankooiker/sounds/237937/) | One isolated knock from the three recorded knocks. Short de-click fades, peak normalization, mono MP3 encoding. |

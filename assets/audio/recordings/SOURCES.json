@@ -200,8 +200,8 @@
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "file": "highfive-clap.mp3",
     "downloadUrl": "https://cdn.freesound.org/previews/771/771247_3316599-hq.mp3",
-    "edits": "one clap extracted from 0.621s to 0.861s",
-    "sha256": "3ce0f922515a26fe135bfd501828f514360a0c0c08494231b3a85161f3035fff"
+    "edits": "One clap extracted from 0.621s to 0.861s; transient raised by 6 dB, with short edge fades.",
+    "sha256": "720bb2cf8d01fc2e13f3ba5e93087dc4339b82cd4a77754071702db27e52c2ae"
   },
   "key-jingle.mp3": {
     "sourceUrl": "https://freesound.org/people/quantumriver/sounds/552161/",
