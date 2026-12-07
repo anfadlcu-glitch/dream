@@ -9,7 +9,7 @@ const TYPE_LABELS = {
   input: '잠금장치', investigate: '조사', deduce: '추리', postit: '포스트잇', imageScene: '사진',
   poster: '안내문', redact: '가린 글씨', call: '전화', callquery: '통화 중 선택지', evidence: '증거', item: '단서',
   dm: 'DM', story: '스토리', board: '게시판', flashlight: '손전등', tune: '라디오 주파수',
-  courtCall: '경기 안내', courtTaping: '테이핑',
+  courtCall: '경기 안내', courtTaping: '테이핑', teary: '젖은 시야',
   managerNote: '매니저 노트', journal: '손글씨 일지', scoreboard: '점수판',
   receive: '리시브', highfive: '하이파이브', cheer: '응원 게이지',
   eyecontact: '눈맞춤', windowdraw: '창문에 이어 그리기', bench: '작전타임 보급',

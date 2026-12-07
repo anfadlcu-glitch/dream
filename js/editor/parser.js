@@ -105,14 +105,15 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
-import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=tears1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=live1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=tears1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=tears1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
@@ -1258,6 +1259,19 @@ export function parseStory(source, options = {}) {
       addRedact(parts, '', line, cond);
       return;
     }
+    // [젖은 시야] 글 / [젖은 시야: 3] 글 → 눈물로 화면이 뿌옇게, 독자가 탭해서 눈을 깜빡여 걷어 내요
+    const teary = t.match(/^\[(?:젖은\s*시야|눈물\s*시야)\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
+    if (teary) {
+      narr = chat = null;
+      const count = (teary[1] ?? '').match(/^(\d+)\s*(?:번|회)?$/);
+      if (teary[1] && !count) warn(line, '[젖은 시야: 3]처럼 깜빡일 횟수(1~5)를 써 주세요. (2번으로 할게요)');
+      const blinks = count ? Number(count[1]) : 2;
+      if (blinks < 1 || blinks > 5) warn(line, '깜빡일 횟수는 1~5번이에요.');
+      if (teary[2].length > 300) return fail(line, '젖은 시야 문장은 300자 이내로 써 주세요.');
+      push({ type: 'teary', text: teary[2].trim(), blinks: Math.min(5, Math.max(1, blinks)) }, cond);
+      chars += teary[2].length;
+      return;
+    }
     // [과호흡] 글 / [과호흡: 강함] 글 → 숨 막히는 연출, [길게 눌러 숨 고르기]로 진정
     const br = t.match(/^\[과호흡\s*(?::\s*([^\]]*))?\]\s*(.*)$/);
     if (br) {
@@ -1955,6 +1969,14 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
+    // 눈물: 2  ← 일지를 쓰는 도중 눈물이 떨어져 글씨가 번져요 (1~5방울)
+    const tearLine = kind === 'journal' ? t.match(/^눈물\s*[:：]\s*(\d+)\s*(?:방울)?$/) : null;
+    if (tearLine) {
+      const n = Number(tearLine[1]);
+      if (n < 1 || n > JOURNAL_LIMITS.tears) return warn(line, `눈물은 1~${JOURNAL_LIMITS.tears}방울로 써 주세요.`);
+      block.tears = n;
+      return;
+    }
     // 낙서: 흘림 | 글  ← 일지의 지난 장에 누가 몰래 남긴 낙서 (다른 글씨체)
     const doodle = kind === 'journal' ? t.match(/^낙서\s*[:：]\s*(.*)$/) : null;
     if (doodle) {

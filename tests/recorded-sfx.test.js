@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { RECORDINGS } from '../js/reader/recorded-sfx.js?v=real1';
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS } from '../js/engine/sound-names.js';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, SYNTH_ONLY_SOUNDS } from '../js/engine/sound-names.js';
 
 const assets = new URL('../assets/audio/recordings/', import.meta.url);
 
 test('every selectable sound and auxiliary recording has a file and audited CC0 provenance', async () => {
   const credits = JSON.parse(await readFile(new URL('SOURCES.json', assets), 'utf8'));
-  for (const id of [...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS].map(({ id }) => id)
+  for (const id of [...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS].map(({ id }) => id).filter((id) => !SYNTH_ONLY_SOUNDS.includes(id))
     .concat(['shutter', 'receive-snap', 'highfive-clap', 'paper-unfurl', 'typing-key', 'rain-loop', 'crowd-loop'])) {
     assert.ok(RECORDINGS[id], id);
   }
@@ -22,6 +22,11 @@ test('every selectable sound and auxiliary recording has a file and audited CC0 
     assert.equal(createHash('sha256').update(data).digest('hex'), credits[file].sha256, id);
     assert.ok(data.byteLength > 500 && data.byteLength < 150_000, id);
   }
+});
+
+test('직접 만든 소리는 녹음 파일 없이 합성기로만 재생한다', () => {
+  for (const id of SYNTH_ONLY_SOUNDS) assert.equal(RECORDINGS[id], undefined, id);
+  assert.deepEqual(SYNTH_ONLY_SOUNDS, ['sniffle', 'tear-drop']);
 });
 
 test('recordings respect gesture, repeat, mute, and cancellation before decoding completes', async () => {

@@ -14,11 +14,11 @@ export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
-import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js';
+import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=tears1';
 import { cleanTextSpans } from './text-spans.js?v=mono1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js?v=insects1';
+import { resolveSoundEffect } from './sound-names.js?v=tears1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=chatprofile1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
@@ -55,7 +55,11 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'ambient', 'echo', 'compare',
   'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS,
   // 손글씨 일지: 탭하면 연필로 써지고, 같은 노트는 지난 장을 넘기고 이어 써요
-  'journal'];
+  'journal',
+  // 젖은 시야: 눈물로 화면 가장자리가 뿌옇게 번지고, 독자가 눈을 깜빡여 걷어 내요
+  'teary'];
+/** 젖은 시야에서 깜빡일 수 있는 횟수 */
+export const TEARY_BLINKS = Object.freeze([1, 5]);
 /** 작품 안에서 쓰는 가상 커뮤니티 화면. */
 export const BOARD_STYLE_LABELS = { anon: '익명게시판', school: '학교게시판', talk: '커뮤 토크', fan: '팬 라운지' };
 export const BOARD_STYLES = Object.keys(BOARD_STYLE_LABELS);
@@ -416,12 +420,20 @@ export function prepareStory(raw) {
         if (!Object.hasOwn(TAPING_TARGETS, b.target)) b.target = 'wrist';
         b.text = str(b.text, 300);
       }
+      if (b.type === 'teary') {
+        b.text = str(b.text, 300);
+        b.blinks = clampInt(b.blinks, TEARY_BLINKS[0], TEARY_BLINKS[1], 2);
+      }
       if (b.type === 'journal') {
         b.book = str(b.book, JOURNAL_LIMITS.book).trim() || '일지';
         b.text = str(b.text, JOURNAL_LIMITS.text);
         if (b.date !== undefined) b.date = str(b.date, JOURNAL_LIMITS.date);
         if (!b.date) delete b.date;
         if (!JOURNAL_FLIPS.includes(b.flip)) b.flip = 'left';
+        if (b.tears !== undefined) {
+          b.tears = clampInt(b.tears, 0, JOURNAL_LIMITS.tears, 0);
+          if (!b.tears) delete b.tears;
+        }
         if (b.doodles !== undefined) {
           b.doodles = (Array.isArray(b.doodles) ? b.doodles : []).filter(isObject).slice(0, JOURNAL_LIMITS.doodles)
             .map((d) => ({ hand: JOURNAL_HANDS.includes(d.hand) ? d.hand : 'loose', text: str(d.text, JOURNAL_LIMITS.doodle).trim() }))

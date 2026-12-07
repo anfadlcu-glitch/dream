@@ -2,10 +2,10 @@ import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=typingtone1';
-import { TOOL_GROUPS } from './groups.js?v=forum1';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=tears1';
+import { TOOL_GROUPS } from './groups.js?v=tears1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
-import { soundOptions, previewSound } from './sound-picker.js?v=typingtone1';
+import { soundOptions, previewSound } from './sound-picker.js?v=tears1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 
 export const EFFECT_CATEGORIES = [
@@ -39,7 +39,8 @@ const SYNONYMS = {
   'talk:face': '대면 육성 채팅 없이 왼쪽 오른쪽',
   'notice:시계': '시간 휴대폰 잠금화면',
   'paper:managerNote': '수첩 일지 연습 기록 배구',
-  'paper:journal': '일기 일지 노트 연습 노트 손글씨 연필 필기 다음 날 넘기기 배구 드림',
+  'paper:journal': '일기 일지 노트 연습 노트 손글씨 연필 필기 다음 날 넘기기 배구 드림 눈물 번짐 지운 줄 낙서',
+  'fx:teary': '눈물 울음 우는 시야 흐림 뿌옇게 깜빡 감동 슬픔',
   'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
   'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',

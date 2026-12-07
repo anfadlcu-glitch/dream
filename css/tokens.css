@@ -1210,6 +1210,12 @@
   --journal-doodle-pink: #C2507E;
   --journal-doodle-red: #C8372D;
   --journal-doodle-press: #26272B;
+  --journal-tear: rgb(120 160 210 / 0.20);
+  --journal-tear-edge: rgb(70 110 170 / 0.30);
+  --journal-strike: #3D3F46;
+  --teary-wet: rgb(200 220 240 / 0.28);
+  --teary-shine: rgb(255 255 255 / 0.35);
+  --teary-lid: #0B0B0E;
 }
 :root[data-mode='dark'] {
   --journal-paper: #211F1C;
@@ -1224,4 +1230,10 @@
   --journal-doodle-pink: #F09CC0;
   --journal-doodle-red: #F0857B;
   --journal-doodle-press: #F1EDE6;
+  --journal-tear: rgb(150 190 240 / 0.16);
+  --journal-tear-edge: rgb(150 190 240 / 0.30);
+  --journal-strike: #DAD5CB;
+  --teary-wet: rgb(90 110 140 / 0.30);
+  --teary-shine: rgb(220 235 255 / 0.18);
+  --teary-lid: #000000;
 }

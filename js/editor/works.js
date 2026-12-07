@@ -6,7 +6,7 @@
  *
  * 서버가 없어서 이 브라우저에만 남아요. 그래서 '백업' 탭에서 JSON으로 내려받아 두는 게 중요해요.
  */
-import { prepareStory } from '../engine/story.js?v=live1';
+import { prepareStory } from '../engine/story.js?v=tears1';
 import { randomWorkId } from './model.js';
 
 const LIST = 'editor:works';

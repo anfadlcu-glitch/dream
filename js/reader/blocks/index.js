@@ -49,8 +49,9 @@ import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=forum1';
 import { drawStory } from './story.js';
-import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=live1';
-import { drawJournal } from './journal.js?v=live1';
+import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=tears1';
+import { drawJournal } from './journal.js?v=tears1';
+import { drawTeary } from './teary.js?v=tears1';
 import { drawClock } from './clock.js';
 
 import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
@@ -106,6 +107,7 @@ export const DRAWERS = {
   flashlight: drawFlashlight,
   jigsaw: drawJigsaw,
   breath: drawBreath,
+  teary: drawTeary,
   notify: drawNotify,
   notice: drawNotice,
   break: drawBreak,

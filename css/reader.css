@@ -2724,6 +2724,36 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 .br-label { position: relative; color: var(--color-text); letter-spacing: 0; font-weight: 700; }
 .br-hold.pressing { border-color: var(--color-redact-secret); }
 
+/* 젖은 시야: 가장자리가 눈물로 뿌옇게, 탭하면 눈꺼풀이 감겼다 뜨며 조금씩 걷혀요 */
+.b-teary { margin: 18px 0; }
+.ty-text { margin: 0; line-height: 1.9; }
+.ty-blink { width: 100%; margin-top: 14px; min-height: 48px; }
+.ty-hint { margin: 8px 0 0; text-align: center; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.ty-veil {
+  position: fixed; inset: 0; z-index: 45; cursor: pointer;
+  -webkit-backdrop-filter: blur(var(--ty-blur, 9px)); backdrop-filter: blur(var(--ty-blur, 9px));
+  -webkit-mask-image: radial-gradient(ellipse 62% 55% at 50% 48%, transparent 30%, var(--teary-lid) 78%);
+  mask-image: radial-gradient(ellipse 62% 55% at 50% 48%, transparent 30%, var(--teary-lid) 78%);
+  background: radial-gradient(ellipse 70% 62% at 50% 48%, transparent 40%, var(--teary-wet) 100%);
+  opacity: var(--ty-wet, 1); transition: opacity .9s ease, backdrop-filter .4s ease;
+  animation: ty-swell 3.2s ease-in-out infinite;
+}
+.ty-veil.fade { opacity: 0; pointer-events: none; }
+@keyframes ty-swell { 50% { transform: scale(1.015); } }
+.ty-shine {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 30% 8% at 30% 82%, var(--teary-shine), transparent 70%),
+    radial-gradient(ellipse 22% 6% at 72% 18%, var(--teary-shine), transparent 70%);
+  animation: ty-shine 4s ease-in-out infinite alternate;
+}
+@keyframes ty-shine { to { transform: translate(2%, -1.5%); opacity: .6; } }
+.ty-lid { position: absolute; left: 0; right: 0; height: 51%; background: var(--teary-lid); transform: scaleY(0); }
+.ty-lid-top { top: 0; transform-origin: top center; }
+.ty-lid-bottom { bottom: 0; transform-origin: bottom center; }
+.ty-veil.blinking .ty-lid { animation: ty-blink .26s ease-in-out; }
+@keyframes ty-blink { 50% { transform: scaleY(1); } }
+.b-teary.clear .ty-text { filter: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .br-vignette, .breathing .log, .br-word, .hw-ch, .tn-needle, .jg-piece, .jg-board, .jg-full { animation: none !important; transition: none !important; }
   .b-flash.flash .fl-room::after { animation: none; display: none; }
@@ -3644,6 +3674,27 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .journal-doodle[data-hand='press'] { font-family: var(--font-hand); font-size: 1.72rem; color: var(--journal-doodle-press); transform: rotate(-1.5deg); text-shadow: .4px .3px 0 currentColor; margin-left: 2.2rem; margin-right: auto; }
 .journal-doodle[data-hand='red'] { font-family: var(--font-hand); font-size: 1.45rem; color: var(--journal-doodle-red); transform: rotate(3deg); }
 @keyframes journal-doodle-in { from { opacity: 0; } to { opacity: 1; } }
+.journal-strike { position: relative; }
+.journal-strike::after {
+  content: ''; position: absolute; left: -.1em; right: -.1em; top: 55%; height: 2px; border-radius: 2px;
+  background: var(--journal-strike); transform: scaleX(0) rotate(-1.5deg); transform-origin: left center;
+}
+.journal-strike.is-striking::after { animation: journal-strike .55s ease-in .15s forwards; }
+.journal-strike.is-struck::after { transform: scaleX(1) rotate(-1.5deg); }
+@keyframes journal-strike { to { transform: scaleX(1) rotate(-1.5deg); } }
+.journal-tear { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; }
+.journal-tear::before {
+  content: ''; position: absolute; left: -1.9em; top: -.45em; width: 2.6em; height: 2.1em; border-radius: 48% 52% 55% 45%;
+  background: radial-gradient(circle at 45% 45%, var(--journal-tear) 0 55%, var(--journal-tear-edge) 70%, transparent 74%);
+  -webkit-backdrop-filter: blur(1.6px); backdrop-filter: blur(1.6px);
+  pointer-events: none;
+}
+.journal-tear.is-falling::before { animation: journal-tear-land .7s ease-out both; }
+@keyframes journal-tear-land {
+  0% { transform: translateY(-1.4em) scale(.25); opacity: 0; }
+  35% { transform: translateY(0) scale(.45); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
 .journal-caret { display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; }
 .journal-pencil {
   position: absolute;
@@ -3687,5 +3738,7 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   .journal-pencil, .journal-writing .journal-pencil { display: none; animation: none; }
   .journal-turning { animation: none; }
   .journal-doodle { animation: none; }
+  .journal-strike.is-striking::after { animation: none; transform: scaleX(1) rotate(-1.5deg); }
+  .journal-tear.is-falling::before { animation: none; }
 }
 .journal-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

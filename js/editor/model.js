@@ -91,6 +91,7 @@ export const BLOCK_LABELS = {
   courtTaping: { icon: '◇', label: '테이핑 해주기' },
   managerNote: { icon: '▤', label: '매니저 노트' },
   journal: { icon: '✎', label: '손글씨 일지' },
+  teary: { icon: '◍', label: '젖은 시야' },
   vaultPuzzle: { icon: '◇', label: '금고 조작 퍼즐' },
   scoreboard: { icon: '▣', label: '점수판 넘기기' },
   imageScene: { icon: '▧', label: '사진 연출' },
@@ -107,7 +108,7 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['journal', 'managerNote', 'scoreboard', 'receive', 'highfive', 'cheer', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    blocks: ['journal', 'teary', 'managerNote', 'scoreboard', 'receive', 'highfive', 'cheer', 'eyecontact', 'windowdraw', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
     effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
@@ -127,7 +128,7 @@ export const GENRE_INFO = {
   },
   daily: {
     icon: '☕', label: '일상·학원', desc: '메신저, SNS, 알림, 달력, 검색 화면, 쪽지', theme: 'default',
-    blocks: ['journal', 'managerNote', 'scoreboard', 'messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
+    blocks: ['journal', 'teary', 'managerNote', 'scoreboard', 'messenger', 'sns', 'poll', 'notify', 'calendar', 'search', 'email', 'music', 'photo', 'receipt', 'letter', 'call', 'voice', 'profile', 'gauge', 'item'],
     effects: ['confetti', 'petals', 'leaves', 'snow', 'rain', 'bubbles', 'sparkle'],
   },
 };
@@ -202,6 +203,7 @@ export function newBlock(type, story) {
     case 'courtTaping': return { type, target: 'wrist', text: '' };
     case 'managerNote': return { type, title: '연습 노트', pages: [''] };
     case 'journal': return { type, book: '연습 노트', date: '', flip: 'left', text: '' };
+    case 'teary': return { type, text: '', blinks: 2 };
     case 'vaultPuzzle': return vaultExample('clockHands');
     case 'scoreboard': return { type, homeName: '우리 팀', awayName: '상대 팀', home: 24, away: 24, targetHome: 25 };
     case 'tactile': return { type, style: 'flip', front: '', back: '' };

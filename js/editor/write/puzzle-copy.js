@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
-import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js';
+import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=tears1';
 
 const FORM = {
   'device:youtubeMusic': [
@@ -22,6 +22,7 @@ const FORM = {
   'device:jigsaw': [['title', '퍼즐 제목 (선택)', 60], ['text', '조각을 맞춘 뒤 보여 줄 문구', 600, 'required-multi']],
   'device:tune': [['target', '정답 주파수 (MHz)', 6, 'number'], ['line', '주파수를 맞추면 나올 대사', 300, 'required']],
   'fx:breath': [['text', '숨을 고르기 전에 보여 줄 문구', 1000, 'required']],
+  'fx:teary': [['text', '흐려진 채 보일 문장', 300, 'required'], ['blinks', '깜빡일 횟수 (선택, 1~5)', 1, '', '2']],
 
   // 종이·알림: 예시 대신 작가가 쓴 문구로 넣기
   'paper:postit': [
@@ -36,6 +37,7 @@ const FORM = {
     ['book', '노트 이름', JOURNAL_LIMITS.book, 'required', '예: 연습 노트'],
     ['date', '날짜 (선택)', JOURNAL_LIMITS.date, '', '4월 12일'],
     ['text', '오늘 쓸 내용', JOURNAL_LIMITS.text, 'required-multi'],
+    ['tears', '눈물 방울 (선택, 1~5 · 쓰는 도중 글씨가 번져요)', 1, '', '2'],
     ['doodle', '지난 장에 남은 낙서 (선택, 한 줄에 하나 · 글씨: 흘림/동글/꾹꾹/빨간펜)', JOURNAL_LIMITS.doodles * (JOURNAL_LIMITS.doodle + 8), 'multi', '흘림 | 오야오야, 이 주장의 마음을 몰라주다니 슬퍼~'],
     ['up', '지난 장을 위로 넘기기 (안 고르면 왼쪽)', 0, 'check'],
   ],
@@ -110,6 +112,12 @@ export function puzzleCopyLines(id, values) {
     case 'device:tune':
       if (!values.line?.trim() || !/^\d+(?:\.\d+)?$/.test(target) || Number(target) < 88 || Number(target) > 108) return null;
       return [`[주파수: ${target}]`, ...split('성공대사', values.line)];
+    case 'fx:teary': {
+      const text = oneLine(values.text, '');
+      const blinks = String(values.blinks ?? '').trim();
+      if (!text || (blinks && !/^[1-5]$/.test(blinks))) return null;
+      return [`[젖은 시야${blinks && blinks !== '2' ? `: ${blinks}` : ''}] ${text}`];
+    }
     case 'fx:breath':
       return values.text?.trim() ? [`[과호흡] ${values.text}`] : null;
     case 'paper:postit': {
@@ -131,7 +139,9 @@ export function puzzleCopyLines(id, values) {
       });
       if (doodles.length > JOURNAL_LIMITS.doodles || doodles.some((d) => !d.text || d.text.length > JOURNAL_LIMITS.doodle)) return null;
       const head = [book, date || (values.up ? '' : null), values.up ? '위' : null].filter((part) => part !== null);
-      return [`[일지: ${head.join(' | ')}]`, ...body, ...doodles.map((d) => `낙서: ${d.hand ? `${d.hand} | ` : ''}${d.text}`)];
+      const tears = String(values.tears ?? '').trim();
+      if (tears && !/^[1-5]$/.test(tears)) return null;
+      return [`[일지: ${head.join(' | ')}]`, ...body, ...(tears ? [`눈물: ${tears}`] : []), ...doodles.map((d) => `낙서: ${d.hand ? `${d.hand} | ` : ''}${d.text}`)];
     }
     case 'paper:poster': {
       const title = oneLine(values.title, '],');

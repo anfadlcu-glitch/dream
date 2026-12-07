@@ -105,3 +105,33 @@ test('낙서: 줄은 지난 장에 보일 다른 글씨 낙서가 되고, 정해
   const lines = puzzleCopyLines('paper:journal', { book: '매니저 노트', date: '', text: '오늘', doodle: '꾹꾹 | 켄마 왔다감\n그냥 낙서' });
   assert.deepEqual(lines, ['[일지: 매니저 노트]', '오늘', '낙서: 꾹꾹 | 켄마 왔다감', '낙서: 그냥 낙서']);
 });
+
+test('눈물: 줄과 ~~지운 말~~, [젖은 시야]를 읽고 정해진 범위만 남긴다', async () => {
+  const { journalSegments, journalTearSpots, journalPlainText } = await import('../js/engine/journal.js');
+  const p = parseStory(`# 밤
+[일지: 매니저 노트 | 3월 1일]
+~~선배들 없이 할 수 있을까~~
+할 거다.
+눈물: 2
+
+[젖은 시야: 3] 앞이 잘 안 보였다.
+[젖은 시야] 그래도 웃었다.
+[눈물 시야: 9] 너무 많이.
+[엔딩: 끝]`);
+  const [journal, a, b, c] = p.story.scenes[Object.keys(p.story.scenes)[0]].blocks;
+  assert.equal(journal.text, '~~선배들 없이 할 수 있을까~~\n할 거다.');
+  assert.equal(journal.tears, 2);
+  assert.deepEqual([a.type, a.blinks, a.text], ['teary', 3, '앞이 잘 안 보였다.']);
+  assert.equal(b.blinks, 2);
+  assert.equal(c.blinks, 5);
+  assert.ok(p.issues.some((i) => /1~5번/.test(i.message)));
+  const { story } = prepareStory(p.story);
+  assert.equal(story.scenes[Object.keys(story.scenes)[0]].blocks[0].tears, 2);
+  assert.deepEqual(journalSegments('a ~~b~~ c'), [{ text: 'a ', strike: false }, { text: 'b', strike: true }, { text: ' c', strike: false }]);
+  assert.equal(journalPlainText('~~무서워~~ 괜찮아'), '무서워(지움) 괜찮아');
+  assert.deepEqual(journalTearSpots('하나\n둘\n셋\n넷', 2), [5, 7]);
+  assert.deepEqual(journalTearSpots('짧다', 0), []);
+  assert.deepEqual(rememberJournal({}, { book: 'x', text: 'y', tears: 9 }), { x: { text: 'y', tears: 5 } });
+  assert.deepEqual(puzzleCopyLines('fx:teary', { text: '흐렸다', blinks: '3' }), ['[젖은 시야: 3] 흐렸다']);
+  assert.deepEqual(puzzleCopyLines('paper:journal', { book: '노트', text: '오늘', tears: '2' }), ['[일지: 노트]', '오늘', '눈물: 2']);
+});

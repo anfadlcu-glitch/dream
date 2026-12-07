@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=live1';
+import { prepareStory } from '../../engine/story.js?v=tears1';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=live1';
+import { newGame } from '../../engine/player.js?v=tears1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=live1';
+import { createReader } from '../../reader/renderer.js?v=tears1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=live1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=tears1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=vault1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -33,10 +33,10 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=forum1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=forum1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=tears1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
-import { lineRange, reviewDraft } from './draft-review.js?v=rally3';
+import { lineRange, reviewDraft } from './draft-review.js?v=tears1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=chatprofile1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
@@ -1068,6 +1068,7 @@ const SYNTAX = [
   ['[주파수: 98.5]', '라디오 다이얼. 범위: 88.0 ~ 108.0 · 성공대사: … · 성공: #장면 · 오차: 0.3 · 기억: …. 가까울수록 잡음이 걷히고, 맞춘 채 1초면 성공대사가 손글씨로. 「주파수_98_5」 기억'],
   ['[손전등]', '어둠 속을 손가락 불빛으로 비추기. 단서: … · 금기: … · 금기이동: #장면 · 설명: · 성공: #장면 · 기억: …. 단서를 찾으면 「단서_…」, 금기를 0.8초 비추면 「금기_…」 기억 + 금기이동'],
   ['[조각퍼즐: 찢어진 약도]', '돌아간 종이 4조각을 탭해서 바로 세우기. 내용: … · 성공: #장면 · 기억: …. 맞추면 「퍼즐_찢어진_약도」 기억'],
+  ['[젖은 시야] 글 / [젖은 시야: 3] 글', '눈물로 화면 가장자리가 뿌옇게 번져요. 독자가 화면을 탭할 때마다 눈을 깜빡여 조금씩 걷히고, 숫자만큼 깜빡이면 넘어가요 (기본 2번)'],
   ['[과호흡] 글 / [과호흡: 강함] 글', '가장자리가 어두워지고 숨이 점점 가빠짐 (*별표* 낱말만 미세하게 떨림). 독자가 [길게 눌러 숨 고르기]를 1.5초 해야 넘어가요'],
   ['{지금시각} {요일} {읽은시간} {엔딩수} {$변수}', '읽는 사람의 지금 시각·요일, 이 작품을 연 뒤 지난 시간, 본 엔딩 수, 기억(변수) 값'],
   ['? 선택지  (다음 줄 2칸 들여쓰기 = 반응)', '선택지'],
@@ -1097,7 +1098,7 @@ const SYNTAX = [
   ['[공잡기: 2200] 안내', '2200밀리초 동안 다가오는 공을 탭해요. 아래에 성공:, 실패:, 성공이동:, 실패이동:을 붙일 수 있어요.'],
   ['[MVP수첩: 기록지 제목]', '아래에 기록:, 질문:, 후보: 이름을 들여 써요. 후보마다 -> #장면이나 다음 줄에 후보 기억:을 붙일 수 있어요.'],
   ['[매니저 노트: 연습 일지] 첫 장 | 둘째 장', '노트 장을 | 로 나눠 쓰면 독자가 직접 넘겨요. 최대 8장.'],
-  ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요. 내용 아래 「낙서: 흘림 | 글」을 쓰면 넘기기 전 지난 장에 다른 글씨체 낙서가 보여요 (흘림·동글·꾹꾹·빨간펜).'],
+  ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요. 내용 아래 「낙서: 흘림 | 글」을 쓰면 넘기기 전 지난 장에 다른 글씨체 낙서가 보여요 (흘림·동글·꾹꾹·빨간펜). 「눈물: 2」는 쓰는 도중 눈물이 떨어져 글씨가 번지고, ~~지운 말~~은 쓰고 나서 줄이 그어져요.'],
   ['[점수판: 우리 팀 | 상대 팀] 24:24 -> 25', '우리 팀 숫자를 탭하면 1점씩 올라가고, 목표 점수에서 자동 진행해요.'],
   ['[점수판: 우리 팀 | 상대 팀] 23:23 | 24:23', '팀 이름과 점수를 순서대로 적으면 점수판을 직접 넘겨요. 최대 8장.'],
   ['[엔딩: 제목]', '엔딩'],

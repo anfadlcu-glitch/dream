@@ -1,6 +1,6 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=tears1';
 import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=real1';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=insects1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=tears1';
 
 /**
  * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.
@@ -394,6 +394,18 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, step + 0.012, 0.21, 0.34, 590, { type: 'lowpass', tailHz: 280, attack: 0.018 });
       });
       break;
+    // 훌쩍: 코로 짧게 두 번 들이쉬는 숨. 녹음 없이 잡음만 걸러 만들어요.
+    case 'sniffle':
+      [[0, 0.2, 0.3], [0.3, 0.32, 0.24]].forEach(([offset, length, peak]) => {
+        noise(a, bus, t + offset, length, peak, 1100, { q: 1.4, tailHz: 2600, attack: 0.06 });
+        noise(a, bus, t + offset, length * 0.8, peak * 0.35, 420, { type: 'lowpass', tailHz: 300, attack: 0.05 });
+      });
+      break;
+    // 눈물 툭: 종이에 물방울이 떨어지는 아주 작은 소리
+    case 'tear-drop':
+      tone(a, bus, t, 0.09, 0.07, [980, 520]);
+      noise(a, bus, t, 0.05, 0.16, 1500, { type: 'lowpass', tailHz: 600, attack: 0.002 });
+      break;
     case 'wet-step':
       [0, 0.31, 0.65].forEach((offset) => {
         const step = t + offset;
@@ -603,6 +615,7 @@ const REPEAT_GAP = new Map(Object.entries({
   'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
   'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
   'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,
+  sniffle:.95, 'tear-drop':.5,
 }));
 export function effectCycle(id, spacing = .45) {
   return id === 'knock' ? 2 * spacing + .39 : REPEAT_GAP.get(id) ?? 2.45;

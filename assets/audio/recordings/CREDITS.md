@@ -44,3 +44,7 @@ DREAM은 이 파일을 자체 사이트에서 제공합니다. 재생할 때 외
 | `volleyball-bounce.mp3` | [Rinus_Marais, #655470](https://freesound.org/people/Rinus_Marais/sounds/655470/) | two close impacts from recorded volleyball bounces; description on https://freesound.org/people/Rinus_Marais/ confirms the ball type |
 | `water-drop.mp3` | [florianreichelt, #683102](https://freesound.org/people/florianreichelt/sounds/683102/) | Single recorded water drop repeated three times. Trimmed with fades; leveled and encoded to mono MP3. |
 | `wet-step.mp3` | [Breviceps, #508179](https://freesound.org/people/Breviceps/sounds/508179/) | Wet footsteps. Trimmed with fades; leveled and encoded to mono MP3. |
+
+## 녹음 없이 만든 소리
+
+`훌쩍`(sniffle)과 `눈물 툭`(tear-drop)은 녹음 파일이 없습니다. 독자의 브라우저가 Web Audio로 잡음과 음을 걸러 그 자리에서 만들어요 (`js/reader/sfx.js`). 다른 사람의 녹음을 쓰지 않으므로 저작권이나 출처 표시가 필요 없습니다.
