@@ -34,7 +34,6 @@ export const EXTENDED_SOUND_EFFECTS = Object.freeze([
   { id: 'court-match-end', label: '경기 종료 휘슬' },
   { id: 'volleyball-bounce', label: '배구공 탕 탕' },
   { id: 'court-shoe-squeak', label: '배구화 끼긱 끼긱' },
-  // 녹음 파일 없이 브라우저가 직접 만드는 소리 (저작권 걱정 없음)
   { id: 'sniffle', label: '훌쩍', fresh: true },
   { id: 'tear-drop', label: '눈물 툭', fresh: true },
 ].map((entry) => Object.freeze(entry)));
@@ -50,7 +49,7 @@ for (const [name, id] of Object.entries({
 })) SOUND_NAMES.set(name, id);
 
 /** 녹음 파일 없이 브라우저가 직접 합성하는 소리. 남의 녹음을 쓰지 않아 저작권 문제가 없어요. */
-export const SYNTH_ONLY_SOUNDS = Object.freeze(['sniffle', 'tear-drop']);
+export const SYNTH_ONLY_SOUNDS = Object.freeze([]);
 
 /** 한국어 태그와 예전 영문 ID를 합성기에서 쓰는 ID로 통일해요. */
 export function resolveSoundEffect(name) {

@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=heartbeatcue1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=journaldrops1';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',
@@ -32,8 +32,8 @@ const descriptions = {
   '경기 종료 휘슬': '경기가 끝날 때 길게 울린 뒤 짧게 한 번 더',
   '배구공 탕 탕': '마룻바닥에서 배구공이 두 번 튀는 소리',
   '배구화 끼긱 끼긱': '고무 밑창이 마루에 걸리며 두 번 미끄러지는 소리',
-  '훌쩍': '눈물을 참으며 코로 짧게 두 번 들이쉬는 소리 (녹음 없이 직접 만든 소리)',
-  '눈물 툭': '종이 위에 물방울이 작게 떨어지는 소리 (녹음 없이 직접 만든 소리)',
+  '훌쩍': '코로 짧게 들이쉬는 실제 훌쩍 소리',
+  '눈물 툭': '물방울 한 방울이 떨어지는 짧은 툭 소리',
 };
 
 const extendedSounds = [{ id: 'shutter', label: '셔터' }, ...EXTENDED_SOUND_EFFECTS];

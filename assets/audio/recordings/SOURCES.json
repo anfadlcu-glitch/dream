@@ -498,5 +498,31 @@
     "endSec": 2.65,
     "edits": "Wet footsteps. Trimmed with fades; leveled and encoded to mono MP3.",
     "sha256": "4de9aa1f4d4960d8a530ee6dddef63aa292194b9fb9e4248b5d9b0391a450f8a"
+  },
+  "sniffle.mp3": {
+    "sourceUrl": "https://freesound.org/people/scottemoil/sounds/196395/",
+    "creator": "scottemoil",
+    "sourceId": "196395",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadUrl": "https://cdn.freesound.org/previews/196/196395_3399958-lq.mp3",
+    "startSec": 0.11,
+    "endSec": 0.64,
+    "edits": "A short nasal inhale trimmed from a real sniffing recording; high-pass, level adjustment, mono MP3 with short edge fades.",
+    "sha256": "e5e6c4b09e68e43e79cb7f5eea5f2c5e214734422b0626b7cb62bbd7393b89b3",
+    "file": "sniffle.mp3"
+  },
+  "tear-drop.mp3": {
+    "sourceUrl": "https://freesound.org/people/deleted_user_2104797/sounds/166317/",
+    "creator": "deleted_user_2104797",
+    "sourceId": "166317",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadUrl": "https://cdn.freesound.org/previews/166/166317_2104797-lq.mp3",
+    "startSec": 0.21,
+    "endSec": 0.49,
+    "edits": "Single studio water drop, lightly high-passed, leveled, and trimmed for the tear landing; mono MP3 with edge fades.",
+    "sha256": "eafae53b04a26e14ebf860170669fe8d517936e508534a877465e13416ff62ae",
+    "file": "tear-drop.mp3"
   }
 }

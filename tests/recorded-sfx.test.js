@@ -24,9 +24,10 @@ test('every selectable sound and auxiliary recording has a file and audited CC0 
   }
 });
 
-test('직접 만든 소리는 녹음 파일 없이 합성기로만 재생한다', () => {
-  for (const id of SYNTH_ONLY_SOUNDS) assert.equal(RECORDINGS[id], undefined, id);
-  assert.deepEqual(SYNTH_ONLY_SOUNDS, ['sniffle', 'tear-drop']);
+test('훌쩍과 눈물 착지는 합성 대신 자체 호스팅 CC0 녹음을 우선한다', () => {
+  assert.equal(RECORDINGS.sniffle, 'sniffle.mp3');
+  assert.equal(RECORDINGS['tear-drop'], 'tear-drop.mp3');
+  assert.deepEqual(SYNTH_ONLY_SOUNDS, []);
 });
 
 test('recordings respect gesture, repeat, mute, and cancellation before decoding completes', async () => {
