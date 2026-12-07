@@ -101,7 +101,9 @@ export function authorEntryView({ recent, missing = false, importOpen = false, o
     },
   }, el('strong', { text: 'JSON 불러오기' }), el('span', { text: '백업 파일 · 붙여넣기' }));
   return el('main', { class: 'author-entry' },
-    el('a', { class: 'author-entry-back', href: './', text: '‹ DREAM 홈' }),
+    el('div', { class: 'author-entry-top' },
+      el('a', { class: 'author-entry-back', href: './', text: '‹ DREAM 홈' }),
+      el('a', { class: 'w-advanced-link', href: 'editor.html', text: '고급 글쓰기' })),
     el('p', { class: 'author-entry-kicker', text: 'DREAM 작가 공간' }),
     el('h1', { text: '글쓰기' }),
     el('p', { class: 'author-entry-intro', text: '어떻게 시작할까요?' }),

@@ -51,3 +51,23 @@ test('경기장 소리 5종을 보관함 검색에서 찾아 원고에 태그로
     assert.equal(story.scenes[story.start].blocks[0].sfx, id);
   }
 });
+
+test('경기·로맨스는 기본 여섯 도구를 앞에 두고 예전 연출 ID를 유지한다', () => {
+  const sports = effectResults('court', '');
+  assert.deepEqual(sports.filter(({ more }) => !more).map(({ id }) => id),
+    ['device:scoreboard', 'device:receive', 'device:highfive', 'device:cheer', 'device:courtTaping', 'device:courtCall']);
+  assert.equal(effectResults('home', '', ['paper:managerNote'])[0].category, 'court');
+  assert.ok(!effectResults('device', '').some(({ id }) => id === 'device:scoreboard'));
+  assert.ok(effectResults('court', '').some(({ id }) => id === 'flow:matchclock'));
+});
+
+test('시스템창과 경고는 공지와 연출에서 같은 카드로 나오며 검색 결과에 중복되지 않는다', () => {
+  const notice = effectResults('notice', '');
+  for (const [id, oldId, query] of [['notice:기본', 'fx:system', '시스템창'], ['notice:경고', 'fx:warning', '경고창']]) {
+    const card = notice.find((item) => item.id === id);
+    assert.ok(card.alternatives.length);
+    assert.equal(effectResults('fx', '').find((item) => item.id === id), card);
+    assert.equal(effectResults('home', '', [oldId])[0], card);
+    assert.deepEqual(effectResults('home', query).map((item) => item.id), [id]);
+  }
+});

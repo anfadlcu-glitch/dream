@@ -33,7 +33,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=forum1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=album1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=organize1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
 import { lineRange, reviewDraft } from './draft-review.js?v=album1';
@@ -41,7 +41,7 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=paperfont1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=organize1';
 import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=typingtone1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=forum1';
 
@@ -208,6 +208,7 @@ function render(activation) {
     el('a', { class: 'icon-btn', href: './', 'aria-label': '사이트 첫 화면으로', text: '‹' }),
     el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
       refs.title, refs.status),
+    el('button', { class: 'w-advanced-link', type: 'button', text: '고급 글쓰기', 'aria-haspopup': 'dialog', onclick: openAdvanced }),
   );
   const importJump = el('a', { class: 'line-btn w-json-import', href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
     const saved = saveNow();
@@ -906,8 +907,12 @@ function openDocList() {
 
 function openAdvanced() {
   const id = state.id;
-  saveNow();
+  const saved = saveNow();
   if (!loadWork(storage, id)) saveNow(true);
+  if (saved === false || !storage.isPersistent() || !loadWork(storage, id)) {
+    toast('원고를 저장하지 못했어요. 이 화면에서 원고를 복사해 보관해 주세요.');
+    return;
+  }
   const preserved = storage.get(studioEditKey(id)) === true;
   const href = `editor.html?id=${encodeURIComponent(id)}`;
   openSheet('고급 연출 스튜디오', (close) => [

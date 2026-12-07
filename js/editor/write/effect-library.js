@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=album1';
-import { TOOL_GROUPS } from './groups.js?v=album1';
+import { TOOL_GROUPS } from './groups.js?v=organize1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=album1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
@@ -12,7 +12,15 @@ export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
   ['notice', '공지'], ['talk', '대화'], ['paper', '종이·단서'],
   ['device', '사진·장치'], ['flow', '분기·엔딩'],
+  ['fx', '공포·연출'], ['court', '경기·로맨스'],
 ];
+
+// Keep recent-use IDs and customized insertion forms stable when a tool moves.
+const formerGroup = { managerNote: 'paper', wipeFog: 'paper', courtLook: 'flow', matchclock: 'flow' };
+const commonFx = new Set(['type', 'blood', 'blackout', 'shake', 'spoiler']);
+const legacyNotice = Object.fromEntries(TOOL_GROUPS.find(({ id }) => id === 'fx').items
+  .filter(({ id }) => id === 'system' || id === 'warning').map((item) => [item.id, item]));
+const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' };
 
 export const EFFECTS = [
   ...soundOptions(true).map(({ id, ...sound }) => ({ ...sound, id: `sound:${id}`, audio: id, category: 'sound' })),
@@ -27,14 +35,24 @@ export const EFFECTS = [
   { id: 'notice:카톡', category: 'notice', label: '카톡 알림', fresh: true,
     desc: '대화방은 열지 않고, 보낸 사람과 메시지를 알림 미리보기로 보여 줘요.',
     forms: [{ label: '넣기', lines: ['[알림: 카톡] 최종수 | 니 사물함에 넣어놨다. | 17:05'] }] },
-  ...NOTICE_TEMPLATES.map(({ mode, label, desc, line }) =>
-    ({ id: `notice:${mode}`, category: 'notice', label, desc, forms: [{ label: '넣기', lines: [line] }] })),
+  ...NOTICE_TEMPLATES.map(({ mode, label, desc, line }) => {
+    const legacy = mode === '기본' ? legacyNotice.system : mode === '경고' ? legacyNotice.warning : null;
+    return { id: `notice:${mode}`, category: 'notice', label, desc, tool: legacy?.tool,
+      forms: [{ label: '넣기', lines: [line] }],
+      alternatives: legacy ? [legacy.forms[1]] : [],
+    };
+  }),
   { id: 'image', category: 'device', label: '사진과 사진 퍼즐', desc: '사진을 올려 일반 사진, 흐린 사진, 찢어진 사진 등을 넣어요.', action: 'photo' },
-  ...TOOL_GROUPS.flatMap(({ id, items }) => items.filter((item) => !['sound', 'sceneCut'].includes(item.id)).map((item) =>
-    ({ ...item, id: `${id}:${item.id}`, category: ['system', 'warning'].includes(item.id) ? 'notice' : id === 'fx' ? 'screen' : id }))),
+  ...TOOL_GROUPS.flatMap(({ id, items }) => items
+    .filter((item) => !['system', 'warning', 'sceneCut'].includes(item.id))
+    .map((item) => ({ ...item, id: `${id === 'court' ? formerGroup[item.id] ?? 'device' : id}:${item.id}`,
+      category: id, shortcut: item.id === 'sound' }))),
 ];
 
 const SYNONYMS = {
+  'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
+  'notice:경고': '경고창 붉은 경고 제목',
+  'paper:wipeFog': '창문 안쪽 단서 김 닦기 유리',
   'fx:type': '독백 생각 내레이션 타이핑',
   'talk:face': '대면 육성 채팅 없이 왼쪽 오른쪽',
   'notice:시계': '시간 휴대폰 잠금화면',
@@ -65,12 +83,21 @@ const fold = (value) => String(value ?? '').normalize('NFKC').toLocaleLowerCase(
 export function effectResults(category, query, recent = []) {
   const words = String(query ?? '').trim().split(/\s+/).map(fold).filter(Boolean);
   if (words.length) return EFFECTS.filter((item) => {
+    if (item.shortcut) return false;
     const categoryLabel = EFFECT_CATEGORIES.find(([id]) => id === item.category)?.[1];
     const fields = [item.label, categoryLabel, item.desc, SYNONYMS[item.id], ...(item.forms ?? []).flatMap(({ label, lines }) => [label, ...lines])].map(fold);
     return words.every((word) => fields.some((field) => field.includes(word)));
   });
-  if (category !== 'home') return EFFECTS.filter((item) => item.category === category);
-  return [...new Set([...recent, ...RECOMMENDED])].slice(0, 8).map((id) => EFFECTS.find((item) => item.id === id)).filter(Boolean);
+  if (category === 'fx') {
+    const byId = new Map(EFFECTS.map((item) => [item.id, item]));
+    return ['notice:기본', 'notice:경고', ...TOOL_GROUPS.find(({ id }) => id === 'fx').items.map(({ id }) => `fx:${id}`)]
+      .map((id) => byId.get(id)).filter(Boolean);
+  }
+  if (category !== 'home') return EFFECTS.filter((item) => item.category === category
+    || (category === 'screen' && item.category === 'fx' && commonFx.has(item.id.slice(3)))
+    || (category === 'paper' && item.id === 'paper:wipeFog'));
+  return [...new Set([...recent.map((id) => noticeIds[id] ?? id), ...RECOMMENDED])]
+    .map((id) => EFFECTS.find((item) => item.id === id)).filter(Boolean).slice(0, 8);
 }
 
 /** Put a cut before the current line, rather than inserting example copy into someone's sentence. */
@@ -122,7 +149,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     for (const button of filters.children) button.setAttribute('aria-pressed', String(!searching && button.dataset.category === category));
     counter.textContent = searching ? `전체 검색 · ${matches.length}개` : category === 'home'
       ? '최근 사용한 효과와 자주 쓰는 효과부터 보여 줘요.' : `${matches.length}개 연출`;
-    results.replaceChildren(...matches.map((item) => {
+    const renderItem = (item) => {
       const acts = [];
       const isBlackout = item.id === 'fx:blackout';
       if (isBlackout) {
@@ -136,6 +163,13 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           else select(item, 'form', [blackoutTag(hold)]);
         }, true));
       }
+      if (item.shortcut) acts.push(action('효과음 목록 열기', () => {
+        search.value = '';
+        category = 'sound';
+        results.scrollTop = 0;
+        draw();
+        filters.querySelector('[data-category="sound"]')?.focus();
+      }, true));
       if (item.audio) {
         acts.push(action('미리 듣기', (e) => { preview = previewSound(item.audio, e, Number(repeats.value)); }, false, `${item.label} 미리 듣기`));
         acts.push(action('넣기', () => select(item, 'sound'), true, `${item.label} 넣기`));
@@ -154,20 +188,30 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         openPuzzleCopy(item, (lines) => onUse(item, 'form', lines));
       }, true, `${item.label} 문구 직접 쓰기`));
       const forms = item.forms ?? [];
-      if (forms.length && !isBlackout) {
+      if (forms.length && !isBlackout && !item.shortcut && !(item.id === 'fx:type' && (hasLine || picked))) {
         const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '예시 넣기' : label,
           () => select(item, 'form', lines), !acts.length && forms.length === 1,
           forms.length === 1 ? `${item.label} ${item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
-        else acts.push(el('details', { class: 'w-library-forms' }, el('summary', { text: `양식 ${forms.length}개` }),
+        else acts.push(el('details', { class: 'w-library-forms' }, el('summary', { text: `방식 고르기 (${forms.length})` }),
           el('div', { class: 'w-library-actions' }, forms.map(formButton))));
       }
+      if (item.alternatives?.length) acts.push(el('details', { class: 'w-library-forms' },
+        el('summary', { text: '다른 양식' }), el('div', { class: 'w-library-actions' },
+          item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
       return el('li', { class: 'w-library-item', 'data-effect': item.id },
         el('div', { class: 'w-library-description' }, el('strong', { text: item.label }),
           item.fresh ? el('span', { class: 'w-library-new', text: '새 연출' }) : null,
           el('p', { text: item.desc })),
         el('div', { class: 'w-library-actions' }, acts));
-    }));
+    };
+    const foldMore = !searching && !['home', 'sound', 'notice'].includes(category);
+    const main = foldMore ? matches.filter(({ more }) => !more) : matches;
+    const extra = foldMore ? matches.filter(({ more }) => more) : [];
+    results.replaceChildren(...main.map(renderItem));
+    if (extra.length) results.append(el('li', {}, el('details', { class: 'w-library-more' },
+      el('summary', { text: `그 밖에 (${extra.length})` }),
+      el('ul', { class: 'w-library-more-list' }, extra.map(renderItem)))));
     if (!results.childElementCount) results.append(el('li', { class: 'w-library-empty', text: '찾는 연출이 없어요. 짧은 단어로 다시 검색해 보세요.' }));
   };
   for (const [id, label] of EFFECT_CATEGORIES) filters.append(el('button', {
