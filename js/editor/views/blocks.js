@@ -10,6 +10,7 @@ import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engi
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
 import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
 import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
+import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 import { openStylePicker } from '../write/text-styles.js?v=typingtone1';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
@@ -668,20 +669,58 @@ function tearyBlock(ctx, block, body) {
 
 function albumBlock(ctx, block, body) {
   const photos = Array.isArray(block.photos) ? block.photos : (block.photos = []);
-  const choices = [{ value: '', label: '사진 없이 글로 남기기' },
-    ...Object.entries(ctx.story.assets ?? {}).map(([value, asset]) => ({ value, label: asset.alt || value }))];
+  const story = ctx.story;
+  const choices = () => [{ value: '', label: '사진 없이 글로 남기기' },
+    ...Object.entries(story.assets ?? {}).map(([value, asset]) => ({ value, label: asset.alt || value }))];
+  const selects = [];
   body.append(field('사진첩 제목', textInput(block.title, (v) => { block.title = v; ctx.changed(); }, { maxlength: ALBUM_LIMITS.title, placeholder: '네코마 3학년' })));
   photos.forEach((photo, i) => {
+    const select = selectBox(choices(), photo.asset ?? '', (v) => {
+      if (v) photo.asset = v; else delete photo.asset;
+      upload.textContent = photo.asset ? '사진 바꾸기' : '사진 올리기';
+      ctx.changed();
+    }, { 'aria-label': `${i + 1}번째 사진` });
+    const file = el('input', { type: 'file', hidden: true, accept: 'image/png,image/jpeg,image/webp,image/avif',
+      'aria-label': `${i + 1}번째 사진 파일` });
+    const status = el('small', { class: 'hint', role: 'status' });
+    const upload = el('button', { class: 'btn small ghost', type: 'button',
+      text: photo.asset ? '사진 바꾸기' : '사진 올리기', onclick: () => file.click() });
+    file.addEventListener('change', async () => {
+      const picked = file.files?.[0];
+      if (!picked) return;
+      upload.disabled = true;
+      status.textContent = '사진을 줄이는 중…';
+      try {
+        const { data } = await encodeWriterImage(picked);
+        if (!file.isConnected || ctx.story !== story || !photos.includes(photo)) return;
+        const assets = story.assets ?? {};
+        const reused = Object.entries(assets).find(([, asset]) => asset.data === data)?.[0];
+        const id = reused ?? newImageId(assets);
+        const alt = (photo.text?.trim() || picked.name.replace(/\.[^.]+$/, '').trim() || `사진 ${i + 1}`).slice(0, IMAGE_ALT_MAX);
+        if (!reused) story.assets = putImageAsset(assets, id, { data, alt });
+        photo.asset = id;
+        for (const [other, dropdown] of selects) {
+          dropdown.replaceChildren(...choices().map(({ value, label }) => el('option', { value, text: label })));
+          dropdown.value = other.asset ?? '';
+        }
+        upload.textContent = '사진 바꾸기';
+        status.textContent = '이 장에 사진을 넣었어요.';
+        ctx.changed();
+      } catch (error) {
+        status.textContent = error?.message || '사진을 넣지 못했어요.';
+      } finally {
+        file.value = '';
+        upload.disabled = false;
+      }
+    });
+    selects.push([photo, select]);
     body.append(el('div', { class: 'msg' },
-      el('div', { class: 'msg-head' },
-        selectBox(choices, photo.asset ?? '', (v) => {
-          if (v) photo.asset = v; else delete photo.asset;
-          ctx.changed();
-        }, { 'aria-label': `${i + 1}번째 사진` }),
+      el('div', { class: 'msg-head' }, select,
         confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => {
           photos.splice(i, 1);
           ctx.changed(); ctx.refresh();
         } })),
+      el('div', { class: 'row-tools' }, upload, file, status),
       textInput(photo.text, (v) => { photo.text = v; ctx.changed(); },
         { maxlength: ALBUM_LIMITS.text, placeholder: '사진 아래 메모 (사진이 없으면 그 장면을 글로)', 'aria-label': `${i + 1}번째 사진 메모` }),
     ));
@@ -691,7 +730,7 @@ function albumBlock(ctx, block, body) {
     ctx.changed(); ctx.refresh();
   }, { disabled: photos.length >= ALBUM_LIMITS.photos }),
   field('마지막 빈 장의 글 (선택)', textInput(block.last, (v) => { block.last = v; ctx.changed(); }, { maxlength: ALBUM_LIMITS.last, placeholder: '다음 사진은, 우리가.' })),
-  el('p', { class: 'hint', text: '사진은 「사진 넣기」로 먼저 올려요. 직접 찍었거나 그린 사진, 허락받은 그림만 넣어 주세요.' }));
+  el('p', { class: 'hint', text: '각 장에서 바로 사진을 올리거나, 목록에서 이미 있는 사진을 고를 수 있어요. 직접 찍었거나 그린 사진, 허락받은 그림만 넣어 주세요.' }));
 }
 
 function compareBlock(ctx, block, body) {
