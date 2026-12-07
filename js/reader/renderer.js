@@ -22,7 +22,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=album1';
+import * as sfx from './sfx.js?v=prosetick1';
 import { knockBeats } from './blocks/narration.js?v=typingtone1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=album1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -491,7 +491,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       typingTick: () => {
         if (!extra.instant && !destroyed && !finished && hasReaderGesture && !document.hidden && !fast &&
             !settings.sfxMuted && !settings.reduceMotion && !settings.readAll &&
-            !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) sfx.tick({ fallbackIfLoading: true });
+            !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) sfx.proseTypingTick();
       },
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },

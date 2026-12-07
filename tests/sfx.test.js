@@ -428,3 +428,25 @@ test('응원 화면 이탈 또는 설정 변경 시 대기 중인 오디오를 �
   active.setLevel(0.8);
   assert.deepEqual(calls.slice(1), [['noise', 'start', 4], ['noise', 'stop', 4], ['noise', 'disconnect'], ['gain', 'disconnect']]);
 });
+
+test('소리 타자는 탭 이후 매 글자에 짧고 서로 다른 자체 키 소리를 재생', async (t) => {
+  const { calls, nodes, MockAudioContext } = mockAudio();
+  const previous = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext;
+  t.after(() => { globalThis.AudioContext = previous; });
+  const { unlockAudio, proseTypingTick } = await import('../js/reader/sfx.js?prose-key');
+  proseTypingTick();
+  assert.deepEqual(calls, []);
+  unlockAudio(trustedClick);
+  for (let i = 0; i < 5; i++) proseTypingTick();
+  const shots = nodes.filter(({ kind }) => kind === 'noise').map(({ node }) => node.buffer);
+  assert.equal(shots.length, 5);
+  assert.equal(shots[0], shots[4]);
+  assert.notDeepEqual(shots[0].getChannelData(0), shots[1].getChannelData(0));
+  const key = shots[0].getChannelData(0);
+  assert.equal(key.length, 108);
+  assert.equal(Math.abs(key[0]), 0);
+  assert.equal(Math.abs(key.at(-1)), 0);
+  assert.ok(Math.max(...key.map(Math.abs)) > 0.08 && Math.max(...key.map(Math.abs)) < 0.4);
+  assert.equal(calls.filter(([, kind]) => kind === 'start').length, 5);
+});
