@@ -78,9 +78,9 @@ test('글쓰기 도구의 일지 양식과 직접 쓰기는 경고 없이 읽힌
 });
 
 test('손글씨 속도는 짧은 글은 천천히, 긴 글은 빠르게 (글자당 26~70ms)', () => {
-  assert.equal(journalPace(10), 70);
-  assert.equal(journalPace(600), 26);
-  assert.ok(journalPace(100) > 26 && journalPace(100) < 70);
+  assert.equal(journalPace(10), 75);
+  assert.equal(journalPace(600), 45);
+  assert.ok(journalPace(150) > 45 && journalPace(150) < 75);
 });
 
 test('낙서: 줄은 지난 장에 보일 다른 글씨 낙서가 되고, 정해진 글씨만 남는다', () => {

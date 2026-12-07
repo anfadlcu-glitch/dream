@@ -10,7 +10,6 @@ const HAND_FONTS = { loose: 'scribble', round: 'roundplay' };
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLIP_MS = 620;
-const SCRATCH_EVERY_MS = 720;
 
 function pencilIcon() {
   const svg = document.createElementNS(NS, 'svg');
@@ -31,9 +30,9 @@ function page(kind, date, ink) {
     ink);
 }
 
-/** 한 글자씩 쓰는 간격: 짧은 글은 천천히, 긴 글도 4초 안팎에 끝나게 */
+/** 한 글자씩 쓰는 간격: 사람이 따라 읽기 좋은 속도(1초에 13~22자). 긴 글만 조금 빨라져요. */
 export function journalPace(length) {
-  return Math.max(26, Math.min(70, Math.round(3800 / Math.max(1, length))));
+  return Math.max(45, Math.min(75, Math.round(8000 / Math.max(1, length))));
 }
 
 /**
@@ -129,7 +128,7 @@ export function drawJournal(block, ctx) {
 
   let stage = older ? 'older' : 'blank';
   let timer = 0;
-  let scratchAt = 0;
+  let tearSounded = false;
   const stop = ctx.onDispose?.(() => clearTimeout(timer));
 
   const label = () => {
@@ -164,17 +163,14 @@ export function drawJournal(block, ctx) {
     const wrote = writer.step(true);
     if (!wrote) return finish();
     movePencil();
-    const now = performance.now();
     if (wrote.tear) {
-      ctx.thrillerSound?.('tear-drop');
-      timer = setTimeout(write, pace * 14);
+      // 눈물 소리는 한 장에 한 번만
+      if (!tearSounded) ctx.thrillerSound?.('tear-drop');
+      tearSounded = true;
+      timer = setTimeout(write, pace * 12);
       return;
     }
-    if (wrote.char.trim() && now - scratchAt > SCRATCH_EVERY_MS) {
-      scratchAt = now;
-      ctx.thrillerSound?.('pencil-scratch');
-    }
-    const wait = wrote.struck ? pace * 16 : wrote.char === '\n' ? pace * 5 : /[.,!?…]/.test(wrote.char) ? pace * 3 : pace;
+    const wait = wrote.struck ? pace * 12 : wrote.char === '\n' ? pace * 5 : /[.,!?…]/.test(wrote.char) ? pace * 3 : pace;
     timer = setTimeout(write, wait);
   };
   const startWriting = () => {
@@ -183,6 +179,8 @@ export function drawJournal(block, ctx) {
     card.classList.add('journal-writing');
     label();
     movePencil();
+    // 연필 소리는 쓰기 시작할 때 한 번만
+    ctx.thrillerSound?.('pencil-scratch');
     write();
   };
   const turn = () => {
