@@ -15,13 +15,21 @@
   background: transparent; color: var(--color-notice-ink);
   touch-action: none; cursor: pointer;
 }
-.sr-inner, .sr-ring {
+.sr-inner, .sr-ball {
   grid-area: 1 / 1; box-sizing: border-box;
   display: block; width: 64px; height: 64px;
-  border: 1px solid currentColor; border-radius: 50%; pointer-events: none;
+  border-radius: 50%; pointer-events: none;
 }
-.sr-ring { transform: scale(var(--sr-scale, 2.5)); opacity: .56; }
-.sr-judged .sr-ring { opacity: 0; }
+.sr-ball {
+  transform: scale(var(--sr-scale, .2));
+  user-select: none; -webkit-user-drag: none;
+  filter: drop-shadow(0 3px 4px var(--color-notice-rule));
+}
+.sr-inner {
+  z-index: 1; border: 1px solid var(--color-notice-ink);
+  box-shadow: 0 0 0 1px var(--color-notice-paper);
+}
+.sr-judged .sr-ball { opacity: 0; }
 .sr-cheer-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
 .sr-meter { height: 12px; overflow: hidden; border: 1px solid var(--color-notice-line); border-radius: 999px; }
 .sr-meter > span { display: block; height: 100%; width: var(--sr-fill, 0%); background: var(--color-notice-ink); }

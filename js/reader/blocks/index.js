@@ -59,7 +59,7 @@ import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
 import { drawBench, drawCatchball } from './sports-games.js';
 import { drawMvpnote } from './sports-note.js';
 
-import { drawReceive, drawCheer } from './sports-rally.js';
+import { drawReceive, drawCheer } from './sports-rally.js?v=receiveball1';
 import { drawHighfive } from './sports-highfive.js?v=inkhand1';
 
 import { drawVaultPuzzle } from './vault.js';

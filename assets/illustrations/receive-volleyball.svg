@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Original, unbranded volleyball drawn for DREAM; no external artwork. -->
+  <defs>
+    <radialGradient id="leather" cx=".29" cy=".22" r=".79">
+      <stop stop-color="#fffdf8"/>
+      <stop offset=".62" stop-color="#f4eee3"/>
+      <stop offset="1" stop-color="#b5ada0"/>
+    </radialGradient>
+    <linearGradient id="panel" x1=".15" y1=".15" x2=".86" y2="1">
+      <stop stop-color="#477084"/>
+      <stop offset="1" stop-color="#233b50"/>
+    </linearGradient>
+    <clipPath id="edge"><circle cx="48" cy="48" r="47"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <circle cx="48" cy="48" r="48" fill="url(#leather)"/>
+    <g stroke="#353d43" stroke-width="1.4" fill="none" stroke-linecap="round">
+      <path d="M46 47C37 31 30 18 14 14c-3 3-6 7-9 12 17 3 30 12 41 21Z" fill="url(#panel)"/>
+      <path d="M46 47c19 1 34-2 48-12 1 5 2 10 1 15-14 6-31 5-49-3Z" fill="url(#panel)"/>
+      <path d="M46 47c-10 14-12 31-6 49-6-1-11-2-15-5-2-16 6-32 21-44Z" fill="url(#panel)"/>
+      <path d="M23 5c15 5 26 20 28 37M93 25C80 37 67 42 51 42M51 42l-5 5m11 7c-7 13-7 27-2 42M2 38c14 1 23 5 33 13m22 3c14 3 26 2 37-1"/>
+    </g>
+    <path d="M14 24A41 41 0 0 1 64 9" fill="none" stroke="#fff9eb" opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <circle cx="48" cy="48" r="47" fill="none" stroke="#353d43" stroke-width="2"/>
+</svg>
