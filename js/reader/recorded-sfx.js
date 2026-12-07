@@ -8,6 +8,7 @@ export const RECORDINGS = Object.freeze({
   "court-whistle": "court-whistle.mp3",
   "creak": "creak.mp3",
   "crowd-loop": "crowd-cheer.mp3",
+  "crowd-cheer": { "file": "crowd-cheer.mp3", "gain": 2 },
   "electrical-fade": "electrical-fade.mp3",
   "envelope-tear": "envelope-tear.mp3",
   "glass-scratch": "glass-scratch.mp3",

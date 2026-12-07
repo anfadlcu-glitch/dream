@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=album1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=heartbeatcue1';
 import { newGame } from '../engine/player.js?v=album1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';

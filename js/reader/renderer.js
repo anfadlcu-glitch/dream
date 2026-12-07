@@ -24,7 +24,7 @@ import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=heartbeatcue1';
 import { knockBeats } from './blocks/narration.js?v=typingtone1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=album1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=heartbeatcue1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';

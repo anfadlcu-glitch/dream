@@ -1,6 +1,6 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=album1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=real1';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=album1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=heartbeatcue1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 
 /**
  * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.

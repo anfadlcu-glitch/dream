@@ -29,6 +29,7 @@ export const EXTENDED_SOUND_EFFECTS = Object.freeze([
   { id: 'electrical-fade', label: '전등 꺼짐', fresh: true },
   { id: 'night-insects', label: '풀벌레', fresh: true },
   { id: 'court-whistle', label: '호루라기' },
+  { id: 'crowd-cheer', label: '관중 함성' },
   { id: 'court-timeout', label: '타임아웃 휘슬' },
   { id: 'court-match-end', label: '경기 종료 휘슬' },
   { id: 'volleyball-bounce', label: '배구공 탕 탕' },
@@ -44,6 +45,7 @@ for (const [name, id] of Object.entries({
   '발소리': 'heavy-step', footstep: 'heavy-step', '셔터': 'shutter', shutter: 'shutter', '심장': 'heartbeat',
   '풀벌레 소리': 'night-insects', '훌쩍훌쩍': 'sniffle', '울음': 'sniffle', '눈물': 'tear-drop',
   '유리긁기': 'glass-scratch', 'paper-unfurl': 'paper-unfurl',
+  '관중들 함성': 'crowd-cheer', '관중 함성 소리': 'crowd-cheer', '함성': 'crowd-cheer',
   'receive-snap': 'receive-snap', 'highfive-clap': 'highfive-clap',
 })) SOUND_NAMES.set(name, id);
 
