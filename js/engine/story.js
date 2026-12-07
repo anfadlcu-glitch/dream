@@ -53,8 +53,10 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 19버전: 장면 배경음·여운·이미지/기록 비교
   'ambient', 'echo', 'compare',
   'cut', 'tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtCall', 'courtTaping', 'vaultPuzzle', ...SPORT_BLOCKS];
-/** 게시판 모양: 익명게시판 / 학교 홈페이지 게시판 */
-export const BOARD_STYLES = ['anon', 'school'];
+/** 작품 안에서 쓰는 가상 커뮤니티 화면. */
+export const BOARD_STYLE_LABELS = { anon: '익명게시판', school: '학교게시판', talk: '커뮤 토크', fan: '팬 라운지' };
+export const BOARD_STYLES = Object.keys(BOARD_STYLE_LABELS);
+export const BOARD_COMMENT_LENGTH = 300;
 /** 포스트잇 색 */
 /** 스토리 배경 그림 (사진을 올리는 대신 정해진 그림) */
 export const STORY_BACKDROPS = ['night', 'rain', 'dusk', 'sea', 'snow', 'cafe', 'bloom'];
@@ -927,13 +929,20 @@ function normalizeScreen(b) {
     if (!BOARD_STYLES.includes(b.style)) b.style = 'anon';
     for (const k of ['name', 'title', 'author']) b[k] = str(b[k], 200);
     b.body = str(b.body);
+    if (b.compose !== true) delete b.compose;
+    if (!str(b.category, 32)) delete b.category;
+    else b.category = str(b.category, 32);
     for (const k of ['likes', 'views']) if (b[k] !== undefined) b[k] = clampInt(b[k], 0, 9999999, 0);
     b.pages = list(b.pages, L.pages).map((p, i) => {
       const page = { comments: list(p.comments, L.comments).map((c) => {
         const out = { name: str(c.name, 40), text: str(c.text, 1000) };
         for (const k of ['reply', 'op', 'me', 'deleted']) if (c[k] === true) out[k] = true;
+        for (const k of ['id', 'parent']) {
+          if (typeof c[k] === 'string' && /^[a-z0-9_-]{1,24}$/i.test(c[k])) out[k] = c[k];
+        }
         return out;
       }) };
+      if (i > 0 && b.compose && p.afterPost === true) page.afterPost = true;
       if (i > 0 && p.auto !== undefined) page.auto = clampInt(p.auto, ...L.autoMs, 5000);
       return page;
     });

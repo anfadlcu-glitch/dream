@@ -1190,3 +1190,8 @@
   --color-vault-signal-edge: #80561c;
   --color-vault-signal-halo: #c58e42;
 }
+
+:root {
+  --color-forum-talk: #a2562f;
+  --color-forum-fan: #2e796b;
+}

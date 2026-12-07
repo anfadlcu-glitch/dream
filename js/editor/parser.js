@@ -104,7 +104,8 @@ import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1'
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath } from '../engine/story.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS } from '../engine/story.js?v=forum1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -220,7 +221,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1159,7 +1160,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1563,8 +1564,8 @@ export function parseStory(source, options = {}) {
       push(block, cond);
       return { kind, block, line, loose: true };
     }
-    if (kind === 'anon' || kind === 'school') {
-      block = { type: 'board', style: kind, name: arg || (kind === 'anon' ? '익명게시판' : '자유게시판'), title: '', body: '', pages: [{ comments: [] }] };
+    if (Object.hasOwn(BOARD_STYLE_LABELS, kind)) {
+      block = { type: 'board', style: kind, name: arg || (kind === 'school' ? '자유게시판' : BOARD_STYLE_LABELS[kind]), title: '', body: '', pages: [{ comments: [] }] };
     } else if (kind === 'market') block = { type: 'market', app: arg || '동네장터', item: { name: '', price: '', place: '', status: 'selling' }, messages: [] };
     else if (kind === 'dm') block = { type: 'dm', account: arg || 'unknown', messages: [] };
     else if (kind === 'story') {
@@ -1928,6 +1929,16 @@ export function parseStory(source, options = {}) {
     }
     if (['lock', 'silence', 'evidence', 'deduce', 'timer', 'glitch', 'rewrite', 'tune', 'flashlight', 'jigsaw'].includes(kind)) return addSettingLine(t, line);
     // [새로고침] (게시판) / [다음 장] (스토리)
+    if (block.type === 'board' && t === '[댓글 쓰기]') {
+      block.compose = true;
+      return;
+    }
+    const afterPost = t.match(/^\[댓글 등록 후(?:\s*[:：]\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
+    if (block.type === 'board' && afterPost) {
+      block.compose = true;
+      block.pages.push({ comments: [], afterPost: true, auto: afterPost[1] ? Math.round(Number(afterPost[1]) * 1000) : 1000 });
+      return;
+    }
     const refresh = t.match(/^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/);
     if (refresh) {
       if (block.type !== 'board') return warn(line, '[새로고침]은 게시판에만 써요.');
@@ -1966,14 +1977,20 @@ export function parseStory(source, options = {}) {
       if (key === '제목') block.title = value;
       else if (key === '본문') block.body = block.body ? `${block.body}\n${value}` : value;
       else if (key === '작성자') block.author = value;
+      else if (key === '말머리' && (block.style === 'talk' || block.style === 'fan')) block.category = value;
       else if (key === '공감') block.likes = won(value);
       else if (key === '조회') block.views = won(value);
       else {
         const reply = /^ㄴ\s*/.test(key);
-        const name = key.replace(/^ㄴ\s*/, '');
+        const rawName = key.replace(/^ㄴ\s*/, '');
+        const parent = reply ? rawName.match(/^\[([a-z0-9_-]{1,24}|내댓글)\]\s*/i) : null;
+        const tagged = (parent ? rawName.slice(parent[0].length) : rawName).match(/^(.*?)(?:\s+#([a-z0-9_-]{1,24}))?$/i);
+        const name = tagged[1];
         /** @type {any} */
         const c = { name, text: value };
         if (reply) c.reply = true;
+        if (parent) c.parent = parent[1] === '내댓글' ? 'reader' : parent[1];
+        if (tagged[2] && tagged[2] !== 'reader') c.id = tagged[2];
         if (name === '글쓴이' || name === '작성자') c.op = true;
         if (name === '나') c.me = true;
         if (/^[（(]\s*삭제된 댓글입니다\.?\s*[)）]$/.test(value)) { c.deleted = true; c.text = ''; }
@@ -2090,7 +2107,26 @@ export function parseStory(source, options = {}) {
           : block.type === 'story' ? !block.slides.some((s) => s.text || s.alt || s.poll)
             : !block.items.length && !block.store;
     if (empty) warn(line, '화면 아래에 2칸 들여쓴 줄로 내용을 써 주세요. (「추가 도구」 버튼으로 예시를 넣을 수 있어요)');
-    if (block.type === 'board') block.pages = block.pages.filter((p, i) => i === 0 || p.comments.length);
+    if (block.type === 'board') {
+      block.pages = block.pages.filter((p, i) => i === 0 || p.comments.length);
+      if (block.compose || block.style === 'talk' || block.style === 'fan' ||
+          block.pages.some((p) => p.comments.some((c) => c.id || c.parent))) {
+        const seen = new Set();
+        let afterPost = false;
+        for (const page of block.pages) {
+          afterPost ||= page.afterPost === true;
+          for (const c of page.comments) {
+            if (c.parent === 'reader' ? !afterPost : c.parent && !seen.has(c.parent)) {
+              warn(screen.line, '대댓글 대상은 앞에 쓴 댓글 #번호를 써 주세요. [내댓글]은 [댓글 등록 후] 아래에서 써요.');
+            }
+            if (c.id) {
+              if (seen.has(c.id)) warn(screen.line, '댓글 #번호가 같은 게시판에 두 번 나왔어요.');
+              seen.add(c.id);
+            }
+          }
+        }
+      }
+    }
   };
 
   let lastLine = 0; // 바로 앞 (빈 줄·메모가 아닌) 줄 번호

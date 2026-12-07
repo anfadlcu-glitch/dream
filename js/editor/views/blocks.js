@@ -4,6 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS } from '../../engine/story.js?v=forum1';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
@@ -149,7 +150,7 @@ function resolveNewCharacter(ctx, value) {
 }
 
 /** 블록 종류 → 카드 배지 색 묶음 (모양만 정함) */
-const SCREEN_TYPES = ['board', 'market', 'dm', 'story', 'delivery', 'poster'];
+const SCREEN_TYPES = [ 'market', 'dm', 'story', 'delivery', 'poster'];
 
 const BADGE_KIND = {
   narration: 'narration', dialogue: 'narration', letter: 'narration', quote: 'narration', break: 'narration', document: 'narration', phone: 'messenger',
@@ -191,7 +192,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
   else if (SCREEN_TYPES.includes(block.type)) body.append(el('p', { class: 'hint', text: '이 화면 블록은 「글쓰기」 에디터의 추가 도구에서 고쳐요. 여기서는 순서와 조건만 바꿀 수 있어요.' }));
@@ -806,6 +807,81 @@ function screenEffectField(ctx, block) {
     ctx.changed();
   }, { 'aria-label': block.type === 'narration' ? '지문에 넣을 화면 연출' : '이 블록에 넣을 화면 연출' }), '이 블록이 나타날 때 함께 시작해요. 별도 블록이나 탭은 필요 없어요.'), hold]);
   return screen;
+}
+
+function forumBlock(ctx, block, body) {
+  const set = (key, value) => { block[key] = value; ctx.changed(); };
+  const styles = Object.entries(BOARD_STYLE_LABELS).map(([value, label]) => ({ value, label }));
+  const option = (label, checked, change) => {
+    const tick = el('input', { type: 'checkbox' });
+    tick.checked = Boolean(checked);
+    tick.addEventListener('change', () => change(tick.checked));
+    return el('label', { class: 'hint' }, tick, ' ', label);
+  };
+  block.pages ??= [{ comments: [] }];
+  body.append(
+    field('게시판 스타일', selectBox(styles, block.style, (value) => { set('style', value); ctx.refresh(); })),
+    field('게시판 이름', textInput(block.name, (value) => set('name', value), { maxlength: 200 })),
+    ...(['talk', 'fan'].includes(block.style) ? [field('말머리', textInput(block.category, (value) => set('category', value), { maxlength: 32 }))] : []),
+    field('글 제목', textInput(block.title, (value) => set('title', value), { maxlength: 200 })),
+    field('글쓴이', textInput(block.author, (value) => set('author', value), { maxlength: 200 })),
+    field('게시글 본문', textArea(block.body, (value) => set('body', value))),
+    option('독자가 작품 속에 댓글을 쓸 수 있게 하기', block.compose, (value) => { set('compose', value); ctx.refresh(); }),
+  );
+  block.pages.forEach((page, index) => {
+    const refreshMode = page.afterPost && block.compose ? 'posted' : page.auto ? 'auto' : 'manual';
+    const controls = index === 0 ? [] : [
+      field('새 댓글이 올라오는 때', selectBox([
+        { value: 'manual', label: '새로고침 누르면' }, { value: 'auto', label: '잠시 후 (새로고침도 가능)' },
+        ...(block.compose ? [{ value: 'posted', label: '독자가 댓글을 등록한 뒤' }] : []),
+      ], refreshMode, (value) => {
+        if (value === 'posted') page.afterPost = true; else delete page.afterPost;
+        if (value === 'manual') delete page.auto; else page.auto ??= 2000;
+        ctx.changed(); ctx.refresh();
+      })),
+      ...(page.auto ? [field('기다리는 시간 (초)', numberInput(page.auto / 1000, (value) => {
+        page.auto = Math.min(30000, Math.max(1000, (value || 1) * 1000)); ctx.changed();
+      }, { min: 1, max: 30, step: 0.5 }))] : []),
+    ];
+    const rows = page.comments.map((comment, ci) => {
+      const update = (key, value) => {
+        if (value === '' && (key === 'id' || key === 'parent')) delete comment[key];
+        else comment[key] = value;
+        ctx.changed();
+      };
+      return fold(`댓글 ${ci + 1}${comment.name ? ' · ' + comment.name : ''}`, [
+        field('닉네임', textInput(comment.name, (value) => {
+          update('name', value);
+          if (value === '나') comment.me = true; else delete comment.me;
+          if (value === '글쓴이' || value === '작성자') comment.op = true; else delete comment.op;
+        }, { maxlength: 40 })),
+        field('내용', textArea(comment.text, (value) => update('text', value), { maxlength: 1000 })),
+        option('대댓글', comment.reply || comment.parent, (value) => {
+          if (!value) delete comment.parent;
+          update('reply', value); ctx.refresh();
+        }),
+        ...(comment.reply || comment.parent ? [field('어느 댓글에 답할지 (선택)', textInput(comment.parent === 'reader' ? '내댓글' : comment.parent, (value) => {
+          update('parent', value.trim() === '내댓글' ? 'reader' : value.trim().replace(/[^a-z0-9_-]/gi, ''));
+        }, { maxlength: 24 }), '앞선 댓글 번호를 입력하세요. 독자가 쓴 댓글은 내댓글로 지정해요.')] : []),
+        field('댓글 번호 (선택)', textInput(comment.id, (value) => update('id', value.replace(/[^a-z0-9_-]/gi, '')), { maxlength: 24 }), '나중에 이 댓글을 대댓글 대상으로 지정할 때 써요. (예: 1)'),
+        confirmButton({ label: '댓글 삭제', confirmLabel: '다시 눌러 삭제', onConfirm: () => {
+          page.comments.splice(ci, 1); ctx.changed(); ctx.refresh();
+        } }),
+      ], true);
+    });
+    body.append(fold(index ? `새 댓글 묶음 ${index}` : '처음 보이는 댓글', [
+      ...controls, ...rows,
+      smallButton('댓글 추가', () => {
+        page.comments.push({ name: '', text: '' }); ctx.changed(); ctx.refresh();
+      }, { disabled: page.comments.length >= SCREEN_LIMITS.comments }),
+      ...(index ? [confirmButton({ label: '이 묶음 삭제', confirmLabel: '다시 눌러 삭제', onConfirm: () => {
+        block.pages.splice(index, 1); ctx.changed(); ctx.refresh();
+      } })] : []),
+    ], true));
+  });
+  body.append(smallButton('새 댓글 묶음 추가', () => {
+    block.pages.push({ comments: [] }); ctx.changed(); ctx.refresh();
+  }, { disabled: block.pages.length >= SCREEN_LIMITS.pages }));
 }
 
 function postitBlock(ctx, block, body) {
