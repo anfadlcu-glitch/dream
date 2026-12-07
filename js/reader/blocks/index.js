@@ -49,7 +49,7 @@ import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=forum1';
 import { drawStory } from './story.js';
-import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=album1';
+import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=inkhand1';
 import { drawJournal } from './journal.js?v=album1';
 import { drawTeary } from './teary.js?v=album1';
 import { drawAlbum } from './album.js?v=album1';
@@ -60,7 +60,7 @@ import { drawBench, drawCatchball } from './sports-games.js';
 import { drawMvpnote } from './sports-note.js';
 
 import { drawReceive, drawCheer } from './sports-rally.js';
-import { drawHighfive } from './sports-highfive.js';
+import { drawHighfive } from './sports-highfive.js?v=inkhand1';
 
 import { drawVaultPuzzle } from './vault.js';
 

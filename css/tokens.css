@@ -1257,3 +1257,12 @@
   --teary-shine: rgb(220 235 255 / 0.18);
   --teary-lid: #000000;
 }
+
+/* Ink illustration overlay colors, matched to the hand artwork in both themes. */
+:root {
+  --color-court-ink-skin: #ffcfb4;
+  --color-court-ink-line: #542c20;
+  --color-court-tape-white: #fffdf6;
+  --color-court-tape-edge: #937369;
+  --color-court-tape-fold: #f5f0e7;
+}

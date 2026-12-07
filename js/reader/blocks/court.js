@@ -1,7 +1,7 @@
 // Two tactile-looking cards with explicit, keyboard-friendly page controls.
 import { el } from '../dom.js';
 import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
-import { createTapingHand } from './taping-hand.js';
+import { createTapingHand } from './taping-hand.js?v=inkhand1';
 
 function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previousLabel, readLabel }) {
   const completed = ctx.instant && ctx.chosen !== undefined;
@@ -242,6 +242,7 @@ export function drawCourtTaping(block, ctx) {
   let leaving = false;
   let timer;
   let cancelDispose;
+  let fistTimer;
   function describe() {
     hand.dataset.stage = String(turns);
     status.textContent = turns < TAPE_TURNS ? `${target} · ${turns}/${TAPE_TURNS}` : '테이핑 완료';
@@ -250,6 +251,7 @@ export function drawCourtTaping(block, ctx) {
   }
   function clean() {
     clearTimeout(timer);
+    clearTimeout(fistTimer);
     frame.remove();
     ctx.stage.classList.remove('court-taping-active');
   }
@@ -270,10 +272,39 @@ export function drawCourtTaping(block, ctx) {
     else timer = setTimeout(finish, TAPE_SLIDE_MS);
   }
 
-  button.addEventListener('click', () => {
+  let lastTouch = -Infinity;
+  function wrapOnce() {
     if (leaving) return;
     if (turns >= TAPE_TURNS) close();
-    else { turns++; describe(); }
+    else {
+      turns++;
+      describe();
+      if (turns === TAPE_TURNS) {
+        const closeHand = () => { if (!leaving) hand.dataset.closed = 'true'; };
+        if (still || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) closeHand();
+        else fistTimer = setTimeout(closeHand, 220);
+      }
+    }
+  }
+  // A touch release acts immediately; don't count the follow-up synthetic
+  // click as a second wrap. Keep ordinary clicks and keyboard activation.
+  let tap = null;
+  button.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      tap = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }
+  });
+  button.addEventListener('pointercancel', () => { tap = null; });
+  button.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== tap?.id) return;
+    const moved = Math.hypot(event.clientX - tap.x, event.clientY - tap.y);
+    tap = null;
+    lastTouch = performance.now();
+    if (moved < 16) wrapOnce();
+  });
+  button.addEventListener('click', (event) => {
+    if (event.pointerType === 'touch' || (event.detail && performance.now() - lastTouch < 450)) return;
+    wrapOnce();
   });
   skip.addEventListener('click', close);
   frame.addEventListener('click', (event) => event.stopPropagation());
