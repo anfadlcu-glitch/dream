@@ -2,7 +2,7 @@
 // panel; author-provided strings are never used as image URLs or SVG markup.
 const SVG = 'http://www.w3.org/2000/svg';
 let sequence = 0;
-const HAND_ART = new URL('../../../assets/illustrations/court-hands-ink.webp', import.meta.url).href;
+const HAND_ART = new URL('../../../assets/illustrations/court-hands-ink.png', import.meta.url).href;
 
 export function inkNode(tag, attrs, ...children) {
   const node = document.createElementNS(SVG, tag);

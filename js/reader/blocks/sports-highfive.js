@@ -3,7 +3,7 @@ import { el } from '../dom.js';
 
 import { inkSheet, inkView } from './court-hand-art.js';
 const SWIPE_UP_PX = 40;
-const CONTACT_MS = 230;
+const CONTACT_MS = 285;
 let sequence = 0;
 
 function palmDrawing() {
@@ -56,15 +56,15 @@ export function drawHighfive(block, ctx) {
     }
   }
 
-  function finish() {
+  function finish(event) {
     if (settled) return;
     settled = true;
     reset();
     const still = reduceMotion();
     markContact();
+    if (!ctx.readAll && !ctx.skipping?.()) ctx.playHighfiveContact?.(event);
     if (!still) {
       card.classList.add('sp-five-struck');
-      ctx.thrillerSound?.('highfive-clap');
       ctx.vibrate?.(25);
     }
     const advance = () => {
@@ -92,7 +92,7 @@ export function drawHighfive(block, ctx) {
     if (drag?.id !== event.pointerId) return;
     const dy = drag.y - event.clientY;
     const dx = Math.abs(drag.x - event.clientX);
-    if (dy >= SWIPE_UP_PX && dy >= dx * .65) finish();
+    if (dy >= SWIPE_UP_PX && dy >= dx * .65) finish(event);
     else reset();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -100,6 +100,7 @@ export function drawHighfive(block, ctx) {
   }
   gesture.addEventListener('contextmenu', (event) => event.preventDefault());
   alternate.addEventListener('click', finish);
+  ctx.prepareHighfiveContact?.();
   ctx.append(card);
   return 1;
 }
