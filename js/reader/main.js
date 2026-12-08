@@ -18,7 +18,7 @@ import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
-import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume1';
+import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
 import { createReader } from './renderer.js?v=journaldrops1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=resume1';
@@ -225,7 +225,7 @@ function startReading(game, activation = null) {
     onQuote: openQuote,
     posterShare: shareableRules ? (block) => block === shareableRules.poster ? rulesShareControl(shareableRules) : null : null,
     endingExtras: (info) => endingExtras({ ...info, story, work, names, shareableRules, me: () => meReady }),
-    onProgress: (g) => { if (epoch === readingEpoch) autoSave(storage, story.meta.id, { game: g, names }); },
+    onProgress: (g) => { if (epoch === readingEpoch) autoSave(storage, story.meta.id, { game: g, names, story }); },
     facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
       collection: openCollection,
@@ -321,12 +321,12 @@ function openSaves(mode) {
     slots: listSlots(storage, id),
     onSave: (slot) => {
       if (!reader) return;
-      saveToSlot(storage, id, slot, { game: reader.getGame(), names, label: reader.currentSceneTitle() });
+      saveToSlot(storage, id, slot, { game: reader.getGame(), names, label: reader.currentSceneTitle(), story });
       toast(storage.isPersistent() ? `${slot + 1}번 칸에 저장했어요` : `${slot + 1}번 칸에 저장했어요 (창을 닫으면 사라질 수 있어요)`);
     },
     onLoad: (slot) => {
       const data = loadSlot(storage, id, slot);
-      if (!data || !canLoadPosition(story, data.game)) {
+      if (!canLoadSavedPosition(story, data)) {
         toast('이 저장 기록의 위치를 지금 원고에서 찾을 수 없어요.');
         return;
       }
