@@ -6,9 +6,10 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=album1';
+import { checkStory } from '../../engine/check.js?v=plain1';
+import { plainBody } from '../../engine/plain-prose.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=vault1';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=plain1';
 import * as api from '../../platform/api.js?v=reading1';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=typingtone1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
@@ -68,11 +69,12 @@ function form(ctx, box, me, story, saved, initialStatus) {
   let publishState = initialStatus;
   const resolved = publishState.work;
   let paused = wasPausedHere(storage, resolved);
+  const plain = plainBody(story) !== null;
   const s = {
     remoteId: resolved?.id ?? saved.remoteId ?? null,
     pendingInsert: Boolean(saved.pendingInsert && !resolved),
     passwordPending: saved.passwordPending === true,
-    format: saved.format ?? resolved?.format ?? suggestFormat(story),
+    format: plain ? 'general' : saved.format ?? resolved?.format ?? suggestFormat(story),
     genres: initialPublishGenres(saved, story.meta, resolved),
     readingMode: initialReadingRecommendation(saved, story.meta, resolved),
     visibility: (paused ? 'private' : resolved?.visibility ?? saved.visibility) === 'private' ? 'private' : 'public',
@@ -351,7 +353,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
     errors.length
       ? el('section', { class: 'card check-summary bad' },
         el('strong', { text: `검사에서 꼭 고쳐야 할 문제가 ${errors.length}개 있어서 아직 올릴 수 없어요.` }),
-        el('button', { class: 'btn small', type: 'button', text: '검사 탭 보기', onclick: () => ctx.go('check') }))
+        plain ? el('p', { class: 'hint', text: errors[0].message }) : el('button', { class: 'btn small', type: 'button', text: '검사 탭 보기', onclick: () => ctx.go('check') }))
       : null,
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '분류' }),
@@ -361,7 +363,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
         el('dt', { text: '지뢰 태그' }), el('dd', { text: (story.meta.warnings ?? []).join(', ') || '없음' }),
       ),
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
-      field('형식', selectBox(Object.entries(FORMATS).map(([value, label]) => ({ value, label })), s.format, (v) => { s.format = v; remember(); }),
+      plain ? el('p', { class: 'hint', text: '일반 글 · 스크롤 읽기' }) : field('형식', selectBox(Object.entries(FORMATS).map(([value, label]) => ({ value, label })), s.format, (v) => { s.format = v; remember(); }),
         '선택지가 있으면 인터랙티브, 쭉 읽는 글이면 일반이에요.'),
       field('드림주 외모 묘사', selectBox(Object.entries(APPEARANCES).map(([value, label]) => ({ value, label })), s.appearance, (v) => { s.appearance = v; remember(); }),
         '독자가 거르기에서 "외모 묘사 없음"만 골라 볼 수 있어요.'),
@@ -393,7 +395,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('label', { class: 'check' },
         el('input', { type: 'checkbox', checked: s.commentsOff, onchange: (e) => { s.commentsOff = e.target.checked; remember(); } }),
         el('span', { text: '댓글 끄기 (독자는 비공개 응원 쪽지만 보낼 수 있어요)' })),
-      el('span', { class: 'ed-label', text: `작가 링크 (선택, ${MAX_LINKS}개까지) — 엔딩 화면에 보여요` }),
+      el('span', { class: 'ed-label', text: `작가 링크 (선택, ${MAX_LINKS}개까지)${plain ? ' · 글 아래에 보여요' : ' — 엔딩 화면에 보여요'}` }),
       ...Array.from({ length: MAX_LINKS }, (_, i) => {
         const cur = () => s.links[i] ?? { label: '', url: '' };
         const save = (patch) => {

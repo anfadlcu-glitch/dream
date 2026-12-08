@@ -558,3 +558,13 @@ body.write-page #app { max-width: none; padding: 0; }
   .wb-text-unit > .wb-actions { grid-row: 3; grid-column: 1/-1; }
   .wb-text-unit:has(.wb-box-trigger) .wb-style-pick:not([hidden]) { grid-row: 4; }
 }
+
+.author-entry-import-jump { margin-top: 10px; }
+.author-entry-import-jump .author-entry-choice {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;
+  width: 100%; min-height: 44px; padding-block: 9px;
+}
+.w-plain-write { gap: 14px; }
+.w-plain-kicker { margin: 0; color: var(--color-text-muted); font-size: var(--text-meta); }
+.w-text.w-plain-text { width: 100%; min-height: clamp(230px, 43dvh, 550px); resize: vertical; box-sizing: border-box; }
+.w-plain-preview .w-plain-empty { margin: 18px; }

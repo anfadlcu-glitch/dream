@@ -234,20 +234,20 @@ function vibrateToggle(settings, onChange) {
   );
 }
 
-export function textSettingsSheet({ settings, onChange }) {
+export function textSettingsSheet({ settings, onChange, scrollOnly = false }) {
   return openSheet('읽기 설정', () => [
     el('p', { class: 'text-sample', text: '비가 그치자 골목에 고인 물웅덩이마다 하늘이 하나씩 담겼다. "같이 가자." 그 애가 말했다.' }),
     segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, normalizeReaderFont(settings.font), (v) => onChange({ font: v }), 'reader-font-picks'),
     darkToggle(settings, onChange),
-    segmented('읽는 방식', READ_WAYS, settings.readAll ? 'all' : settings.oneCut ? 'one' : 'line',
+    scrollOnly ? null : segmented('읽는 방식', READ_WAYS, settings.readAll ? 'all' : settings.oneCut ? 'one' : 'line',
       (v) => onChange({ readAll: v === 'all', oneCut: v === 'one' })),
-    el('p', { class: 'hint', text: '한 컷 읽기: 지금 읽는 부분만 남겨요. 읽은 부분은 이전 내용에서 다시 보고, 채팅은 최근 메시지 3개가 보여요.' }),
-    segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
-    timerToggle(settings, onChange),
-    sfxToggle(settings, onChange),
-    vibrateToggle(settings, onChange),
+    scrollOnly ? null : el('p', { class: 'hint', text: '한 컷 읽기: 지금 읽는 부분만 남겨요. 읽은 부분은 이전 내용에서 다시 보고, 채팅은 최근 메시지 3개가 보여요.' }),
+    scrollOnly ? null : segmented('자동 진행', AUTO_SPEEDS, settings.auto ?? 'off', (v) => onChange({ auto: v })),
+    scrollOnly ? null : timerToggle(settings, onChange),
+    scrollOnly ? null : sfxToggle(settings, onChange),
+    scrollOnly ? null : vibrateToggle(settings, onChange),
     el('p', { class: 'hint', text: '이 브라우저의 모든 작품에 똑같이 적용돼요.' }),
   ]);
 }
