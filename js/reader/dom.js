@@ -1,3 +1,4 @@
+import { ensureReaderFont } from './font-options.js';
 /**
  * 화면 요소를 만드는 작은 도우미
  *
@@ -6,7 +7,7 @@
  *
  * 사용 예: el('button', { class: 'btn', text: '시작', onclick: start })
  */
-import { sliceTextSpans, textSpanChunks } from '../engine/text-spans.js?v=mono1';
+import { sliceTextSpans, textSpanChunks } from '../engine/text-spans.js?v=authorstyle1';
 
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -67,6 +68,7 @@ export function confirmButton({ label, confirmLabel, className = 'btn', onConfir
  */
 export function formatClass(format) {
   if (!format) return '';
+  if (format.face && typeof document !== 'undefined') ensureReaderFont(format.face);
   const out = [];
   for (const key of ['bold', 'italic', 'underline', 'strike']) if (format[key]) out.push(`fmt-${key}`);
   for (const key of ['size', 'align', 'tone', 'anim', 'highlight', 'face', 'layout', 'delivery']) if (format[key]) out.push(`fmt-${key}-${format[key]}`);

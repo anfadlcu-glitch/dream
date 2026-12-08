@@ -3,7 +3,7 @@ export const INLINE_STYLE_KEYS = ['bold', 'italic', 'underline', 'strike', 'high
 const BOOL = ['bold', 'italic', 'underline', 'strike'];
 const VALUES = {
   delivery: ['thought', 'aside'],
-  highlight: ['yellow', 'mint', 'lavender'], face: ['diary', 'archive'],
+  highlight: ['yellow', 'mint', 'lavender'], face: ['diary', 'archive', 'classic', 'linen', 'clean', 'roundplay', 'scribble'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'], size: ['small', 'large', 'xlarge'],
 };
 

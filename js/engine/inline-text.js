@@ -1,5 +1,5 @@
-import { decodeTextStyles, INLINE_STYLE_OPTIONS } from './text-style-presets.js?v=mono1';
-import { cleanSpanFormat, cleanTextSpans, textSpanChunks } from './text-spans.js?v=mono1';
+import { decodeTextStyles, INLINE_STYLE_OPTIONS } from './text-style-presets.js?v=authorstyle1';
+import { cleanSpanFormat, cleanTextSpans, textSpanChunks } from './text-spans.js?v=authorstyle1';
 
 // This opt-in source syntax is removed before writing the Story JSON.
 const INLINE = /\{\{글꾸:[ \t]*([^{}\n]{1,160})\}\}([^\n]+?)\{\{\/글꾸\}\}/g;

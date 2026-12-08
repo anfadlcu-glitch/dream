@@ -15,7 +15,7 @@ import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, s
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
-import { cleanTextSpans } from './text-spans.js?v=mono1';
+import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { resolveSoundEffect } from './sound-names.js?v=heartbeatcue1';
@@ -204,7 +204,7 @@ export const TEXT_FORMAT = {
   align: ['center', 'right'],
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],
   highlight: ['yellow', 'mint', 'lavender'],
-  face: ['diary', 'archive'],
+  face: ['diary', 'archive', 'classic', 'linen', 'clean', 'roundplay', 'scribble'],
   layout: ['quote', 'heading'],
   // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
   anim: ['typewriter', 'typewriterSound', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],

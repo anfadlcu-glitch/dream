@@ -11,18 +11,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=heartbeatcue1';
+import { prepareStory } from '../../engine/story.js?v=authorstyle1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=album1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=journaldrops1';
+import { createReader } from '../../reader/renderer.js?v=authorstyle1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=unified1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=authorstyle1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -32,23 +32,26 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=unified1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=authorstyle1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=unified1';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
 import { lineRange, reviewDraft } from './draft-review.js?v=album1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=unified1';
-import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=typingtone1';
+import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=authorstyle1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=heartbeatcue1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=unified1';
-import { drawBoard } from './block-board-view.js?v=unified1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=authorstyle1';
+import { drawBoard } from './block-board-view.js?v=authorstyle1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
+
+import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
+import { formatClass } from '../../reader/dom.js?v=authorstyle1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -577,8 +580,13 @@ function paintBoard() {
     },
     detail(u) { const hit = resolve(u); if (hit) openBoardDetail(hit.target); },
     style(u, start, end) {
-      refs.text.setSelectionRange(u.start + start, u.start + end);
-      editTextStyles();
+      if (Number.isInteger(start) && start < end) {
+        refs.text.setSelectionRange(u.start + start, u.start + end);
+        editTextStyles();
+        return;
+      }
+      const hit = resolve(u);
+      if (hit) editTextStyles({ wholeBlock: hit.target });
     },
     preview(u, event) { const hit = resolve(u); if (hit?.target.anchor) previewBoard(hit.target, event); },
     move(i, d) {
@@ -646,7 +654,38 @@ function quickBoardInsert(kind) {
   const who = kind === 'dialogue' ? el('input', { type: 'text', class: 'wb-draft-speaker', maxlength: 20, 'aria-label': '대사 말하는 사람', value: state.speaker }) : null;
   const input = el('textarea', { class: 'wb-inline', rows: 2, 'aria-label': kind === 'dialogue' ? '새 대사' : '새 지문',
     placeholder: '바로 써 보세요', spellcheck: false });
-  const wrap = el('div', { class: 'wb-new-unit' }, who, input);
+  let draftStyle = {};
+  let pickerOpen = false;
+  const status = el('p', { class: 'hint wb-style-indicator', hidden: true });
+  const decorate = el('button', {
+    type: 'button', class: 'line-btn wb-author-style', text: '꾸미기',
+    'aria-label': kind === 'dialogue' ? '새 대사 꾸미기' : '새 지문 꾸미기',
+    'aria-haspopup': 'dialog', onpointerdown: (event) => event.preventDefault(),
+    onclick: () => {
+      if (pickerOpen) return;
+      pickerOpen = true;
+      openStylePicker({
+        existing: draftStyle,
+        choices: authorStyleChoices(kind),
+        hint: '지금 쓰는 블록에만 적용해요.',
+        previewText: input.value,
+        onApply(changes, { clear = false } = {}) {
+          draftStyle = clear ? {} : { ...draftStyle, ...changes };
+          const { speech, anim, ...visual } = draftStyle;
+          input.className = `wb-inline face-${speech || 'say'} ${formatClass(visual)}`;
+          status.hidden = !Object.values(draftStyle).some(Boolean);
+          status.textContent = speech === 'shout' ? '외침 적용됨' : speech === 'whisper' ? '속삭임 적용됨' : '글 꾸미기 적용됨';
+          commit();
+        },
+        onDismiss() {
+          pickerOpen = false;
+          if (wrap.isConnected && state.id === draftId) input.focus({ preventScroll: true });
+        },
+      });
+    },
+  });
+  const wrap = el('div', { class: 'wb-new-unit' }, el('div', { class: 'wb-draft-style-row' },
+    who ?? el('span', { class: 'hint', text: '지문' }), decorate), input, status);
   const target = refs.boardUnits?.find((u) => u.start === boardFocus);
   const node = target && refs.board.querySelector(`[data-from="${target.start}"]`);
   if (node) node.after(wrap); else refs.board.append(wrap);
@@ -654,7 +693,8 @@ function quickBoardInsert(kind) {
   const commit = () => {
     if (state.id !== draftId || !wrap.isConnected) return;
     const speaker = who?.value.trim().replace(/[\]\r\n]/g, '') || '나';
-    const raw = who ? input.value.split(/\r\n|\r|\n/).filter((row) => row.trim()).map((row) => `[대화: ${speaker}] ${row}`).join('\n') : input.value;
+    // Format syntax is generated only once the author has actually typed something.
+    const raw = styleNewLines(input.value, draftStyle, who ? speaker : null);
     const next = raw.trim() ? insertBoardBlock(source, at, raw) : { text: source, start: at, end: at, begin: at };
     refs.text.value = state.doc.text = next.text;
     refs.text.setSelectionRange(next.start, next.end);
@@ -663,7 +703,7 @@ function quickBoardInsert(kind) {
     changed();
   };
   const done = (event) => {
-    if (wrap.contains(event.relatedTarget)) return;
+    if (pickerOpen || wrap.contains(event.relatedTarget)) return;
     pendingBoard = null;
     setTimeout(() => { if (state.id === draftId && wrap.isConnected && !wrap.contains(document.activeElement)) paintBoard(); }, 130);
   };
@@ -740,6 +780,10 @@ function openBoardDetail(unit) {
           const at = /^\s*\[(?:카톡|메신저)(?:\s*[:：]|\])/u.test(next.raw) && line ? next.start + line.length : next.start;
           refs.text.setSelectionRange(at, at);
           openRoomSheet({ block: next });
+        }) : null,
+        ['narration', 'dialogue'].includes(unit.type) ? button('글 꾸미기', () => {
+          const next = apply(true);
+          if (next) editTextStyles({ wholeBlock: next });
         }) : null,
         button('연출 붙이기', () => append('home')), button('소리 붙이기', () => append('sound'))),
       el('div', { class: 'wb-detail-actions' },
@@ -964,14 +1008,17 @@ function openPhotoPicker({ at = null } = {}) {
   });
 }
 
-function editTextStyles() {
+function editTextStyles({ wholeBlock = null } = {}) {
+  if (wholeBlock) refs.text.setSelectionRange(wholeBlock.start, wholeBlock.end);
   const range = selectionRange();
   reparse();
   const lines = editableStyleLines(state.parsed, range.original, range.start, range.end);
-  const scoped = range.start < range.end;
+  const scoped = !wholeBlock && range.start < range.end;
+  const first = state.parsed.sourceAnchors.find((a) => lines.has(a.line));
+  const type = wholeBlock?.type ?? (first ? state.parsed.story.scenes[first.sceneId].blocks[first.index]?.type : null);
   const ranges = scoped ? selectedInlineText(state.parsed, range.original, range.start, range.end) : [];
   if (scoped ? !ranges.length : !lines.size) return toast('꾸밀 지문이나 대면 대사에 커서를 두거나 문구를 골라 주세요.');
-  openTextStyles({ source: range.original, lines, ranges, onApply(changes, options) {
+  openTextStyles({ source: range.original, lines, ranges, type, onApply(changes, options) {
     if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 꾸밀 줄을 다시 골라 주세요.');
     if (!edit((text, start, end) => scoped
       ? styleInlineSelection(text, start, end, ranges, changes, options)

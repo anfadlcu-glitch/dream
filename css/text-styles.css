@@ -43,3 +43,14 @@
 .inline-style-controls .hint { margin: 0; }
 .fmt-inline { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .fmt-inline.fmt-face-diary { line-height: inherit; }
+
+.fmt-face-classic { font-family: 'Dream Reed', serif; }
+.fmt-face-linen { font-family: 'Dream Linen', serif; }
+.fmt-face-clean { font-family: 'Dream Granite', var(--font-sans); }
+.fmt-face-roundplay { font-family: 'Dream Beads', var(--font-round); }
+.fmt-face-scribble { font-family: 'Dream Scribble', var(--font-hand); }
+.face-shout .face-copy:not([class*="fmt-size-"]), .author-style-sample.face-shout:not([class*="fmt-size-"]) { font-size: 1.19em; }
+.face-shout .face-copy, .author-style-sample.face-shout { font-weight: 800; }
+.face-whisper .face-copy:not([class*="fmt-size-"]), .author-style-sample.face-whisper:not([class*="fmt-size-"]) { font-size: .9em; }
+.face-whisper .face-copy:not([class*="fmt-tone-"]), .author-style-sample.face-whisper:not([class*="fmt-tone-"]) { color: var(--color-text-muted); }
+.author-style-sample { padding: 10px; min-height: 36px; margin: 2px 0 5px; white-space: pre-wrap; overflow-wrap: anywhere; }

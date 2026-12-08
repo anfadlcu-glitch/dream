@@ -5,9 +5,9 @@
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=heartbeatcue1';
+import { prepareStory } from '../engine/story.js?v=authorstyle1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=journaldrops1';
+import { createReader } from '../reader/renderer.js?v=authorstyle1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';

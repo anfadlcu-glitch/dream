@@ -100,10 +100,10 @@ import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS }
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { decodeInlineText } from '../engine/inline-text.js?v=mono1';
+import { decodeInlineText } from '../engine/inline-text.js?v=authorstyle1';
 import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { decodeTextStyles } from '../engine/text-style-presets.js?v=typingtone1';
+import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
 import { CUT_PRESETS } from '../engine/cut-presets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -885,7 +885,7 @@ export function parseStory(source, options = {}) {
     const styled = t.match(/^\[글\s*꾸미기\s*[:：]\s*([^\]]{0,250})\]\s*(.*)$/)
       ?? (monologue ? [monologue[0], monologue[1] === '독백' ? '몽글한 독백' : '차가운 혼잣말', monologue[2]] : null);
     if (styled) {
-      const { styles, unknown } = decodeTextStyles(styled[1]);
+      const { styles: { speech, ...styles }, unknown } = decodeTextStyles(styled[1]);
       if (unknown.length) warn(line, `[글꾸미기]에서 쓸 수 없는 스타일: ${unknown.join(', ')}`);
       if (!styled[2].trim()) return warn(line, '[글꾸미기] 뒤에 꾸밀 지문이나 대사를 써 주세요.');
       if (/^\[글\s*꾸미기\s*[:：]/.test(styled[2])) return warn(line, '글 꾸미기는 대괄호 하나 안에서 쉼표로 나눠 주세요.');
@@ -894,6 +894,7 @@ export function parseStory(source, options = {}) {
       handle(styled[2], line, cond);
       const target = scene.blocks.slice(start).find((b) => ['narration', 'dialogue'].includes(b.type));
       if (target && Object.keys(styles).length) target.format = { ...target.format, ...styles };
+      if (target?.type === 'dialogue' && speech) target.kind = speech;
       else if (!target) warn(line, '글 꾸미기는 지문과 대면 대사에 쓸 수 있어요.');
       // 다른 줄까지 이 줄의 꾸미기가 번지지 않도록 문단 경계를 보존.
       narr = chat = null;
