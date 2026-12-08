@@ -1,4 +1,5 @@
-import { parseStory } from '../parser.js?v=fxfree2';
+import { writeBoxSource } from '../../engine/narration-box.js?v=1';
+import { parseStory } from '../parser.js?v=box1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
@@ -132,6 +133,28 @@ export function changeBoardSource(parsed, text, unit, raw, selected = raw.length
   const next = text.slice(0, unit.start) + raw + text.slice(unit.end);
   if (!sameIssueSet(parsed, parseStory(next))) return null;
   return form(next, unit.start + selected);
+}
+
+// Editing a frame must not join/split paragraphs or alter any other markup.
+export function changeBoardBox(parsed, text, unit, box) {
+  if (unit.type !== 'narration' || unit.blocked || text.slice(unit.start, unit.end) !== unit.raw) return null;
+  const before = parsed.story.scenes;
+  const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+  const apply = (keepBoundary) => {
+    const raw = writeBoxSource(unit.raw, box, keepBoundary);
+    const next = changeBoardSource(parsed, text, unit, raw, 0);
+    if (!next || next.text === text) return next;
+    const after = parseStory(next.text).story.scenes;
+    const got = after[unit.sceneId]?.blocks[unit.anchor?.index];
+    if (got?.type !== 'narration' || stable(got.box ?? null) !== stable(box ?? null)) return null;
+    const restored = { ...got };
+    if (unit.block.box) restored.box = unit.block.box;
+    else delete restored.box;
+    const restoredScene = { ...after[unit.sceneId], blocks: after[unit.sceneId].blocks.map((b, i) => i === unit.anchor.index ? restored : b) };
+    return stable(before) === stable({ ...after, [unit.sceneId]: restoredScene }) ? next : null;
+  };
+  return apply(false) ?? (box ? null : apply(true));
 }
 
 export function insertBoardBlock(source, at, words) {

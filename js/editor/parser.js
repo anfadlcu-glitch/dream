@@ -97,6 +97,7 @@
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
+import { extractBoxPrefix, readBoxSpec } from '../engine/narration-box.js';
 import { parseBlackoutHold } from '../engine/blackout.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
@@ -895,6 +896,26 @@ export function parseStory(source, options = {}) {
       flushDivider(line, cond);
       push({ type: 'echo', text: text.slice(0,180) }, cond);
       chars += Math.min(text.length, 180);
+      return;
+    }
+
+    const box = extractBoxPrefix(t);
+    if (box) {
+      const design = readBoxSpec(box.spec);
+      const body = box.text;
+      const clearBox = box.spec.trim() === '없음';
+      if (!design && !clearBox) warn(line, '글박스 설정을 확인해 주세요. 지문의 글박스 꾸미기에서 다시 고를 수 있어요.');
+      if (!body) return warn(line, '글박스 뒤에 지문을 써 주세요.');
+      if (extractBoxPrefix(body)) return warn(line, '글박스는 지문 하나에 한 번만 설정할 수 있어요.');
+      narr = chat = null;
+      const start = scene.blocks.length;
+      handle(body, line, cond);
+      const target = scene.blocks.slice(start).find((b) => b.type === 'narration');
+      if (target && (design || clearBox)) {
+        if (design) target.box = design;
+        if (scene.blocks.at(-1) === target) narr = { key: condKey(cond), block: target };
+      }
+      if (!target) warn(line, '글박스는 지문 블록에만 붙일 수 있어요.');
       return;
     }
 

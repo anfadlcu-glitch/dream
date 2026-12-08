@@ -8,6 +8,7 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { cleanNarrationBox } from './narration-box.js?v=1';
 import { blackoutHold } from './blackout.js';
 import { normalizePostitNote } from './postit.js';
 export { POSTIT_COLORS } from './postit.js';
@@ -595,6 +596,11 @@ export function prepareStory(raw) {
       if (b.type === 'narration' && b.fx === 'swap') b.after = str(b.after, 1000);
       else if (b.type === 'narration') delete b.after;
       if (b.type === 'narration' && !(b.fx === 'glitch' && GLITCH_STRENGTHS.includes(b.strength))) delete b.strength;
+      if (b.box !== undefined) {
+        const box = b.type === 'narration' ? cleanNarrationBox(b.box) : undefined;
+        if (box) b.box = box;
+        else delete b.box;
+      }
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       if (b.textSpans !== undefined) {
         const spans = ['narration', 'dialogue'].includes(b.type) ? cleanTextSpans(b.text, b.textSpans) : [];
