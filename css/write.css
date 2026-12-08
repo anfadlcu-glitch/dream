@@ -487,3 +487,9 @@ body.write-page #app { max-width: none; padding: 0; }
 .wb-style-pick:not([hidden]) + .wb-actions { grid-row: 3; }
 .wb-style-pick[hidden] { display: none; }
 .wb-caption { display:block; width:fit-content; margin-block-start:4px; border-radius:4px; padding:2px 5px; font-size:.68rem; color:var(--wb-accent); background:var(--wb-tint); }
+
+/* The timestamp shortcut sits beside the time, not in the message controls. */
+.wb-message header.wb-with-chat-minute { grid-template-columns: minmax(0,1fr) minmax(90px,1fr) auto; gap: 6px; align-items: end; }
+.wb-chat-minute { min-width:44px; min-height:44px; padding-inline:6px; white-space:nowrap; color:var(--color-accent-strong); }
+.wb-chat-minute:disabled { opacity:.5; cursor: default; }
+.wb-chat-time-note { margin:0; }
