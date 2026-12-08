@@ -25,6 +25,7 @@ import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js
 import { phoneAttemptLimit } from './phone-lock.js';
 import { PLACE_MOODS } from './story.js?v=album1';
 import { rememberJournal } from './journal.js?v=album1';
+import { installmentMode, orderedEpisodeIds } from './series.js';
 
 export function newGame(story) {
   return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };
@@ -34,26 +35,49 @@ function enterScene(game, sceneId) {
   return { ...game, sceneId, index: 0, trail: [] };
 }
 
+function endEpisode(story, game, scene) {
+  const ids = orderedEpisodeIds(story);
+  const next = scene.next || ids[ids.indexOf(game.sceneId) + 1];
+  if (next && (!Object.hasOwn(story.scenes, next) || next === game.sceneId)) {
+    return { kind: 'error', message: '다음 화 연결을 확인해 주세요.', game };
+  }
+  return {
+    kind: 'episodeEnd',
+    game: { ...game, index: scene.blocks.length, endingId: null },
+    // As when entering any scene, start a new trail but keep names' effects, variables and notes.
+    nextGame: next ? enterScene({ ...game, endingId: null }, next) : null,
+  };
+}
+
 /**
  * 다음에 보여 줄 것을 찾습니다. 조건(if)이 맞지 않는 블록은 건너뜁니다.
  * 돌려주는 값의 kind:
  *   'block'   → 블록 하나를 보여 주면 됨 (choice면 고를 때까지 멈춤)
  *   'scene'   → 다른 장면으로 넘어감: 장면 끝의 next, 또는 장면 이동(goto) 블록 (장면 제목을 그리면 됨)
+ *   'episodeEnd' → 회차 끝. 다음 화는 독자가 단추로 넘겨요.
  *   'deadEnd' → 더 갈 곳이 없음 (작가 실수: 선택지·next·엔딩이 없음)
  *   'error'   → 장면을 찾을 수 없음
  */
 export function step(story, game) {
   const scene = story.scenes[game.sceneId];
   if (!scene) return { kind: 'error', message: `장면 "${game.sceneId}"을(를) 찾을 수 없어요`, game };
-  if (game.endingId) return { kind: 'deadEnd', game };
+  const serial = installmentMode(story) !== 'standalone';
+  if (game.endingId) return serial ? endEpisode(story, game, scene) : { kind: 'deadEnd', game };
 
   for (let i = game.index; i < scene.blocks.length; i++) {
     const block = scene.blocks[i];
     if (!evaluate(block.if, game.vars)) continue;
 
+    if (serial && block.type === 'ending') return endEpisode(story, game, scene);
+
     if (block.type === 'goto') {
       // 장면 이동 블록: "만약 ~이면 → 장면 3"
       if (!block.scene) continue; // 가는 곳을 안 정했으면 무시
+      // The text editor adds an ordinary trailing goto between scenes.
+      if (serial && i === scene.blocks.length - 1) {
+        const ids = orderedEpisodeIds(story);
+        if (block.scene === ids[ids.indexOf(game.sceneId) + 1]) return endEpisode(story, game, scene);
+      }
       if (!story.scenes[block.scene]) return { kind: 'error', message: `장면 "${block.scene}"을(를) 찾을 수 없어요`, game };
       return { kind: 'scene', game: enterScene(game, block.scene) };
     }
@@ -94,6 +118,7 @@ export function step(story, game) {
     return { kind: 'block', block, index: i, game: next };
   }
 
+  if (serial) return endEpisode(story, game, scene);
   if (scene.next) {
     if (!story.scenes[scene.next]) return { kind: 'error', message: `장면 "${scene.next}"을(를) 찾을 수 없어요`, game };
     return { kind: 'scene', game: enterScene(game, scene.next) };

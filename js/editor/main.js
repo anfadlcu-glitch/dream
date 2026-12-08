@@ -8,7 +8,7 @@ import { draftFromPlain } from '../engine/plain-prose.js';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=box1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=pencilpool1';
+import { createReader } from '../reader/renderer.js?v=series1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
@@ -22,9 +22,10 @@ import { charactersView } from './views/characters.js?v=charphoto2';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
-import { checkView } from './views/check.js?v=vault1';
+import { checkView } from './views/check.js?v=series1';
 import { backupView } from './views/backup.js?v=restore1';
-import { publishView } from './views/publish.js?v=plain1';
+import { draftReadingStory } from '../engine/series.js';
+import { publishView } from './views/publish.js?v=series1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
 import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=album1';
 
@@ -296,7 +297,7 @@ function renderTab() {
 // ── 미리보기 ──
 function startPreview(options = {}, activation, mute) {
   if (saveTimer) saveNow();
-  const prepared = prepareStory(state.story);
+  const prepared = prepareStory(draftReadingStory(state.story, storage));
   if (!prepared.story) {
     toast(`미리보기를 열 수 없어요: ${prepared.errors[0]}`);
     return;

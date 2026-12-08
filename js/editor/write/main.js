@@ -18,10 +18,10 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { createStorage } from '../../engine/storage.js';
 import { prepareStory } from '../../engine/story.js?v=box1';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=album1';
+import { newGame } from '../../engine/player.js?v=series1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=pencilpool1';
+import { createReader } from '../../reader/renderer.js?v=series1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
@@ -33,7 +33,8 @@ import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
-import { publishView } from '../views/publish.js?v=plain1';
+import { draftReadingStory } from '../../engine/series.js';
+import { publishView } from '../views/publish.js?v=series1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
@@ -43,7 +44,7 @@ import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
-import { lineRange, reviewDraft } from './draft-review.js?v=album1';
+import { lineRange, reviewDraft } from './draft-review.js?v=series1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
@@ -1268,7 +1269,7 @@ function reviewButton(extraClass = '') {
     text: '발행 전 점검', 'aria-haspopup': 'dialog',
     onclick: () => {
       reparse();
-      openDraftReview({ result: reviewDraft(state.parsed, state.doc.text), onJump: jumpToDraft });
+      openDraftReview({ result: reviewDraft({ ...state.parsed, story: draftReadingStory(state.parsed.story, storage) }, state.doc.text), onJump: jumpToDraft });
     },
   });
 }
@@ -1396,7 +1397,7 @@ function previewPane(activation) {
     previewReader?.destroy();
     previewReader = null;
     reparse();
-    const { story: ready, errors } = prepareStory(structuredClone(state.parsed.story));
+    const { story: ready, errors } = prepareStory(structuredClone(draftReadingStory(state.parsed.story, storage)));
     if (!ready) {
       screen.replaceChildren(el('p', { class: 'form-error', text: `미리볼 수 없어요: ${errors[0]}` }));
       return;
@@ -1418,6 +1419,7 @@ function previewPane(activation) {
         if (block.type !== 'choice' && !block.options?.some((entry) => entry.goto) && !block.success?.goto && !block.fail?.goto) {
           const last = index + (scene.blocks[index + 1]?.withPrevious ? 2 : 1);
           const endingId = 'writer-preview-stop';
+          delete ready.meta.installmentMode; // single-effect preview must not flow to another episode
           ready.endings[endingId] = { title: '블록 미리보기 끝' };
           scene.blocks = [...isolated.blocks.slice(0, last), { type: 'ending', endingId }];
         } else scene.blocks = isolated.blocks;

@@ -11,6 +11,7 @@ import { el } from './dom.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
+import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
@@ -18,7 +19,7 @@ import { DRAWERS } from './blocks/index.js?v=sfxkeep2';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=album1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=series1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
@@ -54,6 +55,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   const scrollBox = scroller ?? window;
   const scrollY = () => (scroller ? scroller.scrollTop : window.scrollY);
   let state = game;
+  const serial = installmentMode(story);
+  const episodes = serial === 'standalone' ? [] : orderedEpisodeIds(story);
   let busy = false;
   let choiceView = null;
   let flushPair = null;
@@ -554,7 +557,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     for (const card of root.querySelectorAll('.b-call.open')) closeCallCard(card); // 장면이 바뀌면 통화도 끝
     const title = story.scenes[state.sceneId]?.title;
     topTitle.textContent = title ? fillText(title, { names, vars: state.vars }) : story.meta.title;
-    if (title) cutLog.append(el('h2', { class: 'scene-title', text: fillText(title, { names, vars: state.vars }) }), cutLog.newUnit());
+    if (episodes.length || title) {
+      const heading = title ? fillText(title, { names, vars: state.vars }) : '';
+      const number = episodes.length ? `${episodes.indexOf(state.sceneId) + 1}화` : '';
+      cutLog.append(el('h2', { class: 'scene-title', text: [number, heading].filter(Boolean).join(' · ') }), cutLog.newUnit());
+    }
   }
 
   function showNotice(text, unit = cutLog.newUnit()) {
@@ -577,6 +584,33 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title }),
       ), unit);
     }
+  }
+
+  function finishEpisode(nextGame) {
+    finish();
+    stopThriller();
+    stopYouTubeMusic(root);
+    const nextNo = nextGame ? episodes.indexOf(nextGame.sceneId) + 1 : 0;
+    const follow = nextGame ? el('button', { class: 'btn primary', type: 'button', text: `다음 화 읽기 · ${nextNo}화`, onclick: (event) => {
+      if (destroyed || follow.disabled) return;
+      follow.disabled = true;
+      if (actions.nextEpisode) return actions.nextEpisode(nextGame, event);
+      card.remove();
+      state = nextGame;
+      finished = false;
+      drawSceneTitle();
+      advance();
+    } }) : null;
+    const card = el('section', { class: 'episode-finish', 'aria-label': '회차 마무리' },
+      el('h2', { text: nextGame ? `${episodes.indexOf(state.sceneId) + 1}화 끝`
+        : serial === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
+      !nextGame && serial === 'ongoing' ? el('p', { class: 'hint', text: '다음 화가 올라오면 여기서 이어 읽을 수 있어요.' }) : null,
+      el('div', { class: 'episode-finish-actions' }, follow,
+        actions.episodeList ? el('a', { class: 'btn ghost', href: actions.episodeList, text: '회차 목록' })
+          : el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title })),
+    );
+    cutLog.append(card, cutLog.newUnit());
+    scroll();
   }
 
   const FOCUSABLE = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]';
@@ -621,6 +655,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
         state = result.game;
+        if (result.kind === 'episodeEnd') {
+          finishEpisode(result.nextGame);
+          break;
+        }
         if (result.kind === 'scene') {
           if (++sceneJumps > 100) {
             finish('장면이 끝없이 돌고 있어요. 작품 연결을 확인해 주세요.');
@@ -864,7 +902,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     for (const entry of state.trail) {
       const block = scene?.blocks[entry.index];
       const draw = block && drawerFor(block);
-      if (!draw) continue;
+      if (!draw || (episodes.length && block.type === 'ending')) continue;
       const shared = lastEntry?.index === entry.index - 1 && pairedWithPrevious(scene.blocks, entry.index);
       if (!shared) lastUnit = cutLog.newUnit();
       draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, revealed: entry.revealed, onEnding: () => false }, block, lastUnit));
@@ -874,7 +912,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (lastEntry?.index === state.index - 1 && pairedWithPrevious(scene.blocks, state.index)) {
       resumedPair = { index: state.index, unit: lastUnit };
     }
-    if (state.endingId) finish();
+    if (state.endingId && !episodes.length) finish();
     else advance();
   }
 

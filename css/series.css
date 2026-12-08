@@ -1,0 +1,16 @@
+.episode-finish {
+  margin: 1.5rem auto 1rem;
+  padding: 1.25rem 0 .5rem;
+  width: min(100%, 25rem);
+  text-align: center;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.episode-finish h2 { margin: 0 0 .5rem; font-size: 1.02rem; }
+.episode-finish p { margin: .25rem 0 .8rem; }
+.episode-finish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+.episode-finish-actions .btn { min-height: 44px; }

@@ -5,6 +5,7 @@
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { storyChars, storyHook } from '../engine/summary.js?v=plain1';
 import { plainBody } from '../engine/plain-prose.js';
+import { withInstallmentMode } from '../engine/series.js';
 import { normalizeStoryImages } from '../engine/image-assets.js';
 import { normalizeReadingMode } from '../reader/mode.js?v=reading1';
 
@@ -78,7 +79,7 @@ export function buildWorkRow(story, settings) {
   const linkResult = normalizeLinks(settings.links);
   errors.push(...linkResult.errors);
 
-  const published = { ...story, meta: { ...meta } };
+  const published = withInstallmentMode(story, settings.installmentMode ?? meta.installmentMode);
   const readingMode = normalizeReadingMode(settings.readingMode ?? meta.readingMode);
   if (readingMode) published.meta.readingMode = readingMode;
   else delete published.meta.readingMode;

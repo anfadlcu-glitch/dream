@@ -6,11 +6,12 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=plain1';
+import { checkStory } from '../../engine/check.js?v=series1';
 import { plainBody } from '../../engine/plain-prose.js';
+import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=plain1';
-import * as api from '../../platform/api.js?v=reading1';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=series1';
+import * as api from '../../platform/api.js?v=series1';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=typingtone1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
@@ -76,6 +77,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
     passwordPending: saved.passwordPending === true,
     format: plain ? 'general' : saved.format ?? resolved?.format ?? suggestFormat(story),
     genres: initialPublishGenres(saved, story.meta, resolved),
+    installmentMode: normalizeInstallmentMode(plain ? null : saved.installmentMode ?? resolved?.installment_mode ?? story.meta.installmentMode),
     readingMode: initialReadingRecommendation(saved, story.meta, resolved),
     visibility: (paused ? 'private' : resolved?.visibility ?? saved.visibility) === 'private' ? 'private' : 'public',
     hadPassword: !paused && Boolean(saved.hadPassword),
@@ -90,8 +92,17 @@ function form(ctx, box, me, story, saved, initialStatus) {
   let newCover = null; // 새로 고른 표지 파일
   let password = '';
 
-  const { issues } = checkStory(story);
-  const errors = issues.filter((i) => i.level === 'error');
+  const checkStatus = el('div', { 'aria-live': 'polite' });
+  let errors = [];
+  const checkMode = () => {
+    errors = checkStory(withInstallmentMode(story, s.installmentMode)).issues.filter((i) => i.level === 'error');
+    checkStatus.replaceChildren();
+    if (errors.length) checkStatus.append(el('section', { class: 'card check-summary bad' },
+      el('strong', { text: `발행 전에 고칠 곳이 ${errors.length}개 있어요.` }),
+      el('p', { class: 'hint', text: errors[0].message }),
+      plain ? null : el('button', { class: 'btn small', type: 'button', text: '검사 탭 보기', onclick: () => ctx.go('check') })));
+  };
+  checkMode();
 
   // ── 형식·장르 ──
   const genreNote = el('small', { class: 'hint' });
@@ -350,11 +361,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
   box.replaceChildren(...[
     result,
     el('p', { class: 'view-intro', text: `${me.profile.nickname} 님으로 올려요. 작가 이름은 사이트 닉네임으로 보여요.` }),
-    errors.length
-      ? el('section', { class: 'card check-summary bad' },
-        el('strong', { text: `검사에서 꼭 고쳐야 할 문제가 ${errors.length}개 있어서 아직 올릴 수 없어요.` }),
-        plain ? el('p', { class: 'hint', text: errors[0].message }) : el('button', { class: 'btn small', type: 'button', text: '검사 탭 보기', onclick: () => ctx.go('check') }))
-      : null,
+    checkStatus,
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '분류' }),
       el('dl', { class: 'meta-list' },
@@ -365,6 +372,12 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
       plain ? el('p', { class: 'hint', text: '일반 글 · 스크롤 읽기' }) : field('형식', selectBox(Object.entries(FORMATS).map(([value, label]) => ({ value, label })), s.format, (v) => { s.format = v; remember(); }),
         '선택지가 있으면 인터랙티브, 쭉 읽는 글이면 일반이에요.'),
+      plain ? null : field('읽기 방식', selectBox(Object.entries(INSTALLMENT_MODES).map(([value, label]) => ({ value, label })), s.installmentMode, (value) => {
+        s.installmentMode = normalizeInstallmentMode(value);
+        remember();
+        checkMode();
+        reflect();
+      }), '연재는 장면 하나가 한 화예요. 새 화는 장면을 추가한 뒤 같은 작품에 다시 발행하세요. 단편으로 바꾸면 기존 엔딩 카드가 돌아와요.'),
       field('드림주 외모 묘사', selectBox(Object.entries(APPEARANCES).map(([value, label]) => ({ value, label })), s.appearance, (v) => { s.appearance = v; remember(); }),
         '독자가 거르기에서 "외모 묘사 없음"만 골라 볼 수 있어요.'),
       el('span', { class: 'ed-label', text: `장르 (최대 ${MAX_GENRES}개)` }),

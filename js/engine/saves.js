@@ -1,3 +1,5 @@
+import { installmentMode } from './series.js';
+
 /**
  * 세이브 3칸 + 엔딩 도감
  *
@@ -24,7 +26,11 @@ const prefixes = new WeakMap();
 
 function positionMark(story, game) {
   const blocks = story.scenes[game.sceneId].blocks;
-  const count = Math.min(blocks.length, game.index + 1);
+  const last = blocks.at(-1);
+  // The writer's auto-added end marker becomes a goto when another episode is
+  // published. Both are the same reading position, not changed prose.
+  const boundary = installmentMode(story) !== 'standalone' && (last?.type === 'ending' || last?.type === 'goto');
+  const count = Math.min(blocks.length - Number(boundary), game.index + 1);
   // 리더는 준비된 장면을 수정하지 않으므로 읽어 나갈 때 새 블록만 계산합니다.
   let marks = prefixes.get(blocks);
   if (!marks) {

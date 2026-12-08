@@ -12,16 +12,16 @@
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory, evidenceList } from '../engine/story.js?v=box1';
-import { newGame } from '../engine/player.js?v=album1';
+import { newGame } from '../engine/player.js?v=series1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
-import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
-import { createReader } from './renderer.js?v=pencilpool1';
+import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
+import { createReader } from './renderer.js?v=series1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=stepper1';
+import * as screens from './screens.js?v=series1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { plainBody, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js';
@@ -36,6 +36,7 @@ import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds } from './sfx.js?v=pencilpool1';
 import { recordRecent } from '../platform/recent.js';
+import { installmentMode } from '../engine/series.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -155,7 +156,7 @@ function showTitle({ fromContinue = false } = {}) {
     onMotion: setReduceMotion,
     onText: openText,
     top: work ? online.titleTop(work) : null,
-    eyebrow: work ? online.eyebrowText(work) : undefined,
+    eyebrow: installmentMode(story) !== 'standalone' ? '연재 소설' : work ? online.eyebrowText(work) : undefined,
     cover: work ? online.titleCover(work, { hideAi: Boolean(storage.get('filters', {}).hideAi) }) : null,
     bottom: work ? online.titleBottom(work, me) : null,
   }));
@@ -239,6 +240,8 @@ function startReading(game, activation = null) {
     facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
       collection: openCollection,
+      nextEpisode: startReading,
+      episodeList: work ? `work.html?id=${encodeURIComponent(work.id)}#episodes` : null,
       restart: () => restartReading(),
       replay: replayFromLastChoice,
       title: showTitle,
@@ -274,7 +277,7 @@ function openMenu() {
     settings,
     onSave: () => openSaves('save'),
     onLoad: () => openSaves('load'),
-    onCollection: openCollection,
+    onCollection: installmentMode(story) === 'standalone' ? openCollection : null,
     onRestart: () => restartReading(),
     onTitle: showTitle,
     onMotion: setReduceMotion,
