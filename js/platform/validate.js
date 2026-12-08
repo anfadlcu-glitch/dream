@@ -3,7 +3,8 @@
  * 데이터베이스(schema.sql)의 규칙과 똑같이 맞춰서, 서버에 보내기 전에 미리 알려 줘요.
  */
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
-import { storyChars, storyHook } from '../engine/summary.js';
+import { storyChars, storyHook } from '../engine/summary.js?v=plain1';
+import { plainBody } from '../engine/plain-prose.js';
 import { normalizeStoryImages } from '../engine/image-assets.js';
 import { normalizeReadingMode } from '../reader/mode.js?v=reading1';
 
@@ -53,7 +54,9 @@ export function buildWorkRow(story, settings) {
   const summary = String(meta.summary ?? '');
   if (summary.length > 500) errors.push('소개는 500자 이하로 써 주세요.');
   const category = CATEGORIES[meta.category] ? meta.category : 'original';
-  const format = FORMATS[settings.format] ? settings.format : suggestFormat(story);
+  const prose = plainBody(story);
+  if (prose !== null && !prose.trim()) errors.push('먼저 본문을 써 주세요.');
+  const format = prose !== null ? 'general' : FORMATS[settings.format] ? settings.format : suggestFormat(story);
   const genres = (settings.genres ?? []).filter((g) => GENRES.includes(g));
   if (genres.length > MAX_GENRES) errors.push(`장르는 ${MAX_GENRES}개까지 고를 수 있어요.`);
   const warnings = (meta.warnings ?? []).map((w) => String(w).trim()).filter(Boolean).slice(0, 20);

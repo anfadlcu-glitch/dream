@@ -21,12 +21,14 @@ import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
 import { createReader } from './renderer.js?v=box1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=resume1';
+import * as screens from './screens.js?v=plain1';
+import { plainBody, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js';
+import { proseArticle } from './plain-prose.js';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
-import { endingExtras } from '../platform/ending-extras.js';
+import { endingExtras, safeLinks } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
@@ -354,6 +356,67 @@ function showError(title, details = []) {
   ));
 }
 
+function showPlainPost(body, resume) {
+  const details = work ? `work.html?id=${encodeURIComponent(work.id)}` : './';
+  const book = el('main', { class: 'plain-prose-reader' },
+    el('nav', { class: 'plain-prose-nav', 'aria-label': '읽기 메뉴' },
+      el('a', { class: 'btn ghost', href: details, text: '‹ 작품 정보' }),
+      el('button', { class: 'btn ghost', type: 'button', text: '읽기 설정', onclick: () =>
+        screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText, scrollOnly: true }) })),
+    proseArticle({ title: story.meta.title, author: story.meta.author, body }),
+    work ? el('footer', { class: 'plain-prose-footer' },
+      el('a', { class: 'btn ghost', href: work.comments_off ? details : details + '#comments',
+        text: work.comments_off ? '작품 정보' : '댓글 보기' }),
+      safeLinks(work.links).map((link) => el('a', { class: 'btn ghost', href: link.url,
+        target: '_blank', rel: 'noopener noreferrer nofollow ugc', text: link.label }))) : null);
+  const present = () => {
+    if (work) {
+      online.countPlayOnce(storage, work.id);
+      recordRecent(storage, work);
+    }
+    const id = story.meta.id;
+    const version = proseVersion(body);
+    const key = prosePositionKey(id);
+    const ratio = resume ? savedProsePosition(storage, id, body) : 0;
+    const extent = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    history.scrollRestoration = 'manual';
+    show(book);
+    if (!resume) storage.remove(key);
+    if (ratio > 0) window.scrollTo(0, Math.round(extent() * ratio));
+    let timer;
+    let moved = false;
+    const persist = () => {
+      clearTimeout(timer);
+      if (!moved || !book.isConnected || !extent()) return;
+      const current = Math.max(0, Math.min(1, window.scrollY / extent()));
+      if (current > 0) storage.set(key, { version, ratio: current });
+      else storage.remove(key);
+    };
+    window.addEventListener('scroll', () => {
+      moved = true;
+      clearTimeout(timer);
+      timer = setTimeout(persist, 200);
+    }, { passive: true });
+    window.addEventListener('pagehide', persist);
+  };
+  const choice = normalizeReadingMode(story.meta.readingMode);
+  if (!resume && choice && !workMode) {
+    const recommend = () => screens.readingModeNotice(choice, effectiveDark() === (choice === 'dark'), (accepted) => {
+      if (accepted) {
+        workMode = choice;
+        storage.set(readingModeKey(), choice);
+        applySettings();
+      }
+      present();
+    });
+    show(el('div', { class: 'screen' },
+      work ? online.titleTop(work) : null,
+      el('h1', { class: 'screen-title', text: story.meta.title }),
+      el('button', { class: 'btn primary big', type: 'button', text: '읽기 시작', onclick: recommend })));
+    recommend();
+  } else present();
+}
+
 // ── 시작 ──
 async function loadRaw(params) {
   const id = params.get('id');
@@ -398,6 +461,8 @@ async function boot() {
   applyMode(effectiveDark());
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
+  const post = plainBody(story);
+  if (post !== null) { showPlainPost(post, params.has('continue')); return; }
   const ep = params.get('ep');
   if (params.has('continue')) {
     // 입구(홈)에서는 최신 원고를 모르므로 리더에서 저장 위치를 다시 확인해요.

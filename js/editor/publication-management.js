@@ -1,3 +1,4 @@
+import { draftFromPlain } from '../engine/plain-prose.js';
 import { prepareStory } from '../engine/story.js?v=album1';
 import { randomWorkId } from './model.js';
 import { listWorks, loadWork, saveWork } from './works.js?v=paperfont1';
@@ -51,6 +52,11 @@ export function openPublicationDraft(store, remote) {
   if (!local && !saveWork(store, { ...story, meta: { ...story.meta, id } })) {
     throw new Error('원고를 보관할 공간이 부족해요. 브라우저 저장 공간을 확인해 주세요.');
   }
+  const plain = !write && !store.get(studioEditKey(id)) && draftFromPlain(local ?? story);
+  if (plain) {
+    plain.meta.id = id;
+    if (!store.set(`write:doc:${id}`, plain)) throw new Error('일반 글을 저장할 공간이 부족해요.');
+  }
   // If a block copy is already marked, never redirect to a stale text copy.
   const paused = wasPausedHere(store, remote);
   const link = {
@@ -61,6 +67,6 @@ export function openPublicationDraft(store, remote) {
     appearance: remote.appearance, links: remote.links ?? [], commentsOff: remote.comments_off === true,
   };
   if (!store.set(linkKey(id), link)) throw new Error('발행 연결을 보관할 공간이 부족해요. 원고를 열지 않았어요.');
-  const writing = typeof write?.text === 'string' && !store.get(studioEditKey(id));
+  const writing = Boolean(plain) || (typeof write?.text === 'string' && !store.get(studioEditKey(id)));
   return `${writing ? 'write' : 'editor'}.html?id=${encodeURIComponent(id)}`;
 }

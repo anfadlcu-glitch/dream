@@ -1,3 +1,4 @@
+import { draftFromPlain } from '../engine/plain-prose.js';
 /**
  * 작가 에디터의 시작점
  *
@@ -23,7 +24,7 @@ import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
 import { checkView } from './views/check.js?v=vault1';
 import { backupView } from './views/backup.js?v=paperfont1';
-import { publishView } from './views/publish.js?v=typingtone1';
+import { publishView } from './views/publish.js?v=plain1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
 import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=album1';
 
@@ -212,6 +213,18 @@ function openWork(id) {
   const result = raw && prepareStory(raw);
   if (!result?.story) {
     toast('작품을 열 수 없어요');
+    showHome();
+    return;
+  }
+  const plain = draftFromPlain(result.story);
+  if (plain) {
+    const key = `write:doc:${id}`;
+    const current = storage.get(key);
+    if ((current?.plain === true && typeof current.text === 'string') || (!current && storage.set(key, plain) && storage.isPersistent())) {
+      location.assign(`write.html?id=${encodeURIComponent(id)}`);
+      return;
+    }
+    toast('일반 글 원고를 열 수 없어요. 이 브라우저의 저장 공간을 확인해 주세요.');
     showHome();
     return;
   }

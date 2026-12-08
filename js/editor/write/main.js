@@ -1,3 +1,5 @@
+import { draftFromPlain } from '../../engine/plain-prose.js';
+import { proseArticle } from '../../reader/plain-prose.js';
 import { openBoxPicker } from './box-picker.js?v=1';
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
@@ -31,11 +33,11 @@ import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
-import { publishView } from '../views/publish.js?v=vault1';
+import { publishView } from '../views/publish.js?v=plain1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=box1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=plain1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=fxfree2';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
@@ -46,7 +48,7 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=unified1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=plain1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=box1';
 
@@ -97,6 +99,7 @@ function loadDoc(id) {
   if (!raw || typeof raw.text !== 'string') return null;
   return {
     text: raw.text,
+    plain: raw.plain === true,
     autoTitle: typeof raw.autoTitle === 'string' ? raw.autoTitle : undefined,
     meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
     reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null,
@@ -114,6 +117,7 @@ function openDoc(id) {
   state.id = id;
   boardFocus = null; pendingBoard = null; liveInline = null;
   state.doc = doc;
+  if (doc.plain) { state.tab = 'write'; state.side = 'preview'; }
   state.previewAt = state.returnToEdit = null;
   state.moreEffects = false;
   state.raw = false;
@@ -141,11 +145,12 @@ function openDoc(id) {
   render();
   return true;
 }
-function newDoc(text = SAMPLE_TEXT) {
+function newDoc(text = SAMPLE_TEXT, plain = false) {
   const id = randomWorkId();
-  storage.set(docKey(id), { text, meta: {}, reader: null, assets: {} });
+  storage.set(docKey(id), { text, plain, meta: {}, reader: null, assets: {} });
   openDoc(id);
   saveNow(true);
+  if (plain) refs.text?.focus({ preventScroll: true });
 }
 
 function reparse() {
@@ -225,7 +230,7 @@ function render(activation) {
     el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
       refs.title, refs.status),
     el('div', { class: 'wb-top-tools' },
-      el('button', { type: 'button', text: '구조 보기', onclick: openStructure }),
+      state.doc.plain ? null : el('button', { type: 'button', text: '구조 보기', onclick: openStructure }),
       el('button', { type: 'button', text: '전체 미리보기', onclick: (event) => {
         state.previewAt = state.returnToEdit = null;
         go('preview', event);
@@ -245,7 +250,7 @@ function render(activation) {
     class: `w-tab w-tab-${t.id}`, type: 'button', 'aria-current': isShown(t.id) ? 'page' : null, text: t.label,
     onclick: (event) => go(t.id, event),
   })));
-  const tabsShell = el('div', { class: 'w-tabs-shell' }, tabs, importJump);
+  const tabsShell = el('div', { class: 'w-tabs-shell' }, tabs, state.doc.plain ? null : importJump);
   refs.side = el('section', { class: 'w-pane w-side' });
   const body = el('div', { class: 'w-body', 'data-tab': state.tab }, writePane(), refs.side);
   app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, tabsShell), body));
@@ -292,6 +297,22 @@ function writePane() {
     if (refs.title) refs.title.textContent = title.value || '제목 없음';
     changed();
   });
+  if (state.doc.plain) {
+    text.classList.add('w-plain-text');
+    text.placeholder = '본문을 쓰거나 붙여넣으세요.';
+    const count = el('small', { class: 'hint', text: formatStats(state.parsed.stats) });
+    text.addEventListener('input', () => {
+      state.doc.text = text.value;
+      reparse();
+      count.textContent = formatStats(state.parsed.stats);
+      changed();
+    });
+    return el('section', { class: 'w-pane w-write w-plain-write' },
+      el('p', { class: 'w-plain-kicker', text: '일반 글' }),
+      el('label', { class: 'w-title-field' }, el('span', { text: '제목' }), title),
+      el('label', { class: 'w-title-field' }, el('span', { text: '본문' }), text),
+      count);
+  }
   const selectionStyle = el('button', { class: 'line-btn', type: 'button', 'aria-haspopup': 'dialog',
     text: '고른 글만 꾸미기', hidden: true, onpointerdown: (e) => e.preventDefault(), onclick: editTextStyles });
   const together = el('input', { type: 'checkbox' });
@@ -1326,7 +1347,7 @@ function renderSide(activation) {
   else if (side === 'publish') {
     saveNow();
     refs.side.replaceChildren(
-      el('div', { class: 'w-publish-check' }, reviewButton('w-publish-review'),
+      state.doc.plain ? el('p', { class: 'hint', text: '독자는 본문을 스크롤해 읽어요.' }) : el('div', { class: 'w-publish-check' }, reviewButton('w-publish-review'),
         el('small', { class: 'hint', text: storage.get(studioEditKey(state.id)) === true
           ? '글쓰기 원고만 발행해요. 고급 편집본은 스튜디오에서 발행할 수 있어요.'
           : '로그인하기 전에 먼저 확인할 수 있어요.' })),
@@ -1336,6 +1357,20 @@ function renderSide(activation) {
 }
 
 function previewPane(activation) {
+  if (state.doc.plain) {
+    const screen = el('div', { class: 'w-preview w-plain-preview' });
+    const paint = () => {
+      if (!screen.isConnected) return;
+      const { text, meta } = state.doc;
+      screen.replaceChildren(text.trim()
+        ? proseArticle({ title: meta.title, author: null, body: text })
+        : el('p', { class: 'hint w-plain-empty', text: '본문을 쓰면 여기에 스크롤 미리보기가 보여요.' }));
+    };
+    queueMicrotask(paint);
+    return el('div', { class: 'w-preview-wrap' },
+      el('div', { class: 'w-preview-bar' }, el('span', { class: 'hint', text: '스크롤 미리보기' }),
+        el('button', { class: 'btn small', type: 'button', text: '미리보기 갱신', onclick: paint })), screen);
+  }
   const story = prepareStory(structuredClone(state.parsed.story));
   const scenes = story.story ? Object.entries(story.story.scenes) : [];
   const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
@@ -1444,7 +1479,7 @@ function openDocList() {
   const docs = myDocs();
   openSheet('내 글', (close) => [
     el('a', { class: 'btn', href: 'write.html?mode=json', text: 'JSON 불러오기' }),
-    el('button', { class: 'btn primary', type: 'button', text: '+ 새 글 쓰기 (샘플로 시작)', onclick: () => { close(); newDoc(); } }),
+    el('a', { class: 'btn primary', href: 'write.html?entry=1', text: '+ 새 글 쓰기' }),
     el('ul', { class: 'w-doclist' }, docs.map((w) => el('li', {},
       el('button', { class: `btn w-doc${w.id === state.id ? ' current' : ''}`, type: 'button', onclick: () => { close(); openDoc(w.id); } },
         el('strong', { text: w.title || '제목 없음' }), el('small', { class: 'hint', text: formatDate(w.updatedAt) })),
@@ -1682,10 +1717,16 @@ function showWritingEntry(missing = false, importOpen = false) {
     missing,
     importOpen,
     onNew: () => newDoc(''),
+    onPlain: () => newDoc('', true),
     onExample: () => newDoc(),
     onContinue: (id) => { if (!openDoc(id)) showWritingEntry(true); },
     onImport: (source) => importWriterJSON(storage, source),
-    onImported: (id) => { location.assign(`editor.html?id=${encodeURIComponent(id)}`); },
+    onImported: (story) => {
+      const id = story.meta.id;
+      const doc = draftFromPlain(story);
+      if (doc && storage.set(docKey(id), doc)) { openDoc(id); return; }
+      location.assign(`editor.html?id=${encodeURIComponent(id)}`);
+    },
   }));
   window.scrollTo(0, 0);
 }

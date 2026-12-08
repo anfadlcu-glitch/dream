@@ -19,6 +19,8 @@ import { CLOCK_TIME, prepareStory } from './story.js?v=album1';
 import { soundOnlyNarration } from './reading-beat.js';
 import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=album1';
 
+import { plainBody } from './plain-prose.js';
+
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
   const add = (level, kind, message, sceneId = null) => issues.push({ level, kind, message, sceneId });
@@ -28,6 +30,12 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
   if (!prepared.story) return { issues, stats: null };
   const story = prepared.story;
   for (const w of prepared.warnings) add('warn', 'schema', w);
+
+  const prose = plainBody(story);
+  if (prose !== null) {
+    if (!prose.trim()) add('error', 'emptyText', '먼저 본문을 써 주세요.', story.start);
+    return { issues, stats: { reachedEndings: [], totalEndings: 0, statesExplored: 1, truncated: false } };
+  }
 
   const sceneName = (id) => story.scenes[id]?.title || id;
 

@@ -43,7 +43,7 @@ function readFile(file) {
   });
 }
 
-export function authorEntryView({ recent, missing = false, importOpen = false, onNew, onExample, onContinue, onImport, onImported }) {
+export function authorEntryView({ recent, missing = false, importOpen = false, onNew, onPlain, onExample, onContinue, onImport, onImported }) {
   const pick = el('input', { type: 'file', class: 'visually-hidden', accept: '.json,.txt,application/json,text/plain', 'aria-label': 'JSON 파일 선택', tabindex: '-1' });
   const choose = el('button', { type: 'button', class: 'btn', text: '파일 고르기', onclick: () => pick.click() });
   const paste = el('textarea', {
@@ -66,7 +66,7 @@ export function authorEntryView({ recent, missing = false, importOpen = false, o
       const result = onImport(await read());
       if (result.story) {
         note.textContent = result.copied ? '기존 원고는 그대로 두고 사본을 열어요.' : '스튜디오에서 작품을 열어요.';
-        onImported(result.story.meta.id);
+        onImported(result.story);
         return;
       }
       note.textContent = result.errors?.[0] ?? '작품을 열 수 없어요.';
@@ -108,10 +108,12 @@ export function authorEntryView({ recent, missing = false, importOpen = false, o
     el('p', { class: 'author-entry-intro', text: '어떻게 시작할까요?' }),
     missing ? el('p', { class: 'hint', role: 'status', text: '이 브라우저에서 그 원고를 찾지 못했어요.' }) : null,
     el('div', { class: 'author-entry-grid' },
-      el('button', { class: 'author-entry-choice is-primary', type: 'button', onclick: onNew },
-        el('strong', { text: '새 글 쓰기' }), el('span', { text: '빈 원고에서 시작' })),
-      importButton,
+      el('button', { class: 'author-entry-choice is-primary', type: 'button', onclick: onPlain },
+        el('strong', { text: '일반 글 쓰기' }), el('span', { text: '제목과 본문만 · 스크롤로 읽기' })),
+      el('button', { class: 'author-entry-choice', type: 'button', onclick: onNew },
+        el('strong', { text: '인터랙티브 글 쓰기' }), el('span', { text: '대사·연출·선택지 넣기' })),
     ),
+    el('div', { class: 'author-entry-import-jump' }, importButton),
     panel,
     recent ? el('button', { class: 'author-entry-recent btn', type: 'button', onclick: () => onContinue(recent.id) },
       el('strong', { text: '최근 원고 이어 쓰기' }), el('span', { text: recent.title || '제목 없음' }),

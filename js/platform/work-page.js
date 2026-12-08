@@ -6,6 +6,7 @@
 import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
+import { plainBody, savedProsePosition } from '../engine/plain-prose.js';
 import { prepareStory } from '../engine/story.js?v=authorstyle1';
 import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
 import { episodeList, endingProgress } from '../engine/summary.js';
@@ -107,6 +108,17 @@ function interactiveActions(story) {
   ];
 }
 
+function plainActions(text) {
+  const resume = savedProsePosition(storage, `w-${id}`, text) > 0;
+  return [
+    el('div', { class: 'detail-actions' },
+      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : '읽기 시작' }),
+      resume ? el('a', { class: 'btn', href: readHref('&start=1'), text: '처음부터 읽기' }) : null),
+    null,
+    null,
+  ];
+}
+
 function generalActions(story) {
   const eps = episodeList(story);
   const auto = loadAuto(storage, `w-${id}`, story);
@@ -201,7 +213,8 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
-  const [entryAction, resumeNotice, readerExtras] = story
+  const prose = plainBody(story);
+  const [entryAction, resumeNotice, readerExtras] = prose !== null ? plainActions(prose) : story
     ? (work.format === 'general' ? generalActions(story) : interactiveActions(story))
     : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null, null];
 
