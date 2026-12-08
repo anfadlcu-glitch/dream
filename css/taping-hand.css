@@ -21,7 +21,8 @@
   opacity: 0;
   fill: var(--color-court-tape-white);
   stroke: var(--color-court-tape-edge);
-  stroke-width: 1.5;
+  stroke-width: 1.15;
+  stroke-opacity: .62;
   stroke-linejoin: round;
   transition: opacity 120ms ease-out;
 }

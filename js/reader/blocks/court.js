@@ -1,7 +1,7 @@
 // Two tactile-looking cards with explicit, keyboard-friendly page controls.
 import { el } from '../dom.js';
 import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
-import { createTapingHand } from './taping-hand.js?v=inkhand1';
+import { createTapingHand } from './taping-hand.js?v=tapecontour1';
 
 function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previousLabel, readLabel }) {
   const completed = ctx.instant && ctx.chosen !== undefined;
