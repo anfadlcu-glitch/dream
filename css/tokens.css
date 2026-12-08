@@ -166,6 +166,16 @@
   --thumb-h: 90px;
   --shelf-w: 116px;       /* 첫 화면 '많이 읽는' 줄의 표지 */
   --shelf-h: 164px;
+
+  /* ── 비밀의 문 · 햄스터 방 (내 정보 맨 아래 작은 문 → hamster.html) ── */
+  --color-door-wood: #B98B63;
+  --color-door-wood-dark: #8C6445;
+  --color-door-knob: #EAC46B;
+  --color-door-glow: #FFE3A8;
+  --color-hamster-bg: #F4ECE6;
+  --color-hamster-ink: #5C4C45;
+  --color-hamster-pink: #EF9AA6;
+  --color-hamster-track: #E6D9D1;
 }
 
 /* =========================================================
@@ -253,6 +263,16 @@
   --color-handle: rgb(255 255 255 / 0.3);
 
   color-scheme: dark;
+
+  /* ── 비밀의 문 · 햄스터 방 ── */
+  --color-door-wood: #9C7352;
+  --color-door-wood-dark: #6E4E36;
+  --color-door-knob: #E0B95E;
+  --color-door-glow: #FFD98A;
+  --color-hamster-bg: #2A2523;
+  --color-hamster-ink: #EFE3DC;
+  --color-hamster-pink: #EF9AA6;
+  --color-hamster-track: #463D39;
 }
 
 /* =========================================================

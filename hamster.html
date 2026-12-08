@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <!-- 보안: 다른 페이지와 같은 규칙 (우리 파일과 Supabase만) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://hfgnbuisjyfpkniythbo.supabase.co; img-src 'self' data: blob: https://hfgnbuisjyfpkniythbo.supabase.co; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="robots" content="noindex">
+  <script src="js/mode-early.js"></script>
+  <title>비밀의 방</title>
+  <link rel="stylesheet" href="css/fonts/gowun-dodum/gowun-dodum.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/hamster.css">
+</head>
+<body class="hamster-room">
+  <div id="stage" class="ham-stage" aria-label="만질 수 있는 햄스터"></div>
+  <a class="ham-back" href="account.html">← 내 정보로</a>
+  <div class="ham-hud">
+    <div class="ham-meter">
+      <span>녹은 정도</span>
+      <div class="ham-bar"><i id="mbar"></i></div>
+      <span id="mtxt">0%</span>
+      <button id="reset" class="ham-reset" type="button">다시 동글하게</button>
+    </div>
+    <p class="ham-cap">쓰다듬을수록 녹아요 · 볼 잡고 늘리기 · 톡톡 찌르기 · 바깥을 드래그하면 회전</p>
+  </div>
+  <script src="js/vendor/three-r128.min.js"></script>
+  <script src="js/hamster/hamster.js"></script>
+</body>
+</html>
