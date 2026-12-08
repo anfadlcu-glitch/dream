@@ -954,8 +954,8 @@ body[data-font='round'] { --read-font: var(--font-round); }
 .b-bigtext.enter { animation: zoom-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .fx-shake { animation: shake 0.45s ease both; }
 .fx-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
-.fx-flash { background: var(--color-fx-flash-bg); animation: flash 0.45s ease-out both; }
-.fx-flash.red { background: var(--color-fx-red-bg); }
+.fx-flash { background: var(--fx-tint, var(--color-fx-flash-bg)); animation: flash 0.45s ease-out both; }
+.fx-flash.red { background: var(--fx-tint, var(--color-fx-red-bg)); }
 .fx-blackout { background: var(--fx-tint, var(--color-fx-blackout-bg)); animation: blackout 1.4s ease-in-out both; }
 .fx-blackout-custom { opacity: 0; animation: blackout-in 490ms ease-in-out forwards, blackout-out 490ms ease-in-out calc(490ms + var(--blackout-hold)) forwards; }
 @keyframes blackout-in { from { opacity: 0; } to { opacity: 1; } }
@@ -967,6 +967,8 @@ body[data-font='round'] { --read-font: var(--font-round); }
 @keyframes zoom-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes flash { from { opacity: 0.95; } to { opacity: 0; } }
 @keyframes blackout { 0% { opacity: 0; } 35%, 65% { opacity: 1; } 100% { opacity: 0; } }
+/* [효과: 번쩍 | 2초] 처럼 작가가 길이를 정한 덮개 */
+.fx-layer.fx-timed { animation-duration: var(--fx-ms); }
 @media (prefers-reduced-motion: reduce) { .fx-layer { display: none; } }
 
 /* ---------- 분위기 (장면 안에서 배경·글자색이 천천히 바뀜) ---------- */
@@ -1048,18 +1050,18 @@ body.reduce-motion .c-timer { display: none; }
 .fx-glitch .log { animation: glitch-color 0.7s steps(3) both; }
 .fx-zoom { animation: zoom-punch 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; transform-origin: 50% 40%; }
 .fx-dizzy .page { animation: dizzy 1.6s ease-in-out both; }
-.fx-whiteout { background: var(--color-fx-flash-bg); animation: blackout 1.6s ease-in-out both; }
-.fx-heartbeat { background: radial-gradient(ellipse at center, transparent 45%, var(--color-fx-heartbeat-bg) 100%); animation: heartbeat 1.7s ease-in-out both; }
+.fx-whiteout { background: var(--fx-tint, var(--color-fx-flash-bg)); animation: blackout 1.6s ease-in-out both; }
+.fx-heartbeat { background: radial-gradient(ellipse at center, transparent 45%, var(--fx-tint, var(--color-fx-heartbeat-bg)) 100%); animation: heartbeat 1.7s ease-in-out both; }
 .fx-particles { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
 .fx-particles span {
   position: absolute; top: -8vh; left: var(--x);
   font-size: calc(var(--size) * 1.1rem); line-height: 1;
   animation: fall var(--dur) linear var(--delay) both;
 }
-.p-rain span { width: 1.5px; height: calc(var(--size) * 22px); background: linear-gradient(transparent, var(--color-fx-rain-bg)); animation-name: rain-fall; }
-.p-snow span { color: var(--color-fx-flash-bg); text-shadow: 0 0 4px var(--color-fx-snow-glow); }
-.p-hearts span { color: var(--color-fx-hearts-text); }
-.p-sparkle span { color: var(--color-fx-sparkle-text); animation-name: sparkle; top: auto; bottom: calc(var(--size) * 40vh); }
+.p-rain span { width: 1.5px; height: calc(var(--size) * 22px); background: linear-gradient(transparent, var(--fx-p-color, var(--color-fx-rain-bg))); animation-name: rain-fall; }
+.p-snow span { color: var(--fx-p-color, var(--color-fx-flash-bg)); text-shadow: 0 0 4px var(--color-fx-snow-glow); }
+.p-hearts span { color: var(--fx-p-color, var(--color-fx-hearts-text)); }
+.p-sparkle span { color: var(--fx-p-color, var(--color-fx-sparkle-text)); animation-name: sparkle; top: auto; bottom: calc(var(--size) * 40vh); }
 @keyframes fall { from { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } to { transform: translate(var(--drift), 115vh) rotate(var(--spin)); opacity: 0.9; } }
 @keyframes rain-fall { from { transform: translate(0, 0) rotate(12deg); opacity: 0; } 10% { opacity: 1; } to { transform: translate(-14vw, 115vh) rotate(12deg); } }
 @keyframes sparkle { 0% { transform: scale(0); opacity: 0; } 30% { transform: scale(1.3) rotate(var(--spin)); opacity: 1; } 100% { transform: scale(0) rotate(0); opacity: 0; } }
@@ -1259,15 +1261,15 @@ body.reduce-motion .fx-particles, body.reduce-motion .n-banner { display: none; 
 /* ---------- 연출 추가 ---------- */
 .p-leaves span { animation-name: leaf-fall; }
 .p-fireflies span, .p-confetti span, .p-drip span { font-size: 0; }
-.p-fireflies span { top: auto; bottom: -5vh; width: calc(var(--size) * 7px); height: calc(var(--size) * 7px); border-radius: 50%; background: var(--color-fx-fireflies-bg); box-shadow: 0 0 10px 4px var(--color-fx-fireflies-shadow); animation-name: float-up; }
-.p-confetti span { width: calc(var(--size) * 9px); height: calc(var(--size) * 14px); background: hsl(calc(var(--size) * 300deg) var(--color-fx-confetti-saturation) var(--color-fx-confetti-lightness)); border-radius: 2px; }
-.p-drip span { top: -3vh; width: calc(var(--size) * 9px); height: calc(var(--size) * 14px); background: var(--color-fx-drip-bg); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation-name: drip-fall; }
+.p-fireflies span { top: auto; bottom: -5vh; width: calc(var(--size) * 7px); height: calc(var(--size) * 7px); border-radius: 50%; background: var(--fx-p-color, var(--color-fx-fireflies-bg)); box-shadow: 0 0 10px 4px var(--fx-p-glow, var(--color-fx-fireflies-shadow)); animation-name: float-up; }
+.p-confetti span { width: calc(var(--size) * 9px); height: calc(var(--size) * 14px); background: var(--fx-p-color, hsl(calc(var(--size) * 300deg) var(--color-fx-confetti-saturation) var(--color-fx-confetti-lightness))); border-radius: 2px; }
+.p-drip span { top: -3vh; width: calc(var(--size) * 9px); height: calc(var(--size) * 14px); background: var(--fx-p-color, var(--color-fx-drip-bg)); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation-name: drip-fall; }
 @keyframes leaf-fall { from { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(calc(var(--drift) * -1), 55vh) rotate(calc(var(--spin) * 0.5)); } to { transform: translate(var(--drift), 115vh) rotate(var(--spin)); opacity: 0.9; } }
 @keyframes float-up { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(var(--drift), -45vh); opacity: 0.4; } 70% { opacity: 1; } 100% { transform: translate(calc(var(--drift) * -1), -95vh); opacity: 0; } }
 @keyframes drip-fall { 0% { transform: translateY(0) scaleY(0.4); opacity: 0; } 15% { transform: translateY(2vh) scaleY(1.4); opacity: 1; } 100% { transform: translateY(110vh) scaleY(1); opacity: 0.9; } }
 .fx-static { background: repeating-linear-gradient(0deg, var(--color-fx-static-bg) 0 1px, var(--color-fx-static-bg-2) 1px 2px), radial-gradient(var(--color-fx-static-bg-3) 1px, transparent 1px) 0 0 / 3px 3px, var(--color-fx-static-bg-4); mix-blend-mode: hard-light; animation: static-noise 0.12s steps(2) infinite, blackout 1.2s ease both; }
 .fx-siren { animation: siren 0.8s steps(1) 3 both; }
-.fx-spotlight { background: radial-gradient(circle at 50% 45%, transparent 0 22vmin, var(--color-fx-spotlight-bg) 42vmin); animation: blackout 2.6s ease both; }
+.fx-spotlight { background: radial-gradient(circle at 50% 45%, transparent 0 22vmin, var(--fx-tint, var(--color-fx-spotlight-bg)) 42vmin); animation: blackout 2.6s ease both; }
 .fx-crack {
   background:
     linear-gradient(62deg, transparent 49.6%, var(--color-fx-crack-line) 49.8% 50.2%, transparent 50.4%) 30% 40% / 60% 70% no-repeat,
@@ -1277,8 +1279,8 @@ body.reduce-motion .fx-particles, body.reduce-motion .n-banner { display: none; 
     var(--color-fx-crack-bg);
   animation: crack 2.2s ease both;
 }
-.fx-blush { background: radial-gradient(ellipse at center, transparent 40%, var(--color-fx-blush-bg) 100%); animation: blackout 2.2s ease both; }
-.fx-bloom { background: radial-gradient(circle at 50% 40%, var(--color-fx-bloom-bg), var(--color-fx-bloom-bg-2) 60%, transparent); animation: blackout 2s ease both; mix-blend-mode: screen; }
+.fx-blush { background: radial-gradient(ellipse at center, transparent 40%, var(--fx-tint, var(--color-fx-blush-bg)) 100%); animation: blackout 2.2s ease both; }
+.fx-bloom { background: radial-gradient(circle at 50% 40%, var(--fx-tint, var(--color-fx-bloom-bg)), var(--fx-tint-2, var(--color-fx-bloom-bg-2)) 60%, transparent); animation: blackout 2s ease both; mix-blend-mode: screen; }
 @keyframes static-noise { 0% { background-position: 0 0, 0 0; } 100% { background-position: 0 2px, 2px 1px; } }
 @keyframes siren { 0% { background: var(--color-fx-bg); } 25% { background: transparent; } 50% { background: var(--color-fx-bg-2); } 75% { background: transparent; } }
 @keyframes crack { 0% { opacity: 0; transform: scale(1.04); } 6% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -1453,15 +1455,15 @@ p.fmt-anim-wave { display: block; }
 .reader[data-mood='deep'] { box-shadow: inset 0 0 140px var(--color-fx-mood-reader-shadow-2); }
 
 /* ---------- 연출 추가 ---------- */
-.p-stars span { color: var(--color-fx-stars-text); text-shadow: 0 0 6px var(--color-fx-stars-glow); animation-name: shooting; top: -5vh; }
-.p-bubbles span { font-size: 0; top: auto; bottom: -5vh; width: calc(var(--size) * 18px); height: calc(var(--size) * 18px); border-radius: 50%; border: 1.5px solid var(--color-fx-bubbles-border); background: radial-gradient(circle at 30% 30%, var(--color-fx-bubbles-bg), var(--color-fx-bubbles-bg-2) 60%); animation-name: float-up; }
-.p-ash span { font-size: 0; top: auto; bottom: -3vh; width: calc(var(--size) * 4px); height: calc(var(--size) * 4px); border-radius: 50%; background: var(--color-fx-ash-bg); box-shadow: 0 0 6px 2px var(--color-fx-ash-shadow); animation-name: float-up; }
+.p-stars span { color: var(--fx-p-color, var(--color-fx-stars-text)); text-shadow: 0 0 6px var(--color-fx-stars-glow); animation-name: shooting; top: -5vh; }
+.p-bubbles span { font-size: 0; top: auto; bottom: -5vh; width: calc(var(--size) * 18px); height: calc(var(--size) * 18px); border-radius: 50%; border: 1.5px solid var(--fx-p-color, var(--color-fx-bubbles-border)); background: radial-gradient(circle at 30% 30%, var(--color-fx-bubbles-bg), var(--color-fx-bubbles-bg-2) 60%); animation-name: float-up; }
+.p-ash span { font-size: 0; top: auto; bottom: -3vh; width: calc(var(--size) * 4px); height: calc(var(--size) * 4px); border-radius: 50%; background: var(--fx-p-color, var(--color-fx-ash-bg)); box-shadow: 0 0 6px 2px var(--fx-p-glow, var(--color-fx-ash-shadow)); animation-name: float-up; }
 @keyframes shooting { from { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 1; } to { transform: translate(calc(var(--drift) * -2), 110vh) scale(1.1); opacity: 0; } }
 .fx-quake { animation: quake 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 .fx-ripple .page { animation: ripple 1.8s ease-in-out both; }
 .fx-rewind .page { animation: rewind 1.4s steps(7) both; }
-.fx-flicker { background: var(--color-fx-blackout-bg); animation: flicker 1.6s steps(1) both; }
-.fx-ink { background: radial-gradient(circle at 50% 50%, var(--color-fx-ink-bg) 0 30%, transparent 31%); background-size: 0 0; background-repeat: no-repeat; background-position: center; animation: ink 2.4s ease-in-out both; }
+.fx-flicker { background: var(--fx-tint, var(--color-fx-blackout-bg)); animation: flicker 1.6s steps(1) both; }
+.fx-ink { background: radial-gradient(circle at 50% 50%, var(--fx-tint, var(--color-fx-ink-bg)) 0 30%, transparent 31%); background-size: 0 0; background-repeat: no-repeat; background-position: center; animation: ink 2.4s ease-in-out both; }
 @keyframes quake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px) rotate(0.4deg); } 30%, 50%, 70% { transform: translate(-8px, 4px) rotate(-0.6deg); } 40%, 60% { transform: translate(8px, -4px) rotate(0.6deg); } }
 @keyframes ripple { 0%, 100% { filter: none; transform: none; } 25% { filter: blur(1px) hue-rotate(15deg); transform: skewX(2deg) scaleY(1.01); } 50% { transform: skewX(-2deg); } 75% { filter: blur(0.8px); transform: skewX(1deg) scaleY(0.99); } }
 @keyframes rewind { 0% { filter: none; transform: none; } 15%, 85% { filter: sepia(0.8) contrast(1.2); } 30% { transform: translateY(-14px) skewX(-3deg); } 50% { transform: translateY(10px) skewX(3deg); } 70% { transform: translateY(-6px); } 100% { filter: none; transform: none; } }

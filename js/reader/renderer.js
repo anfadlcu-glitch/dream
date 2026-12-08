@@ -732,7 +732,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     return async (line, ctx) => {
       if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
       // Start with the paragraph, but leave the paragraph's own sound in charge of timing.
-      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs, blackoutColor: line.blackoutColor }, { ...ctx, playOnce: undefined });
+      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs, blackoutColor: line.blackoutColor,
+        screenColor: line.screenColor, screenMs: line.screenMs, screenGlyph: line.screenGlyph, screenAmount: line.screenAmount }, { ...ctx, playOnce: undefined });
       await Promise.all([draw(line, ctx), visual]);
     };
   }

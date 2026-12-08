@@ -16,13 +16,13 @@ import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=album1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=fxfree1';
+import { createReader } from '../../reader/renderer.js?v=fxfree2';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=fxfree1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=fxfree2';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -32,8 +32,8 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=fxfree1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=fxfree1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=fxfree2';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=fxfree2';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -912,6 +912,9 @@ function showLibraryPreview(item, screen, event, settings, line = '') {
     // 고른 색·길이로 미리 보기
     const tag = `[화면: ${item.cinematic}${fxOptionsTail(settings?.() ?? {})}]`;
     rows = plain ? [`${tag} ${plain}`] : rows.map((row) => row.replace(`[화면: ${item.cinematic}]`, tag));
+  } else if (item.screenWord) {
+    const tag = `[효과: ${item.screenWord}${fxOptionsTail(settings?.() ?? {})}]`;
+    rows = plain && !rows[0]?.endsWith(']') ? [`${tag} ${plain}`] : rows.map((row) => row.replace(`[효과: ${item.screenWord}]`, tag));
   }
   else if (plain && item.cut) rows = [`[전환: ${item.cut}]`, plain];
   else if (plain && item.id === 'fx:type') rows = [`[타자] ${plain}`];
@@ -977,6 +980,11 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
         }
         if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
         if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
+        if (mode === 'screenfx') return wrapEffectLine(text, start, end, item.screenWord, fxOptionsTail(extra ?? {}));
+        if (editBlock && mode === 'form' && item.screenWord && !lines?.[0]?.endsWith(']')) {
+          const tail = /^\[효과\s*[:：][^|\]]*((?:\|[^\]]*)?)\]/.exec(lines?.[0] ?? '')?.[1]?.trimEnd() ?? '';
+          return wrapEffectLine(text, start, end, item.screenWord, tail ? ` ${tail}` : '');
+        }
         if (mode === 'cinematic') return wrapScreenLine(text, start, end, item.cinematic, fxOptionsTail(extra ?? {}));
         if (editBlock && mode === 'form' && item.cinematic) {
           const tail = /^\[화면\s*[:：][^|\]]*((?:\|[^\]]*)?)\]/.exec(lines?.[0] ?? '')?.[1]?.trimEnd() ?? '';
@@ -1532,6 +1540,7 @@ const SYNTAX = [
   ['[알림: 카톡] 최종수 | 우산 없냐? | 17:05', '대화방을 열지 않는 카톡 알림. 시간은 생략해도 돼요.'],
   ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
   ['[암전: 2초 | 짙은빨강] 문장 / [흔들림] 문장', '암전은 완전히 어두워진 뒤 유지 시간 0~10초, | 뒤에 색 (빨강·남색·핏빛 같은 이름이나 #2a0010). 둘 다 빼도 돼요. 흔들림은 문장이 나오는 순간 시작'],
+  ['[효과: 꽃잎 | 🍁 | 많이] 문장', '날씨 입자(비·눈·꽃잎·낙엽·하트·반짝임·별·반딧불·꽃가루·핏방울·거품·불씨)는 모양 이모지·양(조금·보통·많이·아주 많이)·색·길이, 덮개(번쩍·붉은번쩍·하얘짐·두근·설렘·눈부심·스포트라이트·깜빡임·먹물)는 색·길이. 노이즈·사이렌·유리깨짐·쿵·어지러움·지진·물결·되감기·진동은 이름만. 문장을 빼면 효과만 나와요'],
   ['[화면: 문틈 빛 | 노랑 | 3초] 문장', '화면 효과에 색과 길이를 붙여요 (둘 다 선택). 색 이름: 빨강 주황 노랑 초록 하늘 파랑 보라 분홍 하양 검정 햇빛 달빛 촛불 네온 핏빛 남색 … 또는 #ffcc00'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],
   ['[글자바뀜: 처음 문장 | 바뀔 문장]', '처음 문장이 2초 뒤(탭하면 바로) 지지직 하며 바뀐 문장으로 고정'],

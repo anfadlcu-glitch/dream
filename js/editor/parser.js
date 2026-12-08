@@ -28,6 +28,7 @@
  *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
  *   [화면: 문틈 빛 | 노랑 | 3초] 지문   색(이름·#hex)과 길이를 '|'로 덧붙이기 (둘 다 선택)
  *   [암전: 2초 | 짙은빨강] 지문        암전 유지 시간과 색
+ *   [효과: 꽃잎 | 🍁 | 많이] 지문      날씨 입자·번쩍임·지진 같은 효과 (입자: 모양·양·색·시간 / 덮개: 색·시간)
  *   [소리: 노크] 똑. 똑. 똑.     합성 효과음 (한 줄 단독 또는 글자 연출과 함께)
  *   [매니저 노트: 연습 일지] 첫 장 | 둘째 장   독자가 한 장씩 넘기는 수첩
  *   [타임아웃] / [시합 종료] 뒤에 붙여 보여 줄 글 (선택)   휘슬과 경기 안내
@@ -116,6 +117,7 @@ import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABEL
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
+import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 import { IMAGE_ID } from '../engine/image-assets.js';
@@ -973,6 +975,39 @@ export function parseStory(source, options = {}) {
       const target = scene.blocks.slice(start).find((block) => CINEMATIC_BLOCKS.includes(block.type));
       if (target) Object.assign(target, { screenFx: effect.id }, look);
       else scene.blocks.splice(start, 0, { type: 'effect', effect: effect.id, ...look, ...(cond ? { if: cond } : {}) });
+      narr = chat = null;
+      return;
+    }
+
+    // [효과: 꽃잎 | 🍁 | 많이] 문장 → 입자·덮개·흔들림 효과 (문장이 없으면 효과만)
+    const screenTag = t.match(/^\[효과\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (screenTag) {
+      narr = chat = null;
+      const [fxName, ...optionParts] = screenTag[1].split('|');
+      const fx = readScreenFx(fxName);
+      if (!fx) {
+        warn(line, `알 수 없는 효과예요: "${fxName.trim()}". 비·눈·꽃잎·번쩍·지진처럼 써 주세요.`);
+        if (screenTag[2]) handle(screenTag[2], line, cond);
+        return;
+      }
+      const { options, bad } = readFxOptions(optionParts, screenFxOptions(fx));
+      if (bad.length) warn(line, `「${fx.words[0]}」 효과 옵션 "${bad.join(', ')}"을 못 알아봤어요.`);
+      const look = {
+        ...(options.color ? { screenColor: options.color } : {}), ...(options.ms ? { screenMs: options.ms } : {}),
+        ...(options.glyph ? { screenGlyph: options.glyph } : {}), ...(options.amount ? { screenAmount: options.amount } : {}),
+      };
+      const start = scene.blocks.length;
+      if (screenTag[2] && fx.kind !== 'buzz') {
+        handle(screenTag[2], line, cond);
+        const target = scene.blocks.slice(start).find((block) => block.type === 'narration' && !block.screenFx);
+        if (target) {
+          Object.assign(target, { screenFx: fx.id }, look);
+          narr = chat = null;
+          return;
+        }
+      }
+      scene.blocks.splice(start, 0, { type: 'effect', effect: fx.id, ...look, ...(cond ? { if: cond } : {}) });
+      if (screenTag[2] && fx.kind === 'buzz') handle(screenTag[2], line, cond);
       narr = chat = null;
       return;
     }

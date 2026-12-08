@@ -87,3 +87,26 @@ test('에디터: 색·길이를 고른 화면 효과 태그와 문구 쓰기 양
     ['[손전등]', '단서: 열쇠', '크기: 크게', '빛: 촛불']);
   assert.equal(puzzleCopyLines('device:flashlight', { clue: '열쇠', size: '거대' }), null);
 });
+
+test('[효과: …] 날씨 입자·덮개·흔들림을 글쓰기에서', async () => {
+  const { wrapEffectLine } = await import('../js/editor/write/effect-library.js');
+  const [leaves, flash, quake, buzz, after] = blocks('[효과: 꽃잎 | 🍁 | 많이 | 5초] 단풍이 쏟아졌다.\n[효과: 번쩍 | 파랑 | 1초]\n[효과: 지진]\n[효과: 진동] 휴대폰이 울렸다.');
+  assert.deepEqual([leaves.type, leaves.screenFx, leaves.screenGlyph, leaves.screenAmount, leaves.screenMs], ['narration', 'petals', '🍁', 1.7, 5000]);
+  assert.deepEqual([flash.effect, flash.screenColor, flash.screenMs], ['flash', '#3e7bfa', 1000]);
+  assert.equal(quake.effect, 'quake');
+  assert.deepEqual([buzz.type, buzz.effect, after.text], ['effect', 'vibrate', '휴대폰이 울렸다.']);
+  const parsed = parseStory('# 시작\n[효과: 지진 | 빨강]\n[효과: 무지개]');
+  assert.equal(parsed.issues.length, 2, '받지 않는 옵션과 없는 효과는 알려 줘요');
+  assert.equal(wrapEffectLine('비가 왔다.', 0, 0, '비', ' | 3초').text, '[효과: 비 | 3초] 비가 왔다.');
+});
+
+test('[효과] 옵션도 맞는 효과에만 남아요', () => {
+  const raw = parseStory('# 시작\n문장').story;
+  raw.scenes[Object.keys(raw.scenes)[0]].blocks.unshift(
+    { type: 'effect', effect: 'quake', screenColor: '#ff0000', screenGlyph: '🍁' },
+    { type: 'effect', effect: 'rain', screenAmount: 99, screenGlyph: 'abc' },
+  );
+  const [quake, rain] = Object.values(prepareStory(raw).story.scenes)[0].blocks;
+  assert.deepEqual([quake.screenColor, quake.screenGlyph], [undefined, undefined]);
+  assert.deepEqual([rain.screenAmount, rain.screenGlyph], [3, undefined]);
+});

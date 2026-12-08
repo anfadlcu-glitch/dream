@@ -6,7 +6,7 @@ import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
-import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=fxfree1';
+import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=fxfree2';
 import { drawDialogue } from './dialogue.js?v=authorstyle1';
 import { drawChoice } from './choice.js?v=place1';
 import { drawMessenger } from './messenger.js?v=chatbeat1';
@@ -15,7 +15,7 @@ import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js';
 import { drawLetter } from './letter.js';
-import { drawEffect } from './effect.js?v=fxfree1';
+import { drawEffect } from './effect.js?v=fxfree2';
 import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js';
@@ -56,10 +56,10 @@ import { drawAlbum } from './album.js?v=album1';
 import { drawClock } from './clock.js';
 
 import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
-import { drawBench, drawCatchball } from './sports-games.js?v=fxfree1';
+import { drawBench, drawCatchball } from './sports-games.js?v=fxfree2';
 import { drawMvpnote } from './sports-note.js';
 
-import { drawReceive, drawCheer } from './sports-rally.js?v=fxfree1';
+import { drawReceive, drawCheer } from './sports-rally.js?v=fxfree2';
 import { drawHighfive } from './sports-highfive.js?v=inkhand1';
 
 import { drawVaultPuzzle } from './vault.js';

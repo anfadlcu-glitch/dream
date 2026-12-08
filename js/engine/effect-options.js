@@ -21,6 +21,19 @@ const COLOR_ALIASES = { 빨간: '빨강', 빨간색: '빨강', 붉은: '빨강',
   까만색: '검정', 분홍색: '분홍', 핑크: '분홍', 보라색: '보라', 주황색: '주황', 하늘색: '하늘', 금빛: '금색', 은빛: '은색' };
 
 export const FX_LIMITS = Object.freeze({ ms: [200, 10000], size: [24, 140], glyph: 8 });
+/** 입자 양 (기본의 몇 배) */
+export const FX_AMOUNTS = Object.freeze({ 조금: 0.5, 보통: 1, 많이: 1.7, '아주 많이': 2.4 });
+const AMOUNT_ALIASES = { 적게: '조금', 살짝: '조금', 잔뜩: '아주 많이', 엄청: '아주 많이', 펑펑: '아주 많이' };
+export function readFxAmount(text) {
+  const raw = squash(String(text ?? '').replace(/^\s*(?:양|개수)\s*[:：]\s*/, ''));
+  const word = Object.keys(FX_AMOUNTS).find((k) => squash(k) === raw) ?? AMOUNT_ALIASES[raw];
+  return word ? FX_AMOUNTS[word] : null;
+}
+export function fxAmount(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0.3, Math.min(3, Math.round(value * 10) / 10)) : null;
+}
+const amountName = (n) => Object.keys(FX_AMOUNTS).find((k) => FX_AMOUNTS[k] === n) ?? null;
+
 /** 손전등 불빛 원 크기 (반지름 px) */
 export const FX_SIZES = Object.freeze({ 작게: 30, 보통: 44, 크게: 66, '아주 크게': 92 });
 
@@ -79,20 +92,20 @@ export const fxGlyph = (value) => typeof value === 'string' ? readFxGlyph(value)
 
 const KEYS = {
   color: /^(?:색|색깔|빛|빛색|빛깔)$/, ms: /^(?:시간|길이|유지|유지시간)$/, size: /^(?:크기|원|원크기)$/,
-  glyph: /^(?:공|모양|이모지|아이콘)$/, dark: /^(?:어둠|어둠색|배경|배경색)$/,
+  glyph: /^(?:공|모양|이모지|아이콘)$/, dark: /^(?:어둠|어둠색|배경|배경색)$/, amount: /^(?:양|개수)$/,
 };
 
 /**
  * '|'로 나눈 조각들 → 옵션. allowed: 받을 옵션 이름 목록
  * @param {string[]} parts
- * @param {Array<'color'|'ms'|'size'|'glyph'|'dark'>} allowed
- * @returns {{ options: { color?: string, ms?: number, size?: number, glyph?: string, dark?: string }, bad: string[] }}
+ * @param {Array<'color'|'ms'|'size'|'glyph'|'dark'|'amount'>} allowed
+ * @returns {{ options: { color?: string, ms?: number, size?: number, glyph?: string, dark?: string, amount?: number }, bad: string[] }}
  */
 export function readFxOptions(parts, allowed) {
   /** @type {any} */
   const options = {};
   const bad = [];
-  const read = { color: readFxColor, dark: readFxColor, ms: readFxMs, size: readFxSize, glyph: readFxGlyph };
+  const read = { color: readFxColor, dark: readFxColor, ms: readFxMs, size: readFxSize, glyph: readFxGlyph, amount: readFxAmount };
   for (const part of parts.map((p) => String(p ?? '').trim()).filter(Boolean)) {
     const keyed = part.match(/^([^:：]+?)\s*[:：]\s*(.+)$/);
     const key = keyed && Object.keys(KEYS).find((k) => KEYS[k].test(squash(keyed[1])));
@@ -102,7 +115,7 @@ export function readFxOptions(parts, allowed) {
       continue;
     }
     // 키 없이 값만: 시간 → 색 → 크기 → 모양 순서로 알아봄 (어둠 색은 키가 있어야 함)
-    const guess = ['ms', 'color', 'size', 'glyph'].filter((k) => allowed.includes(/** @type {any} */ (k)))
+    const guess = ['ms', 'color', 'size', 'glyph', 'amount'].filter((k) => allowed.includes(/** @type {any} */ (k)))
       .map((k) => [k, read[k](part)]).find(([k, v]) => v !== null && options[k] === undefined);
     if (guess) options[guess[0]] = guess[1]; else bad.push(part);
   }
@@ -110,11 +123,12 @@ export function readFxOptions(parts, allowed) {
 }
 
 /** 원고에 다시 쓸 옵션 꼬리: ' | 노랑 | 2초' */
-export function fxOptionsTail({ color = null, ms = null, glyph = null } = {}) {
+export function fxOptionsTail({ color = null, ms = null, glyph = null, amount = null } = {}) {
   const parts = [];
+  if (glyph) parts.push(glyph);
+  if (amount && amount !== 1 && amountName(amount)) parts.push(amountName(amount));
   if (fxColor(color)) parts.push(fxColorName(color));
   if (fxMs(ms) !== null) parts.push(`${ms / 1000}초`);
-  if (glyph) parts.push(glyph);
   return parts.map((p) => ` | ${p}`).join('');
 }
 
