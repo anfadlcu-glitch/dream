@@ -1,5 +1,5 @@
 import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=sfxkeep2';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=pencilvar1';
 export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 
 /**
@@ -704,7 +704,19 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
       bus.connect(a.destination);
       const beat = Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45;
       const start = a.currentTime;
-      if (recorded) {
+      if (recorded && id === 'pencil-scratch') {
+        // Keep the complete original recording. A small pitch and speed change
+        // on each take gives variation without turning the strokes into clicks.
+        let end = start;
+        for (let i = 0; i < count; i++) {
+          const at = end + (i ? .15 : 0);
+          const rate = .9 + .13 * Math.random();
+          const cents = -55 + 110 * Math.random();
+          sources.push(playSample(a, recorded, bus, at, recorded.duration, { rate, cents }));
+          end = at + recorded.duration / (rate * 2 ** (cents / 1200));
+        }
+        cleanup = setTimeout(stop, (end - start) * 1000 + 90);
+      } else if (recorded) {
         const knock = id === 'knock';
         const clips = Array.isArray(recorded) ? recorded : [recorded];
         const duration = Math.max(...clips.map((clip) => clip.duration));
