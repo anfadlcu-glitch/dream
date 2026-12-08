@@ -496,6 +496,8 @@ export interface ParseResult {
   choices: Array<{ text: string; flag: string; line: number }>;
   /** 인물 퀵 칩: 본문에 나온 순서대로 */
   characters: string[];
+  /** 명시적으로 쓴 블록 위치 (자동 엔딩·이동은 제외) */
+  authoredAnchors: Array<{ line: number; sceneId: string; index: number }>;
   /** 원고 선택 → 읽기 위치 (작가 미리보기 전용) */
   sourceAnchors: Array<{ line: number; sceneId: string; index: number; textAt?: number; column?: number; length?: number; sourceLength?: number; messageAt?: number }>;
 }
