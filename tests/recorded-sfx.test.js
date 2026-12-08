@@ -86,3 +86,46 @@ test('only door creak and heartbeat keep the revised audio; all other cues use t
   );
   assert.equal(RECORDINGS['typing-key'].file, 'typing-key.mp3');
 });
+
+test('pencil repeats vary pitch and rate without trimming the original recording', async (t) => {
+  const oldFetch = globalThis.fetch, oldContext = globalThis.AudioContext, oldRandom = Math.random;
+  t.after(() => {
+    globalThis.fetch = oldFetch; Math.random = oldRandom;
+    if (oldContext === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = oldContext;
+  });
+  const draws = [0, 0, .5, .5, .999, .999];
+  Math.random = () => draws.shift();
+  const starts = [], urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(20) };
+  };
+  globalThis.AudioContext = class {
+    currentTime=1; state='running'; destination={};
+    async decodeAudioData() { return { duration:1.56 }; }
+    createGain() { return { gain:{ value:0 }, connect(){}, disconnect(){} }; }
+    createBufferSource() {
+      return {
+        playbackRate:{ value:1 }, detune:{ value:0 },
+        connect(){}, stop(){},
+        start(at, offset, duration) { starts.push({ at, offset, duration, rate:this.playbackRate.value, cents:this.detune.value }); }
+      };
+    }
+  };
+  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?pencil-variation-test');
+  unlockAudio({ type:'click', isTrusted:true });
+  const effect=playEffect('연필 긁기',{ repeat:3 });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(urls.length,1);
+    assert.match(urls[0],/\/pencil-scratch\.mp3$/);
+    assert.deepEqual(starts.map(x=>[x.offset,x.duration]),[[0,1.56],[0,1.56],[0,1.56]]);
+    assert.ok(starts[0].rate < starts[1].rate && starts[1].rate < starts[2].rate);
+    assert.ok(starts[0].cents < starts[1].cents && starts[1].cents < starts[2].cents);
+    for (let i=1;i<3;i++) {
+      const previous=starts[i-1];
+      assert.ok(Math.abs(starts[i].at-previous.at-(1.56/(previous.rate * 2**(previous.cents/1200))+.15)) < .0001);
+    }
+  } finally { effect.stop(); }
+});

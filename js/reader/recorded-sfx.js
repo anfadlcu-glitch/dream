@@ -100,9 +100,13 @@ export function recordingGain(id) {
   return entryFor(id)?.gain ?? 1;
 }
 
-export function playSample(audio, buffer, bus, when, length = buffer.duration) {
+export function playSample(audio, buffer, bus, when, length = buffer.duration, variation = null) {
   const src = audio.createBufferSource();
   src.buffer = buffer;
+  if (variation) {
+    src.playbackRate.value = variation.rate;
+    if (src.detune) src.detune.value = variation.cents;
+  }
   src.connect(bus);
   src.start(when, 0, Math.min(buffer.duration, length));
   return src;
