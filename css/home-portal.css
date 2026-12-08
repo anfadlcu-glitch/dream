@@ -1,5 +1,10 @@
 /* First home only: warm paper, with the two doors from the approved reference. */
 .portal-landing {
+  --portal-gutter: clamp(17px, 6.1vw, 24px);
+  /* Keep automatic mobile inflation consistent; browser zoom remains available. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  min-block-size: 100vh;
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
@@ -8,7 +13,7 @@
 }
 .storefront-home .portal-landing .site-top {
   position: relative; padding: 0; min-block-size: 62px;
-  margin-inline: auto; inline-size: calc(100% - 44px); max-inline-size: 620px;
+  margin-inline: auto; inline-size: calc(100% - var(--portal-gutter) - var(--portal-gutter)); max-inline-size: 620px;
   background: var(--portal-paper); border-color: var(--portal-line); backdrop-filter: none;
 }
 .storefront-home .portal-landing .site-name {
@@ -24,10 +29,12 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M3 21c1-8 17-8 18 0'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .portal-landing .site-nav .gnb-icon { color: var(--portal-ink); }
-.portal-landing .site-main.home { width: 100%; max-width: 664px; margin: 0 auto; padding: 25px 22px 17px; flex: 1; }
+.portal-landing .site-main.home { width: 100%; max-width: 664px; margin: 0 auto; padding: 25px var(--portal-gutter) 17px; flex: 1; }
 .portal-intro p, .portal-landing h1, .portal-landing h2 { margin: 0; }
 .portal-kicker { font-size: 13px; font-weight: 600; }
-.portal-intro .portal-heading { font: 700 clamp(28px, 9.1vw, 38px)/1.17 var(--portal-display); letter-spacing: -.04em; margin-block: 13px 12px; }
+/* Use the same shipped typefaces before falling back to a device font. */
+.portal-landing { --portal-home-display: 'Dream Linen', 'SUITE Variable', 'Gowun Dodum', serif; }
+.portal-intro .portal-heading { font: 700 clamp(28px, 9.1vw, 38px)/1.17 var(--portal-home-display); letter-spacing: -.04em; margin-block: 13px 12px; }
 .portal-subtitle, .portal-note { color: var(--portal-muted); font-size: 13px; }
 .portal-doors { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
 .home-portal a { color: inherit; text-decoration: none; }
@@ -38,7 +45,7 @@
 .home-portal .portal-door {
   display: flex; flex-direction: column; border: 1px solid var(--portal-one-line);
   border-radius: 8px; padding: 10px clamp(9px, 3.5vw, 15px); min-block-size: 156px;
-  background: var(--portal-one); color: var(--portal-ink); overflow-wrap: anywhere;
+  background: var(--portal-one); color: var(--portal-ink); overflow-wrap: anywhere; min-inline-size: 0;
 }
 .home-portal .portal-door-fanfic {
   background: var(--portal-two); color: var(--portal-two-ink); border-color: var(--portal-two-line);
@@ -49,7 +56,8 @@
 }
 .portal-door-top, .portal-door-bottom { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
 .portal-door-top { margin-block-start: 10px; }
-.portal-door-top strong { font: 700 clamp(17px, 5.8vw, 25px)/1.18 var(--portal-display); letter-spacing: -.06em; }
+.portal-door-top strong, .portal-door-bottom span { min-inline-size: 0; }
+.portal-door-top strong { font: 700 clamp(17px, 5.8vw, 25px)/1.18 var(--portal-home-display); letter-spacing: -.06em; }
 .portal-door-top svg { inline-size: clamp(16px, 5.6vw, 23px); block-size: 25px; opacity: .67; }
 .portal-door-desc { font-size: 12px; margin-block: 5px 10px; }
 .portal-door-bottom {
@@ -67,7 +75,7 @@
   border-radius: 50%; width: 36px; height: 36px; flex: none;
 }
 .portal-write-copy, .portal-resume-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.portal-write-copy strong { font: 700 21px/1.25 var(--portal-display); }
+.portal-write-copy strong { font: 700 21px/1.25 var(--portal-home-display); }
 .portal-write-copy span, .portal-write-copy b, .portal-resume-copy span { font-size: 12px; }
 .portal-write-copy span { color: var(--portal-muted); margin-block: 3px; }
 .portal-resume { margin-top: 14px; }
@@ -76,7 +84,7 @@
 .portal-resume-cover { width: 36px; height: 48px; object-fit: cover; border-radius: 3px; }
 .portal-resume-copy strong { font-size: 15px; overflow-wrap: anywhere; }
 .portal-resume-copy span { color: var(--portal-muted); }
-.portal-resume-action { flex: none; border-radius: 16px; background: var(--portal-pill); padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.portal-resume-action { flex: none; max-inline-size: 45%; text-align: center; border-radius: 16px; background: var(--portal-pill); padding: 6px 10px; font-size: 12px; font-weight: 700; }
 .portal-note { margin: 10px 0 0; }
 .portal-nav-slot { position: sticky; bottom: 0; z-index: 4; background: var(--portal-paper, var(--dream-sheet)); border-top: 1px solid var(--portal-line, var(--dream-line)); }
 .portal-nav {
@@ -87,9 +95,40 @@
   display: flex; min-height: 48px; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; text-decoration: none; font-size: 11px; color: var(--portal-muted, var(--dream-ink));
 }
+.portal-nav a span { max-inline-size: 100%; text-align: center; }
 .portal-nav a[aria-current="page"] { color: var(--portal-ink, var(--dream-ink)); font-weight: 800; }
 .portal-nav a[aria-current="page"] svg { stroke-width: 2.3; }
+/* Both Android browsers use the same compact home, regardless of how
+   much space their address bar takes. Cards still grow for enlarged text. */
+@media (max-width: 579px) {
+  .storefront-home .portal-landing .site-top { min-block-size: 52px; }
+  .storefront-home .portal-landing .site-name { font-size: 25px; }
+  .portal-landing .site-main.home { padding-block: 18px 14px; }
+  .portal-intro .portal-heading {
+    font-size: clamp(26px, 7.8vw, 32px);
+    margin-block: 10px 8px;
+  }
+  .portal-doors { margin-top: 15px; }
+  .home-portal .portal-door { min-block-size: 126px; padding-block: 8px; }
+  .portal-index { padding-block-end: 5px; }
+  .portal-door-top { margin-block-start: 7px; }
+  .portal-door-top strong { font-size: clamp(17px, 5.1vw, 22px); }
+  .portal-door-top svg { inline-size: 18px; block-size: 20px; }
+  .portal-door-desc { margin-block: 3px 7px; }
+  .portal-door-bottom { padding-block-start: 5px; }
+  .portal-write, .portal-resume-card { gap: 9px; padding: 9px 11px; }
+  .portal-write { min-block-size: 72px; margin-top: 10px; }
+  .portal-pen { width: 30px; height: 30px; }
+  .portal-pen svg { width: 18px; height: 18px; }
+  .portal-write-copy strong { font-size: 18px; }
+  .portal-write-copy, .portal-resume-copy { line-height: 1.45; }
+  .portal-resume { margin-top: 11px; }
+  .portal-resume-card { min-block-size: 60px; }
+  .portal-resume-copy strong { font-size: 14px; }
+  .portal-note { margin-top: 8px; }
+}
 @media (min-width: 580px) {
+  .portal-landing { --portal-gutter: 22px; }
   .portal-landing .site-main.home { padding-block-start: 38px; }
   .portal-intro .portal-heading br { display: none; }
   .portal-intro .portal-heading br::after { content: ' '; }
