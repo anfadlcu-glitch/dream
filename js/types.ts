@@ -104,6 +104,7 @@ export type TextSpan = { start: number; end: number; format: TextSpanFormat };
 export interface NarrationBlock extends BlockBase {
   type: 'narration';
   text: string;
+  box?: { preset: string; line: string; texture: string; color: string; width: number };
   format?: TextFormat;
   textSpans?: TextSpan[];
   /** 합성 효과음 이름 */

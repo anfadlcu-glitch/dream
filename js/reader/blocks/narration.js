@@ -2,6 +2,7 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
+import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
 import { drawEffect } from './effect.js?v=fxfree2';
 import { blackoutTiming } from '../../engine/blackout.js';
@@ -21,10 +22,10 @@ async function drawKnocks(block, ctx, beats) {
     dark = drawEffect({ effect: 'blackout', blackoutHoldMs: block.blackoutHoldMs, blackoutColor: block.blackoutColor }, ctx);
     await ctx.wait(blackoutTiming(block.blackoutHoldMs).reveal);
   }
-  const p = el('p', {
+  const p = paintNarrationBox(el('p', {
     class: `b-narration knock-line ${formatClass(block.format)}${block.fx ? ` tx-${block.fx}` : ''}`.trim(),
     'aria-label': beats.join(' '),
-  });
+  }), block.box);
   const line = el('span', { 'aria-hidden': 'true' });
   p.append(line);
   ctx.append(p);
@@ -55,7 +56,7 @@ export async function drawNarration(block, ctx) {
   if (beats && !ctx.instant && !ctx.reduceMotion && !ctx.skipping?.()) return drawKnocks(block, ctx, beats);
   if (block.fx && FX_SPEED[block.fx]) return drawFx(block, ctx);
   if (block.fx && SCENE_FX.includes(block.fx)) return drawSceneFx(block, ctx);
-  const p = el('p', { class: `b-narration ${formatClass(block.format)}`.trim() });
+  const p = paintNarrationBox(el('p', { class: `b-narration ${formatClass(block.format)}`.trim() }), block.box);
   if (block.spoiler) return drawSpoiler(p, block, ctx);
 
   const text = (ctx.markedText ?? ctx.text)(block.text);
@@ -75,7 +76,7 @@ export async function drawNarration(block, ctx) {
     for (const s of lines.slice(1)) {
       ctx.later(() => {
         if (ctx.oneCut?.() && ctx.appendCutLine) {
-          current = el('p', { class: p.className }, line(s, !ctx.reduceMotion));
+          current = paintNarrationBox(el('p', { class: p.className }, line(s, !ctx.reduceMotion)), block.box);
           ctx.appendCutLine(current);
         } else {
           current.append('\n', line(s, !ctx.reduceMotion));
@@ -122,7 +123,7 @@ const SWAP_MS = 2000;
 async function drawSceneFx(block, ctx) {
   const fx = block.fx;
   // tx-: 화면 연출(effect.js)의 fx-blackout·fx-shake 클래스와 겹치지 않게
-  const p = el('p', { class: `b-narration tx-${fx} ${formatClass(block.format)}`.trim() });
+  const p = paintNarrationBox(el('p', { class: `b-narration tx-${fx} ${formatClass(block.format)}`.trim() }), block.box);
   const text = (ctx.markedText ?? ctx.text)(block.text);
   const quiet = ctx.instant || ctx.reduceMotion;
   const paint = () => {
@@ -224,7 +225,7 @@ async function drawFx(block, ctx) {
     : Array.from(ctx.text(block.text),(ch) => ({ch}));
   const chars = characters.map(({ch}) => ch);
   const line = el('span', { class: 'fx-text' });
-  const p = el('p', { class: `b-narration fx-${fx} ${formatClass(block.format)}`.trim(), 'aria-label': chars.join('') }, line);
+  const p = paintNarrationBox(el('p', { class: `b-narration fx-${fx} ${formatClass(block.format)}`.trim(), 'aria-label': chars.join('') }, line), block.box);
   const caret = fx === 'type' ? el('span', { class: 'fx-caret', 'aria-hidden': 'true' }) : null;
   if (caret) p.append(caret);
   const node = fx === 'window' ? el('div', { class: 'fx-glass' }, el('span', { class: 'fx-fog', 'aria-hidden': 'true' }), p) : p;

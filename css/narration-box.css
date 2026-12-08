@@ -1,0 +1,21 @@
+/* A box is content styling, not a screen effect. It stays still and reflows. */
+.narration-box {
+  border: var(--box-width, 2px) var(--box-line, solid) var(--box-color, currentColor);
+  border-image-source: var(--box-art, none);
+  border-image-slice: 12;
+  border-image-width: var(--box-image-width, 1);
+  border-image-outset: 0;
+  border-image-repeat: round;
+  padding: 12px clamp(13px, 4vw, 20px);
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.log > .b-narration.narration-box { margin-block: .7em; }
+.narration-box[data-box-preset="notebook"] { background: var(--color-surface); }
+.narration-box[data-box-preset="sticky"] {
+  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 89%, var(--box-color));
+  border-radius: 3px;
+}
+.narration-box[data-box-preset="film"] { background: var(--color-surface); padding-bottom: 21px; }
+.narration-box[data-box-preset="soft"] { background: var(--color-surface-muted); border-radius: 10px; }

@@ -4,6 +4,7 @@
  *   (종류별 입력칸)
  *   ▸ 고급: 보이는 조건
  */
+import { openBoxPicker } from '../write/box-picker.js?v=1';
 import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=heartbeatcue1';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
@@ -1226,6 +1227,11 @@ function postitBlock(ctx, block, body) {
 function narration(ctx, block, body) {
   body.append(
     textWithInlineStyles(ctx, block, { placeholder: `지문을 쓰세요. ${PLACEHOLDER_HINT}`, 'aria-label': '지문' }),
+    smallButton('글박스 꾸미기', () => openBoxPicker({ existing: block.box, previewText: block.text, onApply(box) {
+      if (box) block.box = box;
+      else delete block.box;
+      ctx.changed(); ctx.refresh();
+    } })),
     formatEditor(ctx, block),
     screenEffectField(ctx, block),
     soundField(ctx, block, true),

@@ -1,3 +1,6 @@
+import { openBoxPicker } from './box-picker.js?v=1';
+import { writeBoxSource } from '../../engine/narration-box.js?v=1';
+import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 /**
  * 텍스트 에디터 (write.html) — 기본 에디터
  *
@@ -11,18 +14,18 @@
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=authorstyle1';
+import { prepareStory } from '../../engine/story.js?v=box1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=album1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=tapecontour1';
+import { createReader } from '../../reader/renderer.js?v=box1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=fxfree2';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=box1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -32,7 +35,7 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=fxfree2';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=box1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=fxfree2';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
@@ -44,11 +47,11 @@ import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=unified1';
-import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=authorstyle1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=heartbeatcue1';
+import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=box1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=authorstyle1';
-import { drawBoard } from './block-board-view.js?v=authorstyle1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=box1';
+import { drawBoard } from './block-board-view.js?v=box1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
 
@@ -590,6 +593,21 @@ function paintBoard() {
       const hit = resolve(u);
       if (hit) editTextStyles({ wholeBlock: hit.target });
     },
+    box(u) {
+      const original = refs.text.value;
+      reparse();
+      const target = boardUnits(state.parsed, original).find(row => row.start === u.start && row.type === 'narration'
+        && row.sceneId === u.sceneId && original.slice(0, row.start) === source.slice(0, u.start)
+        && original.slice(row.end) === source.slice(u.end));
+      if (!target || target.blocked) return toast('원고가 바뀌었어요. 블록을 다시 골라 주세요.');
+      const id = state.id;
+      openBoxPicker({ existing: target.block.box, previewText: target.block.text, onApply(box) {
+        if (state.id !== id || refs.text.value !== original) return toast('원고가 바뀌었어요. 블록을 다시 골라 주세요.');
+        const next = changeBoardBox(state.parsed, original, target, box);
+        if (!next) return toast('이 지문에 연결된 연출을 그대로 두기 위해 적용하지 않았어요.');
+        if (next.text !== original) applyBoardEdit({ ...next, begin: target.start }, box ? '글박스를 적용했어요.' : '글박스를 지웠어요.', '.wb-box-trigger');
+      } });
+    },
     preview(u, event) { const hit = resolve(u); if (hit?.target.anchor) previewBoard(hit.target, event); },
     move(i, d) {
       const hit = resolve(units[i]);
@@ -657,6 +675,7 @@ function quickBoardInsert(kind) {
   const input = el('textarea', { class: 'wb-inline', rows: 2, 'aria-label': kind === 'dialogue' ? '새 대사' : '새 지문',
     placeholder: '바로 써 보세요', spellcheck: false });
   let draftStyle = {};
+  let draftBox = null;
   let pickerOpen = false;
   const status = el('p', { class: 'hint wb-style-indicator', hidden: true });
   const decorate = el('button', {
@@ -675,6 +694,7 @@ function quickBoardInsert(kind) {
           draftStyle = clear ? {} : { ...draftStyle, ...changes };
           const { speech, anim, ...visual } = draftStyle;
           input.className = `wb-inline face-${speech || 'say'} ${formatClass(visual)}`;
+          paintNarrationBox(input, draftBox);
           status.hidden = !Object.values(draftStyle).some(Boolean);
           status.textContent = speech === 'shout' ? '외침 적용됨' : speech === 'whisper' ? '속삭임 적용됨' : '글 꾸미기 적용됨';
           commit();
@@ -686,8 +706,24 @@ function quickBoardInsert(kind) {
       });
     },
   });
+  const boxTool = who ? null : el('button', {
+    type: 'button', class: 'line-btn wb-box-trigger', text: '글박스 꾸미기', 'aria-haspopup': 'dialog',
+    onpointerdown: (event) => event.preventDefault(),
+    onclick: () => {
+      if (pickerOpen) return;
+      pickerOpen = true;
+      openBoxPicker({ existing: draftBox, previewText: input.value, onApply(box) {
+        draftBox = box;
+        paintNarrationBox(input, box);
+        commit();
+      }, onDismiss() {
+        pickerOpen = false;
+        if (wrap.isConnected && state.id === draftId) input.focus({ preventScroll: true });
+      } });
+    },
+  });
   const wrap = el('div', { class: 'wb-new-unit' }, el('div', { class: 'wb-draft-style-row' },
-    who ?? el('span', { class: 'hint', text: '지문' }), decorate), input, status);
+    who ?? el('span', { class: 'hint', text: '지문' }), el('div', { class: 'wb-draft-tools' }, decorate, boxTool)), input, status);
   const target = refs.boardUnits?.find((u) => u.start === boardFocus);
   const node = target && refs.board.querySelector(`[data-from="${target.start}"]`);
   if (node) node.after(wrap); else refs.board.append(wrap);
@@ -696,7 +732,13 @@ function quickBoardInsert(kind) {
     if (state.id !== draftId || !wrap.isConnected) return;
     const speaker = who?.value.trim().replace(/[\]\r\n]/g, '') || '나';
     // Format syntax is generated only once the author has actually typed something.
-    const raw = styleNewLines(input.value, draftStyle, who ? speaker : null);
+    const raw = draftBox
+      ? input.value.split(/(\n[ \t]*\n)/).map((part, i) => {
+        if (i % 2 || !part.trim()) return part;
+        const [first, ...rest] = part.replace(/^\s*\n/, '').split('\n');
+        return writeBoxSource([styleNewLines(first, draftStyle), ...rest].join('\n'), draftBox);
+      }).join('')
+      : styleNewLines(input.value, draftStyle, who ? speaker : null);
     const next = raw.trim() ? insertBoardBlock(source, at, raw) : { text: source, start: at, end: at, begin: at };
     refs.text.value = state.doc.text = next.text;
     refs.text.setSelectionRange(next.start, next.end);
@@ -784,8 +826,24 @@ function openBoardDetail(unit) {
           openRoomSheet({ block: next });
         }) : null,
         ['narration', 'dialogue'].includes(unit.type) ? button('글 꾸미기', () => {
+          const from = raw.selectionStart, to = raw.selectionEnd;
           const next = apply(true);
-          if (next) editTextStyles({ wholeBlock: next });
+          if (!next) return;
+          if (from < to) {
+            refs.text.setSelectionRange(next.start + from, next.start + to);
+            editTextStyles();
+          } else editTextStyles({ wholeBlock: next });
+        }) : null,
+        unit.type === 'narration' && !unit.blocked ? button('글박스 꾸미기', () => {
+          const updated = apply(true);
+          if (!updated) return;
+          const base = refs.text.value;
+          openBoxPicker({ existing: updated.block.box, previewText: updated.block.text, onApply(box) {
+            if (state.id !== draftId || refs.text.value !== base) return toast('원고가 바뀌었어요. 블록을 다시 골라 주세요.');
+            const next = changeBoardBox(state.parsed, base, updated, box);
+            if (!next) return toast('이 지문에는 글박스를 적용하지 않았어요.');
+            if (next.text !== base) applyBoardEdit({ ...next, begin: updated.start }, box ? '글박스를 적용했어요.' : '글박스를 지웠어요.');
+          } });
         }) : null,
         button('연출 붙이기', () => append('home')), button('소리 붙이기', () => append('sound'))),
       el('div', { class: 'wb-detail-actions' },
@@ -1031,6 +1089,12 @@ function editTextStyles({ wholeBlock = null } = {}) {
   const range = selectionRange();
   reparse();
   const lines = editableStyleLines(state.parsed, range.original, range.start, range.end);
+  // The frame carries all physical lines of the paragraph. Its whole-block
+  // text formatting belongs on the first line, not on each continuation.
+  if (wholeBlock?.block?.box && lines.size) {
+    const firstLine = [...lines][0];
+    for (const line of lines) if (line !== firstLine) lines.delete(line);
+  }
   const scoped = !wholeBlock && range.start < range.end;
   const first = state.parsed.sourceAnchors.find((a) => lines.has(a.line));
   const type = wholeBlock?.type ?? (first ? state.parsed.story.scenes[first.sceneId].blocks[first.index]?.type : null);

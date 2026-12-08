@@ -1,3 +1,4 @@
+import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js?v=authorstyle1';
 import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=authorstyle1';
 import { decodeTextStyles, authorStyleChoices, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -53,12 +54,14 @@ export function styleSelectedLines(text, start, end, lines, changes, { clear = f
   let newEnd = end;
   const next = text.replace(/[^\r\n]*(?:\r\n?|\n|$)/g, (old, at) => {
     if (!lines.has(++line) || !old.trim()) return old;
-    const oldPrefix = stylePrefix(old);
-    const indent = old.match(/^[ \t]*/)?.[0] ?? '';
+    const boxPrefix = old.match(BOX_TAG)?.[0] ?? '';
+    const body = old.slice(boxPrefix.length);
+    const oldPrefix = stylePrefix(body);
+    const indent = body.match(/^[ \t]*/)?.[0] ?? '';
     const { styles, unknown } = decodeTextStyles(oldPrefix?.[2] ?? '');
     const labels = clear ? [] : styleLabelList({ ...styles, ...changes }, unknown);
-    const oldLength = oldPrefix?.[0].length ?? indent.length;
-    const prefix = indent + (labels.length ? `[글꾸미기: ${labels.join(', ')}] ` : '');
+    const oldLength = boxPrefix.length + (oldPrefix?.[0].length ?? indent.length);
+    const prefix = boxPrefix + indent + (labels.length ? `[글꾸미기: ${labels.join(', ')}] ` : '');
     const shift = prefix.length - oldLength;
     if (start >= at && start < at + old.length) newStart += start < at + oldLength ? at + prefix.length - start : shift;
     else if (start >= at + old.length) newStart += shift;
@@ -139,7 +142,7 @@ export function styleInlineSelection(source, start, end, ranges, changes, { clea
 export function openTextStyles({ source, lines, ranges, type, onApply }) {
   const first = ranges?.[0];
   const original = source.split(/\r\n?|\n/)[[...(lines ?? [])][0] - 1] ?? '';
-  const existing = first ? spanStyleAt(first.parsedBody.spans,first.from) : decodeTextStyles(stylePrefix(original)?.[2] ?? '').styles;
+  const existing = first ? spanStyleAt(first.parsedBody.spans,first.from) : decodeTextStyles(stylePrefix(original.replace(BOX_TAG, ''))?.[2] ?? '').styles;
   const choices = authorStyleChoices(type, Boolean(first));
   return openStylePicker({
     existing, choices, onApply, previewText: first ? first.parsedBody.text.slice(first.from, first.to) : undefined,

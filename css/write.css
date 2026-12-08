@@ -532,3 +532,29 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-look-glyph { width: 5.5em; min-height: 36px; font-size: 1.1rem; text-align: center; }
 .w-look-hint { font-size: 0.78rem; color: var(--color-text-muted); }
 .w-look-row select { min-height: 36px; }
+
+/* Keep the box tool separate from glyph styling and the move/delete controls. */
+.wb-box-trigger { min-height: 44px; white-space: nowrap; color: var(--wb-accent); font-size: .75rem; }
+.wb-text-unit > .wb-box-trigger { grid-row: 2; grid-column: 1; justify-self: start; }
+.wb-text-unit > .wb-actions { grid-row: 2; grid-column: 2; }
+.wb-text-unit:has(.wb-box-trigger) .wb-style-pick:not([hidden]) { grid-row: 3; }
+.wb-draft-tools { display: flex; gap: 8px; }
+.wb-prose.narration-box, .editor textarea.wb-inline.narration-box {
+  border: var(--box-width) var(--box-line) var(--box-color);
+  border-image: var(--box-art, none) 12 / var(--box-image-width, 1) / 0 round;
+  padding: 10px 12px;
+}
+.wb-box-picker { display: grid; gap: 11px; min-width: 0; }
+.wb-box-sample { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 10rem; overflow-y: auto; }
+.wb-box-fields { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.wb-box-field { display: grid; align-content: start; min-width: 0; gap: 4px; font-size: .85rem; }
+.wb-box-field select, .wb-box-field input { width: 100%; min-width: 0; min-height: 44px; accent-color: var(--color-accent); }
+.wb-box-field select, .wb-box-field input[type="color"] {
+  border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); color: var(--color-text);
+}
+.wb-box-field input[type="color"] { padding: 4px; }
+.wb-box-value { font-variant-numeric: tabular-nums; color: var(--color-text-muted); font-size: .78rem; }
+@media (max-width: 350px) {
+  .wb-text-unit > .wb-actions { grid-row: 3; grid-column: 1/-1; }
+  .wb-text-unit:has(.wb-box-trigger) .wb-style-pick:not([hidden]) { grid-row: 4; }
+}

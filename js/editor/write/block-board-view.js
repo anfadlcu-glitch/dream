@@ -1,3 +1,5 @@
+import { BOX_TAG } from '../../engine/narration-box.js?v=1';
+import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
 
 function tool(label, icon, run, disabled) {
@@ -28,7 +30,9 @@ export function drawBoard(container, units, story, callbacks, selected) {
       return;
     }
     const prose = u.type === 'narration';
-    const plain = prose && !u.blocked && u.raw === u.block?.text;
+    const boxPrefix = prose ? u.raw.match(BOX_TAG)?.[0] ?? '' : '';
+    const proseSource = u.raw.slice(boxPrefix.length);
+    const plain = prose && !u.blocked && proseSource === u.block?.text;
     const canMove = (other, next) => !u.blocked && other && !other.blocked && other.sceneId === u.sceneId && !next?.block?.withPrevious;
     const tools = el('div', { class: 'wb-actions' },
       tool(`${u.label} 위로`, 'up', (e) => callbacks.move(index, -1, e), !canMove(units[index - 1], units[index + 1])),
@@ -37,7 +41,7 @@ export function drawBoard(container, units, story, callbacks, selected) {
       tool(`${u.label} 삭제`, 'delete', () => callbacks.remove(index), u.blocked || !!units[index + 1]?.block?.withPrevious));
     const main = plain ? el('textarea', {
       class: 'wb-inline', 'aria-label': '지문 본문', rows: 1, spellcheck: false,
-      onfocus: () => callbacks.select(u), oninput: (e) => callbacks.inline(u, e.currentTarget.value, e.currentTarget),
+      onfocus: () => callbacks.select(u), oninput: (e) => callbacks.inline(u, boxPrefix + e.currentTarget.value, e.currentTarget),
       onblur: () => callbacks.reconcile(),
     }) : el('button', {
       type: 'button', class: prose ? 'wb-prose' : 'wb-edit',
@@ -50,24 +54,29 @@ export function drawBoard(container, units, story, callbacks, selected) {
       el('strong', { text: u.label }),
       el('span', { text: String(boardSummary(u, story)).replace(/\s+/g, ' ').trim() || '내용을 써 주세요' }),
     ]);
+    if (prose && u.block.box) paintNarrationBox(main, u.block.box);
     const stylePick = plain ? el('button', { class: 'line-btn wb-style-pick', type: 'button',
       text: '고른 글 꾸미기', hidden: true, onpointerdown: (e) => e.preventDefault(),
-      onclick: () => callbacks.style(u, main.selectionStart, main.selectionEnd),
+      onclick: () => callbacks.style(u, boxPrefix.length + main.selectionStart, boxPrefix.length + main.selectionEnd),
     }) : null;
     if (plain) {
       for (const type of ['select', 'pointerup', 'keyup', 'input']) main.addEventListener(type, () => {
         stylePick.hidden = !main.value.slice(main.selectionStart, main.selectionEnd).trim();
       });
-      main.value = u.raw;
+      main.value = proseSource;
       main.style.setProperty('--wb-rows', String(Math.min(10, Math.max(1, u.raw.split(/\r\n|\n|\r/).length))));
     }
     const decorate = prose ? el('button', {
       type: 'button', class: 'line-btn wb-author-style', text: '꾸미기', 'aria-label': '지문 꾸미기',
       'aria-haspopup': 'dialog', onpointerdown: (event) => event.preventDefault(),
-      onclick: () => callbacks.style(u, plain ? main.selectionStart : null, plain ? main.selectionEnd : null),
+      onclick: () => callbacks.style(u, plain ? boxPrefix.length + main.selectionStart : null, plain ? boxPrefix.length + main.selectionEnd : null),
+    }) : null;
+    const boxPick = prose && !u.blocked ? el('button', {
+      type: 'button', class: 'line-btn wb-box-trigger', text: '글박스 꾸미기',
+      'aria-haspopup': 'dialog', onclick: () => callbacks.box(u),
     }) : null;
     fragment.append(el('article', { class: `wb-unit${prose ? ' wb-text-unit' : ''}${u.start === selected ? ' is-picked' : ''}`, 'data-from': u.start },
-      main, decorate, stylePick, tools));
+      main, decorate, stylePick, tools, boxPick));
   });
   if (!units.length) fragment.append(el('p', { class: 'wb-empty', text: '아래에서 지문, 대사, 채팅창을 넣고 시작해 보세요.' }));
   container.replaceChildren(fragment);
