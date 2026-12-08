@@ -20,8 +20,9 @@ import { forgetRecent } from './recent.js';
 import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
 import { availableGenres, meaningfulRanking, splitFirstLines, DISCOVERY_PAGE } from './discovery.js';
 import { FAN_SHELVES, fanShelfState } from './fan-shelf.js';
-import * as api from './api.js?v=portal1';
-import { homePortal, portalNav } from './home-portal.js';
+import * as api from './api.js?v=category1';
+import { homePortal, portalNav } from './home-portal.js?v=category1';
+import { ORIGINAL_SHELVES, originalShelf, categoryHeader, categoryIntro, showCategoryPicks } from './category-home.js';
 
 // 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면
 const params = new URLSearchParams(location.search);
@@ -51,6 +52,9 @@ const filters = {
 const requestedTab = params.get('tab');
 let tab = requestedTab === 'dream' ? 'fanfic' : TAB_IDS.includes(requestedTab) ? requestedTab : 'home';
 let fanShelf = fanShelfState(params);
+let categoryGenre = originalShelf(params.get('section'));
+let categorySort = params.get('order') === 'new' ? 'new' : 'popular';
+if (tab === 'original') filters.fandom = '';
 let page = 0;
 let mine = null; // 내가 누른 반응 (로그인 안 했으면 null)
 const meReady = api.getMe().catch(() => ({ user: null, profile: null }));
@@ -58,8 +62,10 @@ const meReady = api.getMe().catch(() => ({ user: null, profile: null }));
 /** 지금 탭에 맞는 서버 조건 */
 function query() {
   const category = tab === 'original' ? tab : '';
-  const sort = tab === 'ranking' ? (filters.rankBy === 'popular' ? 'popular' : 'likes') : filters.sort;
-  return { ...filters, category, fanShelf: tab === 'fanfic' ? fanShelf : '', sort };
+  const sort = tab === 'ranking' ? (filters.rankBy === 'popular' ? 'popular' : 'likes')
+    : tab === 'original' || tab === 'fanfic' ? categorySort : filters.sort;
+  return { ...filters, category, fandom: tab === 'original' ? '' : filters.fandom,
+    categoryGenre: tab === 'original' ? categoryGenre : '', fanShelf: tab === 'fanfic' ? fanShelf : '', sort };
 }
 
 function filterCount() {
@@ -74,16 +80,20 @@ function update(changes) {
   render();
 }
 
-function browseUrl(nextTab = tab, nextShelf = fanShelf) {
+function browseUrl(nextTab = tab, nextShelf = fanShelf, nextGenre = categoryGenre) {
   const url = new URL(location.href);
+  const switching = (tab === 'original' && nextTab === 'fanfic') || (tab === 'fanfic' && nextTab === 'original');
   for (const key of ['q', 'fandom']) {
-    if (filters[key]) url.searchParams.set(key, filters[key]);
+    if (filters[key] && !switching && !(key === 'fandom' && nextTab === 'original')) url.searchParams.set(key, filters[key]);
     else url.searchParams.delete(key);
   }
   if (nextTab === 'home') url.searchParams.delete('tab');
   else url.searchParams.set('tab', nextTab);
   if (nextTab === 'fanfic' && nextShelf !== 'all') url.searchParams.set('section', nextShelf);
+  else if (nextTab === 'original' && nextGenre) url.searchParams.set('section', nextGenre);
   else url.searchParams.delete('section');
+  if ((nextTab === 'original' || nextTab === 'fanfic') && categorySort === 'new') url.searchParams.set('order', 'new');
+  else url.searchParams.delete('order');
   return url;
 }
 
@@ -97,13 +107,13 @@ window.addEventListener('popstate', () => {
   const next = current.get('tab');
   tab = next === 'dream' ? 'fanfic' : TAB_IDS.includes(next) ? next : 'home';
   fanShelf = fanShelfState(current);
+  categoryGenre = originalShelf(current.get('section'));
+  categorySort = current.get('order') === 'new' ? 'new' : 'popular';
   filters.q = searchTerm(current.get('q'));
-  filters.fandom = normalizeFandom(current.get('fandom')).slice(0, 50);
+  filters.fandom = tab === 'original' ? '' : normalizeFandom(current.get('fandom')).slice(0, 50);
   searchInput.value = filters.q;
-  if (filters.q) {
-    searchRow.hidden = false;
-    searchBtn.setAttribute('aria-expanded', 'true');
-  }
+  searchRow.hidden = !filters.q;
+  searchBtn.setAttribute('aria-expanded', String(!searchRow.hidden));
   render();
 });
 
@@ -221,11 +231,21 @@ function changeTab(event, id) {
     searchRow.hidden = true;
     searchBtn.setAttribute('aria-expanded', 'false');
   }
+  if ((tab === 'original' && id === 'fanfic') || (tab === 'fanfic' && id === 'original')) {
+    filters.q = '';
+    filters.fandom = '';
+    searchInput.value = '';
+    searchRow.hidden = true;
+    searchBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (id === 'original') filters.fandom = '';
   tab = id;
   fanShelf = 'all';
+  categoryGenre = '';
   syncUrl(true);
   render();
-  (tabBar.hidden ? app.querySelector('.portal-nav [aria-current="page"]') : tabBar.querySelector('[aria-current="page"]'))?.focus({ preventScroll: true });
+  (id === 'original' || id === 'fanfic' ? app.querySelector('.category-header h1')
+    : tabBar.hidden ? app.querySelector('.portal-nav [aria-current="page"]') : tabBar.querySelector('[aria-current="page"]'))?.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
 function drawTabs() {
@@ -255,7 +275,26 @@ function fanShelfNav() {
 }
 
 // ── 목록 탭 ──
+function originalShelfNav() {
+  return el('nav', { class: 'fan-shelves', 'aria-label': '1차 창작 장르' },
+    ORIGINAL_SHELVES.map(([id, label]) => el('a', {
+      class: 'fan-shelf', href: browseUrl('original', 'all', id).href, text: label,
+      'aria-current': categoryGenre === id ? 'page' : null,
+      onclick: (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+        event.preventDefault();
+        if (categoryGenre === id) return;
+        categoryGenre = id;
+        syncUrl(true);
+        render();
+        main.querySelector('.fan-shelf[aria-current="page"]')?.focus({ preventScroll: true });
+      },
+    })),
+  );
+}
+
 const main = el('main', { class: 'site-main home' });
+let categoryPicks = null;
 let list = null;
 let status = null;
 let more = null;
@@ -328,6 +367,7 @@ async function loadPage() {
   const currentFront = frontUI;
   const firstPage = page === 0;
   const currentGenres = genresBar;
+  const currentPicks = categoryPicks;
   const currentListHint = listHint;
   more.hidden = true;
   status.textContent = '';
@@ -339,6 +379,13 @@ async function loadPage() {
     if (currentFront && firstPage) {
       updateFeature(currentFront, rows);
       if (!filterCount() && meaningfulRanking(rows, 'popular')) currentFront.shelf.append(shelf(currentFront.featuredId));
+    }
+    if (currentPicks && firstPage) {
+      showCategoryPicks(currentPicks, rows, { fan: tab === 'fanfic', hideAi: filters.hideAi });
+      const ranked = categorySort === 'popular' && meaningfulRanking(rows, 'popular');
+      currentList.classList.toggle('ranked', ranked);
+      const heading = currentList.parentElement?.querySelector('.list-title');
+      if (heading) heading.textContent = ranked ? '많이 읽힌 작품' : '작품 목록';
     }
     await loadMine(rows);
     if (currentList !== list || tab === 'explore') return; // 늦은 검색 응답이 이미 바뀐 탭을 덮지 않게
@@ -361,7 +408,7 @@ async function loadPage() {
     if (currentFront) currentFront.catalog.hidden = !list.childElementCount && more.hidden && Boolean(currentFront.featuredId);
     if (!list.childElementCount && !currentFront?.featuredId) {
       status.textContent = filters.q ? `“${filters.q}”에 맞는 작품이 없어요. 다른 말로 검색해 보세요.`
-        : filterCount() || filters.fandom ? '조건에 맞는 작품이 없어요. 거르기 설정을 풀어 보세요.'
+        : filterCount() || filters.fandom || categoryGenre || (tab === 'fanfic' && fanShelf !== 'all') ? '조건에 맞는 작품이 없어요. 거르기 설정을 풀어 보세요.'
           : tab === 'ranking' ? '랭킹에 표시할 작품이 아직 없어요.'
             : '아직 올라온 작품이 없어요.';
     }
@@ -379,19 +426,28 @@ const LIST_TITLES = { all: '모든 작품', home: '모든 작품', original: '1�
 
 function listView() {
   page = 0;
+  const category = tab === 'original' || tab === 'fanfic';
+  categoryPicks = category && !filters.q && !filters.fandom && !categoryGenre && fanShelf === 'all'
+    ? el('section', { class: 'category-featured', hidden: true }) : null;
   list = el('ul', { class: 'row-list' });
   status = el('p', { class: 'empty-state', 'aria-live': 'polite' });
   more = el('button', { class: 'line-btn wide', type: 'button', text: '더 보기', hidden: true, onclick: () => loadPage() });
   const sorter = tab === 'ranking'
     ? sortLine([['likes', '좋아요 순'], ['popular', '많이 읽힌 순']], filters.rankBy, (v) => update({ rankBy: v }))
-    : sortLine([['new', '새로운 순'], ['popular', '많이 읽힌 순']], filters.sort, (v) => update({ sort: v }));
+    : sortLine([['new', '새로운 순'], ['popular', '많이 읽힌 순']], category ? categorySort : filters.sort, (v) => {
+      if (!category) return update({ sort: v });
+      categorySort = v;
+      syncUrl(true);
+      render();
+      main.querySelector('.sort-line [aria-checked="true"]')?.focus({ preventScroll: true });
+    });
   // 검색할 때는 검색 결과를 가장 먼저 보여 줘요.
   const front = tab === 'all' && !filters.q && !filters.fandom;
   const shelfTitle = tab === 'fanfic' && fanShelf !== 'all'
     ? FAN_SHELVES.find(([id]) => id === fanShelf)?.[1] : '';
-  const listTitle = el('h2', { class: 'list-title', text: shelfTitle ? shelfTitle + ' 작품' : LIST_TITLES[tab] ?? '작품' });
+  const listTitle = el('h2', { class: 'list-title', text: filters.q && category ? '검색 결과' : shelfTitle ? shelfTitle + ' 작품' : category ? '작품 목록' : LIST_TITLES[tab] ?? '작품' });
   listHint = el('p', { class: 'hint catalog-rank-hint', text: '비교할 수 있는 작품과 기록이 아직 적어 순위 없이 보여 줘요.', hidden: true });
-  genresBar = tab !== 'ranking' && !filters.q && !filters.fandom
+  genresBar = !category && tab !== 'ranking' && !filters.q && !filters.fandom
     ? el('nav', { class: 'genre-shortcuts', 'aria-label': '공개 작품 장르', hidden: true }) : null;
   const catalog = el('section', { class: 'home-catalog' }, el('div', { class: 'list-head' }, listTitle, sorter), listHint, list, status, more);
   const featureSlot = front ? el('div', { class: 'home-feature-slot', 'aria-busy': 'true' }) : null;
@@ -406,8 +462,16 @@ function listView() {
       el('p', { class: 'feature-title', text: '작품을 불러오는 중' })));
   }
   main.replaceChildren(...[
-    tab === 'fanfic' ? fanShelfNav() : null,
-    activeBar(), featureSlot, genresBar, catalog,
+    category ? categoryIntro(tab === 'fanfic', tab === 'fanfic' ? fanShelfNav() : originalShelfNav(), filters.q, (value) => {
+      filters.q = searchTerm(value);
+      searchInput.value = filters.q;
+      syncUrl(true);
+      render();
+      main.querySelector('.list-title')?.scrollIntoView({ block: 'nearest' });
+    }) : null,
+    category ? el('div', { class: 'category-filter' }, el('button', { type: 'button', class: 'line-chip',
+      text: filterCount() ? `거르기 설정 · ${filterCount()}` : '거르기 설정', onclick: openFilters })) : null,
+    activeBar(), categoryPicks, featureSlot, genresBar, catalog,
     front ? resumeShelf() : null,
     shelfSlot,
     sampleLink,
@@ -652,6 +716,7 @@ function exploreView() {
 
 // ── 그리기 ──
 const bottomSlot = el('div', { class: 'portal-nav-slot' });
+const categoryHeaderSlot = el('div', { class: 'category-header-slot' });
 function libraryView() {
   const saved = resumeShelf(true);
   if (saved) saved.open = true;
@@ -677,7 +742,10 @@ function libraryView() {
 function render() {
   const landing = tab === 'home' && !filters.q && !filters.fandom;
   app.classList.toggle('portal-landing', landing);
-  tabBar.hidden = landing;
+  const category = tab === 'original' || tab === 'fanfic';
+  app.classList.toggle('category-landing', category);
+  app.classList.toggle('category-fanfic', tab === 'fanfic');
+  tabBar.hidden = landing || category;
   drawTabs();
   drawFilterBadge();
   const href = (id) => {
@@ -685,7 +753,14 @@ function render() {
     if (id === 'home') ['q', 'fandom'].forEach((key) => url.searchParams.delete(key));
     return url.href;
   };
-  bottomSlot.replaceChildren(portalNav(tab, href, changeTab));
+  categoryHeaderSlot.hidden = !category;
+  if (category) {
+    const fan = tab === 'fanfic';
+    const header = categoryHeader(fan, href('home'), browseUrl(fan ? 'original' : 'fanfic', 'all', '').href, changeTab);
+    header.hidden = false;
+    categoryHeaderSlot.replaceChildren(header);
+  }
+  bottomSlot.replaceChildren(portalNav(category ? 'explore' : tab, href, changeTab, category));
   if (landing) {
     // A previous catalogue request must not append into detached markup.
     list = null;
@@ -702,10 +777,10 @@ function render() {
 function start() {
   const tools = [searchBtn, filterBtn];
   const header = siteHeader(null, tools, { brand: 'DREAM' });
-  app.replaceChildren(...[header, searchRow, tabBar,
+  app.replaceChildren(...[header, categoryHeaderSlot, searchRow, tabBar,
     inAppNotice({ reason: '읽기는 괜찮지만, 로그인이나 읽은 기록 저장이 안 될 수 있어요.' }),
     main, bottomSlot, toastBox].filter(Boolean));
-  if (requestedTab === 'dream') syncUrl(); // 예전 드림 주소도 계속 열려요.
+  if (requestedTab === 'dream' || (tab === 'original' && params.has('fandom'))) syncUrl(); // 예전 드림 주소도 계속 열려요.
   render();
   meReady.then((me) => header.replaceWith(siteHeader(me, tools, { brand: 'DREAM' }))).catch(() => {});
 }

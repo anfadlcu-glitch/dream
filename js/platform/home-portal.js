@@ -22,10 +22,13 @@ function icon(name) {
   return svg;
 }
 
-export function portalNav(current, href, onNavigate) {
+export function portalNav(current, href, onNavigate, category = false) {
   const items = [['home', '홈', 'home'], ['explore', '탐색', 'compass'], ['library', '내 서재', 'books'], ['all', '전체', 'menu']];
+  if (category) {
+    items.splice(2, 2, ['write', '창작', 'books'], ['library', '내 서재', 'menu']);
+  }
   return el('nav', { class: 'portal-nav', 'aria-label': '하단 메뉴' }, items.map(([id, label, shape]) =>
-    el('a', { href: href(id), 'aria-current': current === id ? 'page' : null, onclick: (event) => onNavigate(event, id) },
+    el('a', { href: id === 'write' ? 'write.html?entry=1' : href(id), 'aria-current': current === id ? 'page' : null, onclick: id === 'write' ? null : (event) => onNavigate(event, id) },
       icon(shape), el('span', { text: label }))));
 }
 
