@@ -175,6 +175,18 @@ export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) 
   return withAuthor(check(await q));
 }
 
+/** Only the signed-in reader's own bookmarks (RLS); omit no-longer-public works. */
+export async function listBookmarkedWorks() {
+  const client = need();
+  const saved = check(await client.from('bookmarks').select('work_id')
+    .order('created_at', { ascending: false }).limit(50)) ?? [];
+  const ids = saved.map((row) => row.work_id);
+  if (!ids.length) return [];
+  const rows = withAuthor(check(await applyFilters(client.from('work_list').select(LIST_COLUMNS), {}).in('id', ids)));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
+}
+
 /** 화면 코드는 author.nickname 모양을 씀 */
 const withAuthor = (rows) => (rows ?? []).map((r) => ({ ...r, author: { nickname: r.author_nickname } }));
 

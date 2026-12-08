@@ -20,7 +20,8 @@ import { forgetRecent } from './recent.js';
 import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
 import { availableGenres, meaningfulRanking, splitFirstLines, DISCOVERY_PAGE } from './discovery.js';
 import { FAN_SHELVES, fanShelfState } from './fan-shelf.js';
-import * as api from './api.js?v=fan-shelf1';
+import * as api from './api.js?v=portal1';
+import { homePortal, portalNav } from './home-portal.js';
 
 // 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면
 const params = new URLSearchParams(location.search);
@@ -32,7 +33,7 @@ const storage = createStorage();
 const PAGE_SIZE = 20;
 
 const TABS = [['home', '홈'], ['original', '1차'], ['fanfic', '2차'], ['explore', '탐색']];
-const TAB_IDS = [...TABS.map(([id]) => id), 'ranking'];
+const TAB_IDS = [...TABS.map(([id]) => id), 'ranking', 'all', 'library'];
 
 const SAVED_KEYS = ['format', 'genre', 'excludeTags', 'hideAi', 'appearance', 'sort', 'rankBy'];
 const saved = storage.get('filters', {}) ?? {};
@@ -130,7 +131,7 @@ const searchRow = el('form', { class: 'search-row', role: 'search', hidden: !fil
 searchRow.addEventListener('submit', (e) => {
   e.preventDefault();
   searchInput.blur(); // 휴대폰 키보드 내리기
-  if (tab === 'explore' || tab === 'ranking') tab = 'home';
+  if (tab === 'explore' || tab === 'ranking' || tab === 'library') tab = 'all';
   update({ q: searchTerm(searchInput.value) });
 });
 const searchBtn = gnbIcon('search', '검색', { 'aria-expanded': String(!searchRow.hidden) });
@@ -212,12 +213,19 @@ const tabBar = el('nav', { class: 'tab-bar', 'aria-label': '작품 분류' });
 function changeTab(event, id) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
   event.preventDefault();
-  if (tab === id) return;
+  if (tab === id && (id !== 'home' || (!filters.q && !filters.fandom))) return;
+  if (id === 'home') {
+    filters.q = '';
+    filters.fandom = '';
+    searchInput.value = '';
+    searchRow.hidden = true;
+    searchBtn.setAttribute('aria-expanded', 'false');
+  }
   tab = id;
   fanShelf = 'all';
   syncUrl(true);
   render();
-  tabBar.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+  (tabBar.hidden ? app.querySelector('.portal-nav [aria-current="page"]') : tabBar.querySelector('[aria-current="page"]'))?.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
 function drawTabs() {
@@ -367,7 +375,7 @@ async function loadPage() {
   }
 }
 
-const LIST_TITLES = { home: '모든 작품', original: '1차 창작', fanfic: '2차 창작', ranking: '랭킹' };
+const LIST_TITLES = { all: '모든 작품', home: '모든 작품', original: '1차 창작', fanfic: '2차 창작', ranking: '랭킹' };
 
 function listView() {
   page = 0;
@@ -378,7 +386,7 @@ function listView() {
     ? sortLine([['likes', '좋아요 순'], ['popular', '많이 읽힌 순']], filters.rankBy, (v) => update({ rankBy: v }))
     : sortLine([['new', '새로운 순'], ['popular', '많이 읽힌 순']], filters.sort, (v) => update({ sort: v }));
   // 검색할 때는 검색 결과를 가장 먼저 보여 줘요.
-  const front = tab === 'home' && !filters.q && !filters.fandom;
+  const front = tab === 'all' && !filters.q && !filters.fandom;
   const shelfTitle = tab === 'fanfic' && fanShelf !== 'all'
     ? FAN_SHELVES.find(([id]) => id === fanShelf)?.[1] : '';
   const listTitle = el('h2', { class: 'list-title', text: shelfTitle ? shelfTitle + ' 작품' : LIST_TITLES[tab] ?? '작품' });
@@ -484,8 +492,8 @@ function shelfCard(w, { href = workHref(w.id), sub = w.author?.nickname ?? '알 
 }
 
 // ── '이어 읽던 작품': 이 브라우저에서 읽다 만 작품 (누르면 읽던 자리로 바로) ──
-function resumeShelf() {
-  const rows = readingHistory(storage).filter((r) => !r.sample);
+function resumeShelf(includeSample = false) {
+  const rows = readingHistory(storage).filter((r) => includeSample || !r.sample);
   if (!rows.length) return null;
   const track = el('ul', { class: 'shelf-track resume-track', 'aria-label': '이어 읽던 작품' });
   const box = el('details', { class: 'shelf resume reading-history' },
@@ -495,14 +503,14 @@ function resumeShelf() {
     return shelfCard(w, {
       href: r.href,
       sub: '읽던 자리부터',
-      onRemove: () => {
+      onRemove: r.sample ? null : () => {
         forgetRecent(storage, r.id);
         render();
         const again = main.querySelector('.reading-history');
         if (again) {
           again.open = true;
           again.querySelector('summary')?.focus();
-        } else main.querySelector('.feature-read')?.focus();
+        } else main.querySelector('.feature-read, #library-title')?.focus();
       },
     });
   }));
@@ -633,7 +641,7 @@ function exploreView() {
   main.replaceChildren(...[
     activeBar(), source, keywords,
     el('div', { class: 'explore-archive' },
-      el('a', { class: 'archive-link', href: './', onclick: (e) => changeTab(e, 'home'), text: '작품 목록 보기 →' }),
+      el('a', { class: 'archive-link', href: '?tab=all', onclick: (e) => changeTab(e, 'all'), text: '작품 목록 보기 →' }),
       el('a', { class: 'archive-link', href: SAMPLE_ENTRY.href, text: '샘플 체험' }),
       ranking),
   ].filter(Boolean));
@@ -643,10 +651,51 @@ function exploreView() {
 }
 
 // ── 그리기 ──
+const bottomSlot = el('div', { class: 'portal-nav-slot' });
+function libraryView() {
+  const saved = resumeShelf(true);
+  if (saved) saved.open = true;
+  const bookmarkList = el('ul', { class: 'shelf-track resume-track', 'aria-label': '북마크한 작품' });
+  const message = el('p', { class: 'hint', role: 'status' });
+  main.replaceChildren(el('h1', { class: 'list-title', id: 'library-title', tabindex: '-1', text: '내 서재' }),
+    saved ?? el('p', { class: 'hint', text: '이 기기에 읽다 만 작품이 없어요.' }),
+    el('section', { class: 'home-catalog' }, el('h2', { class: 'section-title', text: '북마크' }), bookmarkList, message));
+  meReady.then(async (me) => {
+    if (!bookmarkList.isConnected) return;
+    if (!me.profile) {
+      message.append(el('a', { href: 'account.html?next=index.html%3Ftab%3Dlibrary', text: '로그인하면 북마크한 작품을 볼 수 있어요.' }));
+      return;
+    }
+    message.textContent = '북마크를 불러오는 중…';
+    const rows = await api.listBookmarkedWorks();
+    if (!bookmarkList.isConnected) return;
+    message.textContent = rows.length ? '' : '아직 북마크한 작품이 없어요.';
+    bookmarkList.append(...rows.map((work) => shelfCard(work, { sub: work.author?.nickname ?? '' })));
+  }).catch(() => { if (bookmarkList.isConnected) message.textContent = '북마크를 불러오지 못했어요.'; });
+}
+
 function render() {
+  const landing = tab === 'home' && !filters.q && !filters.fandom;
+  app.classList.toggle('portal-landing', landing);
+  tabBar.hidden = landing;
   drawTabs();
   drawFilterBadge();
-  if (tab === 'explore') exploreView();
+  const href = (id) => {
+    const url = browseUrl(id, 'all');
+    if (id === 'home') ['q', 'fandom'].forEach((key) => url.searchParams.delete(key));
+    return url.href;
+  };
+  bottomSlot.replaceChildren(portalNav(tab, href, changeTab));
+  if (landing) {
+    // A previous catalogue request must not append into detached markup.
+    list = null;
+    const recent = readingHistory(storage)[0];
+    const cover = recent && !(filters.hideAi && recent.cover_source === 'ai') ? api.coverUrl(recent.cover_path) : null;
+    main.replaceChildren(homePortal(recent, href, changeTab, cover));
+  } else if (tab === 'library') {
+    list = null;
+    libraryView();
+  } else if (tab === 'explore') exploreView();
   else listView();
 }
 
@@ -655,7 +704,7 @@ function start() {
   const header = siteHeader(null, tools, { brand: 'DREAM' });
   app.replaceChildren(...[header, searchRow, tabBar,
     inAppNotice({ reason: '읽기는 괜찮지만, 로그인이나 읽은 기록 저장이 안 될 수 있어요.' }),
-    main, toastBox].filter(Boolean));
+    main, bottomSlot, toastBox].filter(Boolean));
   if (requestedTab === 'dream') syncUrl(); // 예전 드림 주소도 계속 열려요.
   render();
   meReady.then((me) => header.replaceWith(siteHeader(me, tools, { brand: 'DREAM' }))).catch(() => {});

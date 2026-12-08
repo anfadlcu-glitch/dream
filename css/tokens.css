@@ -1266,3 +1266,18 @@
   --color-court-tape-edge: #937369;
   --color-court-tape-fold: #f5f0e7;
 }
+
+/* DREAM 홈 첫 화면 */
+.portal-landing {
+  --portal-paper: #faf9f6; --portal-ink: #252124; --portal-muted: #655c60;
+  --portal-line: #ddd6cf; --portal-one: #f5eee6; --portal-one-line: #9b838d;
+  --portal-two: #e5ebe2; --portal-two-ink: #30463a; --portal-two-line: #879a8b;
+  --portal-soft: #f3ece3; --portal-soft-line: #dcd0c3; --portal-pill: #fffaf3;
+  --portal-display: 'Dream Linen', 'Noto Serif KR', Batang, Georgia, serif;
+}
+:root[data-mode="dark"] .portal-landing {
+  --portal-paper: #201e20; --portal-ink: #faf2e9; --portal-muted: #d2c5c7;
+  --portal-line: #63575d; --portal-one: #3a2e36; --portal-one-line: #a48899;
+  --portal-two: #283b32; --portal-two-ink: #e5f1e6; --portal-two-line: #93ad9a;
+  --portal-soft: #352e2c; --portal-soft-line: #75665c; --portal-pill: #4d413c;
+}
