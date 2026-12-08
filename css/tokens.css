@@ -1267,17 +1267,37 @@
   --color-court-tape-fold: #f5f0e7;
 }
 
-/* DREAM 홈 첫 화면 */
-.portal-landing {
+/* DREAM 홈 서재 */
+:is(.portal-landing,.category-landing) {
   --portal-paper: #faf9f6; --portal-ink: #252124; --portal-muted: #655c60;
   --portal-line: #ddd6cf; --portal-one: #f5eee6; --portal-one-line: #9b838d;
   --portal-two: #e5ebe2; --portal-two-ink: #30463a; --portal-two-line: #879a8b;
   --portal-soft: #f3ece3; --portal-soft-line: #dcd0c3; --portal-pill: #fffaf3;
   --portal-display: 'Dream Linen', 'Noto Serif KR', Batang, Georgia, serif;
 }
-:root[data-mode="dark"] .portal-landing {
+:root[data-mode="dark"] :is(.portal-landing,.category-landing) {
   --portal-paper: #201e20; --portal-ink: #faf2e9; --portal-muted: #d2c5c7;
   --portal-line: #63575d; --portal-one: #3a2e36; --portal-one-line: #a48899;
   --portal-two: #283b32; --portal-two-ink: #e5f1e6; --portal-two-line: #93ad9a;
   --portal-soft: #352e2c; --portal-soft-line: #75665c; --portal-pill: #4d413c;
+}
+
+.category-landing {
+  --category-card: #efe7eb; --category-edge: #d8c9d1; --category-mark: #6c5366;
+  --category-active: #382b3e; --category-on-active: #fff9fd;
+  --book-shadow: #29221d30; --book-letter: #fbedd5; --book-mauve-light: #5b4a5b; --book-mauve: #2e2635;
+  --book-spine-line: #ffffff32; --book-spine: #0002; --book-green-light: #566d60; --book-green: #263c3d;
+  --book-earth-light: #856e58; --book-earth: #483533;
+}
+.category-landing.category-fanfic {
+  --category-card: #e4ece4; --category-edge: #c6d5ca; --category-mark: #526459;
+  --category-active: #bdcfc1; --category-on-active: #26362a;
+}
+:root[data-mode="dark"] .category-landing {
+  --category-card: #332932; --category-edge: #755e71; --category-mark: #dec1d6;
+  --category-active: #ddbedc; --category-on-active: #271f28;
+}
+:root[data-mode="dark"] .category-landing.category-fanfic {
+  --category-card: #28332e; --category-edge: #52685a; --category-mark: #c2d9c9;
+  --category-active: #b7d2be; --category-on-active: #212e24;
 }

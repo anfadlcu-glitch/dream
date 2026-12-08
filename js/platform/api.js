@@ -168,7 +168,11 @@ const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fa
 export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) {
   let q = applyFilters(need().from('work_list').select(LIST_COLUMNS), filters);
   const term = searchTerm(filters.q);
-  if (term) q = q.or(`title.ilike.*${term}*,fandom.ilike.*${term}*`);
+  if (term) {
+    const columns = filters.category === 'original' ? ['title', 'author_nickname', 'summary']
+      : filters.fanShelf ? ['title', 'fandom', 'summary'] : ['title', 'fandom'];
+    q = q.or(columns.map((column) => `${column}.ilike.*${term}*`).join(','));
+  }
   if (filters.sort === 'popular') q = q.order('plays', { ascending: false });
   if (filters.sort === 'likes') q = q.order('likes', { ascending: false }).order('plays', { ascending: false });
   q = q.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
@@ -197,7 +201,8 @@ function applyFilters(q, filters) {
   else if (filters.category) q = q.eq('category', filters.category);
   if (filters.appearance === 'none' || filters.appearance === 'described') q = q.eq('appearance', filters.appearance);
   if (filters.format) q = q.eq('format', filters.format);
-  if (filters.genre) q = q.contains('genres', [filters.genre]);
+  const genres = [...new Set([filters.genre, filters.categoryGenre].filter(Boolean))];
+  if (genres.length) q = q.contains('genres', genres);
   if (filters.fandom) q = q.eq('fandom', filters.fandom);
   if (filters.excludeTags?.length) {
     const list = filters.excludeTags.map((t) => `"${String(t).replace(/["\\]/g, '')}"`).join(',');
