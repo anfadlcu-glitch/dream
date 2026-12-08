@@ -47,6 +47,7 @@ import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=heartb
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=unified1';
 import { drawBoard } from './block-board-view.js?v=unified1';
+import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
 
 const app = document.getElementById('app');
@@ -764,17 +765,46 @@ function chatBlockFields(unit, field, button) {
   });
   const messageList = el('div', { class: 'wb-chat-rows' });
   const messages = [];
+  const timeNote = el('p', { class: 'hint wb-chat-time-note', role: 'status', 'aria-live': 'polite', hidden: true });
+  function refreshMinuteButtons() {
+    messages.forEach(({ previous, plus }) => {
+      if (!plus) return;
+      const available = addChatMinutes(previous.time.value, 0) !== null;
+      plus.disabled = !available;
+      plus.title = available ? '바로 위 메시지 시각부터 1분씩' : '바로 위 메시지 시각을 먼저 적어 주세요';
+    });
+  }
   function add(row, index, focus = false) {
     const who = el('input', { type: 'text', maxlength: 20, 'aria-label': '보낸 사람', value: row.who });
     const time = el('input', { type: 'time', 'aria-label': '보낸 시각', value: row.time });
     const text = el('textarea', { rows: 2, 'aria-label': '메시지 내용', value: row.text });
     text.value = row.text;
-    const together = el('input', { type: 'checkbox', checked: /\[동시\s*발송\]/.test(row.before), disabled: !messages.length });
-    const use = { row, index, who, time, text, together };
+    const previous = messages.at(-1) ?? null;
+    const stepper = chatMinuteStepper();
+    const together = el('input', { type: 'checkbox', checked: /\[동시\s*발송\]/.test(row.before), disabled: !previous });
+    const plus = previous ? el('button', {
+      type: 'button', class: 'line-btn wb-chat-minute', text: '+1분',
+      onclick: () => {
+        const next = stepper.next(previous.time.value, time.value);
+        if (next === null) return;
+        time.value = next;
+        messages.find((message) => message.previous?.time === time)?.stepper.reset();
+        refreshMinuteButtons();
+        timeNote.hidden = false;
+        timeNote.textContent = `${messages.findIndex((message) => message.time === time) + 1}번째 메시지 시각: ${next}`;
+      },
+    }) : null;
+    const use = { row, index, who, time, text, together, previous, plus, stepper };
     messages.push(use);
+    time.addEventListener('input', () => {
+      stepper.reset();
+      messages.find((message) => message.previous?.time === time)?.stepper.reset();
+      refreshMinuteButtons();
+    });
     messageList.append(el('div', { class: 'wb-message' },
-      el('header', {}, field('보낸 사람', who), field('시각', time)), field('메시지', text),
-      !together.disabled ? el('label', { class: 'w-copy-check' }, together, ' 바로 위 메시지와 동시 발송') : null));
+      el('header', { class: plus ? 'wb-with-chat-minute' : null }, field('보낸 사람', who), field('시각', time), plus),
+      field('메시지', text), !together.disabled ? el('label', { class: 'w-copy-check' }, together, ' 바로 위 메시지와 동시 발송') : null));
+    refreshMinuteButtons();
     if (focus) text.focus();
   }
   rows.forEach((raw, index) => { const row = bubbleFields(raw); if (row) add(row, index); });
@@ -782,7 +812,9 @@ function chatBlockFields(unit, field, button) {
   const existingRead = rows.findIndex((row, i) => i > lastBubble && /^\s*\[마지막\s*읽음\]\s*$/.test(row));
   const readLast = el('input', { type: 'checkbox', checked: existingRead >= 0, 'aria-label': '채팅 마지막에 1 없애기' });
   return {
-    fields: [field('방 이름', name), el('div', { class: 'wb-room-flags' }, switches), messageList,
+    fields: [field('방 이름', name), el('div', { class: 'wb-room-flags' }, switches),
+      el('p', { class: 'hint wb-chat-time-note', text: '위 메시지에 시각을 적으면 다음 메시지에서 +1분을 쓸 수 있어요.' }),
+      messageList, timeNote,
       button('+ 메시지 추가', () => add(bubbleFields('@나: '), null, true)),
       el('label', { class: 'w-copy-check' }, readLast, ' 마지막에 안 읽은 수 없애기')],
     value() {
