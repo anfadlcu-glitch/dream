@@ -1,4 +1,5 @@
 import { el } from '../reader/dom.js';
+import { feedbackLink } from './site-feedback.js?v=1';
 
 const ICONS = {
   door: 'M3 22V2h15v20M6 22V5l9 3v15l-9-2m6-6h.1',
@@ -41,7 +42,8 @@ export function homePortal(recent, href, onNavigate, cover) {
     el('header', { class: 'portal-intro' },
       el('p', { class: 'portal-kicker', text: '선택하며 읽는 인터랙티브 소설' }),
       el('h1', { class: 'portal-heading' }, '어떤 이야기를 ', el('br'), '열어볼까?'),
-      el('p', { class: 'portal-subtitle', text: '처음 만나는 세계도, 이미 좋아하던 세계도.' })),
+      el('p', { class: 'portal-subtitle', text: '처음 만나는 세계도, 이미 좋아하던 세계도.' }),
+      feedbackLink()),
     el('nav', { class: 'portal-doors', 'aria-label': '창작 서재' },
       items.map(([id, no, title, desc, tags]) => el('a', {
         class: `portal-door portal-door-${id}`, href: href(id), onclick: (event) => onNavigate(event, id),
