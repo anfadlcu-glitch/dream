@@ -21,7 +21,7 @@ import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
 import { availableGenres, meaningfulRanking, splitFirstLines, DISCOVERY_PAGE } from './discovery.js';
 import { FAN_SHELVES, fanShelfState } from './fan-shelf.js';
 import * as api from './api.js?v=category1';
-import { homePortal, portalNav } from './home-portal.js?v=category1';
+import { homePortal, portalNav } from './home-portal.js?v=feedback2';
 import { ORIGINAL_SHELVES, originalShelf, categoryHeader, categoryIntro, showCategoryPicks } from './category-home.js';
 
 // 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면

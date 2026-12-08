@@ -16,6 +16,7 @@ import { detectInApp } from './inapp.js';
 import { finishGoogleLogin } from './google-login.js';
 import * as api from './api.js?v=feedback1';
 import { authorFeedback } from './author-feedback.js';
+import { ownerFeedback } from './site-feedback.js?v=1';
 import { darkToggle } from '../reader/screens.js';
 import { setDark } from '../reader/mode.js';
 
@@ -131,6 +132,7 @@ async function profileView(me) {
       ),
     ),
     inbox,
+    ownerFeedback(api.getClient()),
     el('section', { class: 'panel' },
       el('span', { class: 'field-label', text: '닉네임 바꾸기' }),
       el('div', { class: 'inline-row' }, nick, save),
