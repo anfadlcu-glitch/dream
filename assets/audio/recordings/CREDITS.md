@@ -46,3 +46,12 @@ DREAM은 이 파일을 자체 사이트에서 제공합니다. 재생할 때 외
 | `sniffle.mp3` | [scottemoil, #196395](https://freesound.org/people/scottemoil/sounds/196395/) | A short nasal inhale trimmed from a real sniffing recording; high-pass, level adjustment, mono MP3 with short edge fades. |
 | `tear-drop.mp3` | [deleted_user_2104797, #166317](https://freesound.org/people/deleted_user_2104797/sounds/166317/) | Single studio water drop, lightly high-passed, leveled, and trimmed for the tear landing; mono MP3 with edge fades. |
 | `wet-step.mp3` | [Breviceps, #508179](https://freesound.org/people/Breviceps/sounds/508179/) | Wet footsteps. Trimmed with fades; leveled and encoded to mono MP3. |
+| `earshot-creak.mp3` | [Joseph Sardin & Axeline T., Creaking Door #2](https://bigsoundbank.com/creaking-door-2-s3205.html) | Earshot `door/creak`, seed 0; trimmed and faded. |
+| `earshot-latch.mp3` | [Kenney, RPG Audio / metalLatch](https://kenney.nl/assets/rpg-audio) | Earshot `lock/latch`, seed 0; trimmed and faded. |
+| `earshot-heartbeat.mp3` | [BigSoundBank, Heart Beat](https://bigsoundbank.com/heart-beat-s0218.html) | Earshot `heart/beat`, seed 0; low-mid harmonics made clearer for phone speakers. |
+| `typing-key-tight.mp3` | [bubblegump1977, #785412](https://freesound.org/people/bubblegump1977/sounds/785412/) | Removed pre-roll so the keystroke is audible in the 65 ms chat playback window. |
+| `court-timeout-tight.mp3` | [SpliceSound, #218318](https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav) | Tightened leading silence on the short timeout whistle. |
+| `key-jingle-tight.mp3` | [quantumriver, #552161](https://freesound.org/people/quantumriver/sounds/552161/) | Tightened leading silence without changing the source or the tail. |
+| `earshot-pencil.mp3` | [BigSoundBank, Pencil #2](https://bigsoundbank.com/pencil-2-s3233.html) | Earshot `pencil/write`, seed 0; the reader varies the paced excerpts. |
+
+The four Earshot renderings use the named CC0 recordings as models, not the raw files. Generator revision, design IDs and seeds are in SOURCES.json. The other adjusted files retain their original CC0 provenance.

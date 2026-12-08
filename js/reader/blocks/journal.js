@@ -186,7 +186,10 @@ export function drawJournal(block, ctx) {
   let stage = older ? 'older' : 'blank';
   let timer = 0;
   let tearTimer = 0;
-  const stop = ctx.onDispose?.(() => { clearTimeout(timer); clearTimeout(tearTimer); });
+  let pencilCue = null;
+  let nextPencil = 0;
+  const stopPencil = () => { pencilCue?.stop(); pencilCue = null; };
+  const stop = ctx.onDispose?.(() => { clearTimeout(timer); clearTimeout(tearTimer); stopPencil(); });
 
   const label = () => {
     hint.textContent = stage === 'older' ? '탭해서 지난 장 넘기기'
@@ -203,6 +206,7 @@ export function drawJournal(block, ctx) {
   const finish = () => {
     clearTimeout(timer);
     clearTimeout(tearTimer);
+    stopPencil();
     writer.rest();
     card.classList.remove('journal-writing');
     card.classList.add('journal-written');
@@ -222,12 +226,23 @@ export function drawJournal(block, ctx) {
     if (!wrote) return finish();
     movePencil();
     if (wrote.tear) {
+      stopPencil();
       // Match each short recorded drop to the moment it hits the paper.
       tearTimer = setTimeout(() => {
         if (stage === 'writing' && card.isConnected) ctx.thrillerSound?.('tear-drop');
       }, TEAR_LAND_MS);
       timer = setTimeout(write, Math.max(TEAR_SETTLE_MS, pace * 7));
       return;
+    }
+    const at = performance.now();
+    if (wrote.struck || wrote.char === '\n') {
+      stopPencil();
+      nextPencil = at + 340;
+    } else if (!/[\s.,!?…]/u.test(wrote.char) && at >= nextPencil && !writer.done()) {
+      stopPencil();
+      pencilCue = ctx.pencilWriting?.() ?? null;
+      // Pause between groups of letters, rather than clicking on each glyph.
+      nextPencil = at + 330 + Math.random() * 160;
     }
     const wait = wrote.struck ? pace * 12 : wrote.char === '\n' ? pace * 5 : /[.,!?…]/.test(wrote.char) ? pace * 3 : pace;
     timer = setTimeout(write, wait);
@@ -238,8 +253,6 @@ export function drawJournal(block, ctx) {
     card.classList.add('journal-writing');
     label();
     movePencil();
-    // 연필 소리는 쓰기 시작할 때 한 번만
-    ctx.thrillerSound?.('pencil-scratch');
     write();
   };
   const turn = () => {

@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=journaldrops1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=ears1';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',

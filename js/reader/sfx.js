@@ -1,5 +1,5 @@
 import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=journaldrops1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=ears1';
 export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 
 /**
@@ -40,7 +40,10 @@ export function blockSound(block) {
 export function prefetchSceneSounds(scene) {
   const ids = new Set();
   for (const block of scene?.blocks ?? []) {
-    if (block.type === 'journal' && block.tears > 0) ids.add('tear-drop');
+    if (block.type === 'journal') {
+      ids.add('pencil-scratch');
+      if (block.tears > 0) ids.add('tear-drop');
+    }
     const cue = blockSound(block);
     if (cue) ids.add(resolveSoundEffect(cue));
     for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
@@ -633,14 +636,6 @@ function synthesize(a, bus, id, t, spacing) {
         noise(a, bus, t + offset, length, gain, cutoff, { q: 0.8, tailHz: tail, attack: 0.004 + offset * 0.03 });
       });
       break;
-    case 'pencil-scratch':
-      // 연필심이 끝에서 가볍게 걸리고 멎는 짧은 필기 획 세 번.
-      [[0, 0.114, 0.12], [0.166, 0.185, 0.145], [0.409, 0.115, 0.104]].forEach(([offset, length, gain], i) => {
-        const at = t + offset;
-        noise(a, bus, at, length, gain, 1780 - i * 163, { q: 1.5, tailHz: 2600 - i * 270, attack: 0.022 });
-        noise(a, bus, at + length * 0.66, length * 0.39, gain * 0.58, 3100 - i * 280, { q: 2, tailHz: 1620, attack: 0.006 });
-      });
-      break;
     case 'paper-unfurl':
       // 눌려 있던 주름이 연달아 풀린 다음, 종이가 한 번 길게 스침.
       noise(a, bus, t, 0.044, 0.25, 1950, { q: 1.3, tailHz: 960, attack: 0.002 });
@@ -672,14 +667,51 @@ export function effectCycle(id, spacing = .45) {
   return id === 'knock' ? 2 * spacing + .39 : REPEAT_GAP.get(id) ?? 2.45;
 }
 
+const PENCIL_POSITIONS = [.105, .29, .65, .99, 1.23, 1.51, 2.00, 2.28, 2.51];
+
+/** Short pencil strokes separated by pen lifts. A journal asks for one at a time. */
+export function pencilStrokes(single = false, random = Math.random) {
+  let at = 0;
+  return Array.from({ length: single ? 1 : 3 }, () => {
+    const stroke = {
+      at, offset: PENCIL_POSITIONS[Math.floor(random() * PENCIL_POSITIONS.length)],
+      duration: .14 + .085 * random(), rate: .88 + .18 * random(),
+      detune: -95 + 190 * random(), level: .55 + .22 * random(),
+    };
+    at += .31 + .16 * random();
+    return stroke;
+  });
+}
+
+function pencilTake(a, bus, clip, stroke, at) {
+  const { rate, detune, level, duration, offset } = stroke;
+  const length = duration / (rate * 2 ** (detune / 1200));
+  if (!clip || clip.duration < offset + duration) {
+    noise(a, bus, at, length, level * .13, 1800 * 2 ** (detune / 1200),
+      { q: 1.25, tailHz: 2450, attack: .024 });
+    noise(a, bus, at + length * .55, length * .45, level * .06, 2920,
+      { q: 1.8, tailHz: 1650, attack: .008 });
+    return length;
+  }
+  const gain = envelope(a, bus, at, length, level, .021);
+  const source = a.createBufferSource();
+  source.buffer = clip;
+  source.playbackRate.value = rate;
+  if (source.detune) source.detune.value = detune;
+  source.connect(gain);
+  source.onended = () => gain.disconnect();
+  source.start(at, offset, duration);
+  return { source, length };
+}
+
 /**
  * 사용자 활성화 이후만 재생. allowed는 재생 직전에도 확인해요.
  * 노크 기본 간격은 0.45초, 글자 연출과 맞출 때는 0.5초로 지정.
  * @param {string} name
- * @param {{ spacing?: number, repeat?: number, allowed?: () => boolean }} [options]
+ * @param {{ spacing?: number, repeat?: number, pencilStroke?: boolean, allowed?: () => boolean }} [options]
  * @returns {{ stop: () => void } | null}
  */
-export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => true } = {}) {
+export function playEffect(name, { spacing = 0.45, repeat = 1, pencilStroke = false, allowed = () => true } = {}) {
   const id = resolveSoundEffect(name);
   if (!id || !allowed() || !unlocked || !audio) return null;
   const a = audio;
@@ -704,7 +736,20 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
       bus.connect(a.destination);
       const beat = Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45;
       const start = a.currentTime;
-      if (recorded) {
+      if (id === 'pencil-scratch') {
+        let at = start;
+        for (let i = 0; i < count; i++) {
+          let end = at;
+          for (const stroke of pencilStrokes(pencilStroke)) {
+            const result = pencilTake(a, bus, recorded, stroke, at + stroke.at);
+            const length = typeof result === 'number' ? result : result.length;
+            if (typeof result !== 'number') sources.push(result.source);
+            end = at + stroke.at + length;
+          }
+          at = end + .22;
+        }
+        cleanup = setTimeout(stop, (at - start) * 1000);
+      } else if (recorded) {
         const knock = id === 'knock';
         const clips = Array.isArray(recorded) ? recorded : [recorded];
         const duration = Math.max(...clips.map((clip) => clip.duration));
@@ -729,9 +774,9 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
     const clip = loadRecording(a, id);
     if (clip && id === 'knock') {
       const clips = [clip, loadRecording(a, 'knock-2') || clip, loadRecording(a, 'knock-3') || clip];
-      if (clips.some((item) => typeof item.then === 'function')) void Promise.all(clips).then(play).catch(stop);
+      if (clips.some((item) => typeof item.then === 'function')) void Promise.all(clips).then(play, () => play());
       else play(clips);
-    } else if (clip && typeof clip.then === 'function') void clip.then(play).catch(stop);
+    } else if (clip && typeof clip.then === 'function') void clip.then(play, () => play());
     else play(clip);
   };
   if (a.state === 'running') prepare();
