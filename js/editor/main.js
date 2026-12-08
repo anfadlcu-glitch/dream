@@ -23,7 +23,7 @@ import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
 import { checkView } from './views/check.js?v=vault1';
-import { backupView } from './views/backup.js?v=paperfont1';
+import { backupView } from './views/backup.js?v=restore1';
 import { publishView } from './views/publish.js?v=plain1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
 import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=album1';
