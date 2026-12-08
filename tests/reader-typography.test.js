@@ -1,13 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEXT_INKS, TEXT_SIZES, isGripPull, scrollReveal, normalizeTextSize, normalizeTextInk } from '../js/reader/typography-options.js';
+import { TEXT_INKS, isGripPull, scrollReveal, readerTextSizePx, normalizeTextInk } from '../js/reader/typography-options.js';
 
-test('selected typography round-trips known presets and defaults invalid preferences', () => {
-  for (const [id] of TEXT_SIZES) assert.equal(normalizeTextSize(id), id);
+test('size migrates legacy settings and accepts every whole pixel in range', () => {
+  for (const [id, pixels] of Object.entries({ xs: 13, s: 15, m: 16, l: 19, xl: 22 })) {
+    assert.equal(readerTextSizePx(null, id), pixels);
+  }
+  for (let px = 13; px <= 22; px++) assert.equal(readerTextSizePx(px, 's'), px);
+  assert.equal(readerTextSizePx(undefined), 16);
+  assert.equal(readerTextSizePx(12), 13);
+  assert.equal(readerTextSizePx(23), 22);
+  assert.equal(readerTextSizePx(17.7), 18);
+  assert.equal(readerTextSizePx('23', 'l'), 19);
+  assert.equal(readerTextSizePx(NaN, '__proto__'), 16);
+});
+
+test('selected ink round-trips known presets and falls back safely', () => {
   for (const [id] of TEXT_INKS) assert.equal(normalizeTextInk(id), id);
-  assert.equal(normalizeTextSize(null), 'm');
   assert.equal(normalizeTextInk('pink'), 'default');
-  assert.ok(TEXT_SIZES[0][2] < 15);
 });
 
 test('grip requires an intentional vertical upward pull', () => {

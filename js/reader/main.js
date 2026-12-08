@@ -21,9 +21,9 @@ import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
 import { createReader } from './renderer.js?v=box1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=typography1';
-import { mountTypographyDock } from './typography-dock.js?v=1';
-import { normalizeTextSize, normalizeTextInk } from './typography-options.js';
+import * as screens from './screens.js?v=stepper1';
+import { mountTypographyDock } from './typography-dock.js?v=stepper1';
+import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { plainBody, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js';
 import { proseArticle } from './plain-prose.js';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
@@ -60,7 +60,7 @@ const systemPrefersReduce = (() => {
 const savedSettings = storage.get('settings', {});
 const settings = {
   reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
-  textSize: normalizeTextSize(savedSettings.textSize),
+  textSizePx: readerTextSizePx(savedSettings.textSizePx, savedSettings.textSize),
   textInk: normalizeTextInk(savedSettings.textInk),
   leading: savedSettings.leading ?? 'normal',
   font: normalizeReaderFont(savedSettings.font),
@@ -84,7 +84,7 @@ function setReduceMotion(value) {
 }
 function applySettings() {
   document.body.classList.toggle('reduce-motion', settings.reduceMotion);
-  document.body.dataset.size = settings.textSize;
+  document.body.style.setProperty('--read-size', settings.textSizePx + 'px');
   document.body.dataset.textInk = settings.textInk;
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
