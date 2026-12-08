@@ -77,7 +77,7 @@ test('recordings respect gesture, repeat, mute, and cancellation before decoding
   }
 });
 
-test('only door creak and heartbeat keep the revised audio; all other cues use their original assets', () => {
+test('the pencil original, revised creak and heartbeat, and other selected cues keep their mappings', () => {
   assert.equal(RECORDINGS.creak, 'earshot-creak.mp3');
   assert.deepEqual(RECORDINGS.heartbeat, { file:'earshot-heartbeat.mp3', gain:1.12 });
   assert.deepEqual(
@@ -87,23 +87,27 @@ test('only door creak and heartbeat keep the revised audio; all other cues use t
   assert.equal(RECORDINGS['typing-key'].file, 'typing-key.mp3');
 });
 
-test('pencil repeats vary pitch and rate without trimming the original recording', async (t) => {
+test('pencil selects all four uncut takes, varies rate and pitch, and avoids consecutive duplicates', async (t) => {
   const oldFetch = globalThis.fetch, oldContext = globalThis.AudioContext, oldRandom = Math.random;
   t.after(() => {
     globalThis.fetch = oldFetch; Math.random = oldRandom;
     if (oldContext === undefined) delete globalThis.AudioContext;
     else globalThis.AudioContext = oldContext;
   });
-  const draws = [0, 0, .5, .5, .999, .999];
+  const draws = [0, 0, .34, 0, 0, .5, .5, .999, .999, .999, .25, .75, .999, .5, .5];
   Math.random = () => draws.shift();
   const starts = [], urls = [];
+  const files = ['pencil-scratch.mp3','pencil-light.mp3','pencil-slow.mp3','pencil-firm.mp3'];
+  const durations = [1.56, 2.85, 3.24, 2.99];
   globalThis.fetch = async (url) => {
-    urls.push(String(url));
-    return { ok: true, arrayBuffer: async () => new ArrayBuffer(20) };
+    const index = files.indexOf(url.pathname.split('/').at(-1));
+    assert.ok(index >= 0);
+    urls.push(files[index]);
+    return { ok: true, arrayBuffer: async () => Uint8Array.of(index).buffer };
   };
   globalThis.AudioContext = class {
     currentTime=1; state='running'; destination={};
-    async decodeAudioData() { return { duration:1.56 }; }
+    async decodeAudioData(data) { return { duration:durations[new Uint8Array(data)[0]] }; }
     createGain() { return { gain:{ value:0 }, connect(){}, disconnect(){} }; }
     createBufferSource() {
       return {
@@ -118,14 +122,24 @@ test('pencil repeats vary pitch and rate without trimming the original recording
   const effect=playEffect('연필 긁기',{ repeat:3 });
   try {
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(urls.length,1);
-    assert.match(urls[0],/\/pencil-scratch\.mp3$/);
-    assert.deepEqual(starts.map(x=>[x.offset,x.duration]),[[0,1.56],[0,1.56],[0,1.56]]);
+    assert.deepEqual(urls, [files[0], files[1], files[2]]);
+    assert.deepEqual(starts.map(x=>[x.offset,x.duration]), [[0,1.56],[0,2.85],[0,3.24]]);
     assert.ok(starts[0].rate < starts[1].rate && starts[1].rate < starts[2].rate);
     assert.ok(starts[0].cents < starts[1].cents && starts[1].cents < starts[2].cents);
     for (let i=1;i<3;i++) {
       const previous=starts[i-1];
-      assert.ok(Math.abs(starts[i].at-previous.at-(1.56/(previous.rate * 2**(previous.cents/1200))+.15)) < .0001);
+      assert.ok(Math.abs(starts[i].at-previous.at-(previous.duration/(previous.rate * 2**(previous.cents/1200))+.15)) < .0001);
     }
+    const next=playEffect('연필 긁기');
+    try {
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(starts[3].duration, 2.99);
+      assert.deepEqual(urls, files);
+    } finally { next.stop(); }
+    const again=playEffect('연필 긁기');
+    try {
+      assert.equal(starts[4].duration, 3.24);
+      assert.deepEqual(urls, files);
+    } finally { again.stop(); }
   } finally { effect.stop(); }
 });

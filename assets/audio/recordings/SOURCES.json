@@ -328,6 +328,45 @@
     "edits": "Pencil on paper. Trimmed with fades; leveled and encoded to mono MP3.",
     "sha256": "06d2d7941b6a58cbedc8fd206dbf3cfa757e9dbea59fdb71c821e918c8c3b0db"
   },
+  "pencil-light.mp3": {
+    "sourceUrl": "https://freesound.org/people/OwlStorm/sounds/320151/",
+    "creator": "OwlStorm",
+    "sourceId": "320151",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "pencil-light.mp3",
+    "downloadUrl": "https://cdn.freesound.org/previews/320/320151_140737-hq.mp3",
+    "startSec": 2.89,
+    "endSec": 4.45,
+    "edits": "Six short, light strokes; re-edited from the CC0 pencil-scratch.mp3 recording with stroke spacing, filtering, fades and gain adjustments.",
+    "sha256": "b40d1eedf52a422fb43603164cd4ddf870c3a9113d903d3bb6d88775102b106f"
+  },
+  "pencil-slow.mp3": {
+    "sourceUrl": "https://freesound.org/people/OwlStorm/sounds/320151/",
+    "creator": "OwlStorm",
+    "sourceId": "320151",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "pencil-slow.mp3",
+    "downloadUrl": "https://cdn.freesound.org/previews/320/320151_140737-hq.mp3",
+    "startSec": 2.89,
+    "endSec": 4.45,
+    "edits": "Four slower, softer strokes; re-edited from the CC0 pencil-scratch.mp3 recording with stroke spacing, filtering, fades and gain adjustments.",
+    "sha256": "1b2c9257a54fd97b6c74453af36953c5f75de892cc429351f11b78606ca7f47e"
+  },
+  "pencil-firm.mp3": {
+    "sourceUrl": "https://freesound.org/people/OwlStorm/sounds/320151/",
+    "creator": "OwlStorm",
+    "sourceId": "320151",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "pencil-firm.mp3",
+    "downloadUrl": "https://cdn.freesound.org/previews/320/320151_140737-hq.mp3",
+    "startSec": 2.89,
+    "endSec": 4.45,
+    "edits": "Four firmer strokes with a longer finish; re-edited from the CC0 pencil-scratch.mp3 recording with stroke spacing, filtering, fades and gain adjustments.",
+    "sha256": "74a6e09af85d76d4c8bdd765abece8344caf54d1b352ae759954129d48a0aff4"
+  },
   "rain-loop.mp3": {
     "sourceUrl": "https://freesound.org/people/soundrecorder7/sounds/167034/",
     "creator": "soundrecorder7",
