@@ -524,5 +524,111 @@
     "edits": "Single studio water drop, lightly high-passed, leveled, and trimmed for the tear landing; mono MP3 with edge fades.",
     "sha256": "eafae53b04a26e14ebf860170669fe8d517936e508534a877465e13416ff62ae",
     "file": "tear-drop.mp3"
+  },
+  "court-timeout-tight.mp3": {
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "creator": "SpliceSound",
+    "sourceId": "218318",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "court-timeout-tight.mp3",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "edits": "Removes 111 ms of pre-whistle silence, keeping the short timeout whistle intact. Re-encoded to 44.1 kHz mono MP3 at 80 kbps with an edge fade.",
+    "sha256": "060e6572772bfdc58a69a44cffce87e1b7542e98ca85dc151ae45bfc015fdb2c",
+    "derivedFrom": "court-timeout.mp3",
+    "trimFromDerivedSec": [
+      0.111,
+      null
+    ],
+    "durationSec": 0.139
+  },
+  "earshot-creak.mp3": {
+    "file": "earshot-creak.mp3",
+    "sourceUrl": "https://bigsoundbank.com/creaking-door-2-s3205.html",
+    "creator": "Joseph Sardin & Axeline T. / BigSoundBank",
+    "sourceId": "3205",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "generator": "https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+    "design": "door/creak",
+    "seed": 0,
+    "durationSec": 2.675,
+    "edits": "Rendered hinge creak from recording 1 of 3. Trimmed, filtered and faded. 44.1 kHz mono MP3 at 80 kbps.",
+    "sha256": "55566386be0fd44ef38b86fe883e738720155d3b518d25778eedcf4bde6248e5"
+  },
+  "earshot-heartbeat.mp3": {
+    "file": "earshot-heartbeat.mp3",
+    "sourceUrl": "https://bigsoundbank.com/heart-beat-s0218.html",
+    "creator": "BigSoundBank",
+    "sourceId": "218",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "generator": "https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+    "design": "heart/beat",
+    "seed": 0,
+    "durationSec": 3.426,
+    "edits": "Rendered heartbeat from recording 1 of 1; reduced sub-bass and brought up audible harmonics for small speakers. 44.1 kHz mono MP3 at 80 kbps.",
+    "sha256": "4b132120ccb809271eb2b46d5216a5a823644fa1e0ecdf17c800f1eaa4419a3e"
+  },
+  "earshot-latch.mp3": {
+    "file": "earshot-latch.mp3",
+    "sourceUrl": "https://kenney.nl/assets/rpg-audio",
+    "creator": "Kenney",
+    "sourceId": "RPG Audio / metalLatch",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "generator": "https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+    "design": "lock/latch",
+    "seed": 0,
+    "durationSec": 0.218,
+    "edits": "Rendered metal latch from recording 1 of 1. Trimmed, filtered and faded. 44.1 kHz mono MP3 at 80 kbps.",
+    "sha256": "33ca4316e51de15a2853be16f52a7b5b9bd2a0ee29e7593628d82e2d4dfe4e41"
+  },
+  "key-jingle-tight.mp3": {
+    "sourceUrl": "https://freesound.org/people/quantumriver/sounds/552161/",
+    "creator": "quantumriver",
+    "sourceId": "552161",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "key-jingle-tight.mp3",
+    "downloadUrl": "https://cdn.freesound.org/previews/552/552161_716433-hq.mp3",
+    "edits": "Removes 415 ms of pre-roll; preserves the metallic jingle and its original tail. Re-encoded to 44.1 kHz mono MP3 at 80 kbps with an edge fade.",
+    "sha256": "dca1baffcba2299f0ce79eabff2d7d6e53d9fa6ffb8ed806ef74251cbb92c58e",
+    "derivedFrom": "key-jingle.mp3",
+    "trimFromDerivedSec": [
+      0.415,
+      null
+    ],
+    "durationSec": 0.935
+  },
+  "typing-key-tight.mp3": {
+    "sourceUrl": "https://freesound.org/people/bubblegump1977/sounds/785412/",
+    "creator": "bubblegump1977",
+    "sourceId": "785412",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadUrl": "https://cdn.freesound.org/previews/785/785412_16799146-hq.mp3",
+    "edits": "Retains the first mechanical transient; removes the silent lead-in so the full transient plays in the reader’s 65 ms window. Re-encoded to 44.1 kHz mono MP3 at 80 kbps with an edge fade.",
+    "sha256": "8d6812b5ca1cd06be82d8d7739c2adc0f48845a6ad51f0788d5ec7d118ab38b6",
+    "file": "typing-key-tight.mp3",
+    "derivedFrom": "typing-key.mp3",
+    "trimFromDerivedSec": [
+      0.072,
+      0.137
+    ],
+    "durationSec": 0.065
+  },
+  "earshot-pencil.mp3": {
+    "file": "earshot-pencil.mp3",
+    "sourceUrl": "https://bigsoundbank.com/pencil-2-s3233.html",
+    "creator": "BigSoundBank",
+    "sourceId": "3233",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "generator": "https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97",
+    "design": "pencil/write",
+    "seed": 0,
+    "edits": "Rendered from recording 1 of 3; high-pass and low-pass filtering, 4 dB attenuation, mono MP3. The reader plays spaced, gently faded excerpts from this recording.",
+    "sha256": "1f63988cee395ecee0fd4276cac2af2c0e12913e3d61f5ca28c7911721170193"
   }
 }

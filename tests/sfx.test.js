@@ -294,7 +294,9 @@ test('테이프, 봉투, 연필은 말소리 없이 짧고 다른 마찰 패턴�
     playEffect(effect).stop();
     const starts = calls.filter(([, verb]) => verb === 'start');
     assert.ok(starts.length > 3);
-    assert.ok(starts.every(([kind,, at]) => kind === 'noise' && at < 4.6));
+    const isPencil = effect === '연필 긁기';
+    assert.ok(starts.every(([kind,, at]) => kind === 'noise' && at < (isPencil ? 5.12 : 4.6)));
+    if (isPencil) assert.ok(starts.at(-1)[2] > 4.62);
     patterns.add(JSON.stringify(starts));
   }
   assert.equal(patterns.size, 3);

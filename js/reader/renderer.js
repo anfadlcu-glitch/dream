@@ -14,7 +14,7 @@ import { createCutLog } from './one-cut.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=tapefist2';
+import { DRAWERS } from './blocks/index.js?v=ears1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -22,7 +22,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=journaldrops1';
+import * as sfx from './sfx.js?v=ears1';
 import { knockBeats } from './blocks/narration.js?v=box1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=box1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -388,7 +388,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function thrillerSound(id, options, layer = false) {
-    const allowed = () => !destroyed && hasReaderGesture && !settings.sfxMuted && !settings.reduceMotion && !fast;
+    const allowed = () => !destroyed && hasReaderGesture && !document.hidden && !settings.sfxMuted && !settings.reduceMotion && !fast;
     if (!allowed()) return;
     if (!layer) stopThriller();
     const effect = sfx.playEffect(id, { ...options, allowed });
@@ -396,6 +396,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     // Cue + paragraph may share a beat (e.g. a shutter followed by its impact).
     if (activeThrillers.length >= 2) activeThrillers.shift().stop();
     activeThrillers.push(effect);
+    return effect;
   }
 
   function startCrowd() {
@@ -470,6 +471,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       insideScroller: Boolean(scroller),
       cinematicScroller: scroller,
       thrillerSound: (id, options) => { if (!extra.instant) thrillerSound(id, options, extra.layerSound); },
+      pencilWriting: () => extra.instant ? null : thrillerSound('pencil-scratch', { pencilStroke: true }, true),
       prepareHighfiveContact: () => {
         if (!extra.instant && !settings.sfxMuted && !settings.reduceMotion) {
           sfx.prefetchSceneSounds({ blocks: [{ type: 'highfive' }] });
