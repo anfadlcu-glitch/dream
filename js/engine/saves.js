@@ -18,12 +18,48 @@ export function canLoadPosition(story, game) {
     Number.isSafeInteger(entry?.index) && entry.index >= 0 && entry.index < game.index);
 }
 
+// 원고 전체가 아니라 이미 읽은 부분과 바로 다음 블록만 비교해요.
+// 뒤쪽 원고만 보완한 경우에는 이어 읽기를 유지합니다.
+const prefixes = new WeakMap();
+
+function positionMark(story, game) {
+  const blocks = story.scenes[game.sceneId].blocks;
+  const count = Math.min(blocks.length, game.index + 1);
+  // 리더는 준비된 장면을 수정하지 않으므로 읽어 나갈 때 새 블록만 계산합니다.
+  let marks = prefixes.get(blocks);
+  if (!marks) {
+    marks = [[2166136261, 0]];
+    prefixes.set(blocks, marks);
+  }
+  while (marks.length <= count) {
+    const [previous, previousLength] = marks.at(-1);
+    const source = JSON.stringify(blocks[marks.length - 1], (_, value) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+      return Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]]));
+    }) + '\n';
+    let hash = previous;
+    for (let i = 0; i < source.length; i++) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619) >>> 0;
+    marks.push([hash, previousLength + source.length]);
+  }
+  return `v1:${count}:${marks[count].join(':')}`;
+}
+
+/** 구 버전 저장은 예전처럼 열고, 새 저장에서만 같은 길이의 원고 재배치를 검출해요. */
+export function canLoadSavedPosition(story, data) {
+  return canLoadPosition(story, data?.game)
+    && (data.positionMark == null || positionMark(story, data.game) === data.positionMark);
+}
+
+function savedPosition(story, game) {
+  return story && canLoadPosition(story, game) ? { positionMark: positionMark(story, game) } : {};
+}
+
 const slotKey = (storyId, slot) => `save:${storyId}:${slot}`;
 const endingKey = (storyId) => `endings:${storyId}`;
 
-export function saveToSlot(storage, storyId, slot, { game, names, label }, now = Date.now()) {
+export function saveToSlot(storage, storyId, slot, { game, names, label, story }, now = Date.now()) {
   if (!isValidSlot(slot)) return false;
-  storage.set(slotKey(storyId, slot), { format: SAVE_FORMAT, savedAt: now, label: label ?? '', game, names });
+  storage.set(slotKey(storyId, slot), { format: SAVE_FORMAT, savedAt: now, label: label ?? '', game, names, ...savedPosition(story, game) });
   return true;
 }
 
@@ -69,9 +105,9 @@ function isValidSlot(slot) {
 // 「처음부터」를 누르면 지워요. 작품마다 키가 달라서 다른 작품과 섞이지 않아요.
 const autoKey = (storyId) => `auto:${storyId}`;
 
-export function autoSave(storage, storyId, { game, names }, now = Date.now()) {
+export function autoSave(storage, storyId, { game, names, story }, now = Date.now()) {
   if (!game || typeof game.sceneId !== 'string') return false;
-  return storage.set(autoKey(storyId), { format: SAVE_FORMAT, savedAt: now, game, names });
+  return storage.set(autoKey(storyId), { format: SAVE_FORMAT, savedAt: now, game, names, ...savedPosition(story, game) });
 }
 
 /**
@@ -81,7 +117,7 @@ export function autoSave(storage, storyId, { game, names }, now = Date.now()) {
 export function loadAuto(storage, storyId, story = null) {
   const data = storage.get(autoKey(storyId));
   if (!data || typeof data !== 'object' || !data.game || typeof data.game.sceneId !== 'string') return null;
-  if (story && !canLoadPosition(story, data.game)) return null;
+  if (story && !canLoadSavedPosition(story, data)) return null;
   if (!Array.isArray(data.game.trail)) data.game.trail = [];
   if (!Array.isArray(data.game.items)) data.game.items = [];
   if (!data.game.vars || typeof data.game.vars !== 'object') return null;

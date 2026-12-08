@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStorage } from '../js/engine/storage.js';
-import { saveToSlot, loadSlot, listSlots, deleteSlot, recordEnding, seenEndings, SLOT_COUNT, loadAuto, autoSave, canLoadPosition } from '../js/engine/saves.js';
+import { saveToSlot, loadSlot, listSlots, deleteSlot, recordEnding, seenEndings, SLOT_COUNT, loadAuto, autoSave, canLoadPosition, canLoadSavedPosition } from '../js/engine/saves.js';
 
 const game = { sceneId: 'a', index: 2, vars: { love: 5 }, trail: [{ index: 0 }], endingId: null, items: [] };
 
@@ -67,4 +67,28 @@ test('저장 위치 검증: 손상된 숫자·이력 차단, 첫 블록과 빈 �
   assert.equal(canLoadPosition(story, { sceneId: 'a', index: '0' }), false);
   assert.equal(canLoadPosition(story, { sceneId: 'a', index: 0, trail: [null] }), false);
   assert.equal(canLoadPosition(story, { sceneId: 'a', index: 0, trail: [{ index: 0 }] }), false);
+});
+
+const manuscript = (...texts) => ({ scenes: { a: { blocks: texts.map((text) => ({ type: 'text', text })) } } });
+
+test('같은 수의 문단을 바꾸고 재발행한 경우 자동·수동 저장 위치를 거부하고 원본을 보존', () => {
+  const s = createStorage({ backend: null });
+  const original = manuscript('첫째', '둘째', '갈림길', '마지막');
+  const updated = manuscript('둘째', '첫째', '갈림길', '마지막');
+  autoSave(s, 'st', { game, names: {}, story: original }, 1000);
+  saveToSlot(s, 'st', 1, { game, story: original }, 1000);
+  assert.ok(loadAuto(s, 'st', original));
+  assert.equal(loadAuto(s, 'st', updated), null);
+  assert.equal(canLoadSavedPosition(updated, loadSlot(s, 'st', 1)), false);
+  assert.equal(loadAuto(s, 'st').savedAt, 1000);
+  assert.equal(loadSlot(s, 'st', 1).savedAt, 1000);
+});
+
+test('읽던 위치 이후의 보완과 객체 필드 순서 변경은 이어 읽기를 막지 않음', () => {
+  const s = createStorage({ backend: null });
+  autoSave(s, 'st', { game, names: {}, story: manuscript('첫째', '둘째', '갈림길', '마지막') });
+  const revised = manuscript('첫째', '둘째', '갈림길', '보완', '추가');
+  revised.scenes.a.blocks[0] = { text: '첫째', type: 'text' };
+  assert.ok(loadAuto(s, 'st', revised));
+  assert.equal(loadAuto(s, 'st', manuscript('첫째', '둘째', '다른 갈림길', '마지막')), null);
 });
