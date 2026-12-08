@@ -292,6 +292,7 @@ export function parseStory(source, options = {}) {
   // 원고 탐색용 위치. Story에 들어가지 않으므로 발행/백업 데이터에는 남지 않아요.
   /** @type {Map<number, {sceneId: string, block: any, textAt?: number, column?: number, length?: number, sourceLength?: number, messageAt?: number}>} */
   const anchors = new Map();
+  const authored = new Map();
   let sourceLine = 0;
   let cutOnBubble = false;
   /** @type {Record<string, { title: string }>} */
@@ -327,7 +328,7 @@ export function parseStory(source, options = {}) {
   /** @type {any} [전화: 해원] ~ [전화종료] 사이 (통화 중) */
   let call = null;
   let callCount = 0;
-  /** @type {{ delay?: number, hesitate?: true, withPrevious?: true, divider?: string, room?: { room: string, look: Record<string, any> } }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
+  /** @type {{ delay?: number, hesitate?: true, withPrevious?: true, divider?: string, dividerLine?: number, room?: { room: string, look: Record<string, any>, line: number }, time?: string }} 다음 말풍선에 적용 (room = [카톡] 방 설정) */
   let pending = {};
 
   const newScene = (title, line) => {
@@ -399,6 +400,8 @@ export function parseStory(source, options = {}) {
   const push = (block, cond) => {
     if (cond) block.if = cond;
     scene.blocks.push(block);
+    if (!authored.has(sourceLine)) authored.set(sourceLine, []);
+    authored.get(sourceLine).push({ sceneId: scene.id, block });
     if (!['goto', 'memory', 'pause', 'rename', 'mood', 'callend'].includes(block.type) && !anchors.has(sourceLine)) {
       anchors.set(sourceLine, { sceneId: scene.id, block });
     }
@@ -999,7 +1002,7 @@ export function parseStory(source, options = {}) {
 
     const together = t.match(/^\[동시\s*발송\]\s*(.*)$/);
     if (together) {
-      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음)[^\]]*\]\s*)*@/.test(together[1])) {
+      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각)[^\]]*\]\s*)*@/.test(together[1])) {
         warn(line, '[동시 발송]은 바로 위 말풍선과 함께 보낼 @이름: 줄에 붙여 주세요.');
         if (together[1]) handle(together[1], line, cond);
         return;
@@ -1025,8 +1028,17 @@ export function parseStory(source, options = {}) {
       const { room, look, unknown } = parseMessengerHeader(roomHead[2] ?? '');
       if (unknown.length) warn(line, `알 수 없는 대화방 설정이에요: ${unknown.join(', ')} (「? 문법 사전」에서 쓸 수 있는 낱말을 확인하세요)`);
       chat = null;
-      pending.room = { room, look };
+      pending.room = { room, look, line };
       if (roomHead[3]) handle(roomHead[3], line, cond);
+      return;
+    }
+
+    // 한 말풍선의 시각. 꾸미기 서식과 중첩해도 메시지 본문에는 남지 않아요.
+    const sentTime = t.match(/^\[보낸 시각\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*\]\s*(.*)$/);
+    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음)[^\]]*\]\s*)*@/.test(sentTime[2])) {
+      pending.time = sentTime[1];
+      handle(sentTime[2], line, cond);
+      delete pending.time;
       return;
     }
 
@@ -1046,14 +1058,19 @@ export function parseStory(source, options = {}) {
         const block = { type: 'messenger', room: head?.room ?? '', messages: [], typing: true, sfx: true };
         if (head && Object.keys(head.look).length) block.look = head.look;
         chat = { key: condKey(cond), block: push(block, cond) };
+        if (head && head.line !== line) anchors.set(head.line, { sceneId: scene.id, block });
         delete pending.room;
       }
       if (from !== 'me' && !chat.block.room) chat.block.room = name;
-      if (pending.divider) chat.block.messages.push({ divider: pending.divider });
+      if (pending.divider) {
+        chat.block.messages.push({ divider: pending.divider });
+        if (pending.dividerLine && pending.dividerLine !== line) anchors.set(pending.dividerLine, { sceneId: scene.id, block: chat.block });
+      }
       delete pending.divider;
+      delete pending.dividerLine;
       let said = m[2];
       /** @type {any} */
-      const msg = { from, text: said };
+      const msg = { from, text: said, ...(pending.time ? { time: pending.time } : {}) };
       if (cutOnBubble) msg.cutAmbience = true;
       if (pending.withPrevious) {
         const previous = chat.block.messages.at(-1);
@@ -1081,8 +1098,13 @@ export function parseStory(source, options = {}) {
     const day = t.match(/^\[(다음 날|날짜\s*:\s*([^\]]+))\]\s*(.*)$/);
     if (day) {
       const label = day[2]?.trim() || '다음 날';
-      if (chat && chat.key === condKey(cond)) chat.block.messages.push({ divider: label });
-      else pending.divider = label;
+      if (chat && chat.key === condKey(cond)) {
+        chat.block.messages.push({ divider: label });
+        anchors.set(line, { sceneId: scene.id, block: chat.block });
+      } else {
+        pending.divider = label;
+        pending.dividerLine = line;
+      }
       if (day[3]) handle(day[3], line, cond);
       return;
     }
@@ -2293,6 +2315,7 @@ export function parseStory(source, options = {}) {
       gotoRefs.push({ target: lastOption.option, key: 'goto', title: optGo[1].trim(), line });
       lastOption.goes = true;
       lastOption.line = line;
+      if (optionsHost) anchors.set(line, { sceneId: scene.id, block: optionsHost.block });
       return;
     }
 
@@ -2425,6 +2448,10 @@ export function parseStory(source, options = {}) {
       const index = positions.get(block) ?? -1;
       return index < 0 ? [] : [{ line, sceneId, index, ...inner }];
     }),
+    authoredAnchors: Array.from(authored).flatMap(([line, entries]) => entries.flatMap(({ sceneId, block }) => {
+      const index = positions.get(block) ?? -1;
+      return index < 0 ? [] : [{ line, sceneId, index }];
+    })),
     characters: ['나', ...people.keys()],
   };
 }

@@ -22,7 +22,7 @@ import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=heartbeatcue1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=unified1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -32,8 +32,8 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=heartbeatcue1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=journalpicker1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=unified1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=unified1';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=chatbeat1';
 import { lineRange, reviewDraft } from './draft-review.js?v=album1';
@@ -41,9 +41,13 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=organize1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=unified1';
 import { editableStyleLines, openTextStyles, selectedInlineText, styleInlineSelection, styleSelectedLines } from './text-styles.js?v=typingtone1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=heartbeatcue1';
+
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=unified1';
+import { drawBoard } from './block-board-view.js?v=unified1';
+import { previewBeat } from '../preview-effects.js?v=cinema1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -64,6 +68,7 @@ const state = {
   doc: { text: '', meta: {}, reader: null, assets: {} },
   parsed: null,
   tab: 'write',
+  raw: false,
   side: 'preview', // 넓은 화면의 오른쪽 칸
   speaker: '나',
   moreEffects: false,
@@ -98,9 +103,11 @@ function openDoc(id) {
   if (!doc) return false;
   saveNow();
   state.id = id;
+  boardFocus = null; pendingBoard = null; liveInline = null;
   state.doc = doc;
   state.previewAt = state.returnToEdit = null;
   state.moreEffects = false;
+  state.raw = false;
   state.lastSnapAt = Date.now();
   state.previewStale = true;
   storage.set('write:last', id);
@@ -208,7 +215,15 @@ function render(activation) {
     el('a', { class: 'icon-btn', href: './', 'aria-label': '사이트 첫 화면으로', text: '‹' }),
     el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
       refs.title, refs.status),
-    el('button', { class: 'w-advanced-link', type: 'button', text: '고급 글쓰기', 'aria-haspopup': 'dialog', onclick: openAdvanced }),
+    el('div', { class: 'wb-top-tools' },
+      el('button', { type: 'button', text: '구조 보기', onclick: openStructure }),
+      el('button', { type: 'button', text: '전체 미리보기', onclick: (event) => {
+        state.previewAt = state.returnToEdit = null;
+        go('preview', event);
+      } }),
+      el('button', { type: 'button', text: '저장', onclick: () => {
+        if (saveNow(true)) toast('이 브라우저에 원고를 저장했어요.');
+      } })),
   );
   const importJump = el('a', { class: 'line-btn w-json-import', href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
     const saved = saveNow();
@@ -358,7 +373,7 @@ function writePane() {
   refs.issues = el('ul', { class: 'w-issues' });
   refs.issueCount = el('summary', { text: '문법 확인' });
   refs.issuePanel = el('details', { class: 'w-write-issues', hidden: true }, refs.issueCount, refs.issues);
-  refs.undo = el('button', { class: 'line-btn', type: 'button', text: '연출 삽입 취소', hidden: true, onclick: undoEffect });
+  refs.undo = el('button', { class: 'line-btn', type: 'button', text: '마지막 변경 되돌리기', hidden: true, onclick: undoEffect });
   const moreEffects = el('details', { class: 'w-effects-disclosure', open: state.moreEffects === true },
     el('summary', { text: '더 많은 연출과 도구' }),
     refs.tools = el('div', { class: 'w-tools' },
@@ -377,20 +392,29 @@ function writePane() {
       more,
     ));
   moreEffects.addEventListener('toggle', () => { state.moreEffects = moreEffects.open; });
+  refs.board = el('div', { class: 'w-board', 'aria-label': '원고 블록', hidden: state.raw });
+  refs.raw = el('details', { class: 'wb-source', open: state.raw },
+    el('summary', { text: '원문 편집 · 붙여넣기' }),
+    quick, el('div', { class: 'w-text-wrap' }, text),
+    el('div', { class: 'w-simple-footer' }, refs.chips, chatTools, selectionStyle, refs.info),
+    moreEffects);
+  refs.raw.addEventListener('toggle', () => {
+    if (!refs.raw.isConnected) return;
+    state.raw = refs.raw.open;
+    refs.board.hidden = state.raw;
+    if (!state.raw) { reparse(); paintBoard(); }
+  });
+  const fast = el('div', { class: 'wb-fastbar', role: 'group', 'aria-label': '빠른 삽입' },
+    ...[['대사', 'dialogue'], ['지문', 'narration'], ['채팅창', 'chat'], ['선택지', 'choice']].map(([label, id]) =>
+      toolButton(label, 'wb-fast', () => quickBoardInsert(id), false)),
+    toolButton('+ 연출', 'wb-add-effect', () => {
+      const start = boardInsertionPoint();
+      if (!refs.raw.open) refs.text.setSelectionRange(start, start);
+      openLibrary('home', { insertAt: refs.raw.open ? null : start });
+    }));
   const pane = el('section', { class: 'w-pane w-write' },
     el('label', { class: 'w-title-field' }, el('span', { text: '제목' }), title),
-    el('span', { class: 'w-body-label', text: '본문' }),
-    quick,
-    el('div', { class: 'w-text-wrap' }, text),
-    el('div', { class: 'w-simple-footer' },
-      el('p', { class: 'hint', text: '한 줄에 커서를 두면 혼잣말, 타자, 미리보기를 바로 쓸 수 있어요.' }),
-      el('div', {}, refs.chips),
-      chatTools, selectionStyle, refs.undo,
-      refs.info,
-      toolButton('선택지 추가', 'w-branch-trigger', openSimpleBranch),
-    ),
-    refs.issuePanel,
-    moreEffects,
+    refs.board, refs.undo, refs.issuePanel, refs.raw, fast,
   );
   refreshWriteInfo();
   updateUndo();
@@ -404,7 +428,7 @@ function edit(fn, range = null) {
   const result = fn(t.value, range?.start ?? t.selectionStart, range?.end ?? t.selectionEnd);
   if (result.text === t.value) return false;
   t.value = result.text;
-  t.focus({ preventScroll: true });
+  if (refs.raw?.open) t.focus({ preventScroll: true });
   t.setSelectionRange(result.start, result.end);
   state.doc.text = t.value;
   reparse();
@@ -488,9 +512,9 @@ function openStructure() {
       openSceneDirection({ parsed: state.parsed, source, caret: start, onJump: jumpToDraft, onPreview: startPanelPreview });
     } }),
     el('button', { class: 'btn ghost', type: 'button', text: '분기·엔딩 삽입', onclick: () => { close(); openLibrary('flow'); } }),
-    el('button', { class: 'btn ghost', type: 'button', text: '블록 편집·백업', onclick: () => { close(); openAdvanced(); } }),
-    el('p', { class: 'hint', text: '타자, 소리, 공지, 사진은 이 글쓰기 화면에서 바로 넣을 수 있어요. 기존 스튜디오 편집본은 자동으로 덮어쓰지 않아요.' }),
-  ]);
+    storage.get(studioEditKey(state.id)) === true ? el('button', { class: 'btn ghost', type: 'button', text: '보관된 편집본 복구', onclick: () => { close(); openAdvanced(); } }) : null,
+    el('p', { class: 'hint', text: '장면을 고르면 현재 원고의 위치로 돌아가요.' }),
+  ].filter(Boolean));
 }
 
 let lastEffect = null;
@@ -502,44 +526,390 @@ function undoEffect() {
   const { original, start, end } = lastEffect;
   lastEffect = null;
   edit(() => ({ text: original, start, end }));
-  toast('방금 넣은 연출을 취소했어요.');
+  toast('마지막 변경을 되돌렸어요.');
 }
-function openLibrary(category = 'home') {
+/** One source of truth: block cards are a view over the manuscript, not a second draft. */
+let boardFocus = null;
+let liveInline = null;
+let pendingBoard = null;
+function paintBoard() {
+  if (!refs.board || !state.parsed || refs.raw?.open || liveInline?.input === document.activeElement || pendingBoard?.input?.isConnected) return;
+  const source = refs.text.value;
+  const units = boardUnits(state.parsed, source);
+  refs.boardUnits = units;
+  const current = (u) => source === refs.text.value && refs.boardUnits?.includes(u);
+  const resolve = (u) => {
+    if (current(u)) return { target: u, units, source };
+    // Android may dispatch a card tap immediately after an inline box loses focus,
+    // before the scheduled redraw. Re-identify only a unique unchanged block.
+    reparse();
+    const now = refs.text.value;
+    const updated = boardUnits(state.parsed, now);
+    const matches = updated.filter((row) => row.sceneId === u.sceneId && row.type === u.type && row.raw === u.raw);
+    if (matches.length !== 1) { toast('원고가 바뀌었어요. 블록을 다시 골라 주세요.'); return null; }
+    return { target: matches[0], units: updated, source: now };
+  };
+  drawBoard(refs.board, units, state.parsed.story, {
+    select(u) {
+      boardFocus = u.start;
+      refs.text.setSelectionRange(u.start, u.start);
+      refs.board.querySelectorAll('.is-picked').forEach((node) => node.classList.remove('is-picked'));
+      refs.board.querySelector(`[data-from="${u.start}"]`)?.classList.add('is-picked');
+    },
+    inline(u, value, input) {
+      if (liveInline?.input !== input && !current(u)) return;
+      const transaction = liveInline?.input === input ? liveInline : { input, before: source.slice(0, u.start), after: source.slice(u.end), at: u.start };
+      liveInline = transaction;
+      const next = transaction.before + value + transaction.after;
+      refs.text.value = state.doc.text = next;
+      refs.text.setSelectionRange(transaction.at + value.length, transaction.at + value.length);
+      boardFocus = u.start;
+      // Save the latest parsed document even if the user backgrounds the phone while typing.
+      reparse();
+      changed();
+    },
+    reconcile() {
+      liveInline = null;
+      window.setTimeout(() => {
+        if (!(refs.board?.contains(document.activeElement) && document.activeElement?.matches('textarea'))) refreshWriteInfo();
+      }, 130);
+    },
+    detail(u) { const hit = resolve(u); if (hit) openBoardDetail(hit.target); },
+    style(u, start, end) {
+      refs.text.setSelectionRange(u.start + start, u.start + end);
+      editTextStyles();
+    },
+    preview(u, event) { const hit = resolve(u); if (hit?.target.anchor) previewBoard(hit.target, event); },
+    move(i, d) {
+      const hit = resolve(units[i]);
+      if (!hit) return;
+      const next = changeBoardOrder(state.parsed, hit.source, hit.units, hit.units.indexOf(hit.target), d);
+      if (!next) return toast('연결된 연출이나 조건이 바뀌지 않도록 이 자리는 옮기지 않았어요.');
+      applyBoardEdit(next, '순서를 바꿨어요.', d < 0 ? '.wb-up' : '.wb-down');
+    },
+    remove(i) {
+      const hit = resolve(units[i]);
+      if (!hit) return;
+      const next = removeBoardUnit(state.parsed, hit.source, hit.units, hit.units.indexOf(hit.target));
+      if (!next) return toast('이 블록에 연결된 내용이 있어 삭제하지 않았어요. 작품 구조를 먼저 확인해 주세요.');
+      snapshot();
+      applyBoardEdit(next, '블록을 삭제했어요. 되돌리기로 복구할 수 있어요.');
+    },
+  }, boardFocus);
+}
+
+function applyBoardEdit(next, message, control = null) {
+  const range = selectionRange();
+  boardFocus = next.begin ?? next.start;
+  if (!edit(() => next, range)) return false;
+  lastEffect = { ...range, id: state.id, after: refs.text.value };
+  updateUndo();
+  const row = refs.board?.querySelector(`[data-from="${boardFocus}"]`);
+  if (control) (row?.querySelector(`${control}:not([disabled])`) ?? row?.querySelector('.wb-edit, .wb-inline'))?.focus({ preventScroll: true });
+  if (message) toast(message);
+  return true;
+}
+
+function boardInsertionPoint() {
+  if (refs.raw?.open) return lineRange(refs.text.value, refs.text.value.slice(0, refs.text.selectionStart).split(/\r\n|\r|\n/).length).end;
+  const picked = refs.boardUnits?.find((u) => u.start === boardFocus);
+  return picked?.end ?? refs.text.value.length;
+}
+
+function quickBoardInsert(kind) {
+  if (pendingBoard) pendingBoard.input.blur();
+  reparse();
+  const source = refs.text.value;
+  const at = boardInsertionPoint();
+  if (kind === 'choice') return openSimpleBranch();
+  if (kind === 'chat') {
+    const next = insertBoardBlock(source, at, '[카톡]\n@나: ');
+    if (!applyBoardEdit(next)) return;
+    const u = refs.boardUnits?.find((item) => item.start === next.begin && item.type === 'messenger');
+    if (u) openBoardDetail(u);
+    else refs.text.setSelectionRange(next.start, next.end);
+    return;
+  }
+  if (refs.raw.open) {
+    if (kind === 'dialogue') {
+      const next = insertBoardBlock(source, at, `[대화: ${state.speaker}] `);
+      applyBoardEdit(next);
+      refs.text.focus({ preventScroll: true });
+    } else {
+      const next = insertBoardBlock(source, at, '');
+      applyBoardEdit(next);
+      refs.text.focus({ preventScroll: true });
+    }
+    return;
+  }
+  const who = kind === 'dialogue' ? el('input', { type: 'text', class: 'wb-draft-speaker', maxlength: 20, 'aria-label': '대사 말하는 사람', value: state.speaker }) : null;
+  const input = el('textarea', { class: 'wb-inline', rows: 2, 'aria-label': kind === 'dialogue' ? '새 대사' : '새 지문',
+    placeholder: '바로 써 보세요', spellcheck: false });
+  const wrap = el('div', { class: 'wb-new-unit' }, who, input);
+  const target = refs.boardUnits?.find((u) => u.start === boardFocus);
+  const node = target && refs.board.querySelector(`[data-from="${target.start}"]`);
+  if (node) node.after(wrap); else refs.board.append(wrap);
+  const draftId = state.id;
+  const commit = () => {
+    if (state.id !== draftId || !wrap.isConnected) return;
+    const speaker = who?.value.trim().replace(/[\]\r\n]/g, '') || '나';
+    const raw = who ? input.value.split(/\r\n|\r|\n/).filter((row) => row.trim()).map((row) => `[대화: ${speaker}] ${row}`).join('\n') : input.value;
+    const next = raw.trim() ? insertBoardBlock(source, at, raw) : { text: source, start: at, end: at, begin: at };
+    refs.text.value = state.doc.text = next.text;
+    refs.text.setSelectionRange(next.start, next.end);
+    boardFocus = next.begin;
+    reparse();
+    changed();
+  };
+  const done = (event) => {
+    if (wrap.contains(event.relatedTarget)) return;
+    pendingBoard = null;
+    setTimeout(() => { if (state.id === draftId && wrap.isConnected && !wrap.contains(document.activeElement)) paintBoard(); }, 130);
+  };
+  pendingBoard = { input };
+  input.addEventListener('input', commit);
+  who?.addEventListener('input', commit);
+  wrap.addEventListener('focusout', done);
+  input.focus();
+}
+
+function ensureRawMode(open = true) {
+  if (refs.raw) refs.raw.open = open;
+  state.raw = open;
+  if (refs.board) refs.board.hidden = open;
+}
+
+function previewBoard(unit, event) {
+  const range = selectionRange();
+  state.previewAt = { source: range.original, start: unit.start, fromPanel: { sceneId: unit.sceneId, index: unit.anchor.index, blockOnly: true } };
+  state.returnToEdit = { source: range.original, start: unit.start, end: unit.start, scroll: refs.text.scrollTop, pageScroll: window.scrollY };
+  go('preview', event);
+}
+
+function openBoardDetail(unit) {
+  boardFocus = unit.start;
+  const original = refs.text.value;
+  const draftId = state.id;
+  const raw = el('textarea', { rows: 4, 'aria-label': '블록 내용', spellcheck: false, value: unit.raw });
+  raw.value = unit.raw;
+  const message = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const warnHere = (text) => { message.hidden = false; message.textContent = text; };
+  const current = () => state.id === draftId && refs.text.value === original;
+  const button = (text, onclick, primary = false) => el('button', {
+    type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
+  });
+  const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
+  openSheet(`${unit.label} 수정`, (close) => {
+    let value = () => raw.value;
+    let fields = [field('블록 내용', raw)];
+    const chatUi = unit.type === 'messenger' && !unit.blocked ? chatBlockFields(unit, field, button) : null;
+    if (chatUi) {
+      value = chatUi.value;
+      fields = chatUi.fields;
+    }
+    const apply = (keep = false) => {
+      if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }
+      const nextRaw = value();
+      if (nextRaw == null) { warnHere('보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
+      if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
+      if (unit.blocked && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
+      const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);
+      if (!next) { warnHere('원고에 새 문법 오류가 생겨요. 바뀐 내용을 확인해 주세요.'); return null; }
+      close();
+      if (next.text !== original) applyBoardEdit({ ...next, begin: unit.start }, keep ? null : '블록을 수정했어요.');
+      return refs.boardUnits?.find((u) => u.start === unit.start) ?? unit;
+    };
+    const append = (category) => {
+      const next = apply(true);
+      if (!next) return;
+      const t = refs.text;
+      t.setSelectionRange(next.start, next.start);
+      openLibrary(category, { editBlock: next });
+    };
+    return [el('div', { class: 'wb-detail-form' },
+      ...fields,
+      /\[(?:소리|화면|전환|암전)[^\]]*\]/.test(unit.raw) ? el('p', { class: 'hint',
+        text: `적용된 연출: ${unit.raw.match(/\[(?:소리|화면|전환|암전)[^\]]*\]/g).join(' · ')}` }) : null,
+      message,
+      el('div', { class: 'wb-detail-actions' },
+        unit.type === 'messenger' ? button('말풍선·배경·글꼴', () => {
+          const next = apply(true);
+          if (!next) return;
+          const line = next.raw.match(/^(?:[^\r\n]*)(?:\r\n|\n|\r)/)?.[0];
+          const at = /^\s*\[(?:카톡|메신저)(?:\s*[:：]|\])/u.test(next.raw) && line ? next.start + line.length : next.start;
+          refs.text.setSelectionRange(at, at);
+          openRoomSheet({ block: next });
+        }) : null,
+        button('연출 붙이기', () => append('home')), button('소리 붙이기', () => append('sound'))),
+      el('div', { class: 'wb-detail-actions' },
+        unit.anchor ? button('블록 미리보기', (event) => { const next = apply(true); if (next?.anchor) previewBoard(next, event); }) : null,
+        button('원문에서 편집', () => { close(); ensureRawMode(); jumpToLine(unit.line); }),
+        button('수정 내용 적용', () => apply(), true))),
+    ];
+  });
+}
+
+function chatBlockFields(unit, field, button) {
+  const nl = unit.raw.match(/\r\n|\r|\n/)?.[0] ?? '\n';
+  const rows = unit.raw.split(/\r\n|\r|\n/);
+  const headerIndex = rows.findIndex((line) => /^\s*(?:\[(?:소리|화면)\s*[:：][^\]]*\]\s*)*\[(?:카톡|메신저)(?:\s*:.*)?\]\s*$/.test(line));
+  const existing = headerIndex === -1 ? null : findRoom(unit.raw, rows.slice(0, headerIndex).join(nl).length + (headerIndex ? nl.length : 0));
+  const look = { ...(existing?.look ?? unit.block.look ?? {}) };
+  const name = el('input', { 'aria-label': '방 이름', type: 'text', maxlength: 30, value: existing?.room ?? unit.block.room ?? '' });
+  const shown = { time: look.time === true, read: look.read !== false, avatar: look.avatar !== false };
+  const switches = Object.entries({ time: '자동 시각 표시', read: '안 읽은 수 표시', avatar: '프로필 표시' }).map(([key, label]) => {
+    const input = el('input', { type: 'checkbox', checked: shown[key] });
+    input.addEventListener('change', () => { shown[key] = input.checked; });
+    return el('label', {}, input, ' ', label);
+  });
+  const messageList = el('div', { class: 'wb-chat-rows' });
+  const messages = [];
+  function add(row, index, focus = false) {
+    const who = el('input', { type: 'text', maxlength: 20, 'aria-label': '보낸 사람', value: row.who });
+    const time = el('input', { type: 'time', 'aria-label': '보낸 시각', value: row.time });
+    const text = el('textarea', { rows: 2, 'aria-label': '메시지 내용', value: row.text });
+    text.value = row.text;
+    const together = el('input', { type: 'checkbox', checked: /\[동시\s*발송\]/.test(row.before), disabled: !messages.length });
+    const use = { row, index, who, time, text, together };
+    messages.push(use);
+    messageList.append(el('div', { class: 'wb-message' },
+      el('header', {}, field('보낸 사람', who), field('시각', time)), field('메시지', text),
+      !together.disabled ? el('label', { class: 'w-copy-check' }, together, ' 바로 위 메시지와 동시 발송') : null));
+    if (focus) text.focus();
+  }
+  rows.forEach((raw, index) => { const row = bubbleFields(raw); if (row) add(row, index); });
+  const lastBubble = rows.findLastIndex((row) => bubbleFields(row));
+  const existingRead = rows.findIndex((row, i) => i > lastBubble && /^\s*\[마지막\s*읽음\]\s*$/.test(row));
+  const readLast = el('input', { type: 'checkbox', checked: existingRead >= 0, 'aria-label': '채팅 마지막에 1 없애기' });
+  return {
+    fields: [field('방 이름', name), el('div', { class: 'wb-room-flags' }, switches), messageList,
+      button('+ 메시지 추가', () => add(bubbleFields('@나: '), null, true)),
+      el('label', { class: 'w-copy-check' }, readLast, ' 마지막에 안 읽은 수 없애기')],
+    value() {
+      if (/[\]\r\n]/.test(name.value)) return null;
+      const result = rows.slice();
+      for (const { row, index, who, time, text, together } of messages) {
+        if (index === null && !text.value.trim()) continue;
+        let next = updateBubble(row, { who: who.value, time: time.value, text: text.value });
+        if (next === null) return null;
+        if (together.checked !== /\[동시\s*발송\]/.test(row.before)) {
+          next = next.replace(/^(\s*)\[동시\s*발송\]\s*/, '$1');
+          if (together.checked) next = next.replace(/^[ \t]*/, '$&[동시 발송] ');
+        }
+        if (index === null) result.push(next);
+        else result[index] = next;
+      }
+      const roomNameChanged = name.value !== (existing?.room ?? unit.block.room ?? '');
+      const togglesChanged = shown.time !== (look.time === true) || shown.read !== (look.read !== false) || shown.avatar !== (look.avatar !== false);
+      if (roomNameChanged || togglesChanged) {
+        if (shown.time) look.time = true; else delete look.time;
+        if (!shown.read) look.read = false; else delete look.read;
+        if (!shown.avatar) look.avatar = false; else delete look.avatar;
+        const head = messengerHeader({ room: name.value, look });
+        if (headerIndex < 0) result.unshift(head);
+        else result[headerIndex] = result[headerIndex].slice(0, result[headerIndex].search(/\[(?:카톡|메신저)(?:\s*[:：]|\])/)) + head;
+      }
+      const appended = messages.some(({ index, text }) => index === null && text.value.trim());
+      if (readLast.checked && (existingRead < 0 || appended)) {
+        if (!messages.some(({ who, text }) => who.value.trim() === '나' && text.value.trim())) return null;
+        result.push('[마지막 읽음]');
+      }
+      if ((!readLast.checked || appended) && existingRead >= 0) {
+        // Only remove the end marker controlled by this switch; leave earlier markers in place.
+        result.splice(existingRead + (headerIndex < 0 && (roomNameChanged || togglesChanged) ? 1 : 0), 1);
+      }
+      return result.join(nl);
+    },
+  };
+}
+
+function showLibraryPreview(item, screen, event, settings, line = '') {
+  const plain = line.replace(/^(?:\s*\[[^\]]+\]\s*)+/, '').trim();
+  let rows = item.forms?.[0]?.lines ?? [];
+  if (item.id === 'fx:blackout') {
+    const { hold, timing } = settings?.() ?? {};
+    rows = timing === 'together' ? [`[암전: ${(hold ?? 420) / 1000}초] ${plain || '불이 꺼졌다.'}`]
+      : [`[암전: ${(hold ?? 420) / 1000}초]`, plain || '불이 꺼졌다.'];
+  } else if (plain && item.cinematic) rows = [`[화면: ${item.cinematic}] ${plain}`];
+  else if (plain && item.cut) rows = [`[전환: ${item.cut}]`, plain];
+  else if (plain && item.id === 'fx:type') rows = [`[타자] ${plain}`];
+  const { story: demo, errors } = rows.length
+    ? prepareStory(buildStory({ text: rows.join('\n'), meta: { title: item.label }, reader: null, assets: state.doc.assets }, 'writer-effect-demo').story)
+    : { story: null, errors: [] };
+  if (!demo) {
+    screen.replaceChildren(el('p', { class: 'hint', text: errors[0] || '삽입한 다음 사진이나 내용을 넣으면 이 자리에서 미리 볼 수 있어요.' }));
+    return null;
+  }
+  const saved = storage.get('settings', {});
+  const settingsForDemo = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches, true);
+  settingsForDemo.vibrateOff = true;
+  const reader = createReader({ story: demo, names: resolveNames(demo, {}), game: newGame(demo),
+    settings: settingsForDemo, onMenu: () => {}, onEnding: () => false,
+    actions: { restart: (e) => { dispose(); dispose = showLibraryPreview(item, screen, e, settings, line) ?? (() => {}); }, title: () => {} },
+    scroller: screen });
+  let dispose = () => reader.destroy();
+  screen.replaceChildren(reader.root);
+  reader.begin(event);
+  return () => dispose();
+}
+
+function openLibrary(category = 'home', { insertAt = null, editBlock = null } = {}) {
   const range = selectionRange();
   const recentKey = 'write:recent-effects';
   const saved = storage.get(recentKey, []);
   const recent = Array.isArray(saved) ? saved.filter((id) => typeof id === 'string').slice(0, 5) : [];
   const lineStart = range.start === 0 ? 0 : range.original.lastIndexOf('\n', range.start - 1) + 1;
   const line = range.original.slice(lineStart).split('\n', 1)[0].trim();
+  const isText = editBlock && ['narration', 'dialogue'].includes(editBlock.type);
+  const hasLine = insertAt === null && (editBlock ? isText : Boolean(line && !/^[#?]|^\/\//.test(line)));
   openEffectLibrary({
-    category, recent, picked: Boolean(range.original.slice(range.start, range.end).trim()),
-    hasLine: Boolean(line && !/^[#?]|^\/\//.test(line)),
-    onUse(item, mode, lines, repeat) {
+    category, recent, picked: Boolean(range.original.slice(range.start, range.end).trim()), hasLine,
+    targetLine: insertAt !== null ? '현재 블록 다음' : editBlock?.label ?? line,
+    onPreview: (item, screen, event, options) => showLibraryPreview(item, screen, event, options, hasLine ? (editBlock?.block?.text ?? line) : ''),
+    onUse(item, mode, lines, extra) {
       if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 넣을 문장에 커서를 두고 다시 열어 주세요.');
-      if (mode === 'type') return editQuickLine(repeat, range);
-      if (mode === 'photo' || mode === 'room') {
-        refs.text.setSelectionRange(range.start, range.end);
-        return mode === 'photo' ? openPhotoPicker() : openRoomSheet();
+      if (mode === 'type') return editQuickLine(extra, range);
+      if (mode === 'photo') return openPhotoPicker({ at: insertAt ?? editBlock?.end ?? null });
+      if (mode === 'room') {
+        if (insertAt !== null || editBlock || !refs.raw.open) {
+          const next = insertBoardBlock(range.original, insertAt ?? editBlock?.end ?? boardInsertionPoint(), '[카톡]\n@나: ');
+          if (applyBoardEdit(next)) {
+            const u = refs.boardUnits?.find((block) => block.start === next.begin);
+            if (u) openBoardDetail(u);
+          }
+          return;
+        }
+        return openRoomSheet();
       }
       const apply = (text, start, end) => {
-        if (mode === 'sound') return insertSound(text, start, end, item.label, repeat);
-        if (mode === 'blackout') return applyTool(text, start, end, 'blackout', { blackoutHoldMs: repeat });
+        if (mode === 'sound') {
+          if (insertAt !== null) {
+            const count = [2, 3].includes(extra) ? ` | ${extra}회` : '';
+            return insertBoardBlock(text, insertAt, `[소리: ${item.label}${count}]`);
+          }
+          return insertSound(text, start, end, item.label, extra);
+        }
+        if (mode === 'blackout') {
+          if (extra?.timing === 'before') return insertBoardBlock(text, lineStart, `[암전: ${extra.hold / 1000}초]`);
+          return applyTool(text, start, end, 'blackout', { blackoutHoldMs: extra?.hold });
+        }
         if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
         if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
-        if (mode === 'cinematic') return wrapScreenLine(text, start, end, item.cinematic);
+        if (mode === 'cinematic' || (editBlock && mode === 'form' && item.cinematic)) return wrapScreenLine(text, start, end, item.cinematic);
+        if (insertAt !== null || editBlock) return insertBoardBlock(text, insertAt ?? editBlock.end, lines.join('\n'));
         return insertScreenTemplate(text, start, lines);
       };
-      if (!edit(apply, range)) return toast('이미 적용되어 있거나 이 줄에는 넣을 수 없어요.');
-      lastEffect = { ...range, id: state.id, after: refs.text.value };
+      const next = apply(range.original, range.start, range.end);
+      if (next.text === range.original) return toast('이미 적용되어 있거나 이 줄에는 넣을 수 없어요.');
+      if (!applyBoardEdit(next)) return;
       storage.set(recentKey, [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
-      updateUndo();
       toast(`${item.label} 연출을 넣었어요.`);
     },
   });
 }
 
 /** 원고 파일을 직접 여는 대신 현 기기의 사진을 압축하고, 이미지 ID만 원고에 적어요. */
-function openPhotoPicker() {
+function openPhotoPicker({ at = null } = {}) {
   const doc = state.doc;
   const range = selectionRange();
   openImageLibrary({
@@ -550,7 +920,7 @@ function openPhotoPicker() {
     onUpdate(assets, tag) {
       if (doc !== state.doc || refs.text?.value !== range.original) return false;
       doc.assets = assets;
-      if (tag) edit((text, start) => insertScreenTemplate(text, start, [tag]), { ...range, textarea: refs.text });
+      if (tag) edit((text, start) => at === null ? insertScreenTemplate(text, start, [tag]) : insertBoardBlock(text, at, tag), { ...range, textarea: refs.text });
       else {
         reparse();
         changed();
@@ -638,6 +1008,7 @@ function openWriterAvatar(name) {
 function refreshWriteInfo() {
   const parsed = state.parsed;
   if (!parsed || !refs.chips) return;
+  paintBoard();
   refs.reflectSelection?.();
   if (!parsed.characters.includes(state.speaker)) state.speaker = '나';
   refs.chips.replaceChildren(...parsed.characters.map((name) => el('button', {
@@ -687,6 +1058,7 @@ function refreshWriteInfo() {
 }
 
 function jumpToLine(line) {
+  ensureRawMode();
   const t = refs.text;
   const { start, end } = lineRange(t.value, line);
   t.focus();
@@ -704,6 +1076,7 @@ function jumpToLine(line) {
 
 function jumpToDraft(line) {
   if (state.tab !== 'write') go('write');
+  ensureRawMode();
   jumpToLine(line);
 }
 
@@ -807,7 +1180,7 @@ function previewPane(activation) {
   const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
   const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
     el('option', { value: '', text: '처음부터' }),
-    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : '고른 문장부터' }) : null,
+    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : pickedAt.fromPanel?.blockOnly ? '고른 블록' : '고른 문장부터' }) : null,
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
   if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
@@ -839,6 +1212,21 @@ function previewPane(activation) {
         const selectedRoute = applyPreviewRoute(ready, game, pickedAt.fromPanel);
         if (!selectedRoute) return resetSelectedPreview();
         game = selectedRoute;
+      } else if (pickedAt.fromPanel?.blockOnly) {
+        const { sceneId, index } = pickedAt.fromPanel;
+        const scene = ready.scenes[sceneId];
+        const block = scene?.blocks[index];
+        if (!block) return resetSelectedPreview();
+        const isolated = previewBeat(scene.blocks, index, block, true);
+        // A branching block still needs its destinations; other blocks stop after their own beat.
+        if (block.type !== 'choice' && !block.options?.some((entry) => entry.goto) && !block.success?.goto && !block.fail?.goto) {
+          const last = index + (scene.blocks[index + 1]?.withPrevious ? 2 : 1);
+          const endingId = 'writer-preview-stop';
+          ready.endings[endingId] = { title: '블록 미리보기 끝' };
+          scene.blocks = [...isolated.blocks.slice(0, last), { type: 'ending', endingId }];
+        } else scene.blocks = isolated.blocks;
+        game.sceneId = sceneId;
+        game.index = isolated.first;
       } else {
         const at = previewLocation(state.parsed, pickedAt.source, pickedAt.start);
         if (!at || !applyPreviewLocation(ready, game, at)) return resetSelectedPreview();
@@ -954,11 +1342,11 @@ const ROOM_SWITCHES = [
  * [카톡] 버튼: 커서가 대화방 안이면 그 방 꾸미기, 아니면 새 대화방
  * 고른 값은 글에 '[카톡: 은우, 초록, 손글씨]' 한 줄로만 들어가요 (작가가 CSS를 쓰는 일은 없음)
  */
-function openRoomSheet() {
+function openRoomSheet({ block = null } = {}) {
   const t = refs.text;
   const at = t.selectionStart;
   const found = findRoom(t.value, at);
-  const spec = { room: found?.room ?? '', look: { ...(found?.look ?? {}) } };
+  const spec = { room: found?.room ?? block?.block.room ?? '', look: { ...(found?.look ?? block?.block.look ?? {}) } };
   const speaker = state.speaker;
 
   const preview = el('div', { class: 'w-room-preview', 'aria-hidden': 'true' });
@@ -1011,7 +1399,12 @@ function openRoomSheet() {
     el('p', { class: 'w-room-out' }, el('span', { class: 'hint', text: '글에 들어갈 줄 ' }), line),
     el('button', { class: 'btn primary', type: 'button', text: found ? '이 방에 적용' : `대화방 넣기 (${speaker === '나' ? '나' : speaker} 말풍선)`, onclick: () => {
       close();
-      edit((text, s, e) => applyRoom(text, s, e, spec, speaker));
+      if (block && !found) {
+        const source = refs.text.value;
+        const raw = messengerHeader(spec) + (source.match(/\r\n|\r|\n/)?.[0] ?? '\n') + block.raw;
+        const next = changeBoardSource(state.parsed, source, block, raw, 0);
+        if (next) applyBoardEdit({ ...next, begin: block.start });
+      } else edit((text, s, e) => applyRoom(text, s, e, spec, speaker));
     } }),
   ]);
   drawPreview();
@@ -1026,6 +1419,7 @@ const SYNTAX = [
   ['[카톡: 은우, 초록, 손글씨, 하늘 배경]', '방 이름 + 꾸미기. 말풍선 색: 노랑·초록·파랑·보라·분홍·흑백·어두운 방 / 글꼴: 고딕·둥근 글꼴·손글씨 / 배경: 하늘·회색·흰·어두운 배경 / 작은·큰 글씨 / 1 숨김 · 시간 보임 · 프로필 숨김. [카톡] 버튼으로 골라도 돼요'],
   ['[동시 발송] @이름: 대사', '바로 위 메시지와 한꺼번에 보여요. 여러 줄을 연속해 묶을 수 있어요.'],
   ['[마지막 읽음]', '같은 방에서 내 메시지 옆 1이 답장에도 남다가 이 줄에서 사라져요. 이 방의 개별 읽음 타이머 대신 적용돼요.'],
+  ['[보낸 시각: 22:04] @이름: 대사', '말풍선에 보낸 시각을 직접 넣어요.'],
   ['@나: 자?(3초 뒤 읽음)', '이 말풍선 옆 1이 3초 뒤 사라짐 (내 말풍선만)'],
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
   ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],

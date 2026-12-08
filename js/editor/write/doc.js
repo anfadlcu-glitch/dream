@@ -8,7 +8,7 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=heartbeatcue1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=unified1';
 import { blackoutTag } from '../../engine/blackout.js';
 import { normalizeStoryImages } from '../../engine/image-assets.js?v=album1';
 import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
@@ -219,9 +219,9 @@ export function insertChatReadMarker(text, start, end, info) {
 }
 
 /** [카톡] / [메신저: …] 로 시작하는 줄 */
-const ROOM_HEAD = /^(\s*)\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]/;
+const ROOM_HEAD = /^([ \t]*(?:\[(?:소리|화면)\s*[:：][^\]\r\n]*\][ \t]*)*)\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]/;
 /** 대화방 안에 있어도 되는 줄: @말풍선, [느림]·[빠름]·[망설임], [다음 날]·[날짜: …], 빈 줄, // 메모 */
-const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|동시\s*발송|마지막\s*읽음|다음 날|날짜\s*:)[^\]]*\])/;
+const IN_CHAT = /^\s*(?:$|@|\/\/|\[(?:느림|빠름|망설임|동시\s*발송|보낸 시각|마지막\s*읽음|다음 날|날짜\s*:)[^\]]*\])/;
 
 /**
  * 커서가 있는 대화방의 [카톡…] 줄 찾기 (커서 줄에서 위로, 대화방 줄만 따라 올라감)

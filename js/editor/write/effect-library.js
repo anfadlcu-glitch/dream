@@ -15,6 +15,24 @@ export const EFFECT_CATEGORIES = [
   ['fx', '공포·연출'], ['court', '경기·로맨스'],
 ];
 
+// A single visible shelf per effect. Legacy paths can still open their corresponding shelf.
+export const LIBRARY_SHELVES = [
+  ['home', '추천'], ['conversation', '대화·폰'], ['props', '소품·기록'],
+  ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
+];
+const specificShelves = {
+  'device:phone': 'conversation', 'device:clock': 'conversation',
+  'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound',
+  'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
+};
+export const shelfFor = (item) => specificShelves[item.id] ?? ({
+  talk: 'conversation', notice: 'conversation', paper: 'props', device: 'props',
+  screen: 'visual', fx: 'visual', flow: 'branch', court: 'branch', sound: 'sound',
+})[item.category];
+const drawerCategory = (category) => LIBRARY_SHELVES.some(([id]) => id === category) ? category :
+  { talk: 'conversation', notice: 'conversation', paper: 'props', device: 'props',
+    screen: 'visual', fx: 'visual', flow: 'branch', court: 'branch' }[category] ?? 'home';
+
 // Keep recent-use IDs and customized insertion forms stable when a tool moves.
 const formerGroup = { managerNote: 'paper', wipeFog: 'paper', courtLook: 'flow', matchclock: 'flow' };
 const commonFx = new Set(['type', 'blood', 'blackout', 'shake', 'spoiler']);
@@ -54,6 +72,7 @@ const SYNONYMS = {
   'notice:경고': '경고창 붉은 경고 제목',
   'paper:wipeFog': '창문 안쪽 단서 김 닦기 유리',
   'fx:type': '독백 생각 내레이션 타이핑',
+  'fx:blackout': '화면이 까매짐 화면 까매짐 갑자기 어두워짐 검은 화면',
   'talk:face': '대면 육성 채팅 없이 왼쪽 오른쪽',
   'notice:시계': '시간 휴대폰 잠금화면',
   'paper:managerNote': '수첩 일지 연습 기록 배구',
@@ -100,6 +119,12 @@ export function effectResults(category, query, recent = []) {
     .map((id) => EFFECTS.find((item) => item.id === id)).filter(Boolean).slice(0, 8);
 }
 
+export function libraryItems(category, query, recent = []) {
+  if (fold(query)) return effectResults(category, query, recent);
+  if (category === 'home') return effectResults('home', '', recent).filter((item) => !item.shortcut);
+  return EFFECTS.filter((item) => !item.shortcut && shelfFor(item) === category);
+}
+
 /** Put a cut before the current line, rather than inserting example copy into someone's sentence. */
 export function wrapCutLine(text, start, end, label) {
   const from = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
@@ -125,7 +150,25 @@ export function wrapScreenLine(text, start, end, label) {
   return { text: text.slice(0, at) + prefix + text.slice(at + old.length), start: next(start), end: next(end) };
 }
 
-export function openEffectLibrary({ category = 'home', picked, hasLine, recent, onUse }) {
+function artwork(item, shelf, sample) {
+  const text = sample || item.forms?.[0]?.lines?.[0]?.replace(/^\[[^\]]*\]\s*/, '').slice(0, 26);
+  const contents = item.id === 'device:phone' || item.id === 'notice:시계'
+    ? el('span', { class: 'w-card-phone', text: '01:14' })
+    : shelf === 'conversation' ? el('div', { class: 'w-card-chat' },
+      el('span', { text: text || '새 알림이 왔어요.' }), el('span', { text: '···' }))
+    : shelf === 'sound' ? el('span', { class: 'w-card-wave', text: '▂▃▅▃▇▅▃▂' })
+    : shelf === 'props' ? el('span', { class: 'w-card-note', text: text || '오늘의 기록' })
+    : shelf === 'branch' ? el('span', { class: 'w-card-options' },
+      el('span', { text: '계속한다' }), el('span', { text: '돌아간다' }))
+    : el('span', { class: 'w-card-screen', text: text || '화면이 바뀌는 순간' });
+  return el('span', { class: `w-library-card-art shelf-${shelf}`, 'aria-hidden': 'true' }, contents);
+}
+
+export function openEffectLibrary({ category = 'home', picked, hasLine, recent, targetLine = '', onPreview, onUse }) {
+  category = drawerCategory(category);
+  let selected = null;
+  let stopDemo = null;
+  const recentRow = el('div', { class: 'w-library-recent', 'aria-label': '최근 연출' });
   const search = el('input', { type: 'search', class: 'w-library-search', 'aria-label': '연출 검색', placeholder: '예: 독백, 물방울, 자물쇠', autocomplete: 'off' });
   const filters = el('div', { class: 'w-library-filters', role: 'group', 'aria-label': '연출 분류' });
   const counter = el('p', { class: 'w-library-count', role: 'status' });
@@ -143,9 +186,9 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     class: `line-btn w-library-action${primary ? ' primary' : ''}`, type: 'button', text: label, 'aria-label': aria, onclick,
   });
   const draw = () => {
-    const matches = effectResults(category, search.value, recent);
+    const matches = libraryItems(category, search.value, recent);
     const searching = Boolean(fold(search.value));
-    repeatRow.hidden = !matches.some((item) => item.audio);
+    repeatRow.hidden = !selected?.audio;
     for (const button of filters.children) button.setAttribute('aria-pressed', String(!searching && button.dataset.category === category));
     counter.textContent = searching ? `전체 검색 · ${matches.length}개` : category === 'home'
       ? '최근 사용한 효과와 자주 쓰는 효과부터 보여 줘요.' : `${matches.length}개 연출`;
@@ -157,9 +200,9 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           placeholder: '기본 0.42초', 'aria-label': '암전 유지 시간 (초)' });
         acts.push(el('label', {}, '암전 유지 시간 (초) ', seconds));
         acts.push(action(hasLine || picked ? '현재 줄에 적용' : '암전 넣기', () => {
-          const hold = seconds.value === '' ? BLACKOUT_DEFAULT_HOLD_MS : parseBlackoutHold(seconds.value);
-          if (hold === null) { seconds.reportValidity(); return; }
-          if (hasLine || picked) select(item, 'blackout', undefined, hold);
+          const { hold, timing } = demoSettings();
+          if (seconds.value && parseBlackoutHold(seconds.value) === null) { seconds.reportValidity(); return; }
+          if (hasLine || picked) select(item, 'blackout', undefined, { hold, timing });
           else select(item, 'form', [blackoutTag(hold)]);
         }, true));
       }
@@ -181,15 +224,15 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       if (item.tool && picked && !isBlackout && item.id !== 'fx:type') acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'cinematic'), true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
-      if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '대화방 꾸미기', () => select(item, item.action), true));
+      if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '빈 채팅창 넣기', () => select(item, item.action), true));
       if (hasPuzzleCopy(item.id)) acts.push(action('문구 직접 쓰기', () => {
         preview?.stop();
         close();
         openPuzzleCopy(item, (lines) => onUse(item, 'form', lines));
       }, true, `${item.label} 문구 직접 쓰기`));
       const forms = item.forms ?? [];
-      if (forms.length && !isBlackout && !item.shortcut && !(item.id === 'fx:type' && (hasLine || picked))) {
-        const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '예시 넣기' : label,
+      if (forms.length && item.action !== 'room' && !isBlackout && !item.shortcut && !(item.id === 'fx:type' && (hasLine || picked))) {
+        const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '양식 넣기' : label,
           () => select(item, 'form', lines), !acts.length && forms.length === 1,
           forms.length === 1 ? `${item.label} ${item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
@@ -199,33 +242,72 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       if (item.alternatives?.length) acts.push(el('details', { class: 'w-library-forms' },
         el('summary', { text: '다른 양식' }), el('div', { class: 'w-library-actions' },
           item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
-      return el('li', { class: 'w-library-item', 'data-effect': item.id },
+      const demo = el('div', { class: 'w-library-demo', hidden: true });
+      const run = (event) => {
+        if (item.audio) return;
+        stopDemo?.();
+        demo.hidden = false;
+        stopDemo = onPreview?.(item, demo, event, demoSettings) ?? null;
+      };
+      let demoSettings = () => ({});
+      const seconds = acts.find((node) => node.querySelector?.('input[type=number]'))?.querySelector('input');
+      const timing = (hasLine && isBlackout) ? el('select', { 'aria-label': '암전 적용 시점' },
+        el('option', { value: 'before', text: '문장 전에' }),
+        el('option', { value: 'together', text: '문장과 동시에' })) : null;
+      if (isBlackout) demoSettings = () => ({ hold: parseBlackoutHold(seconds?.value || '') ?? BLACKOUT_DEFAULT_HOLD_MS, timing: timing?.value });
+      if (timing) acts.splice(1, 0, timing);
+      return el('li', { class: 'w-library-detail', 'data-effect': item.id },
         el('div', { class: 'w-library-description' }, el('strong', { text: item.label }),
           item.fresh ? el('span', { class: 'w-library-new', text: '새 연출' }) : null,
           el('p', { text: item.desc })),
+        !item.audio ? el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: run }) : null,
+        demo,
         el('div', { class: 'w-library-actions' }, acts));
     };
-    const foldMore = !searching && !['home', 'sound', 'notice'].includes(category);
-    const main = foldMore ? matches.filter(({ more }) => !more) : matches;
-    const extra = foldMore ? matches.filter(({ more }) => more) : [];
-    results.replaceChildren(...main.map(renderItem));
-    if (extra.length) results.append(el('li', {}, el('details', { class: 'w-library-more' },
-      el('summary', { text: `그 밖에 (${extra.length})` }),
-      el('ul', { class: 'w-library-more-list' }, extra.map(renderItem)))));
+    recentRow.hidden = Boolean(selected);
+    recentRow.replaceChildren(...recent.slice(0, 3).flatMap((id) => {
+      const item = EFFECTS.find((x) => x.id === id || x.id === noticeIds[id]);
+      return item ? [el('button', { type: 'button', class: 'line-chip', text: item.label, onclick: () => show(item) })] : [];
+    }));
+    filters.hidden = search.hidden = Boolean(selected);
+    counter.hidden = Boolean(selected);
+    results.classList.toggle('w-library-cards', !selected);
+    if (selected) {
+      results.replaceChildren(el('li', { class: 'w-library-back' },
+        el('button', { type: 'button', class: 'btn ghost small', text: '‹ 효과 목록', onclick: () => show(null) })),
+        renderItem(selected));
+      results.querySelector('button')?.focus({ preventScroll: true });
+      return;
+    }
+    results.replaceChildren(...matches.map((item) => {
+      const shelf = shelfFor(item);
+      const sample = item.forms?.[0]?.lines?.find((row) => row.includes(':') && row.startsWith('@'))?.replace(/^@[^:]+:\s*/, '');
+      return el('li', { class: 'w-library-item', 'data-effect': item.id },
+        el('button', { type: 'button', class: 'w-library-card-open', 'aria-label': `${item.label} 상세 및 미리보기`, onclick: () => show(item) },
+          artwork(item, shelf, sample),
+          el('strong', { text: item.label }), el('span', { class: 'w-library-card-desc', text: item.desc }),
+          el('span', { class: 'w-library-card-more', text: item.audio ? '들어보기' : '미리 보기' })));
+    }));
     if (!results.childElementCount) results.append(el('li', { class: 'w-library-empty', text: '찾는 연출이 없어요. 짧은 단어로 다시 검색해 보세요.' }));
   };
-  for (const [id, label] of EFFECT_CATEGORIES) filters.append(el('button', {
-    type: 'button', text: label, 'data-category': id, onclick: () => {
-      search.value = '';
-      category = id;
-      results.scrollTop = 0;
-      draw();
-    },
+  function show(item) {
+    const previous = selected;
+    stopDemo?.();
+    stopDemo = null;
+    preview?.stop();
+    selected = item;
+    results.scrollTop = 0;
+    draw();
+    if (!item && previous) [...results.querySelectorAll('[data-effect]')].find((node) => node.dataset.effect === previous.id)?.querySelector('button')?.focus();
+  }
+  for (const [id, label] of LIBRARY_SHELVES) filters.append(el('button', {
+    type: 'button', text: label, 'data-category': id, onclick: () => { search.value = ''; category = id; show(null); },
   }));
   search.addEventListener('input', () => { results.scrollTop = 0; draw(); });
   const close = openSheet('연출 보관함', () => [
-    el('p', { class: 'w-library-hint', text: picked ? '고른 글에 바로 효과를 붙일 수 있어요.' : '필요한 효과 하나를 골라 지금 쓰는 원고에 넣어요.' }),
-    search, filters, counter, repeatRow, results,
+    el('p', { class: 'w-library-hint', text: targetLine ? `넣을 자리: ${targetLine.slice(0, 48)}`
+      : picked ? '고른 글에 바로 효과를 붙일 수 있어요.' : '미리 보고 원고에 넣어 보세요.' }),
+    search, recentRow, filters, counter, repeatRow, results,
   ]);
   const panel = results.closest('.sheet');
   panel?.classList.add('w-library-sheet');
@@ -241,6 +323,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   const watcher = new MutationObserver(() => {
     if (results.isConnected) return;
     watcher.disconnect();
+    stopDemo?.();
     preview?.stop();
   });
   watcher.observe(document.body, { childList: true });
