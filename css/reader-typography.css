@@ -1,6 +1,4 @@
 /* Public reader only. An author's explicitly styled lines/colored effects keep their ink. */
-body[data-size='xs'] { --read-size: 13px; }
-body[data-size='m'] { --read-size: 16px; }
 body[data-text-ink='contrast'] { --reader-ink: var(--reader-ink-contrast); }
 body[data-text-ink='sepia'] { --reader-ink: var(--reader-ink-sepia); }
 body[data-text-ink='navy'] { --reader-ink: var(--reader-ink-navy); }
@@ -8,8 +6,6 @@ body:is([data-text-ink='contrast'], [data-text-ink='sepia'], [data-text-ink='nav
 :is(.plain-prose-body, .text-sample, .b-narration:not(.narration-box, [class*=" tx-"], [class*=" fx-"]), .face-copy, .d-text):not([class*="fmt-tone-"]) {
   color: var(--reader-ink);
 }
-.reader-size-picks .seg { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.reader-size-picks .seg button { font-size: .76rem; white-space: normal; }
 
 .type-dock {
   position: fixed;
@@ -79,9 +75,34 @@ body:has(.reader.clock-active) .type-dock { display: none; }
   padding-top: 5px;
 }
 .type-dock-options[data-field='font'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.type-dock-options[data-field='textSize'] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.type-dock-options[data-field='textSizePx'] { grid-template-columns: minmax(0, 1fr); }
+.reader-size-stepper {
+  display: grid;
+  grid-template-columns: 48px minmax(58px, 1fr) 48px;
+  align-items: center;
+  justify-self: center;
+  width: min(100%, 230px);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.reader-size-step {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.reader-size-step:active { background: var(--color-surface-muted); }
+.reader-size-step[aria-disabled='true'] { opacity: .42; cursor: default; }
+.reader-size-value { font: 650 .95rem/1.25 var(--font-sans); }
 .type-dock-choice { padding: 4px 2px; font-size: .78rem; touch-action: manipulation; }
-.type-dock-choice small { margin-inline-start: 2px; font-size: .72em; }
 .type-dock-choice[aria-pressed='true'], .type-dock-field[aria-expanded='true'] {
   background: var(--color-surface-muted);
   box-shadow: inset 0 0 0 1px var(--color-border-strong);

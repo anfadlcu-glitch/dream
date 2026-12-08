@@ -1,11 +1,12 @@
 import { el } from './dom.js';
 import { FONTS } from './font-options.js';
-import { TEXT_INKS, TEXT_SIZES, isGripPull, scrollReveal } from './typography-options.js';
+import { TEXT_INKS, isGripPull, scrollReveal } from './typography-options.js?v=stepper1';
+import { textSizeStepper } from './text-size-stepper.js?v=1';
 
 const FIELDS = [
   ['font', '글꼴', FONTS],
   ['textInk', '글자색', TEXT_INKS],
-  ['textSize', '글자 크기', TEXT_SIZES],
+  ['textSizePx', '글자 크기'],
 ];
 const AUTO_HIDE_MS = 4400;
 const IGNORE_GESTURE = 'button, input, select, textarea, a, label, summary, [role="slider"], [contenteditable], .paper-zone';
@@ -78,15 +79,19 @@ export function mountTypographyDock({ root, settings, onChange }) {
     detail.setAttribute('role', 'group');
     detail.setAttribute('aria-label', title);
     detail.dataset.field = key;
-    const controls = values.map(([id, label, size]) => el('button', {
-      class: 'type-dock-choice', type: 'button', 'aria-label': size ? label + ' ' + size + '픽셀' : label,
+    if (key === 'textSizePx') {
+      detail.replaceChildren(textSizeStepper({ value: settings.textSizePx, onChange: (next) => onChange({ textSizePx: next }) }));
+      return;
+    }
+    const controls = values.map(([id, label]) => el('button', {
+      class: 'type-dock-choice', type: 'button', 'aria-label': label,
       'aria-pressed': String(settings[key] === id),
       onclick: (event) => {
         if (settings[key] !== id) onChange({ [key]: id });
         for (const choice of controls) choice.setAttribute('aria-pressed', String(choice === event.currentTarget));
       },
     }, key === 'textInk' ? el('span', { class: 'type-ink-dot', 'data-ink': id, 'aria-hidden': 'true' }) : null,
-    el('span', { text: size ? String(size) : label }), size ? el('small', { text: 'px', 'aria-hidden': 'true' }) : null));
+    el('span', { text: label })));
     detail.replaceChildren(...controls);
   }
   dismiss.addEventListener('click', () => hide(true));

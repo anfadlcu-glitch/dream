@@ -1,13 +1,18 @@
-export const TEXT_SIZES = [
-  ['xs', '아주 작게', 13], ['s', '작게', 15], ['m', '보통', 16],
-  ['l', '크게', 19], ['xl', '아주 크게', 22],
-];
+const LEGACY_TEXT_SIZES = { xs: 13, s: 15, m: 16, l: 19, xl: 22 };
+export const MIN_TEXT_SIZE = 13;
+export const MAX_TEXT_SIZE = 22;
+
+export function readerTextSizePx(pixels, legacyPreset) {
+  if (Number.isFinite(pixels)) return Math.min(MAX_TEXT_SIZE, Math.max(MIN_TEXT_SIZE, Math.round(pixels)));
+  return typeof legacyPreset === 'string' && Object.hasOwn(LEGACY_TEXT_SIZES, legacyPreset)
+    ? LEGACY_TEXT_SIZES[legacyPreset] : LEGACY_TEXT_SIZES.m;
+}
+
 export const TEXT_INKS = [
   ['default', '기본'], ['contrast', '선명'], ['sepia', '갈색'], ['navy', '남색'],
 ];
 
 const selected = (choices, value, fallback) => choices.some(([key]) => key === value) ? value : fallback;
-export const normalizeTextSize = (value) => selected(TEXT_SIZES, value, 'm');
 export const normalizeTextInk = (value) => selected(TEXT_INKS, value, 'default');
 
 export function isGripPull(start, end) {
