@@ -11,6 +11,7 @@ import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js';
 import { drawCinematic } from '../cinematic.js';
+import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba } from '../../engine/effect-options.js';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },
@@ -47,12 +48,22 @@ const LAYERS = {
 
 const rand = (min, max) => min + Math.random() * (max - min);
 
-function particles(kind) {
-  const { count, glyph, ms } = PARTICLES[kind];
-  const layer = el('div', { class: `fx-particles p-${kind}`, 'aria-hidden': 'true' });
+// 작가가 고른 색을 덮개에 넣을 때의 투명도 (bloom은 바깥 고리도)
+const TINT_ALPHA = { flash: 0.95, 'flash-red': 0.7, whiteout: 1, heartbeat: 0.55, blush: 0.5, bloom: 0.5, spotlight: 0.92, flicker: 1, ink: 0.95 };
+
+/** look: 작가가 정한 모양(이모지)·양·색·길이 */
+function particles(kind, look = {}) {
+  const base = PARTICLES[kind];
+  const glyph = fxGlyph(look.glyph);
+  const ms = fxMs(look.ms) ?? base.ms;
+  const count = Math.round(base.count * (fxAmount(look.amount) ?? 1));
+  const color = fxColor(look.color);
+  // 그림 입자(비·반딧불 등)에 이모지를 주면 글자 입자로 바꿔 그려요
+  const layer = el('div', { class: `fx-particles p-${glyph && !base.glyph ? 'emoji' : kind}`, 'aria-hidden': 'true',
+    ...(color ? { vars: { '--fx-p-color': color, '--fx-p-glow': fxRgba(color, 0.6) } } : {}) });
   for (let i = 0; i < count; i++) {
     layer.append(el('span', {
-      text: glyph,
+      text: glyph ?? base.glyph,
       vars: {
         '--x': `${rand(0, 100).toFixed(1)}vw`,
         '--drift': `${rand(-12, 12).toFixed(1)}vw`,
@@ -65,6 +76,7 @@ function particles(kind) {
   }
   document.body.append(layer);
   setTimeout(() => layer.remove(), ms + 200);
+  return ms;
 }
 
 export async function drawEffect(block, ctx) {
@@ -76,7 +88,7 @@ export async function drawEffect(block, ctx) {
   }
   if (quiet) return;
   const cinematic = cinematicEffect(block.effect);
-  if (cinematic) return drawCinematic(cinematic, ctx);
+  if (cinematic) return drawCinematic(cinematic, ctx, { color: block.screenColor, ms: block.screenMs });
   ctx.playOnce?.(); // 문장이 없는 화면 연출과 [소리]를 겹쳐 써도 함께 시작
 
   if (block.effect === 'vibrate') {
@@ -84,7 +96,7 @@ export async function drawEffect(block, ctx) {
     return;
   }
   if (PARTICLES[block.effect]) {
-    particles(block.effect);
+    particles(block.effect, { glyph: block.screenGlyph, amount: block.screenAmount, color: block.screenColor, ms: block.screenMs });
     await ctx.wait(900); // 입자는 계속 떨어지고, 글은 조금 뒤에 이어서 읽을 수 있게
     return;
   }
@@ -117,13 +129,20 @@ export async function drawEffect(block, ctx) {
   const [cls, legacyMs] = LAYERS[block.effect] ?? [];
   const timing = block.effect === 'blackout' ? blackoutTiming(block.blackoutHoldMs) : null;
   const custom = timing?.hold != null;
-  const ms = timing?.total ?? legacyMs;
+  const ownMs = timing ? null : fxMs(block.screenMs); // [효과: 번쩍 | 2초]
+  const ms = timing?.total ?? ownMs ?? legacyMs;
   if (!cls) return;
   if (block.effect === 'heartbeat') {
     ctx.vibrate?.([80, 120, 80, 500, 80, 120, 80]);
   }
-  const layer = el('div', { class: `fx-layer ${cls}${custom ? ' fx-blackout-custom' : ''}`, 'aria-hidden': 'true',
-    ...(custom ? { vars: { '--blackout-hold': `${timing.hold}ms` } } : {}) });
+  // 작가가 고른 색: 암전은 그대로, 다른 덮개는 효과마다 알맞은 투명도로
+  const tint = block.effect === 'blackout' ? fxColor(block.blackoutColor)
+    : TINT_ALPHA[block.effect] ? fxRgba(block.screenColor, TINT_ALPHA[block.effect]) : null;
+  const vars = { ...(custom ? { '--blackout-hold': `${timing.hold}ms` } : {}), ...(tint ? { '--fx-tint': tint } : {}),
+    ...(tint && block.effect === 'bloom' ? { '--fx-tint-2': fxRgba(block.screenColor, 0.18) } : {}),
+    ...(ownMs ? { '--fx-ms': `${ownMs}ms` } : {}) };
+  const layer = el('div', { class: `fx-layer ${cls}${custom ? ' fx-blackout-custom' : ''}${ownMs ? ' fx-timed' : ''}`, 'aria-hidden': 'true',
+    ...(Object.keys(vars).length ? { vars } : {}) });
   document.body.append(layer);
   const unregister = ctx.onDispose?.(() => layer.remove());
   try { await ctx.wait(ms); }

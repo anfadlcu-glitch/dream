@@ -2,11 +2,13 @@ import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=journalpicker1';
-import { TOOL_GROUPS } from './groups.js?v=journalpicker1';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxfree2';
+import { TOOL_GROUPS } from './groups.js?v=fxfree2';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=journaldrops1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
+import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
+import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -40,11 +42,18 @@ const legacyNotice = Object.fromEntries(TOOL_GROUPS.find(({ id }) => id === 'fx'
   .filter(({ id }) => id === 'system' || id === 'warning').map((item) => [item.id, item]));
 const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' };
 
+const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
+
 export const EFFECTS = [
   ...soundOptions(true).map(({ id, ...sound }) => ({ ...sound, id: `sound:${id}`, audio: id, category: 'sound' })),
   ...CINEMATIC_EFFECTS.map(({ id, label, desc, example }) => ({
     id: `screen:${id}`, label, desc, fresh: true, category: 'screen', cinematic: label,
     forms: [{ label: '예시 넣기', lines: [`[화면: ${label}] ${example}`] }],
+  })),
+  // [효과: 이름] 날씨 입자·덮개·흔들림 (진동은 글 없이)
+  ...SCREEN_FX.map((fx) => ({
+    id: `effect:${fx.id}`, label: fx.words[0], desc: fx.desc, category: 'screen', screenWord: fx.words[0],
+    forms: [{ label: '예시 넣기', lines: [fx.kind === 'buzz' ? `[효과: ${fx.words[0]}]` : `[효과: ${fx.words[0]}] ${SCREEN_FX_SAMPLE[fx.kind]}`] }],
   })),
   ...CUT_PRESETS.map(({ id, label, desc, example, fresh }) => ({
     id: `cut:${id}`, label, desc, fresh, category: 'screen', cut: id === 'date' ? null : label,
@@ -72,7 +81,7 @@ const SYNONYMS = {
   'notice:경고': '경고창 붉은 경고 제목',
   'paper:wipeFog': '창문 안쪽 단서 김 닦기 유리',
   'fx:type': '독백 생각 내레이션 타이핑',
-  'fx:blackout': '화면이 까매짐 화면 까매짐 갑자기 어두워짐 검은 화면',
+  'fx:blackout': '화면이 까매짐 화면 까매짐 갑자기 어두워짐 검은 화면 색 빨간 암전 시간',
   'talk:face': '대면 육성 채팅 없이 왼쪽 오른쪽',
   'notice:시계': '시간 휴대폰 잠금화면',
   'paper:managerNote': '수첩 일지 연습 기록 배구',
@@ -83,13 +92,14 @@ const SYNONYMS = {
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
   'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',
   'device:scoreboard': '득점 경기 스코어 배구',
-  'device:receive': '배구 리시브 타이밍 완벽 좋음 놓침',
+  'device:receive': '배구 리시브 타이밍 맞추기 완벽 좋음 놓침 이모지 공 모양',
+  'device:catchball': '배구공 스포츠 캐치 반응 공잡기 이모지 공 모양',
+  'device:flashlight': '손전등 어둠 불빛 원 크기 빛 색 단서 금기',
   'device:highfive': '손바닥 터치 하이파이브 팀 대사 스포츠',
   'device:cheer': '응원 관중석 연타 게이지',
   'device:eyecontact': '시선 바라보기 눈 마주침 로맨스',
   'device:windowdraw': '창문그림 반쪽 하트 김 서린 창문 그리기',
   'device:bench': '수건 물병 얼음팩 벤치 작전타임 보급 배구',
-  'device:catchball': '배구공 스포츠 캐치 반응 공잡기',
   'device:mvpnote': '최우수 선수 경기 기록 MVP 후보 수첩',
   'talk:teamChat': '단체 채팅 단톡 개인톡 배구',
   'flow:courtLook': '관중석 경기 선택 배구',
@@ -136,15 +146,71 @@ export function wrapCutLine(text, start, end, label) {
   return { text: text.slice(0, from) + tag + text.slice(from), start: start + tag.length, end: end + tag.length };
 }
 
-export function wrapScreenLine(text, start, end, label) {
+/**
+ * 연출 색·길이 고르기: 색 버튼 12개 + 직접 고르기, 그리고 (원하면) 길이(초)
+ * @param {{ color?: boolean, seconds?: number | null }} options seconds: 기본 길이(ms)를 주면 길이 칸이 생겨요
+ */
+export function lookControls({ color = true, seconds = null, particle = false } = {}) {
+  /** @type {string | null} */
+  let picked = null;
+  const chips = el('div', { class: 'w-look-colors', role: 'group', 'aria-label': '색 고르기' });
+  const custom = el('input', { type: 'color', class: 'w-look-custom', value: '#ffcc66', 'aria-label': '색 직접 고르기', title: '색 직접 고르기' });
+  const mark = () => {
+    for (const chip of chips.querySelectorAll('button')) chip.setAttribute('aria-pressed', String((chip.dataset.hex || null) === picked));
+    custom.classList.toggle('on', Boolean(picked) && !FX_COLOR_PICKS.some((name) => FX_COLORS[name] === picked));
+  };
+  const chip = (label, hex) => el('button', { type: 'button', class: `w-look-chip${hex ? '' : ' w-look-default'}`, 'data-hex': hex,
+    ...(hex ? { title: label, 'aria-label': label, vars: { '--chip': hex } } : { text: label }),
+    onclick: () => { picked = hex || null; mark(); } });
+  chips.append(chip('기본', ''), ...FX_COLOR_PICKS.map((name) => chip(name, FX_COLORS[name])), custom);
+  custom.addEventListener('input', () => { picked = custom.value.toLowerCase(); mark(); });
+  mark();
+  const [min, max] = FX_LIMITS.ms;
+  const time = seconds ? el('input', { type: 'number', inputmode: 'decimal', min: min / 1000, max: max / 1000, step: 'any',
+    placeholder: `기본 ${seconds / 1000}초`, 'aria-label': '길이 (초)' }) : null;
+  // 입자: 모양(이모지)과 양
+  const glyph = particle ? el('input', { type: 'text', maxlength: FX_LIMITS.glyph, placeholder: '예: 🍁', 'aria-label': '입자 모양 이모지', class: 'w-look-glyph' }) : null;
+  const amount = particle ? el('select', { 'aria-label': '입자 양' },
+    ...Object.entries(FX_AMOUNTS).map(([name, n]) => el('option', { value: String(n), text: name, selected: n === 1 }))) : null;
+  return {
+    node: el('div', { class: 'w-look' },
+      glyph ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '모양' }), glyph,
+        el('span', { class: 'w-look-hint', text: '이모지 하나 (비우면 기본)' })) : null,
+      amount ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '양' }), amount) : null,
+      color ? el('div', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '색' }), chips) : null,
+      time ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '길이 (초)' }), time) : null),
+    /** 길이·모양 칸이 잘못됐으면 알려 주고 false */
+    check: () => {
+      if (glyph?.value.trim() && !readFxGlyph(glyph.value)) {
+        glyph.setCustomValidity('이모지 하나를 넣어 주세요.');
+        glyph.reportValidity();
+        glyph.setCustomValidity('');
+        return false;
+      }
+      return !time || !time.value || readFxMs(`${time.value}초`) !== null || (time.reportValidity(), false);
+    },
+    read: () => ({ color: color ? picked : null, ms: time?.value ? readFxMs(`${time.value}초`) : null,
+      glyph: glyph?.value.trim() ? readFxGlyph(glyph.value) : null, amount: amount ? Number(amount.value) : null }),
+  };
+}
+
+/** [효과: 이름] 을 지금 줄 앞에 붙이기 (있던 [효과:]는 바꿈) */
+export function wrapEffectLine(text, start, end, word, tail = '') {
+  return wrapTag(text, start, end, readScreenFx(word) ? `[효과: ${word}${tail}] ` : null, /^\[효과\s*[:：][^\]]*\]\s*/);
+}
+
+export function wrapScreenLine(text, start, end, label, tail = '') {
   const effect = readCinematicEffect(label);
+  return wrapTag(text, start, end, effect ? `[화면: ${effect.label}${tail}] ` : null, /^\[화면\s*[:：][^\]]*\]\s*/);
+}
+
+function wrapTag(text, start, end, prefix, oldTag) {
   const from = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
   const line = text.slice(from).split('\n', 1)[0];
   const indent = /^[\t ]*/.exec(line)[0];
   const content = line.slice(indent.length);
-  if (!effect || !content || /^(?:#|\?|\/\/|@|->)/.test(content)) return { text, start, end };
-  const old = /^\[화면\s*[:：][^\]]*\]\s*/.exec(content)?.[0] ?? '';
-  const prefix = `[화면: ${effect.label}] `;
+  if (!prefix || !content || /^(?:#|\?|\/\/|@|->)/.test(content)) return { text, start, end };
+  const old = oldTag.exec(content)?.[0] ?? '';
   const at = from + indent.length;
   const next = (index) => index < at ? index : Math.max(at + prefix.length, index + prefix.length - old.length);
   return { text: text.slice(0, at) + prefix + text.slice(at + old.length), start: next(start), end: next(end) };
@@ -195,15 +261,23 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     const renderItem = (item) => {
       const acts = [];
       const isBlackout = item.id === 'fx:blackout';
+      const cinema = item.cinematic ? readCinematicEffect(item.cinematic) : null;
+      // 화면 효과·암전은 색(과 길이)을 고를 수 있어요
+      const sfx = item.screenWord ? readScreenFx(item.screenWord) : null;
+      const look = isBlackout ? lookControls() : cinema ? lookControls({ color: cinema.id !== 'cctv-skip', seconds: cinema.ms })
+        : sfx && sfx.kind !== 'stage' && sfx.kind !== 'buzz' && (sfx.color || sfx.ms) ? lookControls({ color: Boolean(sfx.color), seconds: sfx.ms ?? null, particle: sfx.kind === 'particle' }) : null;
+      const withLook = (lines) => cinema ? lines.map((row) => row.replace(`[화면: ${item.cinematic}]`, `[화면: ${item.cinematic}${fxOptionsTail(look.read())}]`))
+        : sfx && look ? lines.map((row) => row.replace(`[효과: ${item.screenWord}]`, `[효과: ${item.screenWord}${fxOptionsTail(look.read())}]`)) : lines;
+      if (look) acts.push(look.node);
       if (isBlackout) {
         const seconds = el('input', { type: 'number', inputmode: 'decimal', min: 0, max: BLACKOUT_MAX_SECONDS, step: 'any',
           placeholder: '기본 0.42초', 'aria-label': '암전 유지 시간 (초)' });
         acts.push(el('label', {}, '암전 유지 시간 (초) ', seconds));
         acts.push(action(hasLine || picked ? '현재 줄에 적용' : '암전 넣기', () => {
-          const { hold, timing } = demoSettings();
+          const { hold, timing, color } = demoSettings();
           if (seconds.value && parseBlackoutHold(seconds.value) === null) { seconds.reportValidity(); return; }
-          if (hasLine || picked) select(item, 'blackout', undefined, { hold, timing });
-          else select(item, 'form', [blackoutTag(hold)]);
+          if (hasLine || picked) select(item, 'blackout', undefined, { hold, timing, color });
+          else select(item, 'form', [blackoutTag(hold, color)]);
         }, true));
       }
       if (item.shortcut) acts.push(action('효과음 목록 열기', () => {
@@ -222,7 +296,8 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         acts.push(action('소리 타자 적용', () => select(item, 'type', undefined, 'typeSound'), true));
       }
       if (item.tool && picked && !isBlackout && item.id !== 'fx:type') acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
-      if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'cinematic'), true, `${item.label} 이 문장에 붙이기`));
+      if (sfx && sfx.kind !== 'buzz' && hasLine) acts.push(action('이 문장에 붙이기', () => { if (!look || look.check()) select(item, 'screenfx', undefined, look?.read() ?? {}); }, true, `${item.label} 이 문장에 붙이기`));
+      if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => { if (look.check()) select(item, 'cinematic', undefined, look.read()); }, true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '빈 채팅창 넣기', () => select(item, item.action), true));
       if (hasPuzzleCopy(item.id)) acts.push(action('문구 직접 쓰기', () => {
@@ -233,7 +308,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       const forms = item.forms ?? [];
       if (forms.length && item.action !== 'room' && !isBlackout && !item.shortcut && !(item.id === 'fx:type' && (hasLine || picked))) {
         const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '양식 넣기' : label,
-          () => select(item, 'form', lines), !acts.length && forms.length === 1,
+          () => { if (!look || look.check()) select(item, 'form', withLook(lines)); }, !acts.some((node) => node.tagName === 'BUTTON') && forms.length === 1,
           forms.length === 1 ? `${item.label} ${item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
         else acts.push(el('details', { class: 'w-library-forms' }, el('summary', { text: `방식 고르기 (${forms.length})` }),
@@ -254,7 +329,8 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       const timing = (hasLine && isBlackout) ? el('select', { 'aria-label': '암전 적용 시점' },
         el('option', { value: 'before', text: '문장 전에' }),
         el('option', { value: 'together', text: '문장과 동시에' })) : null;
-      if (isBlackout) demoSettings = () => ({ hold: parseBlackoutHold(seconds?.value || '') ?? BLACKOUT_DEFAULT_HOLD_MS, timing: timing?.value });
+      if (isBlackout) demoSettings = () => ({ hold: parseBlackoutHold(seconds?.value || '') ?? BLACKOUT_DEFAULT_HOLD_MS, timing: timing?.value, color: look.read().color });
+      else if (look) demoSettings = () => look.read();
       if (timing) acts.splice(1, 0, timing);
       return el('li', { class: 'w-library-detail', 'data-effect': item.id },
         el('div', { class: 'w-library-description' }, el('strong', { text: item.label }),

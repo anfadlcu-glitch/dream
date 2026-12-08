@@ -1,5 +1,7 @@
+// Timing (formerly '리시브') and cheering blocks. The ball can be any emoji the writer picks.
 // Volleyball timing/cheering blocks. Replayed results are static and never restart effects.
 import { el } from '../dom.js';
+import { fxGlyph } from '../../engine/effect-options.js';
 
 const GRADING_EPSILON = 1e-9;
 const APPROACH_RATE = 1.5;
@@ -109,18 +111,21 @@ function settle(card, block, ctx, keys, labels, status, cleanup) {
 
 export function drawReceive(block, ctx) {
   const keys = ['perfect', 'good', 'miss'];
-  if (ctx.instant) return replay(block, ctx, '리시브', keys, RECEIVE_LABELS);
+  if (ctx.instant) return replay(block, ctx, '타이밍 맞추기', keys, RECEIVE_LABELS);
   const speed = Number(block.speedMs) > 0 ? Number(block.speedMs) : 1800;
   const limit = speed * FLIGHT_END;
   const untimed = ctx.reduceMotion || ctx.noTimer || ctx.timerOff;
-  const start = el('button', { class: 'btn sr-start', type: 'button', text: '리시브 준비' });
+  const start = el('button', { class: 'btn sr-start', type: 'button', text: '준비' });
   const inner = el('span', { class: 'sr-inner', 'aria-hidden': 'true' });
-  const ball = el('img', { class: 'sr-ball', src: BALL_SRC, alt: '', draggable: 'false', 'aria-hidden': 'true' });
-  const field = el('button', { class: 'sr-target', type: 'button', 'aria-label': '리시브하기', hidden: true }, ball, inner);
-  const status = el('p', { class: 'sr-status', role: 'status', text: untimed ? '시간 제한 없어요. 준비한 뒤 공을 누르세요.' : '공이 원 크기와 딱 맞을 때 누르세요.' });
-  const card = el('section', { class: 'sr-card sr-receive', 'aria-label': '리시브 타이밍' },
-    el('p', { class: 'sr-eyebrow', text: '리시브' }),
-    el('p', { class: 'sr-prompt', text: ctx.text(block.prompt || '타이밍에 맞춰 리시브하세요.') }),
+  const emoji = fxGlyph(block.ball);
+  const ball = emoji
+    ? el('span', { class: 'sr-ball sr-emoji', text: emoji, 'aria-hidden': 'true' })
+    : el('img', { class: 'sr-ball', src: BALL_SRC, alt: '', draggable: 'false', 'aria-hidden': 'true' });
+  const field = el('button', { class: 'sr-target', type: 'button', 'aria-label': '지금 누르기', hidden: true }, ball, inner);
+  const status = el('p', { class: 'sr-status', role: 'status', text: untimed ? '시간 제한 없어요. 준비한 뒤 가운데를 누르세요.' : '다가오는 모양이 원 크기와 딱 맞을 때 누르세요.' });
+  const card = el('section', { class: 'sr-card sr-receive', 'aria-label': '타이밍 맞추기' },
+    el('p', { class: 'sr-eyebrow', text: '타이밍 맞추기' }),
+    el('p', { class: 'sr-prompt', text: ctx.text(block.prompt || '타이밍에 맞춰 눌러 보세요.') }),
     start, field, status);
   let clock = null;
   const game = settle(card, block, ctx, keys, RECEIVE_LABELS, status, () => clock?.stop());

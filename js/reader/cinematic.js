@@ -1,5 +1,15 @@
 // Visual accents never capture taps or block progress. One active accent per reader.
 import { el } from './dom.js';
+import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
+
+// 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
+const TINT = {
+  'door-gap': [['--color-cine-gap', 0.98], ['--color-cine-lamp', 0.37]],
+  'emergency-sweep': [['--color-cine-alert', 0.42]],
+  'lamp-afterglow': [['--color-cine-lamp', 0.5]],
+  'film-leak': [['--color-cine-film', 0.45], ['--color-cine-lamp', 0.3]],
+  'passing-shadow': [['--color-cine-shadow', 0.89]],
+};
 
 const active = new WeakMap();
 
@@ -12,18 +22,22 @@ export function clearCinematic(stage) {
   current.layer.remove();
 }
 
-export function drawCinematic(effect, ctx) {
+/** @param {{ color?: string, ms?: number }} [look] 작가가 정한 색·길이 */
+export function drawCinematic(effect, ctx, look = {}) {
   if (!ctx.stage?.isConnected || ctx.instant || ctx.reduceMotion || ctx.skipping?.() ||
     globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const stage = ctx.stage;
   clearCinematic(stage);
   const scroller = ctx.cinematicScroller;
+  const ms = fxMs(look.ms) ?? effect.ms;
+  const color = fxColor(look.color);
+  const tint = color ? Object.fromEntries((TINT[effect.id] ?? []).map(([name, alpha]) => [name, fxRgba(color, alpha)])) : {};
   const children = effect.id === 'cctv-skip'
     ? [el('i', { class: 'cine-cctv-frame' }), el('span', { class: 'cine-camera', text: 'CCTV' }),
       el('span', { class: 'cine-time' }, el('span', { text: '00:11:04' }), el('span', { text: '00:11:08' }))]
     : [el('i', { class: 'cine-shape' })];
   const layer = el('div', { class: `cine-overlay cine-${effect.id}${scroller ? ' cine-preview' : ''}`,
-    'aria-hidden': 'true', 'data-screen-effect': effect.id, vars: { '--cine-duration': `${effect.ms}ms` } }, children);
+    'aria-hidden': 'true', 'data-screen-effect': effect.id, vars: { '--cine-duration': `${ms}ms`, ...tint } }, children);
   const fit = () => {
     if (!scroller) return;
     const view = scroller.getBoundingClientRect();
@@ -36,7 +50,7 @@ export function drawCinematic(effect, ctx) {
   stage.append(layer);
   const current = { layer, scroller, fit, timer: setTimeout(() => {
     if (active.get(stage)?.layer === layer) clearCinematic(stage);
-  }, effect.ms) };
+  }, ms) };
   active.set(stage, current);
   ctx.playOnce?.();
 }

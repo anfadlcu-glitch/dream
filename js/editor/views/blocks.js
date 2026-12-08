@@ -389,7 +389,8 @@ function courtOutcomes(ctx, block, outcomes) {
 
 function receiveBlock(ctx, block, body) {
   body.append(
-    puzzleText(ctx, block, 'prompt', '리시브 안내 문구', SPORT_LIMITS.prompt),
+    puzzleText(ctx, block, 'prompt', '타이밍 맞추기 안내 문구', SPORT_LIMITS.prompt),
+    puzzleText(ctx, block, 'ball', '공 모양 이모지 (비우면 배구공)', 8, false),
     courtNumber(ctx, block, 'speedMs', '공이 지나가는 시간 (밀리초)', ...SPORT_LIMITS.receiveMs),
     courtOutcomes(ctx, block, [['perfect', '완벽하게 받았을 때'], ['good', '공을 살려냈을 때'], ['miss', '공을 놓쳤을 때']]));
 }

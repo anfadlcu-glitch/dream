@@ -8,7 +8,7 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=authorstyle1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=fxfree2';
 import { blackoutTag } from '../../engine/blackout.js';
 import { normalizeStoryImages } from '../../engine/image-assets.js?v=album1';
 import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
@@ -93,7 +93,7 @@ function lineRange(text, start, end) {
  * @param {number} start 고른 범위 시작 (커서만 있으면 start === end)
  * @param {number} end
  * @param {string} tool LINE_TOOLS·WRAP_TOOLS의 이름, 또는 'kakao'
- * @param {{ speaker?: string, blackoutHoldMs?: number }} [options] kakao: 말하는 사람
+ * @param {{ speaker?: string, blackoutHoldMs?: number, blackoutColor?: string }} [options] kakao: 말하는 사람
  * @returns {{ text: string, start: number, end: number }} 바뀐 글과 다음에 고를 범위
  */
 export function applyTool(text, start, end, tool, options = {}) {
@@ -111,7 +111,7 @@ export function applyTool(text, start, end, tool, options = {}) {
     return picked ? { text: next, start: bodyAt + body.length, end: bodyAt + body.length } : { text: next, start: bodyAt, end: bodyAt + body.length };
   }
 
-  const prefix = tool === 'kakao' ? `@${(options.speaker ?? '나').trim() || '나'}: ` : tool === 'blackout' ? `${blackoutTag(options.blackoutHoldMs)} ` : LINE_TOOLS[/** @type {keyof typeof LINE_TOOLS} */ (tool)];
+  const prefix = tool === 'kakao' ? `@${(options.speaker ?? '나').trim() || '나'}: ` : tool === 'blackout' ? `${blackoutTag(options.blackoutHoldMs, options.blackoutColor)} ` : LINE_TOOLS[/** @type {keyof typeof LINE_TOOLS} */ (tool)];
   if (!prefix) return { text, start, end };
   const [from, to] = lineRange(text, start, end);
   const lines = text.slice(from, to).split('\n');

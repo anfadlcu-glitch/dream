@@ -4,6 +4,8 @@ import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } fr
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
 import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=album1';
+import { SPORT_LIMITS } from '../../engine/sports.js';
+import { readFxColor, readFxSize, readFxGlyph } from '../../engine/effect-options.js';
 
 const FORM = {
   'device:youtubeMusic': [
@@ -18,6 +20,21 @@ const FORM = {
     ['text', '화면에 보일 설명', 500, 'multi'],
     ['clue', '비춰서 찾을 단서', 200, 'required'],
     ['taboo', '비추면 안 되는 대상 (선택)', 200],
+    ['size', '불빛 원 크기 (선택: 작게·보통·크게·아주 크게, 또는 24~140)', 8, '', '보통'],
+    ['light', '불빛 색 (선택: 햇빛·달빛·촛불·네온 또는 #ffcc00)', 20, '', '햇빛'],
+    ['dark', '어둠 색 (선택: 남색·짙은보라·짙은빨강 등)', 20, '', '남색'],
+  ],
+  'device:receive': [
+    ['prompt', '안내 문구', SPORT_LIMITS.prompt, 'required', '공이 닿는 순간 받아내세요.'],
+    ['speed', '다가오는 시간 (초, 0.45~10)', 5, '', '1.8'],
+    ['ball', '모양 이모지 (선택, 비우면 배구공)', 8, '', '🏀'],
+    ['perfect', '완벽했을 때 (선택)', SPORT_LIMITS.prompt], ['good', '좋음일 때 (선택)', SPORT_LIMITS.prompt], ['miss', '놓쳤을 때 (선택)', SPORT_LIMITS.prompt],
+  ],
+  'device:catchball': [
+    ['prompt', '안내 문구', SPORT_LIMITS.prompt, 'required', '공이 날아온다!'],
+    ['speed', '날아오는 시간 (초, 0.5~10)', 5, '', '2.2'],
+    ['ball', '공 모양 이모지 (선택, 비우면 배구공)', 8, '', '⚽'],
+    ['success', '잡았을 때 (선택)', SPORT_LIMITS.prompt], ['fail', '놓쳤을 때 (선택)', SPORT_LIMITS.prompt],
   ],
   'device:jigsaw': [['title', '퍼즐 제목 (선택)', 60], ['text', '조각을 맞춘 뒤 보여 줄 문구', 600, 'required-multi']],
   'device:tune': [['target', '정답 주파수 (MHz)', 6, 'number'], ['line', '주파수를 맞추면 나올 대사', 300, 'required']],
@@ -108,9 +125,29 @@ export function puzzleCopyLines(id, values) {
       if (!scores.length || scores.length > COURT_PAGE_LIMIT || scores.some((score) => score === null)) return null;
       return [`[점수판: ${home} | ${away}${values.auto ? ' | 자동' : ''}] ${scores.join(' | ')}`];
     }
-    case 'device:flashlight':
+    case 'device:flashlight': {
       if (!values.clue?.trim()) return null;
-      return ['[손전등]', ...split('설명', values.text), ...split('단서', values.clue), ...split('금기', values.taboo)];
+      const look = [['크기', values.size, readFxSize], ['빛', values.light, readFxColor], ['어둠', values.dark, readFxColor]]
+        .filter(([, v]) => String(v ?? '').trim());
+      if (look.some(([, v, read]) => read(String(v).trim()) === null)) return null;
+      return ['[손전등]', ...split('설명', values.text), ...split('단서', values.clue), ...split('금기', values.taboo),
+        ...look.map(([key, v]) => `${key}: ${String(v).trim()}`)];
+    }
+    case 'device:receive':
+    case 'device:catchball': {
+      const receive = id === 'device:receive';
+      const prompt = oneLine(values.prompt, '');
+      const speed = String(values.speed ?? '').trim();
+      const seconds = speed ? Number(speed) : NaN;
+      const [min, max] = receive ? SPORT_LIMITS.receiveMs : SPORT_LIMITS.catchMs;
+      const ball = String(values.ball ?? '').trim();
+      if (!prompt || SYNTAX_START.test(prompt) || (speed && !(seconds * 1000 >= min && seconds * 1000 <= max)) || (ball && !readFxGlyph(ball))) return null;
+      const outcomes = receive ? [['완벽', values.perfect], ['좋음', values.good], ['놓침', values.miss]] : [['성공', values.success], ['실패', values.fail]];
+      if (outcomes.some(([, v]) => oneLine(v, '') === null)) return null;
+      const tail = [speed ? `${seconds}초` : '', ball].filter(Boolean).join(' | ');
+      return [`[${receive ? '타이밍 맞추기' : '공잡기'}${tail ? `: ${tail}` : ''}] ${prompt}`,
+        ...outcomes.filter(([, v]) => String(v ?? '').trim()).map(([key, v]) => `  ${key}: ${String(v).trim()}`)];
+    }
     case 'device:jigsaw':
       if (!values.text?.trim() || /\]/.test(values.title ?? '')) return null;
       return [values.title?.trim() ? `[조각퍼즐: ${values.title}]` : '[조각퍼즐]', ...split('내용', values.text)];
@@ -234,6 +271,8 @@ export function openPuzzleCopy(item, onInsert) {
     if (!lines) {
       error.textContent = item.id === 'device:tune' ? '대사를 쓰고, 주파수는 88~108 사이 숫자로 써 주세요.'
         : item.id === 'device:jigsaw' ? '내용을 써 주세요. 제목에는 ]를 넣을 수 없어요.'
+        : item.id === 'device:flashlight' ? '단서를 써 주세요. 크기는 작게·보통·크게·아주 크게(또는 24~140), 색은 노랑·달빛·남색 같은 이름이나 #ffcc00처럼 써 주세요.'
+        : item.id === 'device:receive' || item.id === 'device:catchball' ? '안내 문구를 한 줄로 써 주세요. 시간은 초 단위 숫자(예: 1.8), 모양은 이모지 하나로 써 주세요.'
         : item.id === 'paper:managerNote' ? `내용을 한 줄에 한 장씩, 최대 ${COURT_PAGE_LIMIT}장 써 주세요. 제목에는 ], 내용에는 | 를 넣을 수 없어요.`
         : item.id === 'device:scoreboard' ? `24:24 -> 25처럼 목표를 적거나, 23:23처럼 한 줄에 한 점수씩 최대 ${COURT_PAGE_LIMIT}개 써 주세요. 팀 이름에는 ]나 | 를 넣을 수 없어요.`
         : item.id === 'device:youtubeMusic' ? '유튜브 주소, 곡 제목과 초를 확인해 주세요. 끝초는 시작초보다 커야 해요.'

@@ -16,13 +16,13 @@ import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=album1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js';
-import { createReader } from '../../reader/renderer.js?v=authorstyle1';
+import { createReader } from '../../reader/renderer.js?v=fxfree2';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=authorstyle1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=fxfree2';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -32,8 +32,10 @@ import { publishView } from '../views/publish.js?v=vault1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=authorstyle1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine } from './effect-library.js?v=unified1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=fxfree2';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=fxfree2';
+import { fxOptionsTail } from '../../engine/effect-options.js';
+import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
 import { lineRange, reviewDraft } from './draft-review.js?v=album1';
@@ -903,10 +905,17 @@ function showLibraryPreview(item, screen, event, settings, line = '') {
   const plain = line.replace(/^(?:\s*\[[^\]]+\]\s*)+/, '').trim();
   let rows = item.forms?.[0]?.lines ?? [];
   if (item.id === 'fx:blackout') {
-    const { hold, timing } = settings?.() ?? {};
-    rows = timing === 'together' ? [`[암전: ${(hold ?? 420) / 1000}초] ${plain || '불이 꺼졌다.'}`]
-      : [`[암전: ${(hold ?? 420) / 1000}초]`, plain || '불이 꺼졌다.'];
-  } else if (plain && item.cinematic) rows = [`[화면: ${item.cinematic}] ${plain}`];
+    const { hold, timing, color } = settings?.() ?? {};
+    const tag = blackoutTagFor(hold ?? 420, color);
+    rows = timing === 'together' ? [`${tag} ${plain || '불이 꺼졌다.'}`] : [tag, plain || '불이 꺼졌다.'];
+  } else if (item.cinematic) {
+    // 고른 색·길이로 미리 보기
+    const tag = `[화면: ${item.cinematic}${fxOptionsTail(settings?.() ?? {})}]`;
+    rows = plain ? [`${tag} ${plain}`] : rows.map((row) => row.replace(`[화면: ${item.cinematic}]`, tag));
+  } else if (item.screenWord) {
+    const tag = `[효과: ${item.screenWord}${fxOptionsTail(settings?.() ?? {})}]`;
+    rows = plain && !rows[0]?.endsWith(']') ? [`${tag} ${plain}`] : rows.map((row) => row.replace(`[효과: ${item.screenWord}]`, tag));
+  }
   else if (plain && item.cut) rows = [`[전환: ${item.cut}]`, plain];
   else if (plain && item.id === 'fx:type') rows = [`[타자] ${plain}`];
   const { story: demo, errors } = rows.length
@@ -966,12 +975,21 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
           return insertSound(text, start, end, item.label, extra);
         }
         if (mode === 'blackout') {
-          if (extra?.timing === 'before') return insertBoardBlock(text, lineStart, `[암전: ${extra.hold / 1000}초]`);
-          return applyTool(text, start, end, 'blackout', { blackoutHoldMs: extra?.hold });
+          if (extra?.timing === 'before') return insertBoardBlock(text, lineStart, blackoutTagFor(extra.hold, extra.color));
+          return applyTool(text, start, end, 'blackout', { blackoutHoldMs: extra?.hold, blackoutColor: extra?.color });
         }
         if (mode === 'tool') return applyTool(text, start, end, item.tool, { speaker: state.speaker });
         if (mode === 'cut') return wrapCutLine(text, start, end, item.cut);
-        if (mode === 'cinematic' || (editBlock && mode === 'form' && item.cinematic)) return wrapScreenLine(text, start, end, item.cinematic);
+        if (mode === 'screenfx') return wrapEffectLine(text, start, end, item.screenWord, fxOptionsTail(extra ?? {}));
+        if (editBlock && mode === 'form' && item.screenWord && !lines?.[0]?.endsWith(']')) {
+          const tail = /^\[효과\s*[:：][^|\]]*((?:\|[^\]]*)?)\]/.exec(lines?.[0] ?? '')?.[1]?.trimEnd() ?? '';
+          return wrapEffectLine(text, start, end, item.screenWord, tail ? ` ${tail}` : '');
+        }
+        if (mode === 'cinematic') return wrapScreenLine(text, start, end, item.cinematic, fxOptionsTail(extra ?? {}));
+        if (editBlock && mode === 'form' && item.cinematic) {
+          const tail = /^\[화면\s*[:：][^|\]]*((?:\|[^\]]*)?)\]/.exec(lines?.[0] ?? '')?.[1]?.trimEnd() ?? '';
+          return wrapScreenLine(text, start, end, item.cinematic, tail ? ` ${tail}` : '');
+        }
         if (insertAt !== null || editBlock) return insertBoardBlock(text, insertAt ?? editBlock.end, lines.join('\n'));
         return insertScreenTemplate(text, start, lines);
       };
@@ -1521,7 +1539,9 @@ const SYNTAX = [
   ['[공지: 기본] 내용', '별도 [공지] 버튼에서 기본·푸시·경고·토스트·위젯·시계·재난·퀘스트 연출을 골라 넣을 수 있어요. 기존 [공지]와 [공지: 낡은, 제목] 안내문은 그대로예요.'],
   ['[알림: 카톡] 최종수 | 우산 없냐? | 17:05', '대화방을 열지 않는 카톡 알림. 시간은 생략해도 돼요.'],
   ['[시계: 01:14 | 12월 5일 토요일 | 배터리 3%]', '이야기 속 폰 시계. 시간만 적어도 돼요. 탭해 켜고, 다시 탭하거나 아래로 밀어 닫아요.'],
-  ['[암전: 2초] 문장 / [흔들림] 문장', '암전은 완전히 검어진 뒤 유지 시간 0~10초 (시간을 빼면 기존 기본값). 흔들림은 문장이 나오는 순간 시작'],
+  ['[암전: 2초 | 짙은빨강] 문장 / [흔들림] 문장', '암전은 완전히 어두워진 뒤 유지 시간 0~10초, | 뒤에 색 (빨강·남색·핏빛 같은 이름이나 #2a0010). 둘 다 빼도 돼요. 흔들림은 문장이 나오는 순간 시작'],
+  ['[효과: 꽃잎 | 🍁 | 많이] 문장', '날씨 입자(비·눈·꽃잎·낙엽·하트·반짝임·별·반딧불·꽃가루·핏방울·거품·불씨)는 모양 이모지·양(조금·보통·많이·아주 많이)·색·길이, 덮개(번쩍·붉은번쩍·하얘짐·두근·설렘·눈부심·스포트라이트·깜빡임·먹물)는 색·길이. 노이즈·사이렌·유리깨짐·쿵·어지러움·지진·물결·되감기·진동은 이름만. 문장을 빼면 효과만 나와요'],
+  ['[화면: 문틈 빛 | 노랑 | 3초] 문장', '화면 효과에 색과 길이를 붙여요 (둘 다 선택). 색 이름: 빨강 주황 노랑 초록 하늘 파랑 보라 분홍 하양 검정 햇빛 달빛 촛불 네온 핏빛 남색 … 또는 #ffcc00'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],
   ['[글자바뀜: 처음 문장 | 바뀔 문장]', '처음 문장이 2초 뒤(탭하면 바로) 지지직 하며 바뀐 문장으로 고정'],
   ['[안내문: 제목] / [벽보: 제목] / [공지: 제목]', '아래 줄(빈 줄 전까지)이 안내문 카드. 1. 2. 번호 목록, *별표* 글과 「절대」「주의:」 줄은 붉은 잉크. [안내문: 낡은, 제목]은 바랜 종이'],
@@ -1544,7 +1564,7 @@ const SYNTAX = [
   ['[시스템] (아래 여러 줄)', '이야기 속 시스템창. 실제 휴대폰·OS 알림처럼 보이지 않아요'],
   ['[검열삭제: 이름] 겉 글 | 비밀 글', '검은 매직 줄을 손가락으로 60% 넘게 문질러야 비밀 글이 보여요. 이름을 쓰면 다 지웠을 때 「검열_이름」 기억. 문장 속 [[검열: 비밀]]도 돼요'],
   ['[주파수: 98.5]', '라디오 다이얼. 범위: 88.0 ~ 108.0 · 성공대사: … · 성공: #장면 · 오차: 0.3 · 기억: …. 가까울수록 잡음이 걷히고, 맞춘 채 1초면 성공대사가 손글씨로. 「주파수_98_5」 기억'],
-  ['[손전등]', '어둠 속을 손가락 불빛으로 비추기. 단서: … · 금기: … · 금기이동: #장면 · 설명: · 성공: #장면 · 기억: …. 단서를 찾으면 「단서_…」, 금기를 0.8초 비추면 「금기_…」 기억 + 금기이동'],
+  ['[손전등]', '어둠 속을 손가락 불빛으로 비추기. 단서: … · 금기: … · 금기이동: #장면 · 설명: · 성공: #장면 · 기억: … · 크기: 작게/보통/크게/아주 크게 (또는 24~140) · 빛: 불빛 색 · 어둠: 어둠 색. 단서를 찾으면 「단서_…」, 금기를 0.8초 비추면 「금기_…」 기억 + 금기이동'],
   ['[조각퍼즐: 찢어진 약도]', '돌아간 종이 4조각을 탭해서 바로 세우기. 내용: … · 성공: #장면 · 기억: …. 맞추면 「퍼즐_찢어진_약도」 기억'],
   ['[사진첩: 제목] (아래 여러 줄)', '표지를 펼치고 한 장씩 넘기는 앨범. 사진: img-… | 메모 / 사진: 사진 없이 장면 글 / 마지막: 빈 장의 글 (최대 8장, 빈 줄까지)'],
   ['[젖은 시야] 글 / [젖은 시야: 3] 글', '눈물로 화면 가장자리가 뿌옇게 번져요. 독자가 화면을 탭할 때마다 눈을 깜빡여 조금씩 걷히고, 숫자만큼 깜빡이면 넘어가요 (기본 2번)'],
@@ -1568,13 +1588,13 @@ const SYNTAX = [
   ['[타임아웃] / [시합 종료]', '서로 다른 휘슬과 경기 안내를 띄워요. 뒤에 보여 줄 글을 붙일 수 있어요.'],
   ['[유튜브노래: URL | 시작초 | 끝초 | 곡제목]', '이어폰 나눠 끼기 카드에서 독자가 누르면 재생해요.'],
   ['[테이핑: 검지] 끝난 뒤 보여 줄 문장', '손이 올라오면 탭으로 감아요. 손목·검지·중지·약지·새끼손가락을 고를 수 있어요.'],
-  ['[리시브: 1800] 안내', '원이 겹칠 때 눌러요. 아래에 완벽:, 좋음:, 놓침: 반응과 이동·기억을 적을 수 있어요.'],
+  ['[타이밍 맞추기: 1800 | 🏀] 안내', '다가오는 모양이 원과 겹칠 때 눌러요. 이모지를 빼면 배구공 ([리시브]도 그대로 돼요). 아래에 완벽:, 좋음:, 놓침: 반응과 이동·기억을 적을 수 있어요.'],
   ['[하이파이브: 상대 이름] 안내', '손바닥을 위로 쓸어 올려요. 아래에 대사:, 기억:을 붙일 수 있어요.'],
   ['[응원게이지: 6 | 15] 안내', '초와 목표 탭 수를 적어요. 빠르게 눌러 응원을 채우고, 성공·실패 반응을 나눠요.'],
   ['[눈맞춤: 3] 안내', '3초 홀드가 성공, 그 전에 놓으면 실패예요. 아래에 성공:, 실패:, 성공이동:, 실패이동: 등을 들여 쓸 수 있어요.'],
   ['[창문그림: 반쪽 하트] 안내', '버스 창문 오른쪽에 선을 이어 그려요. 성공:, 성공기억:을 붙일 수 있어요.'],
   ['[작전타임: 15 | 순서]', '순서 또는 움직임. 아래에 아이템: 수건 | 물병 | 얼음팩. 시간이 지나도 호감도는 깎이지 않아요.'],
-  ['[공잡기: 2200] 안내', '2200밀리초 동안 다가오는 공을 탭해요. 아래에 성공:, 실패:, 성공이동:, 실패이동:을 붙일 수 있어요.'],
+  ['[공잡기: 2200 | ⚽] 안내', '2200밀리초 동안 다가오는 공을 탭해요. | 뒤 이모지로 공 모양을 바꿔요 (선택). 아래에 성공:, 실패:, 성공이동:, 실패이동:을 붙일 수 있어요.'],
   ['[MVP수첩: 기록지 제목]', '아래에 기록:, 질문:, 후보: 이름을 들여 써요. 후보마다 -> #장면이나 다음 줄에 후보 기억:을 붙일 수 있어요.'],
   ['[매니저 노트: 연습 일지] 첫 장 | 둘째 장', '노트 장을 | 로 나눠 쓰면 독자가 직접 넘겨요. 최대 8장.'],
   ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요. 내용 아래 「낙서: 흘림 | 글」을 쓰면 넘기기 전 지난 장에 다른 글씨체 낙서가 보여요 (흘림·동글·꾹꾹·빨간펜). 「눈물: 2」는 쓰는 도중 눈물이 떨어져 글씨가 번지고, ~~지운 말~~은 쓰고 나서 줄이 그어져요.'],
