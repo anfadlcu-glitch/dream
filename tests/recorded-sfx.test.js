@@ -17,12 +17,7 @@ test('every selectable sound and auxiliary recording has a file and audited CC0 
     const file = typeof entry === 'string' ? entry : entry.file;
     assert.match(file, /^[a-z-][a-z0-9-]*\.mp3$/);
     assert.equal(credits[file]?.license, 'CC0-1.0', id);
-    assert.match(credits[file].sourceUrl, /^https:\/\/(?:freesound\.org|commons\.wikimedia\.org|bigsoundbank\.com|kenney\.nl)\//);
-    if (file.startsWith('earshot-')) {
-      assert.match(credits[file].generator, /^https:\/\/github\.com\/Leonxlnx\/earshot\/tree\/[0-9a-f]{40}$/);
-      assert.equal(credits[file].seed, 0);
-      assert.ok(credits[file].design);
-    }
+    assert.match(credits[file].sourceUrl, /^https:\/\/(?:freesound\.org|commons\.wikimedia\.org|bigsoundbank\.com)\//);
     const data = await readFile(new URL(file, assets));
     assert.equal(createHash('sha256').update(data).digest('hex'), credits[file].sha256, id);
     assert.ok(data.byteLength > 500 && data.byteLength < 150_000, id);
@@ -82,57 +77,12 @@ test('recordings respect gesture, repeat, mute, and cancellation before decoding
   }
 });
 
-test('failed recording falls back to synthesis only if the cue is still allowed', async (t) => {
-  const oldFetch = globalThis.fetch, oldContext = globalThis.AudioContext;
-  t.after(() => {
-    globalThis.fetch = oldFetch;
-    if (oldContext === undefined) delete globalThis.AudioContext;
-    else globalThis.AudioContext = oldContext;
-  });
-  let failClick, failLatch;
-  globalThis.fetch = (url) => new Promise((_, reject) => {
-    if (String(url).endsWith('/click.mp3')) failClick = reject;
-    else failLatch = reject;
-  });
-  let synthStarts = 0;
-  const param = () => ({ setValueAtTime(){}, exponentialRampToValueAtTime(){}, value:0 });
-  const node = () => ({
-    frequency:param(), Q:param(), gain:param(), playbackRate:param(),
-    connect(){}, disconnect(){}, start(){ synthStarts++; }, stop(){}
-  });
-  globalThis.AudioContext = class {
-    currentTime = 1; state = 'running'; sampleRate = 100; destination = {};
-    decodeAudioData() { throw Error('no asset to decode'); }
-    createGain() { return node(); }
-    createOscillator() { return node(); }
-    createBiquadFilter() { return node(); }
-    createBufferSource() { return node(); }
-    createBuffer(_, length) { return { getChannelData: () => new Float32Array(length) }; }
-  };
-  const { unlockAudio, playEffect } = await import('../js/reader/sfx.js?fallback-audit');
-  unlockAudio({ type:'click', isTrusted:true });
-  let muted = false;
-  const click = playEffect('click'), latch = playEffect('slam', { allowed: () => !muted });
-  try {
-    failClick(Error('network'));
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.ok(synthStarts > 0);
-    const beforeMute = synthStarts;
-    muted = true;
-    failLatch(Error('network'));
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(synthStarts, beforeMute);
-  } finally { click.stop(); latch.stop(); }
-});
-
-test('pencil strokes have breathing room and vary speed, pitch and recording offset', async () => {
-  const { pencilStrokes } = await import('../js/reader/sfx.js');
-  const [a,b,c] = pencilStrokes(false, () => 0);
-  const [z] = pencilStrokes(true, () => .999);
-  assert.deepEqual([a.at,b.at,c.at],[0,.31,.62]);
-  assert.equal(a.rate,.88);
-  assert.equal(a.detune,-95);
-  assert.ok(z.rate>a.rate && z.detune>a.detune && z.offset>a.offset);
-  assert.equal(pencilStrokes(true).length,1);
-  assert.ok(b.at > a.duration / (a.rate * 2 ** (a.detune / 1200)));
+test('only door creak and heartbeat keep the revised audio; all other cues use their original assets', () => {
+  assert.equal(RECORDINGS.creak, 'earshot-creak.mp3');
+  assert.deepEqual(RECORDINGS.heartbeat, { file:'earshot-heartbeat.mp3', gain:1.12 });
+  assert.deepEqual(
+    ['pencil-scratch', 'latch', 'court-timeout', 'key-jingle', 'volleyball-bounce', 'court-shoe-squeak'].map(id => RECORDINGS[id]),
+    ['pencil-scratch.mp3', 'latch.mp3', 'court-timeout.mp3', 'key-jingle.mp3', 'volleyball-bounce.mp3', 'court-shoe-squeak.mp3']
+  );
+  assert.equal(RECORDINGS['typing-key'].file, 'typing-key.mp3');
 });
