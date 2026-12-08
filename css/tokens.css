@@ -1321,3 +1321,19 @@
   --category-card: #28332e; --category-edge: #52685a; --category-mark: #c2d9c9;
   --category-active: #b7d2be; --category-on-active: #212e24;
 }
+
+
+/* Reader-selected prose ink and the quick settings dock. */
+:root {
+  --reader-ink: var(--color-text);
+  --reader-ink-contrast: #111114;
+  --reader-ink-sepia: #65412f;
+  --reader-ink-navy: #273d62;
+  --color-reader-typography-shadow: rgb(0 0 0 / .14);
+}
+:root[data-mode='dark'] body[data-theme='default'],
+body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [data-theme='horror'], [data-theme='cyber'], [data-theme='library']) {
+  --reader-ink-contrast: #fffcf7;
+  --reader-ink-sepia: #f0c9a6;
+  --reader-ink-navy: #b9cef7;
+}
