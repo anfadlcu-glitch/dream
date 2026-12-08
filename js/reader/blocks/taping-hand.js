@@ -8,32 +8,35 @@ const OPEN_BARE = [
 ];
 const FIST_ART = new URL('../../../assets/illustrations/court-fist-ink.png', import.meta.url).href;
 
-// Four coordinates describe the top and bottom edges of each wrap. Curves
-// follow the existing ink contours, instead of growing a generic white badge.
+// Each quad follows the visible finger pad, not the other side of the hand
+// or the thumb in front of a curled finger. Curvature is pose-specific.
 const OPEN = {
-  index: [[621, 264], [684, 250], [706, 301], [639, 326]],
-  middle: [[720, 244], [782, 233], [799, 289], [732, 307]],
-  ring: [[811, 269], [864, 258], [882, 306], [823, 324]],
-  pinky: [[879, 326], [935, 336], [937, 376], [882, 368]],
-  wrist: [[695, 693], [933, 645], [951, 704], [751, 755]],
+  index: { quad: [[625, 263], [680, 248], [701, 297], [641, 316]], bow: 9 },
+  middle: { quad: [[724, 246], [782, 236], [797, 284], [738, 296]], bow: 8 },
+  ring: { quad: [[806, 268], [864, 257], [879, 301], [819, 313]], bow: 7 },
+  pinky: { quad: [[873, 322], [916, 309], [931, 350], [885, 364]], bow: 6 },
+  wrist: { quad: [[694, 688], [929, 650], [953, 701], [743, 751]], bow: 14 },
 };
 const CLOSED = {
-  index: [[1201, 269], [1246, 270], [1274, 327], [1233, 337]],
-  middle: [[1101, 363], [1144, 331], [1201, 415], [1176, 449]],
-  ring: [[1075, 422], [1103, 394], [1176, 460], [1153, 506]],
-  pinky: [[1057, 493], [1073, 464], [1147, 525], [1117, 557]],
-  wrist: [[1201, 687], [1440, 607], [1476, 672], [1249, 757]],
+  index: { quad: [[1189, 284], [1234, 272], [1258, 323], [1214, 337]], bow: 6 },
+  middle: { quad: [[1093, 367], [1129, 337], [1177, 391], [1153, 430]], bow: 6 },
+  ring: { quad: [[1072, 424], [1097, 395], [1148, 441], [1122, 479]], bow: 5 },
+  pinky: { quad: [[1061, 488], [1081, 457], [1124, 499], [1101, 535]], bow: 5 },
+  wrist: { quad: [[1202, 677], [1434, 612], [1471, 663], [1243, 733]], bow: 12 },
 };
+let maskSequence = 0;
 
-function bandAt([[lx, ly], [rx, ry], [brx, bry], [blx, bly]], n) {
-  const at = (a, b, t) => Math.round(a + (b - a) * t);
+function bandAt({ quad: [[lx, ly], [rx, ry], [brx, bry], [blx, bly]], bow }, n) {
+  const at = (a, b, t) => a + (b - a) * t;
   const edge = (t) => [at(lx, blx, t), at(ly, bly, t), at(rx, brx, t), at(ry, bry, t)];
   const [a, b, c, d] = edge(n / 3);
   const [e, f, g, h] = edge((n + 1) / 3);
-  const bow = Math.min(29, Math.abs(c - a) * .22);
-  return `M${a} ${b} Q${(a + c) / 2} ${(b + d) / 2 - bow} ${c} ${d}
-    Q${(c + g) / 2 + 1} ${(d + h) / 2} ${g} ${h}
-    Q${(e + g) / 2} ${(f + h) / 2 - bow} ${e} ${f} Z`;
+  // Bend across the finger, perpendicular to the seam, even on a tilted fist.
+  const length = Math.hypot(c - a, d - b) || 1;
+  const dx = (d - b) / length * bow;
+  const dy = -(c - a) / length * bow;
+  return `M${a} ${b} Q${(a + c) / 2 + dx} ${(b + d) / 2 + dy} ${c} ${d}
+    L${g} ${h} Q${(e + g) / 2 + dx} ${(f + h) / 2 + dy} ${e} ${f} Z`;
 }
 
 function pose(name, bounds, target) {
@@ -41,12 +44,18 @@ function pose(name, bounds, target) {
   const wraps = (open ? OPEN : CLOSED)[target];
   const base = open ? inkSheet()
     : inkNode('image', { href: FIST_ART, x: 1032, y: 70, width: 493, height: 894 });
+  const [x, y, width, height] = bounds.split(' ');
+  const mask = `court-tape-skin-${++maskSequence}`;
+  const clip = inkNode('mask', { id: mask, x, y, width, height, maskUnits: 'userSpaceOnUse', 'mask-type': 'alpha' },
+    base.cloneNode(true));
   return inkView(bounds, `th-svg th-pose th-${name}`, base,
-    ...(open ? [
-      inkNode('path', { d: OPEN_BARE[0], class: 'th-bare' }),
-      inkNode('path', { d: OPEN_BARE[1], class: 'th-edge' }),
-    ] : []),
-    ...[0, 1, 2].map(n => inkNode('path', { d: bandAt(wraps, n), class: `th-wrap th-wrap-${n + 1}` })));
+    inkNode('defs', {}, clip),
+    inkNode('g', { mask: `url(#${mask})` },
+      ...(open ? [
+        inkNode('path', { d: OPEN_BARE[0], class: 'th-bare' }),
+        inkNode('path', { d: OPEN_BARE[1], class: 'th-edge' }),
+      ] : []),
+      ...[0, 1, 2].map(n => inkNode('path', { d: bandAt(wraps, n), class: `th-wrap th-wrap-${n + 1}` }))));
 }
 
 export function createTapingHand(target) {
