@@ -1,5 +1,5 @@
 import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=pencilvar1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=pencilpool1';
 export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 
 /**
@@ -36,6 +36,14 @@ export function blockSound(block) {
     (block?.type === 'narration' && block.screenFx === 'heartbeat') ? 'heartbeat' : null;
 }
 
+const PENCIL_TAKES = ['pencil-scratch', 'pencil-light', 'pencil-slow', 'pencil-firm'];
+let lastPencilTake = null;
+function nextPencilTake() {
+  const choices = PENCIL_TAKES.filter((take) => take !== lastPencilTake);
+  lastPencilTake = choices[Math.floor(Math.random() * choices.length)];
+  return lastPencilTake;
+}
+
 /** Read ahead silently: no AudioContext and no audio until the reader taps. */
 export function prefetchSceneSounds(scene) {
   const ids = new Set();
@@ -46,6 +54,7 @@ export function prefetchSceneSounds(scene) {
     for (const id of IMPLICIT_SOUNDS[block.type] ?? []) ids.add(id);
   }
   if (ids.has('knock')) { ids.add('knock-2'); ids.add('knock-3'); }
+  if (ids.has('pencil-scratch')) PENCIL_TAKES.slice(1).forEach(id => ids.add(id));
   for (const id of [...ids].filter((id) => hasRecording(id)).slice(0, 15)) {
     if (audio && hasRecording(id, audio)) {
       const clip = loadRecording(audio, id);
@@ -705,16 +714,16 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
       const beat = Number.isFinite(spacing) ? Math.max(0.2, Math.min(1, spacing)) : 0.45;
       const start = a.currentTime;
       if (recorded && id === 'pencil-scratch') {
-        // Keep the complete original recording. A small pitch and speed change
-        // on each take gives variation without turning the strokes into clicks.
+        const takes = Array.isArray(recorded) ? recorded : [recorded];
         let end = start;
-        for (let i = 0; i < count; i++) {
+        takes.forEach((take, i) => {
           const at = end + (i ? .15 : 0);
           const rate = .9 + .13 * Math.random();
           const cents = -55 + 110 * Math.random();
-          sources.push(playSample(a, recorded, bus, at, recorded.duration, { rate, cents }));
-          end = at + recorded.duration / (rate * 2 ** (cents / 1200));
-        }
+          const source = playSample(a, take, bus, at, take.duration, { rate, cents });
+          sources.push(source);
+          end = at + take.duration / (rate * 2 ** ((source.detune ? cents : 0) / 1200));
+        });
         cleanup = setTimeout(stop, (end - start) * 1000 + 90);
       } else if (recorded) {
         const knock = id === 'knock';
@@ -738,6 +747,18 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
   };
   const prepare = () => {
     if (stopped || !allowed()) return;
+    if (id === 'pencil-scratch' && hasRecording(id, a)) {
+      const takes = Array.from({ length: count }, () => {
+        const take = nextPencilTake();
+        const clip = loadRecording(a, take);
+        // If a new asset is missing, keep the original cue available.
+        return typeof clip?.then === 'function' && take !== id
+          ? Promise.resolve(clip).catch(() => loadRecording(a, id)) : clip;
+      });
+      if (takes.some((clip) => typeof clip?.then === 'function')) void Promise.all(takes).then(play).catch(() => play());
+      else play(takes);
+      return;
+    }
     const clip = loadRecording(a, id);
     if (clip && id === 'knock') {
       const clips = [clip, loadRecording(a, 'knock-2') || clip, loadRecording(a, 'knock-3') || clip];
