@@ -15,6 +15,7 @@
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
+import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -603,7 +604,14 @@ export function drawFlashlight(block, ctx) {
   const clue = marker('fl-clue', '단서', spots.clue);
   const taboo = block.taboo ? marker('fl-taboo', '주의', spots.taboo) : null;
   const dark = el('div', { class: 'fl-dark', 'aria-hidden': 'true' });
-  const room = el('div', { class: 'fl-room', tabindex: '0', role: 'application', 'aria-label': '어두운 방. 손가락으로 불빛을 대고 잠깐 기다려 보세요. 키보드는 방향키로 움직이고 스페이스를 길게 누르세요.' }, clue, taboo, dark);
+  // 작가가 정한 불빛 크기·빛 색·어둠 색
+  const radius = fxSize(block.lightSize) ?? 44;
+  const glow = fxRgba(block.lightColor, 0.38);
+  const night = fxColor(block.darkColor);
+  const room = el('div', { class: 'fl-room', tabindex: '0', role: 'application', 'aria-label': '어두운 방. 손가락으로 불빛을 대고 잠깐 기다려 보세요. 키보드는 방향키로 움직이고 스페이스를 길게 누르세요.',
+    vars: { '--fl-r': `${radius}px`, ...(glow ? { '--fl-glow': glow } : {}),
+      ...(night ? { '--color-dark-room': night, '--color-dark-room-edge': fxRgba(night, 0.78) } : {}) } }, clue, taboo, dark);
+  const slack = Math.max(8, 16 + (radius - 44) * 0.6);
   const box = el('section', { class: 'b-flash' },
     block.text ? el('p', { class: 'fl-caption', text: ctx.text(block.text) }) : null,
     room);
@@ -666,7 +674,7 @@ export function drawFlashlight(block, ctx) {
   const hits = (node, x, y) => {
     if (!node) return false;
     const r = node.getBoundingClientRect();
-    return x > r.left - 16 && x < r.right + 16 && y > r.top - 16 && y < r.bottom + 16;
+    return x > r.left - slack && x < r.right + slack && y > r.top - slack && y < r.bottom + slack;
   };
   let pointer = null;
   let frame = 0;

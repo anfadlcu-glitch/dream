@@ -29,6 +29,7 @@
   z-index: 1; border: 1px solid var(--color-notice-ink);
   box-shadow: 0 0 0 1px var(--color-notice-paper);
 }
+.sr-emoji { display: grid; place-items: center; font-size: 52px; line-height: 1; filter: none; }
 .sr-judged .sr-ball { opacity: 0; }
 .sr-cheer-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
 .sr-meter { height: 12px; overflow: hidden; border: 1px solid var(--color-notice-line); border-radius: 999px; }

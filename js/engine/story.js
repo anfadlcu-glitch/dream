@@ -22,6 +22,7 @@ import { resolveSoundEffect } from './sound-names.js?v=heartbeatcue1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
+import { fxColor, fxMs, fxSize, fxGlyph } from './effect-options.js';
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
@@ -359,6 +360,14 @@ export function prepareStory(raw) {
         if (hold !== null && ((b.type === 'effect' && b.effect === 'blackout') ||
             (b.type === 'narration' && (b.fx === 'blackout' || b.screenFx === 'blackout')))) b.blackoutHoldMs = hold;
         else delete b.blackoutHoldMs;
+      }
+      // 작가가 정한 연출 색·길이: 맞는 자리에만, 정해진 모양으로만 남김
+      const cinematicHere = cinematicEffect(b.type === 'effect' ? b.effect : b.screenFx);
+      const blackoutHere = (b.type === 'effect' && b.effect === 'blackout') || (b.type === 'narration' && (b.fx === 'blackout' || b.screenFx === 'blackout'));
+      for (const [key, check, ok] of [['screenColor', fxColor, cinematicHere && cinematicHere.id !== 'cctv-skip'], ['screenMs', fxMs, cinematicHere], ['blackoutColor', fxColor, blackoutHere]]) {
+        if (b[key] === undefined) continue;
+        const value = ok ? check(b[key]) : null;
+        if (value === null) delete b[key]; else b[key] = value;
       }
       if (b.type === 'choice' && b.timeLimit !== undefined) {
         const t = Number(b.timeLimit);
@@ -846,6 +855,10 @@ function normalizeSport(b) {
   if (b.type === 'eyecontact') b.seconds = sportInteger(b.seconds, SPORT_LIMITS.eyeSeconds);
   if (b.type === 'catchball') b.durationMs = sportInteger(b.durationMs, SPORT_LIMITS.catchMs);
   if (b.type === 'receive') b.speedMs = sportInteger(b.speedMs, SPORT_LIMITS.receiveMs);
+  if (b.type === 'receive' || b.type === 'catchball') {
+    const ball = fxGlyph(b.ball);
+    if (ball) b.ball = ball; else delete b.ball;
+  }
   if (b.type === 'highfive') {
     b.character = str(b.character, SPORT_LIMITS.title).trim();
     b.text = str(b.text, SPORT_LIMITS.prompt);
@@ -907,6 +920,8 @@ function normalizeHorror(b) {
   }
   if (b.type === 'flashlight') {
     b.text = str(b.text, 500);
+    if (b.lightSize !== undefined) { const size = fxSize(b.lightSize); if (size === null) delete b.lightSize; else b.lightSize = size; }
+    for (const key of ['lightColor', 'darkColor']) if (b[key] !== undefined && !fxColor(b[key])) delete b[key];
     b.clue = str(b.clue, 200);
     b.correct = branch(b.correct);
     if (b.taboo !== undefined && str(b.taboo, 200)) {

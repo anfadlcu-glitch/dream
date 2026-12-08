@@ -515,3 +515,17 @@ body.write-page #app { max-width: none; padding: 0; }
 .editor textarea.wb-inline.fmt-tone-gold { color: var(--color-gold); }
 .editor textarea.wb-inline.fmt-tone-gray { color: var(--color-text-muted); }
 .editor textarea.wb-inline.fmt-tone-accent { color: var(--color-accent); }
+
+/* 연출 색·길이 고르기 (화면 효과·암전) */
+.w-look { flex-basis: 100%; display: grid; gap: 8px; margin: 2px 0 4px; }
+.w-look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--color-text-soft); }
+.w-look-label { min-width: 4.5em; }
+.w-look-row input[type=number] { width: 7.5em; min-height: 36px; }
+.w-look-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.w-look-chip {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--chip, transparent); border: 1px solid var(--color-border-strong);
+}
+.w-look-chip.w-look-default { width: auto; padding: 0 10px; border-radius: 999px; font: inherit; font-size: 0.8rem; color: var(--color-text); }
+.w-look-chip[aria-pressed='true'], .w-look-custom.on { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.w-look-custom { width: 34px; height: 30px; padding: 0; border: 1px solid var(--color-border-strong); border-radius: 8px; background: transparent; cursor: pointer; }

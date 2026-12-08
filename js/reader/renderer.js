@@ -725,14 +725,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const cinematic = CINEMATIC_BLOCKS.includes(block.type) && cinematicEffect(block.screenFx);
     if (cinematic) return (line, ctx) => {
       const result = draw(line, ctx);
-      drawCinematic(cinematic, { ...ctx, playOnce: undefined });
+      drawCinematic(cinematic, { ...ctx, playOnce: undefined }, { color: line.screenColor, ms: line.screenMs });
       return result;
     };
     if (block.type !== 'narration' || !INLINE_SCREEN_EFFECTS.includes(block.screenFx)) return draw;
     return async (line, ctx) => {
       if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
       // Start with the paragraph, but leave the paragraph's own sound in charge of timing.
-      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs }, { ...ctx, playOnce: undefined });
+      const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs, blackoutColor: line.blackoutColor }, { ...ctx, playOnce: undefined });
       await Promise.all([draw(line, ctx), visual]);
     };
   }

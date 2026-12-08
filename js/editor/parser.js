@@ -26,6 +26,8 @@
  *   {{글꾸: 밑줄}}낱말{{/글꾸}}       선택한 낱말만 꾸미기 (본문에는 태그가 안 보여요)
  *   [글꾸미기: 밑줄, 민트 형광펜] 글   줄 전체의 글씨·표시·형광펜·문단 스타일
  *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
+ *   [화면: 문틈 빛 | 노랑 | 3초] 지문   색(이름·#hex)과 길이를 '|'로 덧붙이기 (둘 다 선택)
+ *   [암전: 2초 | 짙은빨강] 지문        암전 유지 시간과 색
  *   [소리: 노크] 똑. 똑. 똑.     합성 효과음 (한 줄 단독 또는 글자 연출과 함께)
  *   [매니저 노트: 연습 일지] 첫 장 | 둘째 장   독자가 한 장씩 넘기는 수첩
  *   [타임아웃] / [시합 종료] 뒤에 붙여 보여 줄 글 (선택)   휘슬과 경기 안내
@@ -36,10 +38,10 @@
  *   [눈맞춤: 3] 시선을 피하지 않고 바라보기     초 단위. 계속 누르고 있으면 성공
  *   [창문그림: 반쪽 하트] 빈 곳에 이어 그려 보기
  *   [작전타임: 15 | 순서] / 움직임     초 단위. 아래에 아이템: 수건 | 물병 | 얼음팩
- *   [공잡기: 2200] 날아오는 공을 잡아 보기     밀리초 단위 또는 2.2초
+ *   [공잡기: 2200 | ⚽] 날아오는 공을 잡아 보기     밀리초 단위 또는 2.2초, 공 모양 이모지 (선택)
  *   [MVP수첩: 오늘의 경기 기록지]      아래에 기록: / 질문: / 후보: 이름 -> #장면
  *     성공: · 실패: (반응) / 성공이동: · 실패이동: / 성공기억: · 실패기억: (작전타임 실패는 숫자를 줄이지 않음)
- *   [리시브: 1800] 안내    완벽:, 좋음:, 놓침: (각각 이동·기억 사용 가능)
+ *   [타이밍 맞추기: 1800 | 🏀] 안내    완벽:, 좋음:, 놓침: (각각 이동·기억 사용 가능). 이모지를 안 쓰면 배구공 ([리시브]도 그대로 됨)
  *   [하이파이브: 상대 이름] 안내   대사:, 기억:
  *   [응원게이지: 6 | 15] 안내    초 | 목표 탭 수. 성공:, 실패:, 이동·기억
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
@@ -113,6 +115,7 @@ import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS } from '../engine/story.js?v=heartbeatcue1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
+import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
 import { IMAGE_ID } from '../engine/image-assets.js';
@@ -538,7 +541,8 @@ export function parseStory(source, options = {}) {
   };
 
   const startSport = (name, arg, prompt, line, cond) => {
-    const type = name === '버저비터' ? 'qte' : Object.entries(SPORT_LABELS).find(([, label]) => label.toLowerCase() === name.toLowerCase())?.[0];
+    const type = name === '버저비터' ? 'qte' : name === '리시브' ? 'receive'
+      : Object.entries(SPORT_LABELS).find(([, label]) => label.replace(/\s+/g, '').toLowerCase() === name.replace(/\s+/g, '').toLowerCase())?.[0];
     /** @type {any} */
     let block = { type, prompt, ...Object.fromEntries(outcomeKeys(type).map((key) => [key, { effects: [] }])) };
     if (type === 'qte') {
@@ -550,7 +554,20 @@ export function parseStory(source, options = {}) {
       block.success = { effects: [] };
       block.fail = { effects: [] };
     }
-    if (type === 'receive') block.speedMs = sportTime(arg, SPORT_LIMITS.receiveMs, line, 'ms',
+    // [타이밍 맞추기: 1800 | 🏀] / [공잡기: 2.2초 | ⚽] → 시간과 공 모양 (이모지)
+    const ballArg = () => {
+      let time = '';
+      const rest = [];
+      for (const part of arg.split('|').map((v) => v.trim()).filter(Boolean)) {
+        if (!time && !readFxOptions([part], ['glyph']).options.glyph) time = part;
+        else rest.push(part);
+      }
+      const { options, bad } = readFxOptions(rest, ['glyph']);
+      if (bad.length) fail(line, `공 모양은 이모지 하나로 써 주세요. 예: [${name}: 1800 | 🏀]`);
+      if (options.glyph) block.ball = options.glyph;
+      return time;
+    };
+    if (type === 'receive') block.speedMs = sportTime(ballArg(), SPORT_LIMITS.receiveMs, line, 'ms',
       (v) => v.endsWith('초') ? readDuration(v) : Number(v.replace(/\s*ms$/i, '')));
     if (type === 'highfive') {
       block.character = arg;
@@ -578,7 +595,7 @@ export function parseStory(source, options = {}) {
       block.mode = ['움직임', 'moving'].includes(mode) ? 'moving' : 'order';
       block.items = [...BENCH_ITEMS];
     }
-    if (type === 'catchball') block.durationMs = sportTime(arg, SPORT_LIMITS.catchMs, line, 'ms',
+    if (type === 'catchball') block.durationMs = sportTime(ballArg(), SPORT_LIMITS.catchMs, line, 'ms',
       (v) => v.endsWith('초') ? readDuration(v) : Number(v.replace(/\s*ms$/i, '')));
     if (type === 'mvpnote') block = { type, title: arg, stats: '', prompt, options: [] };
     if (prompt.length > SPORT_LIMITS.prompt || (type === 'mvpnote' && arg.length > SPORT_LIMITS.title) ||
@@ -703,7 +720,7 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|타이밍\s*맞추기|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
@@ -936,21 +953,26 @@ export function parseStory(source, options = {}) {
     const cinema = t.match(/^\[화면\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
     if (cinema) {
       narr = chat = null;
-      const effect = readCinematicEffect(cinema[1]);
+      const [effectName, ...optionParts] = cinema[1].split('|');
+      const effect = readCinematicEffect(effectName);
       if (!effect) {
-        warn(line, `알 수 없는 화면 효과예요: "${cinema[1].trim()}".`);
+        warn(line, `알 수 없는 화면 효과예요: "${effectName.trim()}".`);
         if (cinema[2]) handle(cinema[2], line, cond);
         return;
       }
+      // [화면: 문틈 빛 | 노랑 | 3초] → 색과 길이 (CCTV는 길이만)
+      const { options, bad } = readFxOptions(optionParts, effect.id === 'cctv-skip' ? ['ms'] : ['color', 'ms']);
+      if (bad.length) warn(line, `화면 효과 옵션 "${bad.join(', ')}"을 못 알아봤어요. 색(노랑·#ffcc00)이나 시간(2초)을 써 주세요.`);
+      const look = { ...(options.color ? { screenColor: options.color } : {}), ...(options.ms ? { screenMs: options.ms } : {}) };
       if (!cinema[2]) {
-        push({ type: 'effect', effect: effect.id }, cond);
+        push({ type: 'effect', effect: effect.id, ...look }, cond);
         return;
       }
       const start = scene.blocks.length;
       handle(cinema[2], line, cond);
       const target = scene.blocks.slice(start).find((block) => CINEMATIC_BLOCKS.includes(block.type));
-      if (target) target.screenFx = effect.id;
-      else scene.blocks.splice(start, 0, { type: 'effect', effect: effect.id, ...(cond ? { if: cond } : {}) });
+      if (target) Object.assign(target, { screenFx: effect.id }, look);
+      else scene.blocks.splice(start, 0, { type: 'effect', effect: effect.id, ...look, ...(cond ? { if: cond } : {}) });
       narr = chat = null;
       return;
     }
@@ -1356,9 +1378,19 @@ export function parseStory(source, options = {}) {
     const blackout = t.match(/^\[암전\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
     if (blackout) {
       narr = chat = null;
-      const hold = parseBlackoutHold(blackout[1]);
-      if (hold === null) warn(line, '암전 유지 시간은 0~10초로 적어 주세요. 예: [암전: 2.5초]');
-      const timing = hold === null ? {} : { blackoutHoldMs: hold };
+      // [암전: 2초] [암전: 빨강] [암전: 2초 | 짙은빨강] → 유지 시간과 색 (순서 상관없음)
+      let hold = null;
+      let color = null;
+      const odd = [];
+      for (const part of blackout[1].split('|').map((v) => v.trim()).filter(Boolean)) {
+        const asHold = parseBlackoutHold(part.replace(/^(?:시간|유지)\s*[:：]\s*/, ''));
+        const asColor = readFxColor(part);
+        if (asHold !== null && hold === null) hold = asHold;
+        else if (asColor && !color) color = asColor;
+        else odd.push(part);
+      }
+      if (odd.length) warn(line, '암전은 유지 시간(0~10초)과 색을 적어요. 예: [암전: 2.5초 | 짙은빨강]');
+      const timing = { ...(hold === null ? {} : { blackoutHoldMs: hold }), ...(color ? { blackoutColor: color } : {}) };
       if (blackout[2].trim()) {
         push({ type: 'narration', text: blackout[2], fx: 'blackout', ...timing }, cond);
         chars += blackout[2].length;
@@ -1764,7 +1796,16 @@ export function parseStory(source, options = {}) {
       else if (key === '성공' || key === '발견') sceneRef(block.correct, 'goto', value, line, '성공');
       else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
       else if (key === '금기기억') (block.tabooGo ??= { effects: [] }).effects.push(...parseMemory(value, line));
-      else warn(line, `손전등에 "${key}:"는 없어요. (설명·단서·금기·금기이동·성공·기억·금기기억)`);
+      else if (key === '크기' || key === '원크기' || key === '원 크기') {
+        const size = readFxSize(value);
+        if (size === null) warn(line, '불빛 크기는 작게·보통·크게·아주 크게, 또는 24~140 숫자로 써 주세요.');
+        else block.lightSize = size;
+      } else if (key === '빛' || key === '빛색' || key === '빛 색' || key === '어둠' || key === '어둠색' || key === '어둠 색') {
+        const color = readFxColor(value);
+        if (!color) warn(line, `"${value}"는 모르는 색이에요. 노랑·달빛·남색 같은 이름이나 #ffcc00처럼 써 주세요.`);
+        else block[key.startsWith('빛') ? 'lightColor' : 'darkColor'] = color;
+      }
+      else warn(line, `손전등에 "${key}:"는 없어요. (설명·단서·금기·금기이동·성공·기억·금기기억·크기·빛·어둠)`);
       return;
     }
     if (kind === 'jigsaw') {

@@ -1,3 +1,5 @@
+import { fxColor, fxColorName } from './effect-options.js';
+
 export const BLACKOUT_MAX_SECONDS = 10;
 export const BLACKOUT_DEFAULT_HOLD_MS = 420;
 
@@ -12,9 +14,11 @@ export function parseBlackoutHold(text) {
   return match ? blackoutHold(Number(match[1]) * 1000) : null;
 }
 
-export function blackoutTag(holdMs) {
+/** [암전] · [암전: 2초] · [암전: 2초 | 짙은빨강] · [암전: 남색] */
+export function blackoutTag(holdMs, color = null) {
   const hold = blackoutHold(holdMs);
-  return hold === null ? '[암전]' : `[암전: ${hold / 1000}초]`;
+  const parts = [...(hold === null ? [] : [`${hold / 1000}초`]), ...(fxColor(color) ? [fxColorName(color)] : [])];
+  return parts.length ? `[암전: ${parts.join(' | ')}]` : '[암전]';
 }
 
 export function blackoutTiming(value) {

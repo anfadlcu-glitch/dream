@@ -17,7 +17,7 @@ export const SPORT_LIMITS = Object.freeze({
 export const BENCH_ITEMS = Object.freeze(['수건', '물병', '얼음팩']);
 export const SPORT_LABELS = Object.freeze({
   eyecontact: '눈맞춤', windowdraw: '창문그림', bench: '작전타임', catchball: '공잡기', mvpnote: 'MVP수첩',
-  receive: '리시브', highfive: '하이파이브', cheer: '응원게이지',
+  receive: '타이밍 맞추기', highfive: '하이파이브', cheer: '응원게이지',
 });
 
 export const SPORT_OUTCOMES = Object.freeze({ success:'성공', fail:'실패', perfect:'완벽', good:'좋음', miss:'놓침' });

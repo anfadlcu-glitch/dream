@@ -1,5 +1,6 @@
 // 스포츠 미니게임: 제한 시간은 준비를 누른 뒤 시작하고, 페이지가 숨으면 멈춥니다.
 import { el } from '../dom.js';
+import { fxGlyph } from '../../engine/effect-options.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -168,7 +169,9 @@ export function drawCatchball(block, ctx) {
   const limited = !ctx.noTimer && !ctx.timerOff && !ctx.reduceMotion;
   const duration = Number(block.durationMs) || 2200;
   const start = el('button', { class: 'btn sg-start', type: 'button', text: '공 받을 준비' });
-  const ball = el('button', { class: 'sg-ball', type: 'button', 'aria-label': '공 잡기' }, ballArt());
+  const emoji = fxGlyph(block.ball); // 작가가 고른 공 모양 (없으면 배구공 그림)
+  const ball = el('button', { class: 'sg-ball', type: 'button', 'aria-label': '공 잡기' },
+    emoji ? el('span', { class: 'sg-emoji', text: emoji, 'aria-hidden': 'true' }) : ballArt());
   const field = el('div', { class: 'sg-field', hidden: true }, ball);
   const status = el('p', { class: 'sg-status', role: 'status', text: limited ? '준비를 누르면 시작돼요.' : '시간 제한 없이 공을 잡을 수 있어요.' });
   const card = el('section', { class: 'sg-card sg-catch', 'aria-label': '날아오는 공 잡기', vars: { '--sg-flight': `${duration}ms` } },

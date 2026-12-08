@@ -66,7 +66,7 @@ export const BLOCK_LABELS = {
   rename: { icon: '🎭', label: '이름 바뀜' },
   redact: { icon: '▬', label: '검열 긁기' },
   tune: { icon: '〰', label: '주파수' },
-  receive: { icon: '◎', label: '리시브' },
+  receive: { icon: '◎', label: '타이밍 맞추기' },
   highfive: { icon: '◇', label: '하이파이브' },
   cheer: { icon: '≋', label: '응원 게이지' },
   eyecontact: { icon: '◉', label: '눈맞춤' },
@@ -325,7 +325,7 @@ export function sceneUsage(story, sceneId) {
       if (['dice', 'qte', 'eyecontact', 'bench', 'catchball', 'cheer'].includes(b.type) && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
       if (b.type === 'receive') {
         for (const [key, label] of [['perfect', '완벽'], ['good', '좋음'], ['miss', '놓침']]) {
-          if (b[key]?.goto === sceneId) uses.push(`「${name}」의 리시브 (${label})`);
+          if (b[key]?.goto === sceneId) uses.push(`「${name}」의 타이밍 맞추기 (${label})`);
         }
       }
     }

@@ -49,6 +49,8 @@
   fill: var(--color-notice-paper); stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
 }
 .sg-ball svg path { fill: none; }
+.sg-emoji { display: block; font-size: 58px; line-height: 1; pointer-events: none; user-select: none; }
+.sg-flying .sg-ball .sg-emoji { position: absolute; animation: sg-flight var(--sg-flight, 2200ms) linear both; }
 .sg-flying .sg-ball { animation: sg-hit-area var(--sg-flight, 2200ms) linear both; }
 .sg-flying .sg-ball svg { position: absolute; animation: sg-flight var(--sg-flight, 2200ms) linear both; }
 @keyframes sg-hit-area { from { width: 44px; height: 44px; } to { width: 144px; height: 144px; } }

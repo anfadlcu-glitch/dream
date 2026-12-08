@@ -956,7 +956,7 @@ body[data-font='round'] { --read-font: var(--font-round); }
 .fx-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
 .fx-flash { background: var(--color-fx-flash-bg); animation: flash 0.45s ease-out both; }
 .fx-flash.red { background: var(--color-fx-red-bg); }
-.fx-blackout { background: var(--color-fx-blackout-bg); animation: blackout 1.4s ease-in-out both; }
+.fx-blackout { background: var(--fx-tint, var(--color-fx-blackout-bg)); animation: blackout 1.4s ease-in-out both; }
 .fx-blackout-custom { opacity: 0; animation: blackout-in 490ms ease-in-out forwards, blackout-out 490ms ease-in-out calc(490ms + var(--blackout-hold)) forwards; }
 @keyframes blackout-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes blackout-out { from { opacity: 1; } to { opacity: 0; } }
@@ -2596,10 +2596,11 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 .fl-taboo { color: var(--color-flash-taboo); font-weight: 700; }
 .fl-dark {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(circle at var(--lx, -400px) var(--ly, -400px), transparent 0, transparent 44px, var(--color-dark-room-edge) 62px, var(--color-dark-room) 84px);
+  /* --fl-r: 불빛 반지름 (작가가 크기로 바꿀 수 있음, 기본 44px) · --fl-glow: 빛 색 */
+  background: radial-gradient(circle at var(--lx, -400px) var(--ly, -400px), var(--fl-glow, transparent) 0, transparent var(--fl-r, 44px), var(--color-dark-room-edge) calc(var(--fl-r, 44px) * 1.41), var(--color-dark-room) calc(var(--fl-r, 44px) * 1.91));
 }
 .fl-room:not(.lit) .fl-dark { background: var(--color-dark-room); }
-.fl-room.danger .fl-dark { background: radial-gradient(circle at var(--lx) var(--ly), transparent 0, transparent 40px, var(--color-flash-warn) 54px, var(--color-dark-room) 84px); }
+.fl-room.danger .fl-dark { background: radial-gradient(circle at var(--lx) var(--ly), transparent 0, transparent calc(var(--fl-r, 44px) * .91), var(--color-flash-warn) calc(var(--fl-r, 44px) * 1.23), var(--color-dark-room) calc(var(--fl-r, 44px) * 1.91)); }
 .b-flash.flash .fl-room::after { content: ''; position: absolute; inset: 0; z-index: 3; background: var(--color-flash-white); pointer-events: none; animation: fl-flash 0.6s ease-out both; }
 @keyframes fl-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 .fl-result {

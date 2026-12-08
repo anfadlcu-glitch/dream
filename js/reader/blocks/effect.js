@@ -11,6 +11,7 @@ import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js';
 import { drawCinematic } from '../cinematic.js';
+import { fxColor } from '../../engine/effect-options.js';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },
@@ -76,7 +77,7 @@ export async function drawEffect(block, ctx) {
   }
   if (quiet) return;
   const cinematic = cinematicEffect(block.effect);
-  if (cinematic) return drawCinematic(cinematic, ctx);
+  if (cinematic) return drawCinematic(cinematic, ctx, { color: block.screenColor, ms: block.screenMs });
   ctx.playOnce?.(); // 문장이 없는 화면 연출과 [소리]를 겹쳐 써도 함께 시작
 
   if (block.effect === 'vibrate') {
@@ -122,8 +123,10 @@ export async function drawEffect(block, ctx) {
   if (block.effect === 'heartbeat') {
     ctx.vibrate?.([80, 120, 80, 500, 80, 120, 80]);
   }
+  const tint = block.effect === 'blackout' ? fxColor(block.blackoutColor) : null; // 작가가 고른 암전 색
+  const vars = { ...(custom ? { '--blackout-hold': `${timing.hold}ms` } : {}), ...(tint ? { '--fx-tint': tint } : {}) };
   const layer = el('div', { class: `fx-layer ${cls}${custom ? ' fx-blackout-custom' : ''}`, 'aria-hidden': 'true',
-    ...(custom ? { vars: { '--blackout-hold': `${timing.hold}ms` } } : {}) });
+    ...(Object.keys(vars).length ? { vars } : {}) });
   document.body.append(layer);
   const unregister = ctx.onDispose?.(() => layer.remove());
   try { await ctx.wait(ms); }
