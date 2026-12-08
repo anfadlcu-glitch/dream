@@ -8,8 +8,9 @@ import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { plainBody, savedProsePosition } from '../engine/plain-prose.js';
 import { prepareStory } from '../engine/story.js?v=authorstyle1';
-import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
-import { episodeList, endingProgress } from '../engine/summary.js';
+import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
+import { episodeList, endingProgress } from '../engine/summary.js?v=series1';
+import { installmentMode } from '../engine/series.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt, readingTime } from './work-row.js';
 import { siteHeader } from './header.js?v=import2';
@@ -65,7 +66,8 @@ function cover(work, page) {
 
 // ── 화면 조각 ──
 function hero(work, page, { stats = null } = {}) {
-  const eyebrow = [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null, FORMATS[work.format]].filter(Boolean).join(' · ');
+  const eyebrow = [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null,
+    installmentMode(work.story) === 'standalone' ? FORMATS[work.format] : '연재'].filter(Boolean).join(' · ');
   return el('section', { class: 'detail-hero' },
     cover(work, page),
     el('div', { class: 'detail-head' },
@@ -120,18 +122,20 @@ function plainActions(text) {
 }
 
 function generalActions(story) {
+  const mode = installmentMode(story);
+  const isSerial = mode !== 'standalone';
   const eps = episodeList(story);
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
   const stale = !auto && loadAuto(storage, `w-${id}`);
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : stale ? '처음부터 읽기' : '읽기 시작' }),
-      resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null),
+      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : isSerial ? '1화 읽기' : stale ? '처음부터 읽기' : '읽기 시작' }),
+      resume ? el('a', { class: 'btn', href: readHref(isSerial ? '&start=1' : ''), text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
     stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
-    eps.length > 1
-      ? el('section', { class: 'ep-section', 'aria-label': '회차 목록' },
-        el('h2', { class: 'section-label', text: `회차 ${eps.length}` }),
+    isSerial || eps.length > 1
+      ? el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
+        el('h2', { class: 'section-label', text: isSerial ? `회차 ${eps.length} · ${mode === 'complete' ? '완결' : '연재 중'}` : `회차 ${eps.length}` }),
         el('ol', { class: 'ep-list' }, eps.map((ep) => el('li', {},
           el('a', { class: 'ep-row', href: readHref(`&ep=${encodeURIComponent(ep.id)}`) },
             el('span', { class: 'ep-no', text: `EP.${String(ep.no).padStart(2, '0')}` }),
@@ -198,7 +202,7 @@ async function boot() {
   const mine = me?.user ? await api.myReactions([id]).catch(() => null) : null;
 
   const story = prepareStory(work.story).story;
-  const total = story ? Object.keys(story.endings).length : 0;
+  const total = story && installmentMode(story) === 'standalone' ? Object.keys(story.endings).length : 0;
   const statsText = [
     work.genres?.[0],
     readingTime(work),
@@ -215,7 +219,7 @@ async function boot() {
 
   const prose = plainBody(story);
   const [entryAction, resumeNotice, readerExtras] = prose !== null ? plainActions(prose) : story
-    ? (work.format === 'general' ? generalActions(story) : interactiveActions(story))
+    ? (work.format === 'general' || installmentMode(story) !== 'standalone' ? generalActions(story) : interactiveActions(story))
     : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null, null];
 
   page.replaceChildren(...[
@@ -243,7 +247,7 @@ async function boot() {
   app.replaceChildren(page);
   readDock(page);
   // 엔딩 화면의 '댓글 보러 가기'로 왔으면 댓글로 이동
-  if (location.hash === '#comments') document.getElementById('comments')?.scrollIntoView();
+  if (['#comments', '#episodes'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
 boot();

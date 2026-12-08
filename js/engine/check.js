@@ -17,9 +17,10 @@
  */
 import { CLOCK_TIME, prepareStory } from './story.js?v=album1';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=album1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=series1';
 
 import { plainBody } from './plain-prose.js';
+import { installmentMode, orderedEpisodeIds } from './series.js';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -104,7 +105,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
   }
 
   // ── 2. 연결 안 된 장면 (어디서도 가리키지 않음) ──
-  const linked = new Set([story.start]);
+  const serial = installmentMode(story) !== 'standalone';
+  const linked = new Set(serial ? orderedEpisodeIds(story) : [story.start]);
   const usedEndings = new Set();
   for (const scene of Object.values(story.scenes)) {
     if (scene.next) linked.add(scene.next);
@@ -125,7 +127,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
     if (!linked.has(id)) add('warn', 'unlinkedScene', `「${sceneName(id)}」 장면은 어디에서도 연결되지 않았어요.`, id);
   }
   for (const id of Object.keys(story.endings)) {
-    if (!usedEndings.has(id)) add('warn', 'unusedEnding', `엔딩 「${story.endings[id].title ?? id}」을(를) 쓰는 엔딩 블록이 없어요.`);
+    if (!serial && !usedEndings.has(id)) add('warn', 'unusedEnding', `엔딩 「${story.endings[id].title ?? id}」을(를) 쓰는 엔딩 블록이 없어요.`);
   }
 
   // ── 3. 실제로 따라가 보기 ──
@@ -156,6 +158,8 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         deadEndScenes.add(game.sceneId);
         add('error', 'deadEnd', `「${sceneName(game.sceneId)}」에서 이야기가 끊겨요. 선택지, 다음 장면, 엔딩 중 하나가 필요해요.`, game.sceneId);
       }
+    } else if (r.kind === 'episodeEnd') {
+      if (r.nextGame) stack.push(r.nextGame);
     } else if (r.kind === 'scene') {
       stack.push(r.game);
     } else if (isPausing(r.block)) {
@@ -181,7 +185,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
       }
     }
     for (const id of Object.keys(story.endings)) {
-      if (usedEndings.has(id) && !reachedEndings.has(id)) {
+      if (!serial && usedEndings.has(id) && !reachedEndings.has(id)) {
         add('warn', 'unreachableEnding', `엔딩 「${story.endings[id].title ?? id}」에 도달하는 방법이 없어요.`);
       }
     }
@@ -191,7 +195,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
     issues,
     stats: {
       reachedEndings: [...reachedEndings],
-      totalEndings: Object.keys(story.endings).length,
+      totalEndings: serial ? 0 : Object.keys(story.endings).length,
       statesExplored: visited.size,
       truncated,
     },

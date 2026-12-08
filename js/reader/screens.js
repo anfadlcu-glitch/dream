@@ -8,6 +8,7 @@ import { textSizeStepper } from './text-size-stepper.js?v=1';
 import { el, confirmButton } from './dom.js';
 import { fillText } from '../engine/names.js';
 import { SLOT_COUNT } from '../engine/saves.js';
+import { installmentMode } from '../engine/series.js';
 
 // ── 아래에서 올라오는 창(시트) ──
 export function openSheet(title, content) {
@@ -63,8 +64,9 @@ export function storageWarning() {
 }
 
 // ── 타이틀 화면 ──
+
 export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onContinue = null, resumeNotice = null, onLoad, onCollection, onMotion, onText, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
-  const total = Object.keys(story.endings).length;
+  const total = installmentMode(story) === 'standalone' ? Object.keys(story.endings).length : 0;
   return el('div', { class: 'screen title-screen' },
     top,
     cover,
@@ -260,7 +262,7 @@ export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, o
     el('div', { class: 'menu-grid' },
       tile('저장', () => { close(); onSave(); }),
       tile('불러오기', () => { close(); onLoad(); }),
-      tile('엔딩 도감', () => { close(); onCollection(); }),
+      onCollection ? tile('엔딩 도감', () => { close(); onCollection(); }) : null,
       tile('읽기 설정', () => { close(); onText(); }),
       onNotebook ? tile('수첩', () => { close(); onNotebook(); }) : null,
       onBoard ? tile('추리 보드', () => { close(); onBoard(); }) : null,

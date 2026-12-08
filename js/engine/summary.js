@@ -6,6 +6,7 @@
  */
 import { plainBody } from './plain-prose.js';
 import { fillText } from './names.js';
+import { orderedEpisodeIds } from './series.js';
 
 /** @typedef {import('../types.ts').Story} Story */
 
@@ -53,9 +54,7 @@ export function sceneChars(scene) {
  * @returns {Array<{ id: string, no: number, title: string, chars: number }>}
  */
 export function episodeList(story) {
-  const ids = Object.keys(story?.scenes ?? {});
-  // 시작 장면이 맨 앞이 아니면 앞으로
-  if (story?.start && ids.includes(story.start)) ids.splice(0, 0, ...ids.splice(ids.indexOf(story.start), 1));
+  const ids = orderedEpisodeIds(story);
   return ids.map((id, i) => ({
     id,
     no: i + 1,
