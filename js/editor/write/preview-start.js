@@ -1,5 +1,5 @@
-import { decodeInlineText } from '../../engine/inline-text.js';
-import { sliceTextSpans } from '../../engine/text-spans.js';
+import { decodeInlineText } from '../../engine/inline-text.js?v=authorstyle1';
+import { sliceTextSpans } from '../../engine/text-spans.js?v=authorstyle1';
 /** 작가용 미리보기 시작점. 원본 원고나 발행용 Story는 변경하지 않아요. */
 import { normalizeDreamTokens } from '../dream.js';
 import { previewBeat } from '../preview-effects.js?v=cinema1';

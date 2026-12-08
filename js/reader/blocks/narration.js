@@ -2,7 +2,7 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
-import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=typingtone1';
+import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
 import { drawEffect } from './effect.js?v=hold1';
 import { blackoutTiming } from '../../engine/blackout.js';
 

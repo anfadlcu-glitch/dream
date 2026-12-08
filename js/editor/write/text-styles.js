@@ -1,7 +1,8 @@
-import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js?v=mono1';
-import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
-import { decodeTextStyles, TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=typingtone1';
-import { el } from '../../reader/dom.js';
+import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js?v=authorstyle1';
+import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=authorstyle1';
+import { decodeTextStyles, authorStyleChoices, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=authorstyle1';
+import { el, formatClass } from '../../reader/dom.js?v=authorstyle1';
+import { ensureReaderFont } from '../../reader/font-options.js';
 import { openSheet } from '../../reader/screens.js';
 import { normalizeDreamTokens } from '../dream.js';
 
@@ -32,11 +33,18 @@ export function editableStyleLines(parsed, source, start, end) {
   return selected;
 }
 
-function styleLabelList(styles, unknown) {
+function styleLabelList(styles, unknown = []) {
   return [
     ...new Set(ALL_STYLE_OPTIONS.filter(({ key, value }) => styles[key] === value).map(({ label }) => label)),
     ...unknown,
   ];
+}
+
+export function styleNewLines(source, styles, speaker = null) {
+  const labels = styleLabelList(styles);
+  const prefix = labels.length ? `[글꾸미기: ${labels.join(', ')}] ` : '';
+  const dialogue = speaker ? `[대화: ${speaker}] ` : '';
+  return source.split(/\r\n|\r|\n/).map((line) => line.trim() ? prefix + dialogue + line : line).join('\n');
 }
 
 export function styleSelectedLines(text, start, end, lines, changes, { clear = false } = {}) {
@@ -128,34 +136,46 @@ export function styleInlineSelection(source, start, end, ranges, changes, { clea
 }
 
 /** @param {string} source */
-export function openTextStyles({ source, lines, ranges, onApply }) {
+export function openTextStyles({ source, lines, ranges, type, onApply }) {
   const first = ranges?.[0];
   const original = source.split(/\r\n?|\n/)[[...(lines ?? [])][0] - 1] ?? '';
   const existing = first ? spanStyleAt(first.parsedBody.spans,first.from) : decodeTextStyles(stylePrefix(original)?.[2] ?? '').styles;
-  const choices = first ? INLINE_STYLE_GROUPS : TEXT_STYLE_GROUPS;
+  const choices = authorStyleChoices(type, Boolean(first));
   return openStylePicker({
-    existing, choices, onApply,
+    existing, choices, onApply, previewText: first ? first.parsedBody.text.slice(first.from, first.to) : undefined,
     hint: first ? '고른 낱말이나 문장에만 적용해요. 문단은 나누지 않아요.' : `커서가 있는 지문·대사 ${lines.size}줄 전체에 적용해요.`,
   });
 }
 
-export function openStylePicker({ existing, choices = INLINE_STYLE_GROUPS, hint, onApply }) {
+export function openStylePicker({ existing = {}, choices = INLINE_STYLE_GROUPS, hint, onApply, previewText, onDismiss }) {
   const changes = {};
-  return openSheet('글 꾸미기', (close) => {
+  const closePicker = openSheet('글 꾸미기', (close) => {
     const options = el('div', { class: 'fmt-editor' });
+    const sample = el('p', { class: 'author-style-sample', text: previewText?.trim().slice(0, 100) || '글 모양 미리 보기' });
+    const current = () => ({ ...existing, ...changes });
+    const paintSample = () => {
+      const { speech, anim, ...visual } = current();
+      sample.className = `author-style-sample face-${speech || 'say'} ${formatClass(visual)}`;
+    };
+    paintSample();
     const checkbox = (item) => {
-      const on = () => (Object.hasOwn(changes, item.key) ? changes[item.key] : existing[item.key]) === item.value;
+      if (item.key === 'face') ensureReaderFont(item.value);
+      const on = () => (current()[item.key] ?? (item.key === 'speech' ? 'say' : null)) === item.value;
       const button = el('button', { type: 'button', class: `chip fmt-chip ${item.className}`,
         'data-key': item.key, 'aria-pressed': String(on()), text: item.label });
       button.addEventListener('click', () => {
-        changes[item.key] = on() ? null : item.value;
+        changes[item.key] = item.key === 'speech' ? item.value : on() ? null : item.value;
         for (const match of options.querySelectorAll(`[data-key="${item.key}"]`)) match.setAttribute('aria-pressed', 'false');
         button.setAttribute('aria-pressed', String(on()));
+        paintSample();
       });
       return button;
     };
-    for (const { label, options: group } of choices) options.append(el('div', { class: 'fmt-row' },
-      el('span', { class: 'fmt-title', text: label }), el('div', { class: 'chip-wrap' }, group.map(checkbox))));
+    choices.forEach(({ label, options: group }, index) => {
+      options.append(el('div', { class: 'fmt-row' },
+        el('span', { class: 'fmt-title', text: label }), el('div', { class: 'chip-wrap' }, group.map(checkbox))));
+      if (index === 0) options.append(sample);
+    });
     return [el('div', { class: 'text-style-sheet' },
       el('p', { class: 'hint', text: hint }),
       options,
@@ -168,4 +188,16 @@ export function openStylePicker({ existing, choices = INLINE_STYLE_GROUPS, hint,
       ),
     )];
   });
+  if (onDismiss) {
+    const panel = [...document.querySelectorAll('[role="dialog"][aria-label="글 꾸미기"]')].at(-1);
+    if (panel) {
+      const observer = new MutationObserver(() => {
+        if (panel.isConnected) return;
+        observer.disconnect();
+        onDismiss();
+      });
+      observer.observe(document.body, { childList: true });
+    }
+  }
+  return closePicker;
 }

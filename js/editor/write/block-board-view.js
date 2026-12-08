@@ -15,7 +15,7 @@ export function boardSummary(u, story) {
     return [b.room || '이름 없는 채팅창', `메시지 ${messages}개`].join(' · ');
   }
   if (b.type === 'choice') return b.options?.map((o) => o.text).join(' / ') || '선택지 입력';
-  if (b.type === 'dialogue') return [story.characters[b.who]?.name || story.characters[b.speaker]?.name, b.text].filter(Boolean).join(' · ');
+  if (b.type === 'dialogue') return [b.character === 'me' ? '나' : story.characters[b.character]?.name, b.text].filter(Boolean).join(' · ');
   return b.title || b.text || b.prompt || b.name || b.time || b.sfx || u.raw;
 }
 
@@ -61,8 +61,13 @@ export function drawBoard(container, units, story, callbacks, selected) {
       main.value = u.raw;
       main.style.setProperty('--wb-rows', String(Math.min(10, Math.max(1, u.raw.split(/\r\n|\n|\r/).length))));
     }
+    const decorate = prose ? el('button', {
+      type: 'button', class: 'line-btn wb-author-style', text: '꾸미기', 'aria-label': '지문 꾸미기',
+      'aria-haspopup': 'dialog', onpointerdown: (event) => event.preventDefault(),
+      onclick: () => callbacks.style(u, plain ? main.selectionStart : null, plain ? main.selectionEnd : null),
+    }) : null;
     fragment.append(el('article', { class: `wb-unit${prose ? ' wb-text-unit' : ''}${u.start === selected ? ' is-picked' : ''}`, 'data-from': u.start },
-      main, plain ? tool('지문 상세 수정', 'detail', () => callbacks.detail(u), false) : null, stylePick, tools));
+      main, decorate, stylePick, tools));
   });
   if (!units.length) fragment.append(el('p', { class: 'wb-empty', text: '아래에서 지문, 대사, 채팅창을 넣고 시작해 보세요.' }));
   container.replaceChildren(fragment);

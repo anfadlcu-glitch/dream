@@ -493,3 +493,25 @@ body.write-page #app { max-width: none; padding: 0; }
 .wb-chat-minute { min-width:44px; min-height:44px; padding-inline:6px; white-space:nowrap; color:var(--color-accent-strong); }
 .wb-chat-minute:disabled { opacity:.5; cursor: default; }
 .wb-chat-time-note { margin:0; }
+.wb-draft-style-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-width: 0; }
+.editor .wb-draft-style-row .wb-draft-speaker { min-width:0; }
+.wb-author-style { flex: none; align-self: center; min-height: 44px; white-space: nowrap; color: var(--wb-accent); }
+.wb-style-indicator { margin: 0; }
+.editor textarea.wb-inline.face-shout:not([class*="fmt-size-"]) { font-size: 1.19em; font-weight: 800; }
+.editor textarea.wb-inline.face-whisper:not([class*="fmt-size-"]) { font-size: .92em; }
+/* Show the chosen look in the draft field without requiring a reader preview. */
+.editor textarea.wb-inline.fmt-size-small { font-size: .9em; }
+.editor textarea.wb-inline.fmt-size-large { font-size: 1.25em; }
+.editor textarea.wb-inline.fmt-size-xlarge { font-size: 1.5em; }
+.editor textarea.wb-inline.fmt-face-classic { font-family: 'Dream Reed', serif; }
+.editor textarea.wb-inline.fmt-face-linen { font-family: 'Dream Linen', serif; }
+.editor textarea.wb-inline.fmt-face-clean { font-family: 'Dream Granite', var(--font-sans); }
+.editor textarea.wb-inline.fmt-face-roundplay { font-family: 'Dream Beads', var(--font-round); }
+.editor textarea.wb-inline.fmt-face-scribble { font-family: 'Dream Scribble', var(--font-hand); }
+.editor textarea.wb-inline.fmt-face-diary { font-family: var(--font-round); }
+.editor textarea.wb-inline.fmt-face-archive { font-family: var(--font-mono); }
+.editor textarea.wb-inline.fmt-tone-red { color: var(--color-danger); }
+.editor textarea.wb-inline.fmt-tone-blue { color: var(--color-tone-blue-text); }
+.editor textarea.wb-inline.fmt-tone-gold { color: var(--color-gold); }
+.editor textarea.wb-inline.fmt-tone-gray { color: var(--color-text-muted); }
+.editor textarea.wb-inline.fmt-tone-accent { color: var(--color-accent); }

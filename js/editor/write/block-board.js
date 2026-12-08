@@ -1,4 +1,4 @@
-import { parseStory } from '../parser.js?v=unified1';
+import { parseStory } from '../parser.js?v=authorstyle1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',

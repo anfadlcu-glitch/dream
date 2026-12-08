@@ -92,7 +92,7 @@ export interface TextFormat {
   tone?: 'red' | 'blue' | 'gold' | 'gray' | 'accent';
   anim?: 'typewriter' | 'typewriterSound' | 'tremble' | 'glow' | 'blur' | 'wave' | 'rainbow' | 'flicker';
   highlight?: 'yellow' | 'mint' | 'lavender';
-  face?: 'diary' | 'archive';
+  face?: 'diary' | 'archive' | 'classic' | 'linen' | 'clean' | 'roundplay' | 'scribble';
   layout?: 'quote' | 'heading';
   delivery?: 'thought' | 'aside';
 }
