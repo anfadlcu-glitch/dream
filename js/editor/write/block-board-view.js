@@ -1,0 +1,75 @@
+import { el } from '../../reader/dom.js';
+
+function tool(label, icon, run, disabled) {
+  return el('button', {
+    type: 'button', class: `wb-icon wb-${icon}`, 'aria-label': label, title: label,
+    disabled, onclick: run,
+  }, el('span', { 'aria-hidden': 'true' }));
+}
+
+export function boardSummary(u, story) {
+  const b = u.block;
+  if (!b) return u.raw;
+  if (b.type === 'messenger') {
+    const messages = b.messages?.filter((m) => typeof m.text === 'string' && m.text.trim()).length ?? 0;
+    return [b.room || '이름 없는 채팅창', `메시지 ${messages}개`].join(' · ');
+  }
+  if (b.type === 'choice') return b.options?.map((o) => o.text).join(' / ') || '선택지 입력';
+  if (b.type === 'dialogue') return [story.characters[b.who]?.name || story.characters[b.speaker]?.name, b.text].filter(Boolean).join(' · ');
+  return b.title || b.text || b.prompt || b.name || b.time || b.sfx || u.raw;
+}
+
+export function drawBoard(container, units, story, callbacks, selected) {
+  const fragment = document.createDocumentFragment();
+  units.forEach((u, index) => {
+    if (u.type === 'scene') {
+      fragment.append(el('button', { type: 'button', class: 'wb-scene', 'aria-label': `장면 이름 수정: ${u.raw}`,
+        text: u.raw.replace(/^#+\s*/, ''), onclick: () => callbacks.detail(u) }));
+      return;
+    }
+    const prose = u.type === 'narration';
+    const plain = prose && !u.blocked && u.raw === u.block?.text;
+    const canMove = (other, next) => !u.blocked && other && !other.blocked && other.sceneId === u.sceneId && !next?.block?.withPrevious;
+    const tools = el('div', { class: 'wb-actions' },
+      tool(`${u.label} 위로`, 'up', (e) => callbacks.move(index, -1, e), !canMove(units[index - 1], units[index + 1])),
+      tool(`${u.label} 아래로`, 'down', (e) => callbacks.move(index, 1, e), !canMove(units[index + 1], units[index + 2])),
+      tool(`${u.label} 미리보기`, 'preview', (e) => callbacks.preview(u, e), !u.anchor),
+      tool(`${u.label} 삭제`, 'delete', () => callbacks.remove(index), u.blocked || !!units[index + 1]?.block?.withPrevious));
+    const main = plain ? el('textarea', {
+      class: 'wb-inline', 'aria-label': '지문 본문', rows: 1, spellcheck: false,
+      onfocus: () => callbacks.select(u), oninput: (e) => callbacks.inline(u, e.currentTarget.value, e.currentTarget),
+      onblur: () => callbacks.reconcile(),
+    }) : el('button', {
+      type: 'button', class: prose ? 'wb-prose' : 'wb-edit',
+      'aria-label': `${u.label} 상세 수정`, onclick: () => callbacks.detail(u),
+    }, prose ? [
+      el('span', { text: u.block.text }),
+      u.block.fx || u.block.screenFx || u.block.sfx ? el('span', { class: 'wb-caption',
+        text: [u.raw.match(/^\s*\[([^\]]+)\]/)?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
+    ] : [
+      el('strong', { text: u.label }),
+      el('span', { text: String(boardSummary(u, story)).replace(/\s+/g, ' ').trim() || '내용을 써 주세요' }),
+    ]);
+    const stylePick = plain ? el('button', { class: 'line-btn wb-style-pick', type: 'button',
+      text: '고른 글 꾸미기', hidden: true, onpointerdown: (e) => e.preventDefault(),
+      onclick: () => callbacks.style(u, main.selectionStart, main.selectionEnd),
+    }) : null;
+    if (plain) {
+      for (const type of ['select', 'pointerup', 'keyup', 'input']) main.addEventListener(type, () => {
+        stylePick.hidden = !main.value.slice(main.selectionStart, main.selectionEnd).trim();
+      });
+      main.value = u.raw;
+      main.style.setProperty('--wb-rows', String(Math.min(10, Math.max(1, u.raw.split(/\r\n|\n|\r/).length))));
+    }
+    fragment.append(el('article', { class: `wb-unit${prose ? ' wb-text-unit' : ''}${u.start === selected ? ' is-picked' : ''}`, 'data-from': u.start },
+      main, plain ? tool('지문 상세 수정', 'detail', () => callbacks.detail(u), false) : null, stylePick, tools));
+  });
+  if (!units.length) fragment.append(el('p', { class: 'wb-empty', text: '아래에서 지문, 대사, 채팅창을 넣고 시작해 보세요.' }));
+  container.replaceChildren(fragment);
+}
+
+export function smallPreviewButton(label, icon, run) {
+  const button = tool(label, icon, run, false);
+  button.classList.add('wb-plain-action');
+  return button;
+}

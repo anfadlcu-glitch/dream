@@ -402,3 +402,88 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-branch-form { display: grid; gap: 12px; }
 .w-branch-form .hint { margin: 0; }
 .w-branch-form input { min-height: 44px; font-size: 16px; }
+
+/* 통합 글쓰기: 본문을 먼저, 도구는 그 자리에서. 아이콘이 작아도 누르는 면은 44px. */
+.write { --wb-accent: var(--color-accent-strong); --wb-tint: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg)); --wb-card: var(--color-surface); --wb-ink: var(--color-text); }
+.w-board { display: grid; gap: 9px; }
+.wb-empty { margin: 1rem 0; color: var(--color-text-muted); font-size: .9rem; }
+.wb-scene { justify-self: start; border: 0; background: none; color: var(--color-text-muted); font: inherit; font-size: .85rem; font-weight: 700; padding: .6rem .4rem; cursor: pointer; }
+.wb-unit { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; min-height: 61px; border: 1px solid var(--color-border); background: var(--wb-card); border-radius: 10px; }
+.wb-unit.is-picked { background: var(--wb-tint); }
+.wb-edit { display: grid; gap: 3px; min-width: 0; text-align: start; background: none; border: 0; padding: 8px 10px; color: var(--wb-ink); font: inherit; font-size: .9rem; cursor: pointer; }
+.wb-edit > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-edit span { color: var(--color-text-muted); font-size: .73rem; }
+.wb-actions { padding-inline-end: 4px; display: flex; gap: 3px; align-items: center; }
+.wb-actions .wb-up { margin-inline-end: 7px; }
+.wb-actions .wb-down { margin-inline-end: 5px; position: relative; }
+.wb-actions .wb-down::after { content: ''; position: absolute; inset-inline-end: -4px; top: 14px; height: 16px; border-inline-end: 1px solid var(--color-border); pointer-events: none; }
+.wb-icon { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; color: var(--wb-ink, var(--color-text)); border: 0; background: transparent; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+.wb-icon:hover:not(:disabled), .wb-icon:focus-visible { background: var(--wb-tint, var(--color-surface)); }
+.wb-icon:disabled { opacity: .27; cursor: default; }
+.wb-icon > span { display: block; width: 8px; height: 8px; position: relative; }
+.wb-up > span, .wb-down > span, .wb-detail > span { border-top: 1.5px solid; border-inline-start: 1.5px solid; transform: translateY(2px) rotate(45deg); }
+.wb-down > span { transform: translateY(-2px) rotate(225deg); }
+.wb-detail > span { transform: rotate(135deg); }
+.wb-preview > span { width: 0; height: 0; border-block: 4px solid transparent; border-inline-start: 7px solid; }
+.wb-delete > span { width: 9px; height: 10px; margin-top: 2px; border: 1px solid; border-top: 0; border-radius: 0 0 2px 2px; }
+.wb-delete > span::before, .wb-delete > span::after { position: absolute; content: ''; border-top: 1px solid; top: -2px; left: -3px; width: 13px; }
+.wb-delete > span::after { width: 5px; left: 1px; top: -4px; }
+.wb-text-unit { min-height: 0; grid-template-columns: minmax(0,1fr) auto; border: 0; background: transparent; padding: 2px 0; }
+.wb-text-unit:not(.is-picked):not(:focus-within) .wb-actions { display: none; }
+.wb-text-unit .wb-actions { grid-row: 2; grid-column: 1/-1; justify-content: flex-end; }
+.wb-prose, .editor textarea.wb-inline { margin: 0; width: 100%; min-width: 0; min-height: 44px; color: var(--color-text); padding: 6px 8px; text-align: start; background: none; font: inherit; font-size: 16px; line-height: 1.6; border: 0; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor textarea.wb-inline { resize: none; field-sizing: content; height: auto; min-height: max(44px, calc(var(--wb-rows,1) * 26px + 12px)); overflow-y: auto; }
+.wb-fastbar { position: sticky; inset-block-end: 0; z-index: 15; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) minmax(0,1.32fr); background: var(--color-bg); border-top: 1px solid var(--color-border); gap: 5px; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
+.wb-fastbar button { min-width: 0; min-height: 44px; padding-inline: 2px; white-space: nowrap; border: 0; border-radius: 8px; font: inherit; font-size: .82rem; font-weight: 700; background: var(--wb-card); color: var(--wb-ink); cursor: pointer; }
+.wb-fastbar button.wb-add-effect { color: var(--wb-accent); background: var(--wb-tint); }
+.wb-top-tools { display: flex; gap: 5px; }
+.wb-top-tools button { min-height:44px; background:transparent; border:0; padding-inline: 5px; color: var(--wb-accent); font: inherit; font-size: .73rem; font-weight: 700; cursor: pointer; }
+.wb-source-toggle { align-self: start; min-height: 38px; }
+.wb-detail-form, .wb-chat-rows { display: grid; gap: 10px; }
+.wb-detail-form textarea { min-height: 92px; width: 100%; resize: vertical; font-size: 16px; }
+.wb-message { border: 1px solid var(--color-border); border-radius: 10px; padding: 8px; display: grid; gap: 7px; }
+.wb-message header { display: grid; grid-template-columns: 1fr minmax(92px,.6fr); gap: 8px; }
+.wb-message input { min-width: 0; width:100%; font-size: 16px; }
+.wb-message textarea { min-height: 60px; }
+.wb-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-room-flags { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.w-library-cards { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px !important; }
+.w-library-cards .w-library-item { min-width: 0; display: block; padding: 8px; border: 1px solid var(--color-border); border-radius: 12px; }
+.w-library-card-open { display: grid; gap: 6px; width:100%; text-align:start; cursor:pointer; color: inherit; background: none; border: 0; padding: 0; font: inherit; }
+.w-library-card-art { min-height: 70px; padding: 8px; border-radius: 8px; background: var(--color-surface); display: grid; place-content: center; text-align: center; color: var(--color-text-muted); font-size: .8rem; overflow-wrap:anywhere; }
+.w-library-card-desc { color: var(--color-text-muted); font-size: .74rem; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:2.4em; }
+.w-library-demo { min-width:0; max-height: min(43dvh,320px); overflow:auto; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.w-library-demo .reader { min-height:0; }
+.w-library-recent { display:flex; flex-wrap:wrap; gap: 4px; }
+.w-library-back { justify-self:start; }
+@media (max-width: 359px) { .wb-actions { gap: 0; padding-right:0; } .wb-actions .wb-up { margin-inline-end: 6px; } .wb-actions .wb-down { margin-inline-end: 4px; } .wb-edit { padding-inline: 7px; } }
+
+.wb-source > summary { cursor:pointer; min-height: 44px; padding: 10px 0; color:var(--color-text-muted); font-size:.78rem; }
+.wb-new-unit { display:grid; gap:4px; padding: 4px; border-inline-start: 2px solid var(--wb-accent); }
+.wb-draft-speaker { max-width: 9rem; font:inherit; }
+.w-library-card-more { color:var(--color-accent-strong); font-size:.76rem; font-weight:700; margin-block-start:3px; }
+.w-library-card-art.shelf-conversation { background: var(--color-chat-area); }
+.w-library-card-art.shelf-props { background: var(--color-secondary-bg); }
+.w-library-card-art.shelf-visual, .w-library-card-art.shelf-sound { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); }
+.w-library-cards[hidden], .w-board[hidden], .w-library-recent[hidden], .w-library-filters[hidden], .w-library-demo[hidden] { display:none !important; }
+.w-body > .w-write { flex: 1 1 auto; }
+.wb-fastbar { margin-block-start: auto; }
+.w-write .w-title-field .w-draft-title {
+  background: transparent; border: 0; border-bottom: 1px solid var(--color-border);
+  border-radius: 0; padding: 8px 2px; color: var(--color-text); font-size: clamp(21px,5vw,27px);
+}
+.w-library-card-art .w-card-phone {
+  display:grid; place-items:center; width:38px; height:55px; border:1px solid currentColor;
+  border-radius:7px; color:var(--color-accent-strong); background:var(--color-bg); font-family:monospace;
+}
+.w-card-chat { display:grid; gap:6px; justify-items:start; }
+.w-card-chat span, .w-card-options span { padding:3px 8px; border-radius:9px; background:var(--color-bg); }
+.w-card-chat span:last-child { opacity:.72; }
+.w-card-wave { color:var(--color-accent-strong); letter-spacing:.12em; }
+.w-card-note { display:block; padding:10px 4px; border-block:1px solid var(--color-border); font-style:italic; }
+.w-card-options { display:grid; gap:4px; }
+.w-card-screen { color:var(--color-accent-strong); }
+.wb-style-pick { grid-column: 1/-1; grid-row: 2; justify-self: start; margin-inline-start: 5px; color: var(--wb-accent); }
+.wb-style-pick:not([hidden]) + .wb-actions { grid-row: 3; }
+.wb-style-pick[hidden] { display: none; }
+.wb-caption { display:block; width:fit-content; margin-block-start:4px; border-radius:4px; padding:2px 5px; font-size:.68rem; color:var(--wb-accent); background:var(--wb-tint); }
