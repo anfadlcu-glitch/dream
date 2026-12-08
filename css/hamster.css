@@ -1,0 +1,29 @@
+/* 비밀의 방 (hamster.html): 화면 가득 햄스터 하나, 아래에 녹은 정도와 안내 한 줄 */
+html, body { margin: 0; height: 100%; }
+.hamster-room {
+  background: var(--color-hamster-bg);
+  color: var(--color-hamster-ink);
+  font-family: 'Gowun Dodum', var(--font-round);
+  overflow: hidden;
+}
+.ham-stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+.ham-stage canvas { display: block; width: 100%; height: 100%; }
+.ham-back {
+  position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px;
+  color: var(--color-hamster-ink); text-decoration: none; font-size: 15px;
+  padding: 8px 4px; min-height: 44px; display: inline-flex; align-items: center; opacity: 0.8;
+}
+.ham-back:focus-visible, .ham-reset:focus-visible { outline: 2px solid var(--color-hamster-pink); outline-offset: 2px; }
+.ham-hud {
+  position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid; justify-items: center; gap: 8px; padding: 0 16px; pointer-events: none;
+}
+.ham-meter { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; font-size: 15px; }
+.ham-bar { width: min(220px, 40vw); height: 10px; border-radius: 99px; background: var(--color-hamster-track); overflow: hidden; }
+.ham-bar i { display: block; width: 0; height: 100%; border-radius: 99px; background: var(--color-hamster-pink); }
+.ham-reset {
+  pointer-events: auto; font: inherit; font-size: 14px; color: var(--color-hamster-ink);
+  background: transparent; border: 1px solid var(--color-hamster-track); border-radius: 99px;
+  padding: 6px 14px; min-height: 36px; cursor: pointer;
+}
+.ham-cap { margin: 0; font-size: 13px; text-align: center; opacity: 0.7; }

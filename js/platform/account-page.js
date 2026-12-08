@@ -140,6 +140,7 @@ async function profileView(me) {
     reports,
     el('a', { class: 'btn', href: 'write.html?entry=1', text: '글쓰기' }),
     el('button', { class: 'btn ghost logout', type: 'button', text: '로그아웃', onclick: async () => { await api.signOut(); toast('로그아웃했어요'); render(); } }),
+    secretDoor(),
   );
 
   try {
@@ -149,6 +150,17 @@ async function profileView(me) {
   } catch (e) {
     list.replaceChildren(el('li', { class: 'form-error', text: e.message }));
   }
+}
+
+/** 내 정보 맨 아래 구석의 작은 문. 누르면 문이 열리고 비밀의 방(hamster.html)으로 */
+function secretDoor() {
+  const door = el('button', { class: 'secret-door', type: 'button', 'aria-label': '비밀의 문', title: '비밀의 문', onclick: () => {
+    if (door.classList.contains('open')) return;
+    door.classList.add('open');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => { location.href = 'hamster.html'; }, still ? 0 : 600);
+  } }, el('span', { class: 'secret-door-leaf', 'aria-hidden': 'true' }));
+  return el('div', { class: 'secret-door-row' }, door);
 }
 
 function myWorkItem(work, userId, store) {

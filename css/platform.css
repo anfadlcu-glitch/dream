@@ -856,3 +856,25 @@ body.site #app { max-width: 1040px; }
 @media (max-width: 359px) {
   .storefront-home .meta-bar, .storefront-home .ranked .meta-bar { margin-left: 0; }
 }
+
+/* 비밀의 문: 내 정보 맨 아래 오른쪽 구석의 작은 나무 문. 누르면 살짝 열리고 hamster.html로 */
+.secret-door-row { display: flex; justify-content: flex-end; margin-top: 28px; }
+.secret-door {
+  position: relative; width: 30px; height: 44px; padding: 0; border: 0; cursor: pointer;
+  background: var(--color-door-glow); border-radius: 15px 15px 2px 2px; perspective: 120px;
+  opacity: 0.55; transition: opacity 0.2s;
+}
+.secret-door:hover, .secret-door:focus-visible { opacity: 1; }
+.secret-door:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
+.secret-door-leaf {
+  position: absolute; inset: 0; border-radius: 15px 15px 2px 2px;
+  background: var(--color-door-wood); box-shadow: inset 0 0 0 2px var(--color-door-wood-dark);
+  transform-origin: left center; transition: transform 0.55s ease-in;
+}
+.secret-door-leaf::after {
+  content: ''; position: absolute; right: 6px; top: 24px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--color-door-knob);
+}
+.secret-door.open { opacity: 1; }
+.secret-door.open .secret-door-leaf { transform: rotateY(-75deg); }
+@media (prefers-reduced-motion: reduce) { .secret-door-leaf { transition: none; } }
