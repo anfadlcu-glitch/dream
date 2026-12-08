@@ -21,7 +21,9 @@ import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=resume3';
 import { createReader } from './renderer.js?v=box1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=plain1';
+import * as screens from './screens.js?v=typography1';
+import { mountTypographyDock } from './typography-dock.js?v=1';
+import { normalizeTextSize, normalizeTextInk } from './typography-options.js';
 import { plainBody, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js';
 import { proseArticle } from './plain-prose.js';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
@@ -41,6 +43,7 @@ let story = null;
 let workMode = null; // 이 작품에서 독자가 직접 고른 화면 (사이트 설정과 달라요)
 let names = {};
 let reader = null;
+let removeTypographyDock = null;
 let readingEpoch = 0; // 이전 리더의 늦은 저장이 새 진행을 덮지 않게 해요.
 let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
 let me = null; // 로그인 정보 (신고 버튼용)
@@ -57,7 +60,8 @@ const systemPrefersReduce = (() => {
 const savedSettings = storage.get('settings', {});
 const settings = {
   reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
-  textSize: savedSettings.textSize ?? 'm',
+  textSize: normalizeTextSize(savedSettings.textSize),
+  textInk: normalizeTextInk(savedSettings.textInk),
   leading: savedSettings.leading ?? 'normal',
   font: normalizeReaderFont(savedSettings.font),
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
@@ -81,6 +85,7 @@ function setReduceMotion(value) {
 function applySettings() {
   document.body.classList.toggle('reduce-motion', settings.reduceMotion);
   document.body.dataset.size = settings.textSize;
+  document.body.dataset.textInk = settings.textInk;
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
   ensureReaderFont(settings.font);
@@ -119,6 +124,8 @@ const openText = () => screens.textSettingsSheet({ settings: { ...settings, dark
 // ── 화면 전환 ──
 function show(node) {
   readingEpoch += 1;
+  removeTypographyDock?.();
+  removeTypographyDock = null;
   reader?.destroy();
   reader = null;
   app.replaceChildren(node);
@@ -210,6 +217,7 @@ function showNames(fromScene = null, activation = null) {
 
 function startReading(game, activation = null) {
   const epoch = ++readingEpoch;
+  removeTypographyDock?.();
   reader?.destroy();
   const shareableRules = pickShareableRules(work, story);
   reader = createReader({
@@ -239,6 +247,7 @@ function startReading(game, activation = null) {
   });
   app.replaceChildren(reader.root);
   window.scrollTo(0, 0);
+  removeTypographyDock = mountTypographyDock({ root: reader.root, settings, onChange: changeText });
   reader.begin(activation);
 }
 
@@ -383,6 +392,7 @@ function showPlainPost(body, resume) {
     show(book);
     if (!resume) storage.remove(key);
     if (ratio > 0) window.scrollTo(0, Math.round(extent() * ratio));
+    removeTypographyDock = mountTypographyDock({ root: book, settings, onChange: changeText });
     let timer;
     let moved = false;
     const persist = () => {

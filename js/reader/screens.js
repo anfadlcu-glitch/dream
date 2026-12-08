@@ -3,6 +3,7 @@
  * 여기서는 '그리기'만 하고, 버튼을 누르면 main.js가 넘겨준 함수를 부릅니다.
  */
 import { FONTS, normalizeReaderFont } from './font-options.js';
+import { TEXT_INKS, TEXT_SIZES, normalizeTextSize, normalizeTextInk } from './typography-options.js';
 import { el, confirmButton } from './dom.js';
 import { fillText } from '../engine/names.js';
 import { SLOT_COUNT } from '../engine/saves.js';
@@ -163,7 +164,7 @@ function tile(label, onclick) {
 }
 
 // ── 글자 설정 (크기·줄 간격·글꼴) ──
-export const TEXT_SIZES = [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']];
+export { TEXT_SIZES };
 export const LEADINGS = [['tight', '좁게'], ['normal', '보통'], ['loose', '넓게']];
 export { FONTS };
 
@@ -237,7 +238,8 @@ function vibrateToggle(settings, onChange) {
 export function textSettingsSheet({ settings, onChange, scrollOnly = false }) {
   return openSheet('읽기 설정', () => [
     el('p', { class: 'text-sample', text: '비가 그치자 골목에 고인 물웅덩이마다 하늘이 하나씩 담겼다. "같이 가자." 그 애가 말했다.' }),
-    segmented('글자 크기', TEXT_SIZES, settings.textSize ?? 'm', (v) => onChange({ textSize: v })),
+    segmented('글자 크기', TEXT_SIZES, normalizeTextSize(settings.textSize), (v) => onChange({ textSize: v }), 'reader-size-picks'),
+    segmented('글자색', TEXT_INKS, normalizeTextInk(settings.textInk), (v) => onChange({ textInk: v })),
     segmented('줄 간격', LEADINGS, settings.leading ?? 'normal', (v) => onChange({ leading: v })),
     segmented('글꼴', FONTS, normalizeReaderFont(settings.font), (v) => onChange({ font: v }), 'reader-font-picks'),
     darkToggle(settings, onChange),
