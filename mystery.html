@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <!-- 보안: 다른 페이지와 같은 규칙 (우리 사이트 파일만 실행) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://hfgnbuisjyfpkniythbo.supabase.co; img-src 'self' data: blob: https://hfgnbuisjyfpkniythbo.supabase.co; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1C1917">
+  <script src="js/mode-early.js"></script>
+  <title>추리 사건 파일</title>
+  <link rel="stylesheet" href="css/fonts/suite/suite.css">
+  <link rel="stylesheet" href="css/tokens.css?v=mystery2">
+  <link rel="stylesheet" href="css/fonts/notoserifkr/face.css">
+  <link rel="stylesheet" href="css/mystery.css?v=3">
+</head>
+<body class="mx">
+  <div class="mx-wrap">
+    <header class="mx-paper mx-header">
+      <div class="mx-header-title">
+        <span class="mx-stamp" id="mx-stamp"></span>
+        <div>
+          <h1 class="mx-serif" id="mx-title">사건 파일을 펼치는 중…</h1>
+          <p class="mx-muted" id="mx-subtitle"></p>
+        </div>
+      </div>
+      <div class="mx-header-tools">
+        <p class="mx-counts" id="mx-counts" aria-live="polite"></p>
+        <button id="mx-timeline-open" class="mx-tool blue" type="button" aria-label="동선 타임라인">🕒<span class="txt"> 동선 타임라인</span></button>
+        <button id="mx-sound" class="mx-tool" type="button" aria-label="효과음 끄기"><span class="ico">🔊</span><span class="txt">효과음 ON</span></button>
+        <button id="mx-reset" class="mx-tool" type="button" aria-label="초기화"><span class="ico">↺</span><span class="txt">초기화</span></button>
+      </div>
+    </header>
+
+    <nav class="mx-switch" aria-label="수사 화면">
+      <button type="button" data-panel="panel-map">1F/2F 도면</button>
+      <button type="button" data-panel="panel-interrogate">진술 추궁</button>
+      <button type="button" data-panel="panel-notebook">수첩 &amp; 최종 조서</button>
+    </nav>
+
+    <main class="mx-desk">
+      <section id="panel-map" class="mx-paper mx-panel">
+        <div class="mx-panel-head">
+          <h2 class="mx-serif">1. 저택 도면 대조</h2>
+          <div class="mx-row">
+            <div class="mx-views" id="mx-views" role="group" aria-label="도면 보기"></div>
+            <button id="mx-doubt" class="mx-doubt" type="button" hidden></button>
+          </div>
+        </div>
+        <div class="mx-map-frame" id="mx-map-frame">
+          <div id="mx-map-box"></div>
+          <p class="mx-map-hint" id="mx-map-hint"></p>
+        </div>
+        <div class="mx-room" id="mx-room" aria-live="polite"></div>
+      </section>
+
+      <section id="panel-interrogate" class="mx-paper mx-panel">
+        <div class="mx-panel-head">
+          <h2 class="mx-serif">2. 용의자 심문실</h2>
+          <span class="mx-red mx-small">거짓말 문장 고르기 → 추궁</span>
+        </div>
+        <div class="mx-tabs" id="mx-tabs" role="group" aria-label="용의자"></div>
+        <div class="mx-suspect" id="mx-suspect"></div>
+        <div class="mx-box">
+          <p class="mx-box-title">▼ 용의자 진술 기록 (의심스러운 진술을 눌러 추궁)</p>
+          <div class="mx-statements" id="mx-statements"></div>
+        </div>
+        <div class="mx-box" id="mx-question-box">
+          <p class="mx-box-title">▼ 형사 질문 (눌러서 더 물어보기)</p>
+          <div class="mx-questions" id="mx-questions"></div>
+        </div>
+        <form class="mx-press" id="mx-press">
+          <p class="mx-picked" id="mx-picked"></p>
+          <div class="mx-press-row">
+            <input id="mx-press-input" type="text" autocomplete="off" disabled placeholder="추궁할 핵심 단서 키워드" aria-label="추궁할 단서 키워드">
+            <button id="mx-press-go" class="mx-go" type="submit" disabled>추궁!</button>
+          </div>
+          <p class="mx-chips-title">확보한 단서 키워드 (누르면 입력):</p>
+          <div class="mx-chips" id="mx-chips"></div>
+          <p class="mx-feedback" id="mx-press-feedback" role="status" hidden></p>
+        </form>
+      </section>
+
+      <section id="panel-notebook" class="mx-paper mx-panel">
+        <div class="mx-panel-head">
+          <h2 class="mx-serif">3. 단서 수첩 &amp; 최종 조서</h2>
+          <span class="mx-red mx-small">주관식 입력</span>
+        </div>
+        <div>
+          <div class="mx-panel-head plain">
+            <h3 class="mx-label">확보한 단서 (2개 눌러 조합)</h3>
+            <span class="mx-violet mx-small" id="mx-synth-left"></span>
+          </div>
+          <div class="mx-clues" id="mx-clues"></div>
+          <div class="mx-synth">
+            <div class="mx-synth-row">
+              <span class="mx-slot" id="mx-slot-1"></span>
+              <b>+</b>
+              <span class="mx-slot" id="mx-slot-2"></span>
+              <button id="mx-synth-go" class="mx-synth-go" type="button" disabled>추론 합쳐보기</button>
+            </div>
+            <p class="mx-feedback" id="mx-synth-feedback" role="status" hidden></p>
+          </div>
+        </div>
+        <label class="mx-pad">
+          <span class="mx-label">형사 메모장</span>
+          <textarea id="mx-pad" rows="2" placeholder="수사 메모..."></textarea>
+        </label>
+        <form class="mx-report" id="mx-report">
+          <div class="mx-panel-head plain"><h3 class="mx-serif">최종 수사 보고서 제출</h3><span class="mx-muted mx-small">직접 타이핑</span></div>
+          <div id="mx-report-fields"></div>
+          <button type="submit" class="mx-submit">최종 보고서 제출하기</button>
+          <div class="mx-feedback" id="mx-verdict" role="status" hidden></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="mx-modal" id="mx-solved" hidden>
+    <div class="mx-paper mx-modal-card" role="dialog" aria-modal="true" aria-labelledby="mx-solved-title">
+      <div class="mx-row"><span class="mx-stamp" id="mx-solved-stamp"></span><button id="mx-solved-close" class="mx-close" type="button">닫기 ✕</button></div>
+      <h2 class="mx-serif" id="mx-solved-title"></h2>
+      <div class="mx-solved-story"><p><b>사건의 전말:</b></p><div id="mx-solved-story"></div></div>
+      <button id="mx-replay" class="mx-replay" type="button">처음부터 다시 수사하기</button>
+    </div>
+  </div>
+
+  <div class="mx-modal" id="mx-timeline" hidden>
+    <div class="mx-paper mx-modal-card wide blue" role="dialog" aria-modal="true" aria-labelledby="mx-timeline-title">
+      <div class="mx-row"><h2 class="mx-serif" id="mx-timeline-title"></h2><button id="mx-timeline-close" class="mx-close" type="button">닫기 ✕</button></div>
+      <div class="mx-tl-tray">
+        <p class="mx-box-title">장소 카드를 아래 표의 칸으로 끌어다 놓으세요 (휴대폰: 카드 누른 뒤 칸 누르기 · 채운 칸을 누르면 비움)</p>
+        <div class="mx-tl-palette" id="mx-tl-palette"></div>
+      </div>
+      <div class="mx-tl-scroll"><table class="mx-tl"><thead id="mx-tl-head"></thead><tbody id="mx-tl-body"></tbody></table></div>
+      <div class="mx-tl-foot">
+        <p id="mx-tl-status">진술과 단서를 바탕으로 4명의 동선을 배치한 뒤 검증해 보세요.</p>
+        <button id="mx-tl-check" class="mx-tl-check" type="button">동선 모순 검증</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/mystery/main.js?v=3"></script>
+</body>
+</html>
