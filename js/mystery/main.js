@@ -9,26 +9,11 @@
 import { el } from '../reader/dom.js';
 import { s, loadCaseImages, portraitSvg, floorArt, stickerArt, mapDefs } from './art.js';
 import { CASES, DEFAULT_CASE } from './cases/index.js';
+import { setupSound, setSound, soundIsOn, chime, tone } from './sound.js';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const norm = (v) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
 const MAP_W = 420, MAP_H = 355;
-
-// ── 효과음 (버튼으로 끄기) ──
-let soundOn = true;
-let audio = null;
-function tone(freq, dur = 0.06, type = 'triangle') {
-  if (!soundOn) return;
-  try {
-    audio ??= new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-    const osc = audio.createOscillator(), gain = audio.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, audio.currentTime);
-    gain.gain.setValueAtTime(0.05, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
-    osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + dur);
-  } catch { /* 소리 못 내는 브라우저 */ }
-}
 
 const caseId = new URLSearchParams(location.search).get('case') ?? DEFAULT_CASE;
 const C = (await (CASES[caseId] ?? CASES[DEFAULT_CASE])()).default;
@@ -61,7 +46,14 @@ function fresh() {
     panel: 'panel-map', fresh: new Set(), submitsLeft: C.reportSeal?.submits ?? Infinity, over: false,
   };
 }
-function addClue(id) { if (id && !st.clues.has(id)) { st.clues.add(id); st.fresh.add(id); } }
+/** 새 단서면 true (띠롱!) */
+function addClue(id) {
+  if (!id || st.clues.has(id)) return false;
+  st.clues.add(id);
+  st.fresh.add(id);
+  chime();
+  return true;
+}
 
 // ── 머리 ──
 function renderHead() {
@@ -156,7 +148,6 @@ function clickRoom(id) {
       st.peeled = true; st.peeling = true; st.doubtMode = false;
       st.view = D.floor;
       visit(D.reveal);
-      tone(720, 0.16);
       renderAll();
       setTimeout(() => { st.peeling = false; renderMap(); }, 900);
       return;
@@ -171,8 +162,9 @@ function clickRoom(id) {
       return;
     }
   }
+  const before = st.clues.size;
   visit(id);
-  tone(520, 0.05);
+  if (st.clues.size === before) tone(520, 0.05);
   renderAll();
 }
 
@@ -242,9 +234,8 @@ function ask(p, q) {
   st.asked.add(q.id);
   st.opened.add(q.unlocks);
   const line = p.statements.find((x) => x.id === q.unlocks);
-  addClue(line?.clue);
+  if (!addClue(line?.clue)) tone(580, 0.06);
   st.feedback = null;
-  tone(580, 0.06);
   renderAll();
   const list = $('mx-statements');
   list.scrollTop = list.scrollHeight;
@@ -261,10 +252,9 @@ function press(event) {
   st.left -= 1;
   const hit = line.lie && line.lie.keywords.some((k) => word.includes(norm(k)) || norm(k).includes(word));
   if (hit) {
-    tone(680, 0.12);
     st.broken.add(line.id);
     st.nervous.add(p.id);
-    addClue(line.lie.clue);
+    if (!addClue(line.lie.clue)) tone(680, 0.12);
     input.value = '';
     st.feedback = { kind: 'good', text: '거짓말 돌파 성공! 용의자가 당황해 숨겨온 비밀을 털어놓았습니다.' };
   } else {
@@ -323,7 +313,6 @@ function synth() {
   st.selected = [];
   if (recipe) {
     addClue(recipe.result);
-    tone(720, 0.14);
     st.synthFeedback = { kind: 'deduce', text: `추론 성공! [${C.clues[recipe.result].title}] 확보!` };
   } else {
     tone(230, 0.1, 'sawtooth');
@@ -478,6 +467,7 @@ function reset() {
 }
 
 // ── 연결 ──
+setupSound(C.sound);
 fresh();
 buildReport();
 $('mx-views').replaceChildren(...[...C.floors.map((f) => [f.id, f.label]), ['overlay', '겹쳐보기']].map(([id, label]) =>
@@ -541,9 +531,10 @@ grid.addEventListener('click', (e) => {
 
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { st.panel = /** @type {HTMLElement} */ (b).dataset.panel; renderPanels(); });
 $('mx-sound').addEventListener('click', () => {
-  soundOn = !soundOn;
-  $('mx-sound').replaceChildren(el('span', { class: 'ico', text: soundOn ? '🔊' : '🔇' }), el('span', { class: 'txt', text: soundOn ? '효과음 ON' : '효과음 OFF' }));
-  $('mx-sound').setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
+  setSound(!soundIsOn());
+  const soundOn = soundIsOn();
+  $('mx-sound').replaceChildren(el('span', { class: 'ico', text: soundOn ? '🔊' : '🔇' }), el('span', { class: 'txt', text: soundOn ? '소리 ON' : '소리 OFF' }));
+  $('mx-sound').setAttribute('aria-label', soundOn ? '소리 끄기' : '소리 켜기');
 });
 $('mx-reset').addEventListener('click', reset);
 // 작품 글의 [링크] 단추로 들어왔으면 '작품으로' 돌아가기 (뒤로 가기라서 읽던 자리 그대로)

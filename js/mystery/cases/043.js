@@ -21,6 +21,13 @@ export default {
   startClues: ['autopsy'],
   mapHint: '저택 1·2층 도면 (각 구역을 눌러 현장 조사)',
 
+  /** 소리: 빗소리 배경음(작게, 끊김 없이 반복) · 가끔 천둥(초 단위 간격) · 단서 얻을 때 띠롱 */
+  sound: {
+    bgm: 'assets/mystery/audio/rain-bgm.mp3', bgmVolume: 0.22,
+    thunder: { src: 'assets/audio/recordings/thunder.mp3', every: [25, 70], volume: [0.18, 0.45] },
+    clue: 'assets/mystery/audio/clue-chime.mp3', clueVolume: 0.55,
+  },
+
   floors: [
     {
       id: '1', label: '1층',
