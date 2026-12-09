@@ -70,7 +70,7 @@ export function floorArt(floor) {
     s('g', { stroke: P.inner, 'stroke-width': 1.1, fill: P.step },
       s('rect', { x: tx, y: ty, width: tw, height: th }),
       ...[7, 14, 21, 28, 35].map((d) => s('line', { x1: tx, y1: ty + d, x2: tx + tw, y2: ty + d }))),
-    s('text', { x: sx + sw / 2, y: ty - 8, 'font-size': 9, 'text-anchor': 'middle', fill: P.inner, 'font-weight': 'bold' }, floor.stairs.label),
+    s('text', { x: sx + sw / 2, y: ty - 9, 'font-size': 11, 'text-anchor': 'middle', fill: P.inner, 'font-weight': 'bold' }, floor.stairs.label),
     ...floor.rooms.map(roomArt),
     s('g', { stroke: P.room, 'stroke-width': 4 }, ...floor.doors.map(([x1, y1, x2, y2]) => s('line', { x1, y1, x2, y2 }))));
 }
@@ -82,16 +82,16 @@ function roomArt(room) {
   if (room.secret) return s('g', {},
     s('rect', { x, y, width: w, height: h, fill: P.secret, stroke: P.red, 'stroke-width': 2.2 }),
     ...(room.furniture ?? []).map(([fx, fy, fw, fh]) => s('rect', { x: fx, y: fy, width: fw, height: fh, rx: 3, fill: P.secretFurn, stroke: P.secretLine, 'stroke-width': 1 })),
-    s('text', { x: cx, y: cy, 'font-size': 9.5, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.red }, room.label));
-  const tagW = room.label.length * (room.small ? 8 : 9) + 12;
+    s('text', { x: cx, y: cy + 1, 'font-size': 11.5, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.red }, room.label));
+  const tagW = room.label.length * (room.small ? 10.5 : 12.5) + 14;
   return s('g', {},
     s('rect', { x, y, width: w, height: h, fill: room.water ? P.water : P.room, stroke: P.wall, 'stroke-width': 2.2 }),
     ...(room.furniture ?? []).map(([fx, fy, fw, fh]) => s('rect', { x: fx, y: fy, width: fw, height: fh, rx: room.water ? 4 : 0, fill: P.furn, stroke: P.inner, 'stroke-width': 1 })),
     room.pipe ? s('circle', { cx: room.pipe[0], cy: room.pipe[1], r: 4, fill: P.pipe }) : null,
     s('g', { transform: `translate(${cx}, ${cy})` },
-      s('rect', { x: -tagW / 2, y: room.small ? -9 : -10, width: tagW, height: room.small ? 15 : 18, rx: 6, fill: P.tag, opacity: 0.68 }),
-      s('text', { x: 0, y: 3, 'font-size': room.small ? 9 : 10.5, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.tagText }, room.label)),
-    room.note ? s('text', { x: (room.noteAt ?? [cx])[0], y: (room.noteAt ?? [0, cy + 22])[1], 'font-size': 8.5, 'font-weight': room.danger ? 'bold' : 'normal', 'text-anchor': 'middle', fill: room.danger ? P.red : '#5c574f' }, room.note) : null);
+      s('rect', { x: -tagW / 2, y: room.small ? -10 : -13, width: tagW, height: room.small ? 19 : 24, rx: 7, fill: P.tag, opacity: 0.7 }),
+      s('text', { x: 0, y: room.small ? 4 : 4.5, 'font-size': room.small ? 11.5 : 14, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.tagText }, room.label)),
+    room.note ? s('text', { x: (room.noteAt ?? [cx])[0], y: (room.noteAt ?? [0, cy + 22])[1], 'font-size': 10.5, 'font-weight': room.danger ? 'bold' : 'normal', 'text-anchor': 'middle', fill: room.danger ? P.red : '#5c574f' }, room.note) : null);
 }
 
 /** 위조 스티커 (진짜 방 위에 덧붙인 종이): 손그림 방 모양 그대로 */

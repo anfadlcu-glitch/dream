@@ -58,10 +58,10 @@ function fresh() {
     doubtMode: false, doubtLeft: C.doubt?.tries ?? 0, peeled: false, peeling: false,
     selected: [], synthLeft: C.synthAttempts ?? 0, synthFeedback: null,
     tl: Object.fromEntries(C.suspects.map((p) => [p.id, TL ? TL.slots.map(() => null) : []])), tlPick: null, tlStatus: null,
-    panel: 'panel-map',
+    panel: 'panel-map', fresh: new Set(),
   };
 }
-function addClue(id) { if (id) st.clues.add(id); }
+function addClue(id) { if (id && !st.clues.has(id)) { st.clues.add(id); st.fresh.add(id); } }
 
 // ── 머리 ──
 function renderHead() {
@@ -119,6 +119,7 @@ function renderDoubt() {
 
 function renderRoom() {
   const box = $('mx-room');
+  box.classList.toggle('empty', !st.room);
   const msg = st.mapMsg ? el('p', { class: 'mx-feedback bad', text: st.mapMsg }) : null;
   if (!st.room) {
     box.replaceChildren(...[msg, el('p', { class: 'mx-muted', text: '도면에서 조사할 구역을 눌러 보세요.' })].filter(Boolean));
@@ -225,8 +226,12 @@ function renderSuspect() {
   $('mx-picked').textContent = msg;
   input.disabled = !open;
   $('mx-press-go').toggleAttribute('disabled', !open);
-  $('mx-chips').replaceChildren(...[...st.clues].map((id) => el('button', { type: 'button', class: `mx-chip${C.clues[id].kind === 'testimony' ? ' testimony' : C.clues[id].kind === 'deduction' ? ' deduction' : ''}`, text: chipLabel(C.clues[id]),
-    onclick: () => { if (input.disabled) return; input.value = C.clues[id].chip; input.focus(); tone(600, 0.03); } })));
+  const groups = [['testimony', '증언'], ['deduction', '추론'], [undefined, '물증']];
+  $('mx-chips').replaceChildren(...groups.map(([kind, name]) => {
+    const ids = [...st.clues].filter((id) => C.clues[id].kind === kind);
+    return ids.length ? el('div', { class: 'mx-chip-group' }, el('small', { text: name }), ...ids.map((id) => el('button', { type: 'button', class: `mx-chip${kind ? ` ${kind}` : ''}`, text: chipLabel(C.clues[id]),
+      onclick: () => { if (input.disabled) return; input.value = C.clues[id].chip; input.focus(); tone(600, 0.03); } }))) : null;
+  }).filter(Boolean));
   const fb = $('mx-press-feedback');
   fb.hidden = !st.feedback;
   if (st.feedback) { fb.className = `mx-feedback ${st.feedback.kind}`; fb.textContent = st.feedback.text; }
@@ -275,10 +280,10 @@ function press(event) {
 
 // ── 수첩: 단서 카드 · 추론 합쳐보기 ──
 function renderNotebook() {
-  $('mx-clues').replaceChildren(...[...st.clues].map((id) => {
+  $('mx-clues').replaceChildren(...[...st.clues].reverse().map((id) => {
     const c = C.clues[id];
     const on = st.selected.includes(id);
-    return el('button', { type: 'button', class: `mx-clue${c.kind ? ` ${c.kind}` : ''}${on ? ' selected' : ''}`, 'aria-pressed': String(on),
+    return el('button', { type: 'button', class: `mx-clue${c.kind ? ` ${c.kind}` : ''}${on ? ' selected' : ''}${st.fresh.has(id) ? ' fresh' : ''}`, 'aria-pressed': String(on), title: c.text,
       onclick: () => pickClue(id) }, el('b', { text: c.title }), el('span', { text: c.text }));
   }));
   const total = C.synthAttempts ?? 0;
@@ -297,6 +302,7 @@ function renderNotebook() {
 
 function pickClue(id) {
   st.synthFeedback = null;
+  st.fresh.delete(id);
   const i = st.selected.indexOf(id);
   if (i !== -1) st.selected.splice(i, 1);
   else { if (st.selected.length >= 2) st.selected.shift(); st.selected.push(id); }
@@ -478,7 +484,11 @@ grid.addEventListener('click', (e) => {
 });
 
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { st.panel = /** @type {HTMLElement} */ (b).dataset.panel; renderPanels(); });
-$('mx-sound').addEventListener('click', () => { soundOn = !soundOn; $('mx-sound').textContent = soundOn ? '효과음 ON' : '효과음 OFF'; });
+$('mx-sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('mx-sound').replaceChildren(el('span', { class: 'ico', text: soundOn ? '🔊' : '🔇' }), el('span', { class: 'txt', text: soundOn ? '효과음 ON' : '효과음 OFF' }));
+  $('mx-sound').setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
+});
 $('mx-reset').addEventListener('click', reset);
 $('mx-replay').addEventListener('click', reset);
 $('mx-solved-close').addEventListener('click', () => { $('mx-solved').hidden = true; });
