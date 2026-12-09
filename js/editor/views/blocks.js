@@ -194,7 +194,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, album: albumBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, album: albumBlock, link: linkBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
     market: marketBlock, dm: dmBlock, story: storyScreenBlock, delivery: deliveryBlock, poster: posterBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
@@ -658,6 +658,12 @@ function journalBlock(ctx, block, body) {
     ctx.changed(); ctx.refresh();
   }, { disabled: doodles.length >= JOURNAL_LIMITS.doodles }),
   el('p', { class: 'hint', text: '낙서는 독자가 지난 장을 넘기기 전에, 다른 사람 글씨로 지난 장에 보여요.' }));
+}
+
+function linkBlock(ctx, block, body) {
+  body.append(
+    field('단추 이름', textInput(block.label ?? '', (v) => { block.label = v; ctx.changed(); }, { maxlength: 40, placeholder: '추리하러 가기' })),
+    field('갈 페이지 (우리 사이트 안만)', textInput(block.href ?? '', (v) => { block.href = v; ctx.changed(); }, { maxlength: 260, placeholder: 'mystery.html?case=043' })));
 }
 
 function tearyBlock(ctx, block, body) {

@@ -35,6 +35,7 @@
 .mx-tool { min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-mx-line-strong); border-radius: 6px; background: var(--color-mx-paper-dark); color: var(--color-mx-ink); font-size: .78rem; }
 .mx-tool:hover { background: var(--color-mx-tabs); }
 .mx-tool .ico { display: none; }
+.mx-tool[hidden] { display: none; }
 @media (max-width: 640px) {
   .mx-header { padding: 10px 12px; gap: 8px; }
   .mx-header-tools { width: 100%; flex-wrap: nowrap; }

@@ -62,7 +62,22 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 젖은 시야: 눈물로 화면 가장자리가 뿌옇게 번지고, 독자가 눈을 깜빡여 걷어 내요
   'teary',
   // 사진첩: 표지를 펼치고 한 장씩 넘기는 앨범 (작가가 올린 사진 또는 글로 된 사진)
-  'album'];
+  'album',
+  // 링크 버튼: 우리 사이트 안의 다른 페이지(예: 추리게임)로 가는 단추
+  'link'];
+/** 링크 버튼 이름 길이 */
+export const LINK_LABEL_MAX = 40;
+/**
+ * 링크 버튼 주소: 우리 사이트 안 페이지만 (예: mystery.html?case=043).
+ * https:// 나 다른 사이트, 폴더(/), javascript: 같은 건 받지 않아요.
+ * @param {unknown} raw
+ * @returns {string|null}
+ */
+export function sitePageLink(raw) {
+  if (typeof raw !== 'string') return null;
+  const m = raw.trim().match(/^(?:\.\/)?([a-z0-9][a-z0-9-]{0,40}\.html)(\?[A-Za-z0-9_\-=&%.]{0,200})?(#[A-Za-z0-9_-]{0,60})?$/);
+  return m ? m[1] + (m[2] ?? '') + (m[3] ?? '') : null;
+}
 /** 사진첩 한도: 제목, 사진 장수, 사진 아래 메모, 마지막 빈 장의 글 */
 export const ALBUM_LIMITS = Object.freeze({ title: 40, photos: 8, text: 120, last: 120 });
 /** 젖은 시야에서 깜빡일 수 있는 횟수 */
@@ -451,6 +466,12 @@ export function prepareStory(raw) {
         if (b.last !== undefined) b.last = str(b.last, ALBUM_LIMITS.last).trim();
         if (!b.last) delete b.last;
         if (!b.title) delete b.title;
+      }
+      if (b.type === 'link') {
+        b.label = str(b.label, LINK_LABEL_MAX).trim() || '이동하기';
+        const href = sitePageLink(b.href);
+        if (href) b.href = href;
+        else delete b.href;
       }
       if (b.type === 'teary') {
         b.text = str(b.text, 300);
