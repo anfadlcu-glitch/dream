@@ -1,4 +1,4 @@
-import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=pencilpool1';
+import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, previewEffect } from '../../reader/sfx.js?v=weather1';
 
 const descriptions = {
   '또각또각': '딱딱한 바닥 위 구두 굽',
@@ -22,6 +22,8 @@ const descriptions = {
   '테이프 떼기': '붙어 있던 테이프를 천천히 떼는 소리',
   '봉투 뜯기': '마른 종이 봉투가 길게 찢어지는 소리',
   '연필 긁기': '거친 종이 위를 긁는 연필',
+  '천둥': '번개가 치고 낮은 울림이 길게 남는 실제 녹음',
+  '빗소리': '빗방울이 고르게 떨어지는 짧은 실제 녹음',
   '물방울': '고인 물 위로 떨어지는 물방울 세 번',
   '열쇠 꾸러미': '여러 개의 열쇠가 부딪히는 가벼운 쇳소리',
   '풀벌레': '밤풀숲에서 가까이 또 멀리 들리는 잔잔한 울음',

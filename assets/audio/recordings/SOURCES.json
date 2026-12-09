@@ -669,5 +669,31 @@
     "seed": 0,
     "edits": "Rendered from recording 1 of 3; high-pass and low-pass filtering, 4 dB attenuation, mono MP3. The reader plays spaced, gently faded excerpts from this recording.",
     "sha256": "1f63988cee395ecee0fd4276cac2af2c0e12913e3d61f5ca28c7911721170193"
+  },
+  "rain.mp3": {
+    "sourceUrl": "https://freesound.org/people/soundrecorder7/sounds/167034/",
+    "creator": "soundrecorder7",
+    "sourceId": "167034",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadUrl": "https://cdn.freesound.org/previews/167/167034_2328971-hq.mp3",
+    "startSec": 5.35,
+    "endSec": 9.85,
+    "edits": "Excerpt of the CC0 light rain recording also used in rain-loop.mp3, with soft edge fades for one-shot playback.",
+    "sha256": "9a9a98b0c088d8cf40993239c7484960982c2ba25ef6d4698646650f4e219d59",
+    "file": "rain.mp3"
+  },
+  "thunder.mp3": {
+    "sourceUrl": "https://freesound.org/people/seth-m/sounds/458015/",
+    "creator": "seth-m",
+    "sourceId": "458015",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadUrl": "https://cdn.freesound.org/previews/458/458015_3366749-hq.mp3",
+    "startSec": 0,
+    "endSec": 7.2,
+    "edits": "Dry thunderclap and rumble. Trimmed to 7.2 seconds, with gentle compression, gain reduction and edge fades for headphones.",
+    "sha256": "4e297674bdffa879458beedbf79100a99fdb9fe815011b359bdd9d3b0e93b6d1",
+    "file": "thunder.mp3"
   }
 }

@@ -1,6 +1,6 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=pencilpool1';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=weather1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=weather1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=weather1';
 
 /**
  * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.
@@ -432,6 +432,15 @@ function synthesize(a, bus, id, t, spacing) {
     noise(a, bus, time, 0.065, 0.22 * strength, 520, { tailHz: 330, attack: 0.003 });
   };
   switch (id) {
+    case 'thunder':
+      noise(a, bus, t, .36, .32, 1050, { type: 'lowpass', tailHz: 350, attack: .012 });
+      noise(a, bus, t + .045, 2.35, .36, 240, { type: 'lowpass', tailHz: 86, attack: .09 });
+      noise(a, bus, t + .31, 1.49, .14, 420, { type: 'lowpass', tailHz: 121, attack: .22 });
+      break;
+    case 'rain':
+      noise(a, bus, t, 2.4, .12, 2850, { q: .5, tailHz: 1850, attack: .24 });
+      noise(a, bus, t + .06, 2.3, .09, 1050, { q: .6, tailHz: 780, attack: .27 });
+      break;
     case 'knock':
       [1, 0.81, 0.92].forEach((strength, i) => hit(t + i * spacing, strength));
       break;
@@ -764,7 +773,9 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
       const clips = [clip, loadRecording(a, 'knock-2') || clip, loadRecording(a, 'knock-3') || clip];
       if (clips.some((item) => typeof item.then === 'function')) void Promise.all(clips).then(play).catch(stop);
       else play(clips);
-    } else if (clip && typeof clip.then === 'function') void clip.then(play).catch(stop);
+    } else if (clip && typeof clip.then === 'function') {
+      void clip.then(play).catch(() => (id === 'rain' || id === 'thunder') ? play() : stop());
+    }
     else play(clip);
   };
   if (a.state === 'running') prepare();

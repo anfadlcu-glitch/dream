@@ -24,6 +24,8 @@ export const EXTENDED_SOUND_EFFECTS = Object.freeze([
   { id: 'tape-peel', label: '테이프 떼기' },
   { id: 'envelope-tear', label: '봉투 뜯기' },
   { id: 'pencil-scratch', label: '연필 긁기' },
+  { id: 'thunder', label: '천둥', fresh: true },
+  { id: 'rain', label: '빗소리', fresh: true },
   { id: 'water-drop', label: '물방울', fresh: true },
   { id: 'key-jingle', label: '열쇠 꾸러미', fresh: true },
   { id: 'electrical-fade', label: '전등 꺼짐', fresh: true },
@@ -42,6 +44,7 @@ const SOUND_NAMES = new Map([...SOUND_EFFECTS, ...EXTENDED_SOUND_EFFECTS]
   .flatMap(({ id, label }) => [[id, id], [label, id]]));
 for (const [name, id] of Object.entries({
   '발소리': 'heavy-step', footstep: 'heavy-step', '셔터': 'shutter', shutter: 'shutter', '심장': 'heartbeat',
+  '번개': 'thunder', '번개 소리': 'thunder', '천둥 소리': 'thunder', '비': 'rain', '비 오는 소리': 'rain',
   '풀벌레 소리': 'night-insects', '훌쩍훌쩍': 'sniffle', '울음': 'sniffle', '눈물': 'tear-drop',
   '유리긁기': 'glass-scratch', 'paper-unfurl': 'paper-unfurl',
   '관중들 함성': 'crowd-cheer', '관중 함성 소리': 'crowd-cheer', '함성': 'crowd-cheer',

@@ -32,6 +32,8 @@ export const RECORDINGS = Object.freeze({
   "pencil-light": "pencil-light.mp3",
   "pencil-slow": "pencil-slow.mp3",
   "pencil-firm": "pencil-firm.mp3",
+  "rain": "rain.mp3",
+  "thunder": "thunder.mp3",
   "rain-loop": "rain-loop.mp3",
   "receding-step": "receding-step.mp3",
   "receive-snap": "receive-snap.mp3",

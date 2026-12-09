@@ -120,7 +120,7 @@ import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { resolveSoundEffect } from '../engine/sound-names.js?v=heartbeatcue1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=weather1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
