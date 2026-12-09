@@ -1,19 +1,20 @@
 // @ts-check
 /**
  * 추리게임 (mystery.html?case=043)
- * 도면 대조 → 진술 문장 고르기 → 단서 키워드로 추궁 → 주관식 최종 조서.
+ * 도면 조사 → (도면 의심으로 위조 스티커 벗기기) → 형사 질문으로 진술 열기 → 단서 키워드로 추궁
+ * → 단서 두 개 합쳐 추론 → 동선 타임라인 → 주관식 최종 조서.
  * 사건 내용은 js/mystery/cases/<번호>.js, 그림은 assets/mystery/<번호>/ (art.js 참고).
  * 글은 모두 textContent로 넣어요 (innerHTML 안 씀).
  */
 import { el } from '../reader/dom.js';
-import { s, loadCaseImages, portraitSvg, floorArt, mapDefs } from './art.js';
+import { s, loadCaseImages, portraitSvg, floorArt, stickerArt, mapDefs } from './art.js';
 import { CASES, DEFAULT_CASE } from './cases/index.js';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const norm = (v) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
 const MAP_W = 420, MAP_H = 355;
 
-// ── 효과음 (기본 꺼짐이 아니라 켜짐, 버튼으로 끄기) ──
+// ── 효과음 (버튼으로 끄기) ──
 let soundOn = true;
 let audio = null;
 function tone(freq, dur = 0.06, type = 'triangle') {
@@ -32,20 +33,35 @@ function tone(freq, dur = 0.06, type = 'triangle') {
 const caseId = new URLSearchParams(location.search).get('case') ?? DEFAULT_CASE;
 const C = (await (CASES[caseId] ?? CASES[DEFAULT_CASE])()).default;
 const suspectsById = Object.fromEntries(C.suspects.map((p) => [p.id, p]));
-const allRooms = C.floors.flatMap((f) => f.rooms.map((r) => ({ ...r, floor: f.id })));
+const roomFloor = Object.fromEntries(C.floors.flatMap((f) => [...f.rooms, ...(f.sticker ?? [])].map((r) => [r.id, f.id])));
+const stickerIds = new Set(C.floors.flatMap((f) => (f.sticker ?? []).map((r) => r.id)));
 const NOTE_KEY = `dream_mystery_${C.id}_note`;
+const TL = C.timeline;
 /** @type {Record<string, string>} 찾은 그림 파일 */
 let images = {};
+
+/** 두 사각형이 겹치나 (스티커 아래 숨은 방 찾기) */
+const overlaps = ([ax, ay, aw, ah], [bx, by, bw, bh]) => ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+/** 스티커에 덮인 진짜 방들 */
+const covered = new Set(C.floors.flatMap((f) => f.rooms.filter((r) => (f.sticker ?? []).some((k) => overlaps(r.rect, k.rect))).map((r) => r.id)));
 
 /** @type {any} */
 let st;
 function fresh() {
   st = {
-    view: C.floors[0].id, room: C.startRoom, suspect: C.suspects[0].id, picked: null, hiddenFound: false,
-    seen: new Set([C.startRoom]), clues: new Set(C.startClues), broken: new Set(), nervous: new Set(),
-    left: C.attempts, wary: Object.fromEntries(C.suspects.map((p) => [p.id, 0])), feedback: null, panel: 'panel-map',
+    view: C.startView ?? C.floors[0].id, room: C.startRoom ?? null, mapMsg: null,
+    suspect: C.suspects[0].id, picked: null,
+    seen: new Set(C.startRoom ? [C.startRoom] : []), clues: new Set(C.startClues),
+    asked: new Set(), opened: new Set(C.suspects.flatMap((p) => p.statements.filter((x) => x.open).map((x) => x.id))),
+    broken: new Set(), nervous: new Set(),
+    left: C.attempts, wary: Object.fromEntries(C.suspects.map((p) => [p.id, 0])), feedback: null,
+    doubtMode: false, doubtLeft: C.doubt?.tries ?? 0, peeled: false, peeling: false,
+    selected: [], synthLeft: C.synthAttempts ?? 0, synthFeedback: null,
+    tl: Object.fromEntries(C.suspects.map((p) => [p.id, TL ? TL.slots.map(() => null) : []])), tlPick: null, tlStatus: null,
+    panel: 'panel-map',
   };
 }
+function addClue(id) { if (id) st.clues.add(id); }
 
 // ── 머리 ──
 function renderHead() {
@@ -54,9 +70,9 @@ function renderHead() {
   $('mx-subtitle').textContent = C.subtitle;
   $('mx-stamp').textContent = C.stamp;
   $('mx-counts').replaceChildren(
-    '단서 ', el('b', { class: 'mx-red', text: String(st.clues.size) }), `/${Object.keys(C.clues).length}`,
-    ' · 돌파 ', el('b', { class: 'mx-green', text: String(st.broken.size) }), `/${C.suspects.flatMap((p) => p.statements).filter((x) => x.lie).length}`,
+    '확보 단서: ', el('b', { class: 'mx-red', text: String(st.clues.size) }), '개',
     ' · 남은 추궁 ', el('b', { class: 'mx-red', text: String(st.left) }), '회');
+  $('mx-timeline-open').hidden = !TL;
 }
 
 // ── 도면 ──
@@ -65,47 +81,97 @@ function renderMap() {
   const shown = overlay ? C.floors : C.floors.filter((f) => f.id === st.view);
   const svg = s('svg', { viewBox: `0 0 ${MAP_W} ${MAP_H}`, class: 'mx-map', role: 'group', 'aria-label': '저택 도면' },
     mapDefs(), s('rect', { width: MAP_W, height: MAP_H, fill: 'url(#mx-vignette)' }));
+  /** @type {Element|null} */
+  let peelNode = null;
   shown.forEach((floor, i) => {
     const picture = images[`floor-${floor.id}`];
+    const hasSticker = Boolean(floor.sticker) && (!st.peeled || st.peeling);
     const layer = s('g', { class: 'mx-layer', opacity: overlay ? (i === 0 ? 0.45 : 0.78) : 1 },
       picture ? s('image', { href: picture, x: 0, y: 0, width: MAP_W, height: MAP_H, preserveAspectRatio: 'xMidYMid meet' }) : floorArt(floor),
-      ...floor.rooms.map((room) => hotspot(room, Boolean(picture))));
+      ...floor.rooms.filter((r) => st.peeled || !covered.has(r.id)).map(hotspot));
+    if (hasSticker) {
+      const patch = s('g', { class: `mx-sticker${st.peeled ? ' peeling' : ''}` }, stickerArt(floor.sticker), ...floor.sticker.map(hotspot));
+      layer.append(patch);
+      if (st.peeled) peelNode = patch;
+    }
     svg.append(layer);
   });
-  if (overlay && C.overlay) {
-    const [x, y, w, h] = C.overlay.rect;
-    svg.append(s('g', { class: 'mx-overlay-mark', 'pointer-events': 'none' },
-      s('rect', { x, y, width: w, height: h, fill: 'none', stroke: '#2563eb', 'stroke-width': 3, 'stroke-dasharray': '6,3' }),
-      s('circle', { cx: C.overlay.dot[0], cy: C.overlay.dot[1], r: 7, fill: '#2563eb', opacity: 0.85 }),
-      s('text', { x: C.overlay.textAt[0], y: C.overlay.textAt[1], 'font-size': 9, 'font-weight': 'bold', 'text-anchor': 'middle', fill: '#1e3a8a' }, C.overlay.text)));
-  }
   $('mx-map-box').replaceChildren(svg);
+  if (peelNode) requestAnimationFrame(() => requestAnimationFrame(() => peelNode?.classList.add('peeled')));
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.view === st.view));
+  $('mx-map-frame').classList.toggle('doubting', st.doubtMode);
+  $('mx-map-hint').textContent = st.doubtMode ? '🔍 도면 의심 중: 덧붙인 흔적이 의심되는 구역을 누르세요' : (C.mapHint ?? '');
+  renderDoubt();
+  renderRoom();
+}
 
+function renderDoubt() {
+  const btn = /** @type {HTMLButtonElement} */ ($('mx-doubt'));
+  const D = C.doubt;
+  const unlocked = D && D.unlockClues.filter((c) => st.clues.has(c)).length >= D.need;
+  btn.hidden = !unlocked;
+  if (!unlocked) return;
+  btn.className = `mx-doubt${st.peeled ? ' done' : st.doubtLeft <= 0 ? ' off' : st.doubtMode ? ' on' : ''}`;
+  btn.disabled = st.peeled || st.doubtLeft <= 0;
+  btn.setAttribute('aria-pressed', String(st.doubtMode));
+  btn.textContent = st.peeled ? '✓ 위조 도면 벗겨냄' : st.doubtLeft <= 0 ? '도면 의심 소진 (0)' : st.doubtMode ? `의심 취소 (${st.doubtLeft})` : `🔍 도면 의심 (${st.doubtLeft})`;
+}
+
+function renderRoom() {
+  const box = $('mx-room');
+  const msg = st.mapMsg ? el('p', { class: 'mx-feedback bad', text: st.mapMsg }) : null;
+  if (!st.room) {
+    box.replaceChildren(...[msg, el('p', { class: 'mx-muted', text: '도면에서 조사할 구역을 눌러 보세요.' })].filter(Boolean));
+    return;
+  }
   const room = C.rooms[st.room];
-  $('mx-room').replaceChildren(
+  box.replaceChildren(...[msg,
     el('div', { class: 'mx-room-head' }, el('h3', { class: 'mx-serif', text: room.name }), el('span', { class: 'mx-done', text: '조사 완료' })),
     el('p', { text: room.desc }),
     ...(room.clues.length ? room.clues.map((id) => el('div', { class: 'mx-clue-found' }, el('b', { text: `[단서 확보] ${C.clues[id].title}` }), `: ${C.clues[id].text}`))
-      : [el('p', { class: 'mx-muted', text: '이 구역에서는 특별한 물적 단서가 발견되지 않았습니다.' })]));
+      : [el('p', { class: 'mx-muted', text: '이 구역에서는 특별한 물적 단서가 발견되지 않았습니다.' })])].filter(Boolean));
 }
 
-/** 방 누르는 자리: 그림 파일이 있으면 투명한 테두리만, 없으면 손그림 위에 얹힘 */
-function hotspot(room, overPicture) {
+/** 방 누르는 자리 (그림 위에 투명하게 얹힘) */
+function hotspot(room) {
   const [x, y, w, h] = room.rect;
-  const label = room.hidden ? (st.hiddenFound ? room.foundLabel : room.label) : room.label;
-  return s('g', { class: `mx-hot${room.hidden ? ' mx-hidden-wall' : ''}${st.room === room.id ? ' active' : ''}${st.seen.has(room.id) ? ' seen' : ''}`,
-    tabindex: 0, role: 'button', 'aria-label': label, 'data-room': room.id },
+  return s('g', { class: `mx-hot${st.room === room.id ? ' active' : ''}${st.seen.has(room.id) ? ' seen' : ''}`,
+    tabindex: 0, role: 'button', 'aria-label': room.label, 'data-room': room.id },
   s('rect', { x, y, width: w, height: h, class: 'mx-hot-area' }),
-  room.hidden && (!overPicture || st.hiddenFound) ? s('text', { x: x + w / 2, y: y + h / 2 + 4, class: `mx-wall-label${st.hiddenFound ? ' found' : ''}`, 'text-anchor': 'middle' }, label) : null,
-  room.hidden ? null : s('circle', { cx: x + w - 10, cy: y + 10, r: 4.5, class: 'mx-badge' }));
+  s('circle', { cx: x + 10, cy: y + (room.small ? 9 : 10), r: room.small ? 4 : 4.5, class: 'mx-badge' }));
 }
 
-function enterRoom(id) {
+function visit(id) {
   st.room = id;
   st.seen.add(id);
-  if (allRooms.find((r) => r.id === id)?.hidden) { st.hiddenFound = true; tone(680, 0.12); } else tone(520, 0.05);
-  for (const c of C.rooms[id].clues) st.clues.add(c);
+  for (const c of C.rooms[id].clues) addClue(c);
+}
+
+function clickRoom(id) {
+  st.mapMsg = null;
+  const D = C.doubt;
+  if (st.doubtMode && !st.peeled && D) {
+    if (stickerIds.has(id)) {
+      st.peeled = true; st.peeling = true; st.doubtMode = false;
+      st.view = D.floor;
+      visit(D.reveal);
+      tone(720, 0.16);
+      renderAll();
+      setTimeout(() => { st.peeling = false; renderMap(); }, 900);
+      return;
+    }
+    if (roomFloor[id] === D.floor) {
+      st.doubtLeft = Math.max(0, st.doubtLeft - 1);
+      st.doubtMode = false;
+      visit(id);
+      st.mapMsg = D.miss;
+      tone(220, 0.12, 'sawtooth');
+      renderAll();
+      return;
+    }
+  }
+  visit(id);
+  tone(520, 0.05);
   renderAll();
 }
 
@@ -116,6 +182,8 @@ function portrait(p) {
   if (!picture) return el('span', { class: 'mx-portrait' }, portraitSvg(p.look, nervous));
   return el('span', { class: `mx-portrait${nervous && !images[`${p.id}-nervous`] ? ' sweat' : ''}` }, el('img', { src: picture, alt: `${p.name} 초상화` }));
 }
+
+function chipLabel(c) { return c.kind === 'testimony' ? c.chip : `#${c.chip}`; }
 
 function renderSuspect() {
   $('mx-tabs').replaceChildren(...C.suspects.map((p) => el('button', { type: 'button', class: 'mx-tab', 'aria-pressed': String(p.id === st.suspect),
@@ -132,13 +200,20 @@ function renderSuspect() {
     el('p', { class: 'mx-muted', text: p.role }),
     el('div', { class: 'mx-bar' }, el('i', { class: `w${Math.min(wary, 3)}`, vars: { '--w': `${Math.min(100, Math.round(wary / C.patience * 100))}%` } }))));
 
-  $('mx-statements').replaceChildren(...p.statements.map((line) => {
+  const asking = Object.fromEntries((p.questions ?? []).map((q) => [q.unlocks, q]));
+  $('mx-statements').replaceChildren(...p.statements.filter((x) => st.opened.has(x.id)).map((line) => {
     const broken = st.broken.has(line.id);
-    return el('button', { type: 'button', class: `mx-stmt${broken ? ' broken' : st.picked === line.id ? ' picked' : ''}`, 'aria-pressed': String(st.picked === line.id),
+    const q = asking[line.id];
+    return el('button', { type: 'button', class: `mx-stmt${broken ? ' broken' : st.picked === line.id ? ' picked' : ''}`, 'aria-pressed': String(st.picked === line.id), 'data-stmt': line.id,
       onclick: () => { st.picked = line.id; st.feedback = null; tone(480, 0.04); renderSuspect(); if (!input.disabled) input.focus(); } },
+    q ? el('span', { class: 'mx-asked', text: `형사: "${q.prompt}"` }) : null,
     el('span', { text: `${broken ? '💥 ' : ''}${line.text}` }),
     broken ? el('span', { class: 'mx-reply', text: `↳ ${p.name}: "${line.lie.reply}"` }) : null);
   }));
+
+  const ready = (p.questions ?? []).filter((q) => !st.asked.has(q.id) && (!q.after || st.asked.has(q.after)));
+  $('mx-question-box').hidden = silent || !ready.length;
+  $('mx-questions').replaceChildren(...ready.map((q) => el('button', { type: 'button', class: 'mx-question', text: `▶ "${q.prompt}"`, onclick: () => ask(p, q) })));
 
   const picked = p.statements.find((x) => x.id === st.picked);
   const [msg, tone_, open] = st.left <= 0 ? [`⏱ 추궁 횟수(${C.attempts}회)를 모두 썼습니다. 확보한 단서로 최종 조서를 제출하세요.`, 'mx-red', false]
@@ -150,11 +225,24 @@ function renderSuspect() {
   $('mx-picked').textContent = msg;
   input.disabled = !open;
   $('mx-press-go').toggleAttribute('disabled', !open);
-  $('mx-chips').replaceChildren(...[...st.clues].map((id) => el('button', { type: 'button', class: 'mx-chip', text: `#${C.clues[id].chip}`,
+  $('mx-chips').replaceChildren(...[...st.clues].map((id) => el('button', { type: 'button', class: `mx-chip${C.clues[id].kind === 'testimony' ? ' testimony' : C.clues[id].kind === 'deduction' ? ' deduction' : ''}`, text: chipLabel(C.clues[id]),
     onclick: () => { if (input.disabled) return; input.value = C.clues[id].chip; input.focus(); tone(600, 0.03); } })));
   const fb = $('mx-press-feedback');
   fb.hidden = !st.feedback;
   if (st.feedback) { fb.className = `mx-feedback ${st.feedback.kind}`; fb.textContent = st.feedback.text; }
+}
+
+function ask(p, q) {
+  if (st.wary[p.id] >= C.patience) return;
+  st.asked.add(q.id);
+  st.opened.add(q.unlocks);
+  const line = p.statements.find((x) => x.id === q.unlocks);
+  addClue(line?.clue);
+  st.feedback = null;
+  tone(580, 0.06);
+  renderAll();
+  const list = $('mx-statements');
+  list.scrollTop = list.scrollHeight;
 }
 
 const input = /** @type {HTMLInputElement} */ ($('mx-press-input'));
@@ -164,14 +252,14 @@ function press(event) {
   const line = p.statements.find((x) => x.id === st.picked);
   const raw = input.value.trim();
   const word = norm(raw);
-  if (!line || !word || st.left <= 0 || st.wary[p.id] >= C.patience) return;
+  if (!line || !word || st.left <= 0 || st.wary[p.id] >= C.patience || st.broken.has(line.id)) return;
   st.left -= 1;
   const hit = line.lie && line.lie.keywords.some((k) => word.includes(norm(k)) || norm(k).includes(word));
   if (hit) {
     tone(680, 0.12);
     st.broken.add(line.id);
     st.nervous.add(p.id);
-    if (line.lie.clue) st.clues.add(line.lie.clue);
+    addClue(line.lie.clue);
     input.value = '';
     st.feedback = { kind: 'good', text: '거짓말 돌파 성공! 용의자가 당황해 숨겨온 비밀을 털어놓았습니다.' };
   } else {
@@ -185,11 +273,94 @@ function press(event) {
   renderAll();
 }
 
-// ── 수첩 · 조서 ──
+// ── 수첩: 단서 카드 · 추론 합쳐보기 ──
 function renderNotebook() {
-  $('mx-clues').replaceChildren(...[...st.clues].map((id) => el('div', { class: 'mx-clue' }, el('b', { text: C.clues[id].title }), el('span', { text: C.clues[id].text }))));
+  $('mx-clues').replaceChildren(...[...st.clues].map((id) => {
+    const c = C.clues[id];
+    const on = st.selected.includes(id);
+    return el('button', { type: 'button', class: `mx-clue${c.kind ? ` ${c.kind}` : ''}${on ? ' selected' : ''}`, 'aria-pressed': String(on),
+      onclick: () => pickClue(id) }, el('b', { text: c.title }), el('span', { text: c.text }));
+  }));
+  const total = C.synthAttempts ?? 0;
+  $('mx-synth-left').textContent = `합쳐보기 기회: ${st.synthLeft}/${total}`;
+  [0, 1].forEach((i) => {
+    const slot = $(`mx-slot-${i + 1}`);
+    const id = st.selected[i];
+    slot.textContent = id ? C.clues[id].title : `단서 ${i + 1}`;
+    slot.classList.toggle('filled', Boolean(id));
+  });
+  $('mx-synth-go').toggleAttribute('disabled', st.selected.length !== 2 || st.synthLeft <= 0);
+  const fb = $('mx-synth-feedback');
+  fb.hidden = !st.synthFeedback;
+  if (st.synthFeedback) { fb.className = `mx-feedback ${st.synthFeedback.kind}`; fb.textContent = st.synthFeedback.text; }
 }
 
+function pickClue(id) {
+  st.synthFeedback = null;
+  const i = st.selected.indexOf(id);
+  if (i !== -1) st.selected.splice(i, 1);
+  else { if (st.selected.length >= 2) st.selected.shift(); st.selected.push(id); }
+  tone(500, 0.03);
+  renderNotebook();
+}
+
+function synth() {
+  if (st.selected.length !== 2 || st.synthLeft <= 0) return;
+  const [a, b] = st.selected;
+  const recipe = (C.recipes ?? []).find((r) => r.pair.includes(a) && r.pair.includes(b));
+  if (recipe && st.clues.has(recipe.result)) {
+    st.synthFeedback = { kind: 'plain', text: '이미 완성한 추론입니다. (기회 차감 없음)' };
+    renderNotebook();
+    return;
+  }
+  st.synthLeft = Math.max(0, st.synthLeft - 1);
+  st.selected = [];
+  if (recipe) {
+    addClue(recipe.result);
+    tone(720, 0.14);
+    st.synthFeedback = { kind: 'deduce', text: `추론 성공! [${C.clues[recipe.result].title}] 확보!` };
+  } else {
+    tone(230, 0.1, 'sawtooth');
+    st.synthFeedback = { kind: 'bad', text: st.synthLeft <= 0 ? '연결고리가 없습니다. (추론 합쳐보기 기회 소진)' : `연결고리가 없습니다. (남은 기회 ${st.synthLeft}/${C.synthAttempts})` };
+  }
+  renderAll();
+}
+
+// ── 동선 타임라인 ──
+const placeById = TL ? Object.fromEntries(TL.places.map((x) => [x.id, x])) : {};
+const placeLabel = (id) => (placeById[id].found && st.peeled ? placeById[id].found : placeById[id].label);
+let dragging = null;
+
+function renderTimeline() {
+  if (!TL) return;
+  $('mx-timeline-title').textContent = TL.title;
+  $('mx-tl-palette').replaceChildren(...TL.places.map((pl) => el('button', { type: 'button', draggable: 'true', 'data-place': pl.id,
+    class: `mx-tl-card${pl.tone ? ` ${pl.tone}` : ''}${st.tlPick === pl.id ? ' picked' : ''}`, 'aria-pressed': String(st.tlPick === pl.id), text: `⠿ ${placeLabel(pl.id)}` })));
+  $('mx-tl-head').replaceChildren(el('tr', {}, el('th', { text: '용의자' }),
+    ...TL.slots.map((sl) => el('th', { class: sl.hot ? 'hot' : '' }, sl.time, el('br'), el('small', { text: sl.note })))));
+  $('mx-tl-body').replaceChildren(...C.suspects.map((p) => el('tr', {}, el('th', { text: p.name }),
+    ...st.tl[p.id].map((val, i) => el('td', {}, el('button', { type: 'button', class: `mx-tl-cell${val ? ` filled ${placeById[val].tone ?? ''}` : ''}`,
+      'data-sid': p.id, 'data-slot': String(i), text: val ? placeLabel(val) : '여기에 놓기' }))))));
+  const status = $('mx-tl-status');
+  status.className = st.tlStatus ? `mx-tl-status ${st.tlStatus}` : 'mx-tl-status';
+  status.textContent = st.tlStatus === 'good' ? TL.ok : st.tlStatus === 'bad' ? TL.bad : '진술과 단서를 바탕으로 4명의 동선을 배치한 뒤 검증해 보세요.';
+}
+
+function placeInto(sid, slot, place) {
+  st.tl[sid][slot] = place;
+  st.tlStatus = null;
+  tone(place ? 600 : 420, 0.04);
+  renderTimeline();
+}
+
+function checkTimeline() {
+  const ok = Object.entries(TL.answer).every(([sid, want]) => Object.entries(want).every(([slot, place]) => st.tl[sid][Number(slot)] === place));
+  st.tlStatus = ok ? 'good' : 'bad';
+  tone(ok ? 680 : 260, ok ? 0.12 : 0.08, ok ? 'triangle' : 'sawtooth');
+  renderTimeline();
+}
+
+// ── 조서 ──
 function buildReport() {
   $('mx-report-fields').replaceChildren(...C.report.map((q) => el('label', { class: 'mx-field' },
     el('span', { text: q.label }), el('input', { id: `mx-ans-${q.id}`, type: 'text', autocomplete: 'off', placeholder: q.placeholder }))));
@@ -202,7 +373,7 @@ function submitReport(event) {
   fb.hidden = false;
   if (given.some((v) => !v)) {
     fb.className = 'mx-feedback bad';
-    fb.textContent = '모든 칸을 입력해 주세요.';
+    fb.textContent = `${C.report.length}칸을 모두 입력해 주세요.`;
     return;
   }
   const ok = C.report.map((q, i) => q.answers.some((a) => norm(a) === given[i]));
@@ -215,7 +386,7 @@ function submitReport(event) {
   tone(210, 0.12, 'sawtooth');
   fb.className = 'mx-feedback warn';
   fb.replaceChildren(el('b', { text: '보고서 반려:' }),
-    ...C.report.map((q, i) => el('span', { text: ok[i] ? `✓ ${q.label.replace(/^\d+\.\s*/, '')} 일치` : `✗ ${q.hint}` })));
+    ...C.report.map((q, i) => el('span', { text: `${ok[i] ? '✓' : '✗'} ${i + 1}. ${q.short ?? q.label} ${ok[i] ? '일치' : '불일치'}` })));
 }
 
 function openSolved() {
@@ -232,7 +403,7 @@ function renderPanels() {
   for (const id of ['panel-map', 'panel-interrogate', 'panel-notebook']) $(id).classList.toggle('mx-off', id !== st.panel);
 }
 
-function renderAll() { renderHead(); renderMap(); renderSuspect(); renderNotebook(); renderPanels(); }
+function renderAll() { renderHead(); renderMap(); renderSuspect(); renderNotebook(); renderPanels(); if (!$('mx-timeline').hidden) renderTimeline(); }
 
 function reset() {
   fresh();
@@ -240,30 +411,82 @@ function reset() {
   input.value = '';
   $('mx-verdict').hidden = true;
   $('mx-solved').hidden = true;
+  $('mx-timeline').hidden = true;
   renderAll();
 }
 
 // ── 연결 ──
 fresh();
 buildReport();
-$('mx-map-hint').textContent = C.mapHint ?? '';
 $('mx-views').replaceChildren(...[...C.floors.map((f) => [f.id, f.label]), ['overlay', '겹쳐보기']].map(([id, label]) =>
   el('button', { type: 'button', class: 'mx-view', 'data-view': id, text: label, onclick: () => { st.view = id; tone(460 + (id === 'overlay' ? 160 : 80), 0.04); renderMap(); } })));
+$('mx-doubt').addEventListener('click', () => {
+  if (st.peeled || st.doubtLeft <= 0) return;
+  st.doubtMode = !st.doubtMode;
+  if (st.doubtMode && C.doubt && st.view !== C.doubt.floor && st.view !== 'overlay') st.view = C.doubt.floor;
+  tone(560, 0.05);
+  renderMap();
+});
 $('mx-map-box').addEventListener('click', (e) => {
   const spot = /** @type {Element} */ (e.target).closest('.mx-hot');
-  if (spot) enterRoom(/** @type {HTMLElement} */ (spot).dataset.room);
+  if (spot) clickRoom(/** @type {HTMLElement} */ (spot).dataset.room);
 });
 $('mx-map-box').addEventListener('keydown', (e) => {
   const spot = /** @type {Element} */ (e.target).closest('.mx-hot');
-  if (spot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); enterRoom(/** @type {HTMLElement} */ (spot).dataset.room); }
+  if (spot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clickRoom(/** @type {HTMLElement} */ (spot).dataset.room); }
 });
 $('mx-press').addEventListener('submit', press);
+$('mx-synth-go').addEventListener('click', synth);
 $('mx-report').addEventListener('submit', submitReport);
+
+// 타임라인: 끌어다 놓기 + (휴대폰) 카드 누르고 칸 누르기
+$('mx-timeline-open').addEventListener('click', () => { renderTimeline(); $('mx-timeline').hidden = false; $('mx-timeline-close').focus(); });
+$('mx-timeline-close').addEventListener('click', () => { $('mx-timeline').hidden = true; });
+$('mx-tl-check').addEventListener('click', checkTimeline);
+const palette = $('mx-tl-palette'), grid = $('mx-tl-body');
+palette.addEventListener('dragstart', (e) => {
+  const card = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('[data-place]'));
+  if (!card || !e.dataTransfer) return;
+  dragging = card.dataset.place;
+  e.dataTransfer.effectAllowed = 'copy';
+  e.dataTransfer.setData('text/plain', dragging ?? '');
+});
+palette.addEventListener('click', (e) => {
+  const card = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('[data-place]'));
+  if (!card) return;
+  st.tlPick = st.tlPick === card.dataset.place ? null : card.dataset.place;
+  tone(540, 0.03);
+  renderTimeline();
+});
+const cellOf = (e) => /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.mx-tl-cell'));
+grid.addEventListener('dragover', (e) => { const c = cellOf(e); if (!c) return; e.preventDefault(); c.classList.add('over'); });
+grid.addEventListener('dragleave', (e) => { cellOf(e)?.classList.remove('over'); });
+grid.addEventListener('drop', (e) => {
+  const c = cellOf(e);
+  if (!c) return;
+  e.preventDefault();
+  const place = dragging ?? e.dataTransfer?.getData('text/plain');
+  dragging = null;
+  if (place && placeById[place]) placeInto(c.dataset.sid, Number(c.dataset.slot), place);
+});
+grid.addEventListener('click', (e) => {
+  const c = cellOf(e);
+  if (!c) return;
+  const sid = c.dataset.sid, slot = Number(c.dataset.slot);
+  if (st.tlPick) placeInto(sid, slot, st.tlPick);
+  else if (st.tl[sid][slot]) placeInto(sid, slot, null);
+});
+
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { st.panel = /** @type {HTMLElement} */ (b).dataset.panel; renderPanels(); });
 $('mx-sound').addEventListener('click', () => { soundOn = !soundOn; $('mx-sound').textContent = soundOn ? '효과음 ON' : '효과음 OFF'; });
 $('mx-reset').addEventListener('click', reset);
 $('mx-replay').addEventListener('click', reset);
 $('mx-solved-close').addEventListener('click', () => { $('mx-solved').hidden = true; });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('mx-timeline').hidden) $('mx-timeline').hidden = true;
+  else if (!$('mx-solved').hidden) $('mx-solved').hidden = true;
+});
 const pad = /** @type {HTMLTextAreaElement} */ ($('mx-pad'));
 try { pad.value = localStorage.getItem(NOTE_KEY) ?? ''; } catch { /* 저장 못 하는 브라우저 */ }
 pad.addEventListener('input', () => { try { localStorage.setItem(NOTE_KEY, pad.value); } catch { /* 무시 */ } });

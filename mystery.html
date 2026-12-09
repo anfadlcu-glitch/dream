@@ -10,9 +10,9 @@
   <script src="js/mode-early.js"></script>
   <title>추리 사건 파일</title>
   <link rel="stylesheet" href="css/fonts/suite/suite.css">
-  <link rel="stylesheet" href="css/tokens.css?v=mystery1">
+  <link rel="stylesheet" href="css/tokens.css?v=mystery2">
   <link rel="stylesheet" href="css/fonts/notoserifkr/face.css">
-  <link rel="stylesheet" href="css/mystery.css?v=1">
+  <link rel="stylesheet" href="css/mystery.css?v=2">
 </head>
 <body class="mx">
   <div class="mx-wrap">
@@ -26,6 +26,7 @@
       </div>
       <div class="mx-header-tools">
         <p class="mx-counts" id="mx-counts" aria-live="polite"></p>
+        <button id="mx-timeline-open" class="mx-tool blue" type="button">🕒 동선 타임라인</button>
         <button id="mx-sound" class="mx-tool" type="button">효과음 ON</button>
         <button id="mx-reset" class="mx-tool" type="button">초기화</button>
       </div>
@@ -41,9 +42,12 @@
       <section id="panel-map" class="mx-paper mx-panel">
         <div class="mx-panel-head">
           <h2 class="mx-serif">1. 저택 도면 대조</h2>
-          <div class="mx-views" id="mx-views" role="group" aria-label="도면 보기"></div>
+          <div class="mx-row">
+            <div class="mx-views" id="mx-views" role="group" aria-label="도면 보기"></div>
+            <button id="mx-doubt" class="mx-doubt" type="button" hidden></button>
+          </div>
         </div>
-        <div class="mx-map-frame">
+        <div class="mx-map-frame" id="mx-map-frame">
           <div id="mx-map-box"></div>
           <p class="mx-map-hint" id="mx-map-hint"></p>
         </div>
@@ -58,8 +62,12 @@
         <div class="mx-tabs" id="mx-tabs" role="group" aria-label="용의자"></div>
         <div class="mx-suspect" id="mx-suspect"></div>
         <div class="mx-box">
-          <p class="mx-box-title">▼ 모든 용의자가 비밀을 숨기고 있습니다. 모순된 문장을 고르세요</p>
+          <p class="mx-box-title">▼ 용의자 진술 기록 (의심스러운 진술을 눌러 추궁)</p>
           <div class="mx-statements" id="mx-statements"></div>
+        </div>
+        <div class="mx-box" id="mx-question-box">
+          <p class="mx-box-title">▼ 형사 질문 (눌러서 더 물어보기)</p>
+          <div class="mx-questions" id="mx-questions"></div>
         </div>
         <form class="mx-press" id="mx-press">
           <p class="mx-picked" id="mx-picked"></p>
@@ -79,12 +87,24 @@
           <span class="mx-red mx-small">주관식 입력</span>
         </div>
         <div>
-          <h3 class="mx-label">확보한 단서 및 자백</h3>
+          <div class="mx-panel-head plain">
+            <h3 class="mx-label">확보한 단서 (2개 눌러 조합)</h3>
+            <span class="mx-violet mx-small" id="mx-synth-left"></span>
+          </div>
           <div class="mx-clues" id="mx-clues"></div>
+          <div class="mx-synth">
+            <div class="mx-synth-row">
+              <span class="mx-slot" id="mx-slot-1"></span>
+              <b>+</b>
+              <span class="mx-slot" id="mx-slot-2"></span>
+              <button id="mx-synth-go" class="mx-synth-go" type="button" disabled>추론 합쳐보기</button>
+            </div>
+            <p class="mx-feedback" id="mx-synth-feedback" role="status" hidden></p>
+          </div>
         </div>
         <label class="mx-pad">
           <span class="mx-label">형사 메모장</span>
-          <textarea id="mx-pad" rows="2" placeholder="각 용의자가 왜 거짓말을 했는지(개인 사정 vs 살인 은폐) 정리해 보세요..."></textarea>
+          <textarea id="mx-pad" rows="2" placeholder="수사 메모..."></textarea>
         </label>
         <form class="mx-report" id="mx-report">
           <div class="mx-panel-head plain"><h3 class="mx-serif">최종 수사 보고서 제출</h3><span class="mx-muted mx-small">직접 타이핑</span></div>
@@ -105,6 +125,21 @@
     </div>
   </div>
 
-  <script type="module" src="js/mystery/main.js?v=1"></script>
+  <div class="mx-modal" id="mx-timeline" hidden>
+    <div class="mx-paper mx-modal-card wide blue" role="dialog" aria-modal="true" aria-labelledby="mx-timeline-title">
+      <div class="mx-row"><h2 class="mx-serif" id="mx-timeline-title"></h2><button id="mx-timeline-close" class="mx-close" type="button">닫기 ✕</button></div>
+      <div class="mx-tl-tray">
+        <p class="mx-box-title">장소 카드를 아래 표의 칸으로 끌어다 놓으세요 (휴대폰: 카드 누른 뒤 칸 누르기 · 채운 칸을 누르면 비움)</p>
+        <div class="mx-tl-palette" id="mx-tl-palette"></div>
+      </div>
+      <div class="mx-tl-scroll"><table class="mx-tl"><thead id="mx-tl-head"></thead><tbody id="mx-tl-body"></tbody></table></div>
+      <div class="mx-tl-foot">
+        <p id="mx-tl-status">진술과 단서를 바탕으로 4명의 동선을 배치한 뒤 검증해 보세요.</p>
+        <button id="mx-tl-check" class="mx-tl-check" type="button">동선 모순 검증</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/mystery/main.js?v=2"></script>
 </body>
 </html>

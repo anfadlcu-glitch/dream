@@ -5,7 +5,7 @@
  * 그림 슬롯 (assets/mystery/<사건번호>/ 폴더에 이 이름으로 넣으면 끝):
  *   <용의자id>.png          초상화           예: shin.png
  *   <용의자id>-nervous.png  당황한 초상화 (없으면 기본 초상화 + 땀방울)
- *   floor-1.png, floor-2.png  층 도면 (가로:세로 = 420:355, 예: 1260×1065)
+ *   floor-1.png, floor-2.png  층 도면 (가로:세로 = 420:355, 예: 1260×1065). 위조 스티커는 그 위에 게임이 덧그려요
  * .png .jpg .jpeg .webp 아무거나 돼요.
  */
 const SVG = 'http://www.w3.org/2000/svg';
@@ -57,7 +57,7 @@ export function portraitSvg(look, nervous) {
     nervous ? s('path', { d: 'M58 30 Q62 36 58 40 Q54 36 58 30 Z', fill: '#38bdf8', stroke: '#0284c7', 'stroke-width': 1 }) : null);
 }
 
-const P = { wall: '#2c2724', inner: '#3d3632', floor: '#c4bcb0', outer: '#b8b0a4', room: '#c7bfb3', water: '#b9c6c9', stair: '#b4aca0', step: '#9e968b', furn: '#a8a095', tag: '#2c2724', tagText: '#f5efe6', blue: '#1e3a8a', pipe: '#1d4ed8', red: '#991b1b', hidden: '#8f877c' };
+const P = { wall: '#2c2724', inner: '#3d3632', floor: '#c4bcb0', outer: '#b8b0a4', room: '#c7bfb3', water: '#b9c6c9', stair: '#b4aca0', step: '#9e968b', furn: '#a8a095', tag: '#2c2724', tagText: '#f5efe6', blue: '#1e3a8a', pipe: '#1d4ed8', red: '#991b1b', secret: '#d4b8b8', secretFurn: '#b99393', secretLine: '#7f1d1d' };
 
 /** 기본 손그림 도면 한 층 (방 누르는 자리는 따로 hotspots가 그려요) */
 export function floorArt(floor) {
@@ -71,22 +71,32 @@ export function floorArt(floor) {
       s('rect', { x: tx, y: ty, width: tw, height: th }),
       ...[7, 14, 21, 28, 35].map((d) => s('line', { x1: tx, y1: ty + d, x2: tx + tw, y2: ty + d }))),
     s('text', { x: sx + sw / 2, y: ty - 8, 'font-size': 9, 'text-anchor': 'middle', fill: P.inner, 'font-weight': 'bold' }, floor.stairs.label),
-    ...floor.rooms.map((room) => {
-      const [x, y, w, h] = room.rect;
-      const [cx, cy] = room.labelAt ?? [x + w / 2, y + h / 2];
-      if (room.hidden) return s('g', {},
-        s('rect', { x, y, width: w, height: h, fill: P.hidden, stroke: P.wall, 'stroke-width': 2.2 }),
-        s('rect', { x, y, width: w, height: h, fill: 'url(#mx-hatch)' }));
-      return s('g', {},
-        s('rect', { x, y, width: w, height: h, fill: room.water ? P.water : P.room, stroke: P.wall, 'stroke-width': 2.2 }),
-        ...(room.furniture ?? []).map(([fx, fy, fw, fh]) => s('rect', { x: fx, y: fy, width: fw, height: fh, rx: room.water ? 4 : 0, fill: P.furn, stroke: P.inner, 'stroke-width': 1 })),
-        room.pipe ? s('circle', { cx: room.pipe[0], cy: room.pipe[1], r: 4, fill: P.pipe }) : null,
-        s('g', { transform: `translate(${cx}, ${cy})` },
-          s('rect', { x: -(room.label.length * 9 + 12) / 2, y: -10, width: room.label.length * 9 + 12, height: 18, rx: 6, fill: P.tag, opacity: 0.68 }),
-          s('text', { x: 0, y: 3, 'font-size': 10.5, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.tagText }, room.label)),
-        room.note ? s('text', { x: (room.noteAt ?? [cx])[0], y: (room.noteAt ?? [0, cy + 22])[1], 'font-size': 8.5, 'font-weight': room.danger || room.water ? 'bold' : 'normal', 'text-anchor': 'middle', fill: room.danger ? P.red : room.water ? P.blue : '#5c574f' }, room.note) : null);
-    }),
+    ...floor.rooms.map(roomArt),
     s('g', { stroke: P.room, 'stroke-width': 4 }, ...floor.doors.map(([x1, y1, x2, y2]) => s('line', { x1, y1, x2, y2 }))));
+}
+
+/** 방 하나 그리기 (손그림) */
+function roomArt(room) {
+  const [x, y, w, h] = room.rect;
+  const [cx, cy] = room.labelAt ?? [x + w / 2, y + h / 2];
+  if (room.secret) return s('g', {},
+    s('rect', { x, y, width: w, height: h, fill: P.secret, stroke: P.red, 'stroke-width': 2.2 }),
+    ...(room.furniture ?? []).map(([fx, fy, fw, fh]) => s('rect', { x: fx, y: fy, width: fw, height: fh, rx: 3, fill: P.secretFurn, stroke: P.secretLine, 'stroke-width': 1 })),
+    s('text', { x: cx, y: cy, 'font-size': 9.5, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.red }, room.label));
+  const tagW = room.label.length * (room.small ? 8 : 9) + 12;
+  return s('g', {},
+    s('rect', { x, y, width: w, height: h, fill: room.water ? P.water : P.room, stroke: P.wall, 'stroke-width': 2.2 }),
+    ...(room.furniture ?? []).map(([fx, fy, fw, fh]) => s('rect', { x: fx, y: fy, width: fw, height: fh, rx: room.water ? 4 : 0, fill: P.furn, stroke: P.inner, 'stroke-width': 1 })),
+    room.pipe ? s('circle', { cx: room.pipe[0], cy: room.pipe[1], r: 4, fill: P.pipe }) : null,
+    s('g', { transform: `translate(${cx}, ${cy})` },
+      s('rect', { x: -tagW / 2, y: room.small ? -9 : -10, width: tagW, height: room.small ? 15 : 18, rx: 6, fill: P.tag, opacity: 0.68 }),
+      s('text', { x: 0, y: 3, 'font-size': room.small ? 9 : 10.5, 'font-weight': 'bold', 'text-anchor': 'middle', fill: P.tagText }, room.label)),
+    room.note ? s('text', { x: (room.noteAt ?? [cx])[0], y: (room.noteAt ?? [0, cy + 22])[1], 'font-size': 8.5, 'font-weight': room.danger ? 'bold' : 'normal', 'text-anchor': 'middle', fill: room.danger ? P.red : '#5c574f' }, room.note) : null);
+}
+
+/** 위조 스티커 (진짜 방 위에 덧붙인 종이): 손그림 방 모양 그대로 */
+export function stickerArt(sticker) {
+  return s('g', { class: 'mx-sticker-art', filter: 'url(#mx-sketch)' }, ...sticker.map(roomArt));
 }
 
 /** 도면 공통 꾸밈(종이 질감·빗금) */
