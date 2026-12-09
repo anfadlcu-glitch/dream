@@ -112,7 +112,8 @@ function scheduleThunder() {
 /** 사건의 소리 설정을 받고, 첫 터치를 기다림 */
 export function setupSound(soundConfig) {
   cfg = soundConfig ?? null;
-  if (cfg?.clue) void load(cfg.clue).catch(() => {});
+  if (cfg?.clue) void load(cfg.clue);
+  if (cfg?.lie) void load(cfg.lie.src);
   const begin = () => {
     if (started) return;
     started = true;
@@ -144,13 +145,26 @@ export const soundIsOn = () => on;
 
 /** 단서 획득 띠롱 (한 번 누른 동작에 단서가 여러 개 들어와도 한 번만) */
 let chimePending = false;
+let chimeDelay = 0;
 export function chime() {
   if (!on || !cfg?.clue || chimePending) return;
   chimePending = true;
   queueMicrotask(async () => {
     chimePending = false;
-    playOnce(await load(cfg.clue), cfg.clueVolume ?? 0.6);
+    const buffer = await load(cfg.clue);
+    const wait = chimeDelay;
+    chimeDelay = 0;
+    setTimeout(() => playOnce(buffer, cfg.clueVolume ?? 0.6), wait);
   });
+}
+
+/** 거짓말 들통! (뒤따르는 단서 띠롱은 쿵이 잦아든 뒤에) */
+export function busted() {
+  const lie = cfg?.lie;
+  if (!on || !lie) return false;
+  void load(lie.src).then((buffer) => playOnce(buffer, lie.volume ?? 0.7, { rate: lie.rate ?? 1 }));
+  chimeDelay = lie.chimeAfter ?? 700;
+  return true;
 }
 
 /** 짧은 합성음 (버튼 소리 등) */

@@ -26,6 +26,8 @@ export default {
     bgm: 'assets/mystery/audio/rain-bgm.mp3', bgmVolume: 0.22,
     thunder: { src: 'assets/audio/recordings/thunder.mp3', every: [25, 70], volume: [0.18, 0.45] },
     clue: 'assets/mystery/audio/clue-chime.mp3', clueVolume: 0.55,
+    // 거짓말 들통: 철문 '쿵'을 피치 0.85배로 낮춰 더 묵직하게 (rate 1 = 원래 높이, 작을수록 낮고 길게)
+    lie: { src: 'assets/audio/recordings/hall-impact.mp3', volume: 0.75, rate: 0.85, chimeAfter: 700 },
   },
 
   floors: [

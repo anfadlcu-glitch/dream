@@ -9,7 +9,7 @@
 import { el } from '../reader/dom.js';
 import { s, loadCaseImages, portraitSvg, floorArt, stickerArt, mapDefs } from './art.js';
 import { CASES, DEFAULT_CASE } from './cases/index.js';
-import { setupSound, setSound, soundIsOn, chime, tone } from './sound.js';
+import { setupSound, setSound, soundIsOn, chime, busted, tone } from './sound.js';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const norm = (v) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
@@ -254,7 +254,8 @@ function press(event) {
   if (hit) {
     st.broken.add(line.id);
     st.nervous.add(p.id);
-    if (!addClue(line.lie.clue)) tone(680, 0.12);
+    if (!busted()) tone(680, 0.12);
+    addClue(line.lie.clue);
     input.value = '';
     st.feedback = { kind: 'good', text: '거짓말 돌파 성공! 용의자가 당황해 숨겨온 비밀을 털어놓았습니다.' };
   } else {
