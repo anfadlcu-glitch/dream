@@ -24,8 +24,8 @@ import { el } from './dom.js';
 import * as screens from './screens.js?v=series1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
-import { plainBody, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js';
-import { proseArticle } from './plain-prose.js';
+import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
+import { proseArticle } from './plain-prose.js?v=proseserial1';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js';
 import { getMe, reportStuck as sendStuck } from '../platform/api.js';
@@ -36,7 +36,7 @@ import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds } from './sfx.js?v=pencilpool1';
 import { recordRecent } from '../platform/recent.js';
-import { installmentMode } from '../engine/series.js';
+import { installmentMode } from '../engine/series.js?v=proseserial1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -368,14 +368,26 @@ function showError(title, details = []) {
   ));
 }
 
-function showPlainPost(body, resume) {
+function showPlainPost(body, resume, episode = null, next = null) {
   const details = work ? `work.html?id=${encodeURIComponent(work.id)}` : './';
+  const readEpisode = ep => {
+    const url = new URL(location.href);
+    url.searchParams.delete('continue');
+    url.searchParams.delete('start');
+    url.searchParams.set('ep', ep.id);
+    return url.href;
+  };
   const book = el('main', { class: 'plain-prose-reader' },
     el('nav', { class: 'plain-prose-nav', 'aria-label': '읽기 메뉴' },
       el('a', { class: 'btn ghost', href: details, text: '‹ 작품 정보' }),
       el('button', { class: 'btn ghost', type: 'button', text: '읽기 설정', onclick: () =>
         screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText, scrollOnly: true }) })),
-    proseArticle({ title: story.meta.title, author: story.meta.author, body }),
+    proseArticle({ title: episode ? (episode.title ? `${episode.no}화 · ${episode.title}` : `${episode.no}화`) : story.meta.title, author: story.meta.author, body }),
+    episode ? el('footer', { class: 'episode-finish' },
+      el('h2', { text: next ? `${episode.no}화 끝` : story.meta.installmentMode === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
+      el('div', { class: 'episode-finish-actions' },
+        next ? el('a', { class: 'btn primary', href: readEpisode(next), text: `다음 화 읽기 · ${next.no}화` }) : null,
+        work ? el('a', { class: 'btn ghost', href: details + '#episodes', text: '회차 목록' }) : null)) : null,
     work ? el('footer', { class: 'plain-prose-footer' },
       el('a', { class: 'btn ghost', href: work.comments_off ? details : details + '#comments',
         text: work.comments_off ? '작품 정보' : '댓글 보기' }),
@@ -386,10 +398,13 @@ function showPlainPost(body, resume) {
       online.countPlayOnce(storage, work.id);
       recordRecent(storage, work);
     }
-    const id = story.meta.id;
+    const workId = story.meta.id;
+    const id = episode ? proseEpisodeKey(workId, episode.id) : workId;
+    if (episode) storage.set('plain-last:' + workId, episode.id);
     const version = proseVersion(body);
     const key = prosePositionKey(id);
-    const ratio = resume ? savedProsePosition(storage, id, body) : 0;
+    const ratio = resume ? (savedProsePosition(storage, id, body) ||
+      (episode?.no === 1 ? savedProsePosition(storage, workId, body) : 0)) : 0;
     const extent = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     history.scrollRestoration = 'manual';
     show(book);
@@ -474,8 +489,15 @@ async function boot() {
   applyMode(effectiveDark());
   document.title = story.meta.title;
   document.body.dataset.theme = story.meta.theme;
-  const post = plainBody(story);
-  if (post !== null) { showPlainPost(post, params.has('continue')); return; }
+  const prose = plainEpisodes(story);
+  if (prose) {
+    const resume = params.has('continue');
+    if (!story.meta.installmentMode) { showPlainPost(prose[0].text, resume); return; }
+    const ep = prose.find(item => item.id === params.get('ep'))
+      ?? (resume ? resumeProseEpisode(storage, story.meta.id, prose) : null) ?? prose[0];
+    showPlainPost(ep.text, resume, ep, prose[ep.no] ?? null);
+    return;
+  }
   const ep = params.get('ep');
   if (params.has('continue')) {
     // 입구(홈)에서는 최신 원고를 모르므로 리더에서 저장 위치를 다시 확인해요.

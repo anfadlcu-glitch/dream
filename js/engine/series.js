@@ -16,7 +16,7 @@ export function installmentMode(story) {
 export function withInstallmentMode(story, value) {
   const meta = { ...story.meta };
   const mode = normalizeInstallmentMode(value);
-  if (meta.plainProse !== true && mode !== 'standalone') meta.installmentMode = mode;
+  if (mode !== 'standalone') meta.installmentMode = mode;
   else delete meta.installmentMode;
   return { ...story, meta };
 }

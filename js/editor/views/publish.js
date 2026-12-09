@@ -6,11 +6,11 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=series1';
-import { plainBody } from '../../engine/plain-prose.js';
-import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js';
+import { checkStory } from '../../engine/check.js?v=proseserial1';
+import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
+import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=series1';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=proseserial1';
 import * as api from '../../platform/api.js?v=series1';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=typingtone1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
@@ -70,14 +70,16 @@ function form(ctx, box, me, story, saved, initialStatus) {
   let publishState = initialStatus;
   const resolved = publishState.work;
   let paused = wasPausedHere(storage, resolved);
-  const plain = plainBody(story) !== null;
+  const plain = plainEpisodes(story) !== null;
   const s = {
     remoteId: resolved?.id ?? saved.remoteId ?? null,
     pendingInsert: Boolean(saved.pendingInsert && !resolved),
     passwordPending: saved.passwordPending === true,
     format: plain ? 'general' : saved.format ?? resolved?.format ?? suggestFormat(story),
     genres: initialPublishGenres(saved, story.meta, resolved),
-    installmentMode: normalizeInstallmentMode(plain ? null : saved.installmentMode ?? resolved?.installment_mode ?? story.meta.installmentMode),
+    installmentMode: normalizeInstallmentMode(plain
+      ? story.meta.installmentMode
+      : saved.installmentMode ?? resolved?.installment_mode ?? story.meta.installmentMode),
     readingMode: initialReadingRecommendation(saved, story.meta, resolved),
     visibility: (paused ? 'private' : resolved?.visibility ?? saved.visibility) === 'private' ? 'private' : 'public',
     hadPassword: !paused && Boolean(saved.hadPassword),
@@ -372,7 +374,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('button', { class: 'btn small', type: 'button', text: '작품 정보 탭에서 바꾸기', onclick: () => ctx.go('info') }),
       plain ? el('p', { class: 'hint', text: '일반 글 · 스크롤 읽기' }) : field('형식', selectBox(Object.entries(FORMATS).map(([value, label]) => ({ value, label })), s.format, (v) => { s.format = v; remember(); }),
         '선택지가 있으면 인터랙티브, 쭉 읽는 글이면 일반이에요.'),
-      plain ? null : field('읽기 방식', selectBox(Object.entries(INSTALLMENT_MODES).map(([value, label]) => ({ value, label })), s.installmentMode, (value) => {
+      plain ? (s.installmentMode === 'standalone' ? null : el('p', { class: 'hint', text: s.installmentMode === 'complete' ? '완결 연재 · 스크롤 읽기' : '연재 중 · 스크롤 읽기' })) : field('읽기 방식', selectBox(Object.entries(INSTALLMENT_MODES).map(([value, label]) => ({ value, label })), s.installmentMode, (value) => {
         s.installmentMode = normalizeInstallmentMode(value);
         remember();
         checkMode();

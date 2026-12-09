@@ -1,5 +1,5 @@
-import { draftFromPlain } from '../../engine/plain-prose.js';
-import { proseArticle } from '../../reader/plain-prose.js';
+import { draftFromPlain, plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
+import { proseArticle } from '../../reader/plain-prose.js?v=proseserial1';
 import { openBoxPicker } from './box-picker.js?v=1';
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
@@ -20,7 +20,7 @@ import { prepareStory } from '../../engine/story.js?v=box1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=series1';
 import { resolveNames } from '../../engine/names.js';
-import { formatStats } from '../../engine/summary.js';
+import { formatStats } from '../../engine/summary.js?v=proseserial1';
 import { createReader } from '../../reader/renderer.js?v=series1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
@@ -33,18 +33,18 @@ import { randomWorkId } from '../model.js?v=album1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js';
-import { draftReadingStory } from '../../engine/series.js';
-import { publishView } from '../views/publish.js?v=series1';
+import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
+import { publishView } from '../views/publish.js?v=proseserial1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=plain1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=proseserial1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=pencilpool1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
-import { lineRange, reviewDraft } from './draft-review.js?v=series1';
+import { lineRange, reviewDraft } from './draft-review.js?v=proseserial1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
@@ -95,12 +95,16 @@ let parseTimer = 0;
 let previewReader = null;
 
 // ───────── 글 열기·저장 ─────────
+const validEpisode = ep => ep && typeof ep.id === 'string' && /^[a-zA-Z0-9_-]{1,60}$/.test(ep.id) && typeof ep.title === 'string';
+
 function loadDoc(id) {
   const raw = storage.get(docKey(id));
   if (!raw || typeof raw.text !== 'string') return null;
   return {
     text: raw.text,
     plain: raw.plain === true,
+    plainFirst: validEpisode(raw.plainFirst) ? raw.plainFirst : undefined,
+    plainMore: Array.isArray(raw.plainMore) ? raw.plainMore.filter(ep => validEpisode(ep) && typeof ep.text === 'string') : [],
     autoTitle: typeof raw.autoTitle === 'string' ? raw.autoTitle : undefined,
     meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
     reader: raw.reader && typeof raw.reader === 'object' ? raw.reader : null,
@@ -308,10 +312,39 @@ function writePane() {
       count.textContent = formatStats(state.parsed.stats);
       changed();
     });
+    const doc = state.doc;
+    doc.plainFirst ??= { id: 'post', title: '' };
+    doc.plainMore ??= [];
+    const serial = doc.meta.installmentMode === 'ongoing' || doc.meta.installmentMode === 'complete';
+    const syncEpisode = () => { reparse(); count.textContent = formatStats(state.parsed.stats); changed(); };
+    const addEpisode = () => {
+      doc.meta.installmentMode = 'ongoing';
+      if (serial) doc.plainMore.push({ id: randomWorkId(), text: '', title: '' });
+      syncEpisode();
+      saveNow();
+      render();
+      document.querySelector('.w-plain-episodes .episode-compose:last-child input')?.focus({ preventScroll: true });
+    };
+    const titleOf = (ep, no) => el('label', { class: 'w-title-field' }, el('span', { text: `${no}화 제목 (선택)` }),
+      el('input', { type: 'text', maxlength: 100, value: ep.title, oninput: event => { ep.title = event.target.value; syncEpisode(); } }));
+    const episodeFields = serial ? el('div', { class: 'w-plain-episodes' },
+      doc.plainMore.map((ep, i) => el('section', { class: 'card episode-compose' }, titleOf(ep, i + 2),
+        el('label', { class: 'w-title-field' }, el('span', { text: `${i + 2}화 본문` }),
+          el('textarea', { class: 'w-text w-plain-text', text: ep.text, oninput: event => { ep.text = event.target.value; syncEpisode(); } })),
+        ep.text.trim() ? null : el('button', { class: 'btn small ghost', type: 'button', text: '빈 회차 빼기', onclick: () => {
+          if (ep.text.trim() || ep.title.trim()) return toast('제목이나 본문이 있는 회차는 보존해요.');
+          doc.plainMore.splice(i, 1); syncEpisode(); saveNow(); render();
+        } })))) : null;
     return el('section', { class: 'w-pane w-write w-plain-write' },
-      el('p', { class: 'w-plain-kicker', text: '일반 글' }),
-      el('label', { class: 'w-title-field' }, el('span', { text: '제목' }), title),
-      el('label', { class: 'w-title-field' }, el('span', { text: '본문' }), text),
+      el('p', { class: 'w-plain-kicker', text: serial ? '일반 글 · 연재' : '일반 글' }),
+      el('label', { class: 'w-title-field' }, el('span', { text: '작품 제목' }), title),
+      serial ? titleOf(doc.plainFirst, 1) : null,
+      el('label', { class: 'w-title-field' }, el('span', { text: serial ? '1화 본문' : '본문' }), text),
+      episodeFields,
+      el('div', { class: 'w-row' }, el('button', { class: 'btn small', type: 'button', text: serial ? '+ 회차 추가' : '연재로 쓰기', onclick: addEpisode }),
+        serial ? el('button', { class: 'btn small ghost', type: 'button', text: doc.meta.installmentMode === 'complete' ? '연재 중으로 바꾸기' : '완결로 표시', onclick: () => {
+          doc.meta.installmentMode = doc.meta.installmentMode === 'complete' ? 'ongoing' : 'complete'; syncEpisode(); saveNow(); render();
+        } }) : null),
       count);
   }
   const selectionStyle = el('button', { class: 'line-btn', type: 'button', 'aria-haspopup': 'dialog',
@@ -1360,16 +1393,20 @@ function renderSide(activation) {
 function previewPane(activation) {
   if (state.doc.plain) {
     const screen = el('div', { class: 'w-preview w-plain-preview' });
+    const episodes = plainEpisodes(state.parsed.story) ?? [];
+    const selector = el('select', { 'aria-label': '미리볼 회차' }, episodes.map(ep =>
+      el('option', { value: ep.id, text: ep.title ? `${ep.no}화 · ${ep.title}` : `${ep.no}화` })));
     const paint = () => {
       if (!screen.isConnected) return;
-      const { text, meta } = state.doc;
-      screen.replaceChildren(text.trim()
-        ? proseArticle({ title: meta.title, author: null, body: text })
+      const ep = (plainEpisodes(state.parsed.story) ?? []).find(ep => ep.id === selector.value);
+      screen.replaceChildren(ep?.text.trim()
+        ? proseArticle({ title: ep.title || state.doc.meta.title, author: null, body: ep.text })
         : el('p', { class: 'hint w-plain-empty', text: '본문을 쓰면 여기에 스크롤 미리보기가 보여요.' }));
     };
+    selector.addEventListener('change', paint);
     queueMicrotask(paint);
     return el('div', { class: 'w-preview-wrap' },
-      el('div', { class: 'w-preview-bar' }, el('span', { class: 'hint', text: '스크롤 미리보기' }),
+      el('div', { class: 'w-preview-bar' }, episodes.length > 1 ? selector : el('span', { class: 'hint', text: '스크롤 미리보기' }),
         el('button', { class: 'btn small', type: 'button', text: '미리보기 갱신', onclick: paint })), screen);
   }
   const story = prepareStory(structuredClone(state.parsed.story));
