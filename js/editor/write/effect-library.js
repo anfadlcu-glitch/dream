@@ -9,6 +9,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=weather1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
+import { cardArt } from './card-art.js';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -88,6 +89,7 @@ const SYNONYMS = {
   'paper:album': '사진첩 앨범 사진 폴라로이드 추억 졸업 단체 사진 넘기기 표지',
   'paper:journal': '일기 일지 노트 연습 노트 손글씨 연필 필기 다음 날 넘기기 배구 드림 눈물 번짐 지운 줄 낙서',
   'fx:teary': '눈물 울음 우는 시야 흐림 뿌옇게 깜빡 감동 슬픔',
+  'fx:link': '링크 단추 버튼 이동 다른 페이지 추리게임 게임',
   'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
   'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',
@@ -214,20 +216,6 @@ function wrapTag(text, start, end, prefix, oldTag) {
   const at = from + indent.length;
   const next = (index) => index < at ? index : Math.max(at + prefix.length, index + prefix.length - old.length);
   return { text: text.slice(0, at) + prefix + text.slice(at + old.length), start: next(start), end: next(end) };
-}
-
-function artwork(item, shelf, sample) {
-  const text = sample || item.forms?.[0]?.lines?.[0]?.replace(/^\[[^\]]*\]\s*/, '').slice(0, 26);
-  const contents = item.id === 'device:phone' || item.id === 'notice:시계'
-    ? el('span', { class: 'w-card-phone', text: '01:14' })
-    : shelf === 'conversation' ? el('div', { class: 'w-card-chat' },
-      el('span', { text: text || '새 알림이 왔어요.' }), el('span', { text: '···' }))
-    : shelf === 'sound' ? el('span', { class: 'w-card-wave', text: '▂▃▅▃▇▅▃▂' })
-    : shelf === 'props' ? el('span', { class: 'w-card-note', text: text || '오늘의 기록' })
-    : shelf === 'branch' ? el('span', { class: 'w-card-options' },
-      el('span', { text: '계속한다' }), el('span', { text: '돌아간다' }))
-    : el('span', { class: 'w-card-screen', text: text || '화면이 바뀌는 순간' });
-  return el('span', { class: `w-library-card-art shelf-${shelf}`, 'aria-hidden': 'true' }, contents);
 }
 
 export function openEffectLibrary({ category = 'home', picked, hasLine, recent, targetLine = '', onPreview, onUse }) {
@@ -360,7 +348,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       const sample = item.forms?.[0]?.lines?.find((row) => row.includes(':') && row.startsWith('@'))?.replace(/^@[^:]+:\s*/, '');
       return el('li', { class: 'w-library-item', 'data-effect': item.id },
         el('button', { type: 'button', class: 'w-library-card-open', 'aria-label': `${item.label} 상세 및 미리보기`, onclick: () => show(item) },
-          artwork(item, shelf, sample),
+          cardArt(item, shelf, sample),
           el('strong', { text: item.label }), el('span', { class: 'w-library-card-desc', text: item.desc }),
           el('span', { class: 'w-library-card-more', text: item.audio ? '들어보기' : '미리 보기' })));
     }));
