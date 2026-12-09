@@ -204,7 +204,7 @@ function sfxToggle(settings, onChange) {
   return el('label', { class: 'toggle' },
     el('span', {},
       el('strong', { text: '효과음 끄기' }),
-      el('small', { text: '메신저 "토도독", 전화 목소리 소리를 꺼요' }),
+      el('small', { text: '효과음과 빗소리 같은 배경음을 꺼요' }),
     ),
     input,
   );

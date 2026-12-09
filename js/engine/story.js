@@ -19,7 +19,7 @@ import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=alb
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
-import { resolveSoundEffect } from './sound-names.js?v=heartbeatcue1';
+import { resolveSoundEffect } from './sound-names.js?v=weather1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
@@ -312,10 +312,11 @@ export function prepareStory(raw) {
     author: String(meta.author ?? ''),
     summary: String(meta.summary ?? ''),
     warnings: Array.isArray(meta.warnings) ? meta.warnings.map(String) : [],
-    hasSound: Boolean(meta.hasSound),
+    hasSound: Boolean(meta.hasSound || meta.backgroundSound === 'rain'),
     theme: THEMES.includes(meta.theme) ? meta.theme : 'default',
     genre: GENRES.includes(meta.genre) ? meta.genre : 'free',
   };
+  if (story.meta.backgroundSound !== 'rain') delete story.meta.backgroundSound;
   if (meta.theme && !THEMES.includes(meta.theme)) warnings.push(`테마 "${meta.theme}"는 없어서 기본 테마를 썼어요.`);
 
   story.characters = isObject(story.characters) ? story.characters : {};

@@ -87,6 +87,12 @@ export function infoView(ctx) {
       field('장르', selectBox(Object.entries(GENRE_INFO).map(([id, g]) => ({ value: id, label: `${g.icon} ${g.label}` })), meta.genre ?? 'free', (v) => { meta.genre = v; ctx.changed(); }),
         '「블록 추가」 메뉴에 이 장르에 어울리는 블록이 먼저 떠요. 다른 블록도 「블록 모두 보기」에서 쓸 수 있어요.'),
       field('테마', selectBox(THEMES.map((t) => ({ value: t, label: THEME_NAMES[t] ?? t })), meta.theme ?? 'default', (v) => { meta.theme = v; ctx.changed(); })),
+      field('작품 전체 배경음', selectBox([{ value: '', label: '없음' }, { value: 'rain', label: '빗소리' }],
+        meta.backgroundSound ?? '', (v) => {
+          if (v === 'rain') meta.backgroundSound = 'rain';
+          else delete meta.backgroundSound;
+          ctx.changed();
+        }, { 'aria-label': '작품 전체 배경음' }), '빗소리가 장면 사이에도 이어져요. 독자는 소리를 끌 수 있어요.'),
       checkbox(meta.hasSound, (v) => { meta.hasSound = v; ctx.changed(); }, '소리가 나오는 작품이에요 (시작 전에 안내창이 떠요)'),
     ),
     el('h2', { class: 'section-title', text: '드림주 이름 칸' }),

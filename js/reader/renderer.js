@@ -23,7 +23,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=pencilpool1';
+import * as sfx from './sfx.js?v=weather1';
 import { knockBeats } from './blocks/narration.js?v=box1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=box1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -371,8 +371,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   const onVisibility = () => {
+    syncRain();
     if (document.hidden) {
-      syncRain();
       stopThriller();
       radio?.stop();
       crowd?.silence();
@@ -391,7 +391,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function thrillerSound(id, options, layer = false) {
-    const allowed = () => !destroyed && hasReaderGesture && !settings.sfxMuted && !settings.reduceMotion && !fast;
+    const allowed = () => !destroyed && hasReaderGesture && !settings.sfxMuted && !settings.reduceMotion && !settings.readAll && !document.hidden && !fast;
     if (!allowed()) return;
     if (!layer) stopThriller();
     const effect = sfx.playEffect(id, { ...options, allowed });
@@ -406,7 +406,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     let audio = null;
     let stopped = false;
     const allowed = () => !stopped && !destroyed && hasReaderGesture && !document.hidden &&
-      !settings.sfxMuted && !settings.reduceMotion && !fast;
+      !settings.sfxMuted && !settings.reduceMotion && !settings.readAll && !document.hidden && !fast;
     const silence = () => {
       audio?.stop();
       audio = null;
@@ -535,11 +535,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     }
   }
 
-  function drawSceneTitle() {
+  function drawSceneTitle(restoreAmbience = false) {
     if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
     crowd?.stop();
     stopYouTubeMusic(root);
-    setRain('cut');
+    const scene = story.scenes[state.sceneId];
+    let ambience = story.meta.backgroundSound ?? 'cut';
+    if (restoreAmbience) {
+      for (const entry of state.trail) {
+        const block = scene?.blocks[entry.index];
+        if (block?.type === 'ambient') ambience = block.mode;
+      }
+    }
+    setRain(ambience);
     const echo = echoText;
     echoText = '';
     clearEcho();
@@ -893,7 +901,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (activation?.isTrusted && (activation.type === 'click' ||
       (activation.type === 'submit' && globalThis.navigator?.userActivation?.isActive))) awaken(activation);
     updateProgress();
-    drawSceneTitle();
+    drawSceneTitle(true);
     paintMatchClock();
     setPlace(state.place); // 앞 장면에서 깔린 장소 배경 (세이브에 남아 있음)
     const scene = story.scenes[state.sceneId];
@@ -922,7 +930,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     getGame: () => state,
     refreshSound: () => {
       if (settings.sfxMuted) stopYouTubeMusic(root);
-      if (settings.sfxMuted || settings.reduceMotion) { stopThriller(); radio?.stop(); crowd?.silence(); }
+      if (settings.sfxMuted || settings.reduceMotion || settings.readAll) { stopThriller(); radio?.stop(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
     },

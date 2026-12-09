@@ -8,7 +8,7 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=box1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=weather1';
 import { blackoutTag } from '../../engine/blackout.js';
 import { normalizeStoryImages } from '../../engine/image-assets.js?v=album1';
 import { CURRENT_SCHEMA_VERSION } from '../../engine/story.js?v=box1';
@@ -33,7 +33,7 @@ export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 export function buildStory(doc, id) {
   if (doc.plain === true) {
     const text = doc.text.replace(/\r\n?/g, '\n');
-    doc.meta = Object.assign(doc.meta, { id, title: doc.meta.title ?? '', plainProse: true, hasSound: false });
+    doc.meta = Object.assign(doc.meta, { id, title: doc.meta.title ?? '', plainProse: true, hasSound: doc.meta.backgroundSound === 'rain' });
     doc.reader = { fields: {} };
     const first = doc.plainFirst ?? { id: 'post', title: '' };
     const episodes = [{ ...first, text }, ...(doc.plainMore ?? [])];

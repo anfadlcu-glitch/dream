@@ -40,6 +40,7 @@ export interface StoryMeta {
   hasSound?: boolean;
   installmentMode?: 'ongoing' | 'complete';
   plainProse?: true; // explicit scroll-only text post
+  backgroundSound?: 'rain'; // 작품 전체에서 반복되는 배경음
   readingMode?: 'dark' | 'light'; // 작가의 선택적 읽기 화면 추천
   theme?: string;
   genre?: string;

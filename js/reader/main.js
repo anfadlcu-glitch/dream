@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=box1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=weather1';
 import { newGame } from '../engine/player.js?v=series1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
@@ -19,9 +19,9 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=series1';
+import { createReader } from './renderer.js?v=weather1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=series1';
+import * as screens from './screens.js?v=weather1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
@@ -34,7 +34,7 @@ import { endingExtras, safeLinks } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
-import { prefetchSceneSounds } from './sfx.js?v=pencilpool1';
+import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=weather1';
 import { recordRecent } from '../platform/recent.js';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 
@@ -44,6 +44,7 @@ let story = null;
 let workMode = null; // 이 작품에서 독자가 직접 고른 화면 (사이트 설정과 달라요)
 let names = {};
 let reader = null;
+let plainAmbience = null;
 let removeTypographyDock = null;
 let readingEpoch = 0; // 이전 리더의 늦은 저장이 새 진행을 덮지 않게 해요.
 let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
@@ -104,7 +105,7 @@ function changeText(changes) {
   applySettings();
   if ('auto' in changes) reader?.refreshAuto();
   if ('oneCut' in changes || 'readAll' in changes) reader?.refreshOneCut?.();
-  if ('sfxMuted' in changes || 'readAll' in changes) reader?.refreshSound();
+  if ('sfxMuted' in changes || 'readAll' in changes) { reader?.refreshSound(); plainAmbience?.sync(); }
 }
 
 // ── 전에 고른 선택지 기록 (작품마다, 이 브라우저에만) ──
@@ -129,6 +130,8 @@ function show(node) {
   removeTypographyDock = null;
   reader?.destroy();
   reader = null;
+  plainAmbience?.destroy();
+  plainAmbience = null;
   app.replaceChildren(node);
   window.scrollTo(0, 0);
 }
@@ -377,9 +380,15 @@ function showPlainPost(body, resume, episode = null, next = null) {
     url.searchParams.set('ep', ep.id);
     return url.href;
   };
+  const hasRain = story.meta.backgroundSound === 'rain';
+  const rainToggle = el('button', { class: 'btn ghost', type: 'button', onclick: (event) => {
+    changeText({ sfxMuted: !settings.sfxMuted });
+    plainAmbience?.activate(event);
+  } });
   const book = el('main', { class: 'plain-prose-reader' },
     el('nav', { class: 'plain-prose-nav', 'aria-label': '읽기 메뉴' },
       el('a', { class: 'btn ghost', href: details, text: '‹ 작품 정보' }),
+      hasRain ? rainToggle : null,
       el('button', { class: 'btn ghost', type: 'button', text: '읽기 설정', onclick: () =>
         screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText, scrollOnly: true }) })),
     proseArticle({ title: episode ? (episode.title ? `${episode.no}화 · ${episode.title}` : `${episode.no}화`) : story.meta.title, author: story.meta.author, body }),
@@ -393,7 +402,7 @@ function showPlainPost(body, resume, episode = null, next = null) {
         text: work.comments_off ? '작품 정보' : '댓글 보기' }),
       safeLinks(work.links).map((link) => el('a', { class: 'btn ghost', href: link.url,
         target: '_blank', rel: 'noopener noreferrer nofollow ugc', text: link.label }))) : null);
-  const present = () => {
+  const present = (activation) => {
     if (work) {
       online.countPlayOnce(storage, work.id);
       recordRecent(storage, work);
@@ -408,6 +417,33 @@ function showPlainPost(body, resume, episode = null, next = null) {
     const extent = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     history.scrollRestoration = 'manual';
     show(book);
+    if (hasRain) {
+      let rain = null;
+      let activated = false;
+      const allowed = () => activated && !settings.sfxMuted && !document.hidden && book.isConnected;
+      const stop = () => { rain?.stop(); rain = null; };
+      const sync = () => {
+        rainToggle.textContent = settings.sfxMuted ? '빗소리 켜기' : '빗소리 끄기';
+        if (!allowed()) stop();
+        else rain ??= startRain({ allowed });
+      };
+      const activate = (event) => {
+        if (!settings.sfxMuted && unlockAudio(event)) activated = true;
+        sync();
+      };
+      book.addEventListener('click', activate, { capture: true });
+      document.addEventListener('visibilitychange', sync);
+      window.addEventListener('pagehide', stop);
+      window.addEventListener('pageshow', sync);
+      plainAmbience = { activate, sync, destroy() {
+        stop();
+        book.removeEventListener('click', activate, true);
+        document.removeEventListener('visibilitychange', sync);
+        window.removeEventListener('pagehide', stop);
+        window.removeEventListener('pageshow', sync);
+      } };
+      activate(activation);
+    }
     if (!resume) storage.remove(key);
     if (ratio > 0) window.scrollTo(0, Math.round(extent() * ratio));
     removeTypographyDock = mountTypographyDock({ root: book, settings, onChange: changeText });
@@ -427,21 +463,26 @@ function showPlainPost(body, resume, episode = null, next = null) {
     }, { passive: true });
     window.addEventListener('pagehide', persist);
   };
-  const choice = normalizeReadingMode(story.meta.readingMode);
-  if (!resume && choice && !workMode) {
-    const recommend = () => screens.readingModeNotice(choice, effectiveDark() === (choice === 'dark'), (accepted) => {
+  const choice = !resume && !workMode ? normalizeReadingMode(story.meta.readingMode) : null;
+  const enter = (event) => {
+    if (!choice) return present(event);
+    return screens.readingModeNotice(choice, effectiveDark() === (choice === 'dark'), (accepted, modeEvent) => {
       if (accepted) {
         workMode = choice;
         storage.set(readingModeKey(), choice);
         applySettings();
       }
-      present();
+      present(modeEvent);
     });
+  };
+  const warnSound = hasRain && !settings.sfxMuted;
+  const start = (event) => warnSound ? screens.soundNotice(enter) : enter(event);
+  if (warnSound || choice) {
     show(el('div', { class: 'screen' },
       work ? online.titleTop(work) : null,
       el('h1', { class: 'screen-title', text: story.meta.title }),
-      el('button', { class: 'btn primary big', type: 'button', text: '읽기 시작', onclick: recommend })));
-    recommend();
+      el('button', { class: 'btn primary big', type: 'button', text: '읽기 시작', onclick: start })));
+    start();
   } else present();
 }
 
