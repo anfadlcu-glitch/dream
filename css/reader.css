@@ -3003,6 +3003,8 @@ body.reduce-motion .knock-jolt { animation: none; }
 }
 
 /* 장면이 달라진 뒤에도 한 문장의 여운만 남깁니다. */
+.b-link { margin: 22px 0; text-align: center; }
+.b-link-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; text-decoration: none; }
 .b-echo { border-inline-start: 1px solid var(--color-border-strong); padding-inline-start: 14px; }
 .scene-echo {
   position: fixed;

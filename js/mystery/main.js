@@ -490,6 +490,14 @@ $('mx-sound').addEventListener('click', () => {
   $('mx-sound').setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
 });
 $('mx-reset').addEventListener('click', reset);
+// 작품 글의 [링크] 단추로 들어왔으면 '작품으로' 돌아가기 (뒤로 가기라서 읽던 자리 그대로)
+try {
+  const from = document.referrer ? new URL(document.referrer) : null;
+  if (from && from.origin === location.origin && !from.pathname.endsWith('/mystery.html')) {
+    $('mx-back').hidden = false;
+    $('mx-back').addEventListener('click', () => history.back());
+  }
+} catch { /* 주소를 못 읽으면 단추 없이 */ }
 $('mx-replay').addEventListener('click', reset);
 $('mx-solved-close').addEventListener('click', () => { $('mx-solved').hidden = true; });
 document.addEventListener('keydown', (e) => {

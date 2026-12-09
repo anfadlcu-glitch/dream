@@ -135,6 +135,9 @@ export const TOOL_GROUPS = [
   {
     id: 'fx', label: '공포·연출', hint: '효과음·배경음과 글자·화면 연출',
     items: [
+      { id: 'link', label: '링크 단추', desc: '누르면 우리 사이트 안 다른 페이지(추리게임 등)로 가요', more: true, forms: [
+        { label: '추리게임으로', lines: ['[링크: 추리하러 가기 | mystery.html?case=043]'] },
+      ] },
       { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
         { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
         { label: '양식2: 단추 있는 창', lines: ['[시스템: 퀘스트] 3층 음악실의 피아노를 확인하세요.', '? 수락한다', '? 무시한다'] },

@@ -93,6 +93,7 @@ export const BLOCK_LABELS = {
   journal: { icon: '✎', label: '손글씨 일지' },
   teary: { icon: '◍', label: '젖은 시야' },
   album: { icon: '▣', label: '사진첩' },
+  link: { icon: '→', label: '링크 단추' },
   vaultPuzzle: { icon: '◇', label: '금고 조작 퍼즐' },
   scoreboard: { icon: '▣', label: '점수판 넘기기' },
   imageScene: { icon: '▧', label: '사진 연출' },
@@ -196,6 +197,7 @@ export function newBlock(type, story) {
     case 'matchclock': return { type, action: 'start', label: '4Q', time: '00:18.4' };
     case 'clock': return { type, time: '01:14' };
     case 'notice': return { type, style: 'toast', text: '' };
+    case 'link': return { type, label: '추리하러 가기', href: 'mystery.html' };
     case 'ambient': return { type, mode: 'rain' };
     case 'echo': return { type, text: '' };
     case 'compare': return { type, title: '', before: '', after: '', clue: '' };

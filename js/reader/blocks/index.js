@@ -1,6 +1,7 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
 import { drawNarration } from './narration.js?v=box1';
 import { drawEcho } from './echo.js';
+import { drawLink } from './link.js';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
@@ -75,6 +76,7 @@ export const DRAWERS = {
   mvpnote: drawMvpnote,
   narration: drawNarration,
   echo: drawEcho,
+  link: drawLink,
   compare: drawCompare,
   cut: drawCut,
   tactile: drawTactile,

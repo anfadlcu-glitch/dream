@@ -10,6 +10,7 @@
  *   [대화: 은우] 대사       대화방 없는 대면 대사 (상대 왼쪽 / 나는 오른쪽)
  *   [느림] [빠름]           다음 말풍선이 늦게/빨리 도착 (줄 앞에 붙여도 됨: [느림] @은우: …)
  *   [망설임]                다음 말풍선 전에 썼다 지웠다 '...' (1.2초)
+ *   [링크: 추리하러 가기 | mystery.html?case=043]  우리 사이트 안 페이지로 가는 단추
  *   [다음 날] [날짜: 3월 2일]  대화창 가운데 날짜 구분선 (대화 밖이면 시간 흐름 구분선)
  *   [앞 블록과 함께]         바로 위 블록을 그 앞 블록과 한 번의 탭으로 시작
  *   [멈춤]                  0.8초 쉬고 다음 문단
@@ -114,7 +115,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS } from '../engine/story.js?v=heartbeatcue1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink } from '../engine/story.js?v=heartbeatcue1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
@@ -1371,6 +1372,20 @@ export function parseStory(source, options = {}) {
       if (at < t.length) parts.push({ text: t.slice(at) });
       if (!parts.some((p) => p.secret)) return warn(line, '[[검열: 비밀 글]]처럼 닫는 ]]까지 써 주세요.');
       addRedact(parts, '', line, cond);
+      return;
+    }
+    // [링크: 추리하러 가기 | mystery.html?case=043] → 우리 사이트 안 페이지로 가는 단추
+    const link = t.match(/^\[링크\s*[:：]\s*([^\]|]*)\|\s*([^\]]*)\]\s*$/);
+    if (link || /^\[링크(?:\s*[:：]|\])/.test(t)) {
+      narr = chat = null;
+      if (!link) return fail(line, '[링크: 단추 이름 | mystery.html]처럼 | 로 이름과 주소를 나눠 주세요.');
+      const label = link[1].trim();
+      const href = sitePageLink(link[2]);
+      if (!label) return fail(line, '[링크: 단추 이름 | 주소]의 단추 이름이 비어 있어요.');
+      if (label.length > LINK_LABEL_MAX) return fail(line, `링크 단추 이름은 ${LINK_LABEL_MAX}자 이내로 써 주세요.`);
+      if (!href) return fail(line, '링크는 우리 사이트 안 페이지만 걸 수 있어요. 예: mystery.html?case=043 (https:// 주소나 다른 사이트는 안 돼요)');
+      push({ type: 'link', label, href }, cond);
+      chars += label.length;
       return;
     }
     // [젖은 시야] 글 / [젖은 시야: 3] 글 → 눈물로 화면이 뿌옇게, 독자가 탭해서 눈을 깜빡여 걷어 내요
