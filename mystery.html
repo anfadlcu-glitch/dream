@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/fonts/suite/suite.css">
   <link rel="stylesheet" href="css/tokens.css?v=mystery2">
   <link rel="stylesheet" href="css/fonts/notoserifkr/face.css">
-  <link rel="stylesheet" href="css/mystery.css?v=4">
+  <link rel="stylesheet" href="css/mystery.css?v=5">
 </head>
 <body class="mx">
   <div class="mx-wrap">
@@ -108,9 +108,10 @@
           <textarea id="mx-pad" rows="2" placeholder="수사 메모..."></textarea>
         </label>
         <form class="mx-report" id="mx-report">
-          <div class="mx-panel-head plain"><h3 class="mx-serif">최종 수사 보고서 제출</h3><span class="mx-muted mx-small">직접 타이핑</span></div>
+          <div class="mx-panel-head plain"><h3 class="mx-serif">최종 수사 보고서 제출</h3><span class="mx-small" id="mx-submits"></span></div>
+          <p class="mx-seal" id="mx-seal" aria-live="polite"></p>
           <div id="mx-report-fields"></div>
-          <button type="submit" class="mx-submit">최종 보고서 제출하기</button>
+          <button type="submit" class="mx-submit" id="mx-report-go">최종 보고서 제출하기</button>
           <div class="mx-feedback" id="mx-verdict" role="status" hidden></div>
         </form>
       </section>
@@ -123,6 +124,15 @@
       <h2 class="mx-serif" id="mx-solved-title"></h2>
       <div class="mx-solved-story"><p><b>사건의 전말:</b></p><div id="mx-solved-story"></div></div>
       <button id="mx-replay" class="mx-replay" type="button">처음부터 다시 수사하기</button>
+    </div>
+  </div>
+
+  <div class="mx-modal" id="mx-failed" hidden>
+    <div class="mx-paper mx-modal-card dark" role="dialog" aria-modal="true" aria-labelledby="mx-failed-title">
+      <div class="mx-row"><span class="mx-stamp" id="mx-failed-stamp"></span></div>
+      <h2 class="mx-serif" id="mx-failed-title"></h2>
+      <div class="mx-solved-story" id="mx-failed-story"></div>
+      <button id="mx-failed-replay" class="mx-replay" type="button">처음부터 다시 수사하기</button>
     </div>
   </div>
 
@@ -141,6 +151,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/mystery/main.js?v=4"></script>
+  <script type="module" src="js/mystery/main.js?v=5"></script>
 </body>
 </html>

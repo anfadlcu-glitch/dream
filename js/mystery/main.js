@@ -58,7 +58,7 @@ function fresh() {
     doubtMode: false, doubtLeft: C.doubt?.tries ?? 0, peeled: false, peeling: false,
     selected: [], synthLeft: C.synthAttempts ?? 0, synthFeedback: null,
     tl: Object.fromEntries(C.suspects.map((p) => [p.id, TL ? TL.slots.map(() => null) : []])), tlPick: null, tlStatus: null,
-    panel: 'panel-map', fresh: new Set(),
+    panel: 'panel-map', fresh: new Set(), submitsLeft: C.reportSeal?.submits ?? Infinity, over: false,
   };
 }
 function addClue(id) { if (id && !st.clues.has(id)) { st.clues.add(id); st.fresh.add(id); } }
@@ -366,14 +366,54 @@ function checkTimeline() {
   renderTimeline();
 }
 
-// ── 조서 ──
+// ── 조서 (봉인 → 칸마다 열림 → 제출 기회) ──
 function buildReport() {
-  $('mx-report-fields').replaceChildren(...C.report.map((q) => el('label', { class: 'mx-field' },
-    el('span', { text: q.label }), el('input', { id: `mx-ans-${q.id}`, type: 'text', autocomplete: 'off', placeholder: q.placeholder }))));
+  $('mx-report-fields').replaceChildren(...C.report.map((q) => el('label', { class: 'mx-field', id: `mx-field-${q.id}` },
+    el('span', { id: `mx-label-${q.id}` }), el('input', { id: `mx-ans-${q.id}`, type: 'text', autocomplete: 'off' }))));
+}
+
+/** 'clue:id' / 'broken:id' 하나라도 해냈나 */
+const reached = (keys) => keys.some((k) => {
+  const [kind, id] = k.split(':');
+  return kind === 'clue' ? st.clues.has(id) : kind === 'broken' ? st.broken.has(id) : false;
+});
+function reportState() {
+  const seal = C.reportSeal;
+  const sealed = Boolean(seal) && (st.clues.size < seal.clues || st.broken.size < seal.broken);
+  const open = C.report.map((q) => !sealed && (!q.unlock?.length || reached(q.unlock)));
+  return { seal, sealed, open, ready: !sealed && open.every(Boolean) && st.submitsLeft > 0 && !st.over };
+}
+
+function renderReport() {
+  const { seal, sealed, open, ready } = reportState();
+  $('mx-report').classList.toggle('sealed', sealed);
+  const sealLine = $('mx-seal');
+  if (sealed) {
+    sealLine.hidden = false;
+    sealLine.className = 'mx-seal';
+    sealLine.replaceChildren(el('b', { text: '[초동 수사 진행 중 — 보고서 봉인]' }),
+      el('span', { text: `단서 ${Math.min(st.clues.size, seal.clues)}/${seal.clues} · 돌파 ${Math.min(st.broken.size, seal.broken)}/${seal.broken}` }));
+  } else if (!open.every(Boolean)) {
+    sealLine.hidden = false;
+    sealLine.className = 'mx-seal partial';
+    sealLine.replaceChildren(el('span', { text: `열린 항목 ${open.filter(Boolean).length}/${open.length} · 모든 항목이 열려야 제출할 수 있습니다.` }));
+  } else sealLine.hidden = true;
+  C.report.forEach((q, i) => {
+    const input = /** @type {HTMLInputElement} */ ($(`mx-ans-${q.id}`));
+    $(`mx-label-${q.id}`).textContent = open[i] ? q.label : sealed ? `${i + 1}. ???` : `${i + 1}. ??? (관련 단서 미확보)`;
+    $(`mx-field-${q.id}`).classList.toggle('locked', !open[i]);
+    input.disabled = !open[i] || st.over;
+    input.placeholder = open[i] ? q.placeholder : '';
+  });
+  $('mx-report-go').toggleAttribute('disabled', !ready);
+  const total = seal?.submits;
+  $('mx-submits').textContent = total ? `남은 제출: ${st.submitsLeft}/${total}` : '직접 타이핑';
+  $('mx-submits').className = `mx-small ${total && st.submitsLeft <= 1 ? 'mx-red' : 'mx-muted'}`;
 }
 
 function submitReport(event) {
   event.preventDefault();
+  if (!reportState().ready) return;
   const fb = $('mx-verdict');
   const given = C.report.map((q) => norm(/** @type {HTMLInputElement} */ ($(`mx-ans-${q.id}`)).value));
   fb.hidden = false;
@@ -390,9 +430,24 @@ function submitReport(event) {
     return;
   }
   tone(210, 0.12, 'sawtooth');
+  st.submitsLeft = Math.max(0, st.submitsLeft - 1);
   fb.className = 'mx-feedback warn';
-  fb.replaceChildren(el('b', { text: '보고서 반려:' }),
+  fb.replaceChildren(el('b', { text: `보고서 반려: (남은 제출 ${st.submitsLeft}회)` }),
     ...C.report.map((q, i) => el('span', { text: `${ok[i] ? '✓' : '✗'} ${i + 1}. ${q.short ?? q.label} ${ok[i] ? '일치' : '불일치'}` })));
+  if (st.submitsLeft <= 0 && C.failed) {
+    st.over = true;
+    openFailed();
+  }
+  renderReport();
+}
+
+function openFailed() {
+  tone(140, 0.4, 'sawtooth');
+  $('mx-failed-stamp').textContent = C.failed.stamp;
+  $('mx-failed-title').textContent = C.failed.title;
+  $('mx-failed-story').replaceChildren(...C.failed.story.map((t) => el('p', { text: t })));
+  $('mx-failed').hidden = false;
+  $('mx-failed-replay').focus();
 }
 
 function openSolved() {
@@ -409,7 +464,7 @@ function renderPanels() {
   for (const id of ['panel-map', 'panel-interrogate', 'panel-notebook']) $(id).classList.toggle('mx-off', id !== st.panel);
 }
 
-function renderAll() { renderHead(); renderMap(); renderSuspect(); renderNotebook(); renderPanels(); if (!$('mx-timeline').hidden) renderTimeline(); }
+function renderAll() { renderHead(); renderMap(); renderSuspect(); renderNotebook(); renderReport(); renderPanels(); if (!$('mx-timeline').hidden) renderTimeline(); }
 
 function reset() {
   fresh();
@@ -417,6 +472,7 @@ function reset() {
   input.value = '';
   $('mx-verdict').hidden = true;
   $('mx-solved').hidden = true;
+  $('mx-failed').hidden = true;
   $('mx-timeline').hidden = true;
   renderAll();
 }
@@ -499,6 +555,7 @@ try {
   }
 } catch { /* 주소를 못 읽으면 단추 없이 */ }
 $('mx-replay').addEventListener('click', reset);
+$('mx-failed-replay').addEventListener('click', reset);
 $('mx-solved-close').addEventListener('click', () => { $('mx-solved').hidden = true; });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
