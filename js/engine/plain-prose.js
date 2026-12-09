@@ -1,19 +1,42 @@
 // A regular post is explicitly opted in. The old "general" catalog label can
 // also describe interactive works, so it must never switch their reader.
+export function plainEpisodes(story) {
+  if (story?.meta?.plainProse !== true || Object.keys(story.reader?.fields ?? {}).length
+    || Object.keys(story.endings ?? {}).length) return null;
+  const scenes = story.scenes ?? {};
+  if (!Object.hasOwn(scenes, story.start)) return null;
+  const ids = [story.start, ...Object.keys(scenes).filter(id => id !== story.start)];
+  const serial = story.meta.installmentMode === 'ongoing' || story.meta.installmentMode === 'complete';
+  if (!serial && ids.length !== 1) return null;
+  const episodes = ids.map((id, index) => {
+    const scene = scenes[id];
+    const block = scene?.blocks?.[0];
+    if (!block || scene.blocks.length !== 1 || scene.next || block.type !== 'narration'
+      || typeof block.text !== 'string' || Object.keys(block).some(key => key !== 'type' && key !== 'text')) return null;
+    return { id, no: index + 1, title: typeof scene.title === 'string' ? scene.title : '', text: block.text };
+  });
+  return episodes.every(Boolean) ? episodes : null;
+}
+
 export function plainBody(story) {
-  if (story?.meta?.plainProse !== true) return null;
-  const scene = Object.hasOwn(story.scenes ?? {}, story.start) ? story.scenes[story.start] : null;
-  const block = scene?.blocks?.[0];
-  if (!block || Object.keys(story.scenes).length !== 1 || scene.blocks.length !== 1
-    || scene.next || Object.keys(story.reader?.fields ?? {}).length || Object.keys(story.endings ?? {}).length
-    || block.type !== 'narration' || typeof block.text !== 'string'
-    || Object.keys(block).some((key) => key !== 'type' && key !== 'text')) return null;
-  return block.text;
+  const episodes = plainEpisodes(story);
+  return episodes?.length === 1 ? episodes[0].text : null;
 }
 
 export function draftFromPlain(story) {
-  const text = plainBody(story);
-  return text === null ? null : { text, plain: true, meta: { ...story.meta }, reader: null, assets: {} };
+  const episodes = plainEpisodes(story);
+  if (!episodes) return null;
+  const { id, title, text } = episodes[0];
+  return { text, plain: true, meta: { ...story.meta }, reader: null, assets: {},
+    plainFirst: { id, title }, plainMore: episodes.slice(1).map(({ id, title, text }) => ({ id, title, text })) };
+}
+
+export const proseEpisodeKey = (id, episode) => `${id}:${episode}`;
+
+export function resumeProseEpisode(storage, id, episodes) {
+  const remembered = storage.get('plain-last:' + id);
+  const current = episodes.find(ep => ep.id === remembered);
+  return current ?? (savedProsePosition(storage, id, episodes[0].text) > 0 ? episodes[0] : null);
 }
 
 // Reading positions belong to a specific version of the body, not interactive saves.

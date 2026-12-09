@@ -3,14 +3,14 @@
  * 소개·작가 정보·엔딩 및 회차·댓글은 버튼 아래에 남겨요.
  * 작가 글은 전부 textContent로만 넣어요.
  */
-import { pageHere } from './validate.js';
+import { pageHere } from './validate.js?v=proseserial1';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
-import { plainBody, savedProsePosition } from '../engine/plain-prose.js';
+import { plainEpisodes, resumeProseEpisode, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
 import { prepareStory } from '../engine/story.js?v=authorstyle1';
 import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { episodeList, endingProgress } from '../engine/summary.js?v=series1';
-import { installmentMode } from '../engine/series.js';
+import { episodeList, endingProgress } from '../engine/summary.js?v=proseserial1';
+import { installmentMode } from '../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt, readingTime } from './work-row.js';
 import { siteHeader } from './header.js?v=import2';
@@ -121,6 +121,24 @@ function plainActions(text) {
   ];
 }
 
+function proseSerialActions(story, episodes) {
+  const remembered = resumeProseEpisode(storage, `w-${id}`, episodes);
+  const entries = episodes.map(ep => el('li', {},
+    el('a', { class: 'ep-row', href: readHref(`&ep=${encodeURIComponent(ep.id)}`) },
+      el('span', { class: 'ep-no', text: `${ep.no}화` }),
+      ep.title ? el('span', { class: 'ep-title', text: ep.title }) : null,
+      el('span', { class: 'ep-chars', text: `${ep.text.length.toLocaleString('ko-KR')}자` }))));
+  return [
+    el('div', { class: 'detail-actions' },
+      el('a', { class: 'btn primary big', href: readHref(remembered ? '&continue=1' : '&start=1'), text: remembered ? '이어 읽기' : '1화 읽기' }),
+      remembered ? el('a', { class: 'btn', href: readHref('&start=1'), text: '1화부터 읽기' }) : null),
+    null,
+    el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
+      el('h2', { class: 'section-label', text: `회차 ${episodes.length} · ${story.meta.installmentMode === 'complete' ? '완결' : '연재 중'}` }),
+      el('ol', { class: 'ep-list' }, entries)),
+  ];
+}
+
 function generalActions(story) {
   const mode = installmentMode(story);
   const isSerial = mode !== 'standalone';
@@ -217,8 +235,9 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
-  const prose = plainBody(story);
-  const [entryAction, resumeNotice, readerExtras] = prose !== null ? plainActions(prose) : story
+  const prose = plainEpisodes(story);
+  const [entryAction, resumeNotice, readerExtras] = prose
+    ? (story.meta.installmentMode ? proseSerialActions(story, prose) : plainActions(prose[0].text)) : story
     ? (work.format === 'general' || installmentMode(story) !== 'standalone' ? generalActions(story) : interactiveActions(story))
     : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null, null];
 

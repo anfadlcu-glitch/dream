@@ -19,8 +19,8 @@ import { CLOCK_TIME, prepareStory } from './story.js?v=album1';
 import { soundOnlyNarration } from './reading-beat.js';
 import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=series1';
 
-import { plainBody } from './plain-prose.js';
-import { installmentMode, orderedEpisodeIds } from './series.js';
+import { plainEpisodes } from './plain-prose.js?v=proseserial1';
+import { installmentMode, orderedEpisodeIds } from './series.js?v=proseserial1';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];
@@ -32,9 +32,9 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
   const story = prepared.story;
   for (const w of prepared.warnings) add('warn', 'schema', w);
 
-  const prose = plainBody(story);
+  const prose = plainEpisodes(story);
   if (prose !== null) {
-    if (!prose.trim()) add('error', 'emptyText', '먼저 본문을 써 주세요.', story.start);
+    for (const ep of prose) if (!ep.text.trim()) add('error', 'emptyText', prose.length === 1 ? '먼저 본문을 써 주세요.' : `${ep.no}화의 본문을 써 주세요.`, ep.id);
     return { issues, stats: { reachedEndings: [], totalEndings: 0, statesExplored: 1, truncated: false } };
   }
 

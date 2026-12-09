@@ -1,4 +1,4 @@
-import { draftFromPlain } from '../engine/plain-prose.js';
+import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
 /**
  * 작가 에디터의 시작점
  *
@@ -22,10 +22,10 @@ import { charactersView } from './views/characters.js?v=charphoto2';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js';
 import { variablesView } from './views/variables.js';
-import { checkView } from './views/check.js?v=series1';
+import { checkView } from './views/check.js?v=proseserial1';
 import { backupView } from './views/backup.js?v=restore1';
-import { draftReadingStory } from '../engine/series.js';
-import { publishView } from './views/publish.js?v=series1';
+import { draftReadingStory } from '../engine/series.js?v=proseserial1';
+import { publishView } from './views/publish.js?v=proseserial1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
 import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=album1';
 

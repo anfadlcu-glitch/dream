@@ -4,7 +4,10 @@
  *   storyChars: 분량 — 독자가 읽는 글자 수 (공백 포함)
  *   storyHook:  탐색 '첫 문장 블라인드 뽑기'에 보여 줄 첫 2줄 (지문 또는 카톡)
  */
-import { plainBody } from './plain-prose.js';
+// @ts-expect-error Browser cache key; restore NodeNext's type below.
+import { plainEpisodes as browserPlainEpisodes } from './plain-prose.js?v=proseserial1';
+/** @type {typeof import('./plain-prose.js').plainEpisodes} */
+const plainEpisodes = browserPlainEpisodes;
 import { fillText } from './names.js';
 import { orderedEpisodeIds } from './series.js';
 
@@ -17,8 +20,8 @@ const TEXT_KEYS = ['text', 'prompt', 'caption', 'question', 'body'];
  * @param {Story} story
  */
 export function storyChars(story) {
-  const prose = plainBody(story);
-  if (prose !== null) return prose.length;
+  const prose = plainEpisodes(story);
+  if (prose !== null) return prose.reduce((n, ep) => n + ep.text.length, 0);
   let n = 0;
   for (const scene of Object.values(story?.scenes ?? {})) n += sceneChars(scene);
   return n;
@@ -87,9 +90,9 @@ export function endingCounter({ got, total }) {
  * @param {number} [max] 글자 수 제한
  */
 export function storyHook(story, max = 200) {
-  const prose = plainBody(story);
+  const prose = plainEpisodes(story);
   if (prose !== null) {
-    const first = prose.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 2).join('\n');
+    const first = prose[0].text.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 2).join('\n');
     return !first ? null : first.length > max ? `${first.slice(0, max - 1)}…` : first;
   }
   const names = Object.fromEntries(Object.entries(story?.reader?.fields ?? {}).map(([k, f]) => [k, f?.default || k]));

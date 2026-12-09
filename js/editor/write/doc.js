@@ -21,7 +21,7 @@ export const SNAPSHOT_MAX = 5;
 export const SNAPSHOT_EVERY_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, plain?: boolean, autoTitle?: string, avatarRefs?: Record<string, string>, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
+ * @typedef {{ text: string, meta: Record<string, any>, reader: Record<string, any> | null, plain?: boolean, plainFirst?: {id: string, title: string}, plainMore?: Array<{id: string, title: string, text: string}>, autoTitle?: string, avatarRefs?: Record<string, string>, assets?: Record<string, {data: string, alt: string}> }} WriteDoc
  * 작품 정보(제목·분류·테마·이름 칸)는 글과 따로 저장해요. 글을 고쳐도 사라지지 않게.
  * 제목은 작가가 정보 탭에서 직접 바꾸기 전까지는 첫 장면 이름을 따라가요 (autoTitle = 마지막으로 따라간 제목).
  */
@@ -35,14 +35,20 @@ export function buildStory(doc, id) {
     const text = doc.text.replace(/\r\n?/g, '\n');
     doc.meta = Object.assign(doc.meta, { id, title: doc.meta.title ?? '', plainProse: true, hasSound: false });
     doc.reader = { fields: {} };
+    const first = doc.plainFirst ?? { id: 'post', title: '' };
+    const episodes = [{ ...first, text }, ...(doc.plainMore ?? [])];
+    const serial = ['ongoing', 'complete'].includes(doc.meta.installmentMode);
+    const scenes = Object.fromEntries(episodes.map(ep => [ep.id, {
+      ...(serial && ep.title.trim() ? { title: ep.title.trim() } : {}),
+      blocks: [{ type: /** @type {const} */ ('narration'), text: ep.text.replace(/\r\n?/g, '\n') }],
+    }]));
     /** @type {import('../../types.ts').Story} */
     const story = {
       schemaVersion: CURRENT_SCHEMA_VERSION, meta: doc.meta,
-      reader: doc.reader, characters: {}, variables: {}, start: 'post',
-      scenes: { post: { blocks: [{ type: 'narration', text }] } }, endings: {},
+      reader: doc.reader, characters: {}, variables: {}, start: first.id, scenes, endings: {},
     };
     return {
-      story, stats: textStats(text.length), characters: [], choices: [], sourceAnchors: [], issues: [],
+      story, stats: textStats(episodes.reduce((n, ep) => n + ep.text.length, 0)), characters: [], choices: [], sourceAnchors: [], issues: [],
     };
   }
   const parsed = parseStory(doc.text, { id });

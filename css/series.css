@@ -14,3 +14,8 @@
   gap: .5rem;
 }
 .episode-finish-actions .btn { min-height: 44px; }
+.w-plain-episodes { display: grid; gap: .85rem; }
+.episode-compose .w-plain-text { min-height: 11rem; }
+
+/* Keep the final scrolling action above the fixed reading-settings grip. */
+.plain-prose-reader .episode-finish { padding-block-end: max(66px, calc(55px + env(safe-area-inset-bottom))); }
