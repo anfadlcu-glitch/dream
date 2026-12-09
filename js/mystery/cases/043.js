@@ -21,6 +21,15 @@ export default {
   startClues: ['autopsy'],
   mapHint: '저택 1·2층 도면 (각 구역을 눌러 현장 조사)',
 
+  /** 소리: 빗소리 배경음(작게, 끊김 없이 반복) · 가끔 천둥(초 단위 간격) · 단서 얻을 때 띠롱 */
+  sound: {
+    bgm: 'assets/mystery/audio/rain-bgm.mp3', bgmVolume: 0.22,
+    thunder: { src: 'assets/audio/recordings/thunder.mp3', every: [25, 70], volume: [0.18, 0.45] },
+    clue: 'assets/mystery/audio/clue-chime.mp3', clueVolume: 0.55,
+    // 거짓말 들통: 철문 '쿵'을 피치 0.85배로 낮춰 더 묵직하게 (rate 1 = 원래 높이, 작을수록 낮고 길게)
+    lie: { src: 'assets/audio/recordings/hall-impact.mp3', volume: 0.75, rate: 0.85, chimeAfter: 700 },
+  },
+
   floors: [
     {
       id: '1', label: '1층',
@@ -195,13 +204,35 @@ export default {
     bad: '△ 동선 재확인 필요: 한도현·백지우의 정전 전후 이동과, 정전 중·직후 진범·공범의 2층 동선을 다시 맞춰 보세요.',
   },
 
-  /** 최종 조서: 칸마다 정답 목록 (띄어쓰기 무시). 틀려도 힌트 없이 일치/불일치만 */
+  /**
+   * 최종 조서 봉인: 단서 clues개 이상 + 거짓말 돌파 broken번 이상이면 열림. 제출은 submits번까지
+   */
+  reportSeal: { clues: 6, broken: 3, submits: 3 },
+
+  /**
+   * 최종 조서: 칸마다 정답 목록 (띄어쓰기 무시). 틀려도 힌트 없이 일치/불일치만.
+   * unlock: 이 중 하나라도 해내면 칸이 열려요 ('clue:단서id' 확보, 'broken:진술id' 돌파). 없으면 봉인이 풀릴 때 바로 열림.
+   * 열리기 전엔 칸 이름도 ??? 로 가려요.
+   */
   report: [
     { id: 'culprit', label: '1. 오늘 밤 주범 (실행)', short: '오늘 밤 주범', placeholder: '이름', answers: ['윤서진', '윤비서', '비서'] },
-    { id: 'accomplice', label: '2. 과거 살인·공범', short: '과거 살인·공범', placeholder: '이름', answers: ['신우진', '신집사', '집사'] },
-    { id: 'space', label: '3. 숨겨진 공간', short: '숨겨진 공간', placeholder: '도면 위조 위치', answers: ['비밀욕실', '2층비밀욕실', '2층욕실', '숨겨진욕실', '비밀화장실', '2층화장실', '욕실', '화장실'] },
-    { id: 'clock', label: '4. 시계 조작 오차', short: '시계 조작 오차', placeholder: '예: OO분', answers: ['15분', '15', '+15분', '15분빠름', '15분빠르게'] },
+    { id: 'accomplice', label: '2. 과거 살인·공범', short: '과거 살인·공범', placeholder: '이름', answers: ['신우진', '신집사', '집사'],
+      unlock: ['clue:storage_blood', 'clue:deduce_past', 'broken:shin_s4'] },
+    { id: 'space', label: '3. 숨겨진 공간', short: '숨겨진 공간', placeholder: '도면 위조 위치', answers: ['비밀욕실', '2층비밀욕실', '2층욕실', '숨겨진욕실', '비밀화장실', '2층화장실', '욕실', '화장실'],
+      unlock: ['clue:hidden_bath'] },
+    { id: 'clock', label: '4. 시계 조작 오차', short: '시계 조작 오차', placeholder: '예: OO분', answers: ['15분', '15', '+15분', '15분빠름', '15분빠르게'],
+      unlock: ['clue:deduce_clock', 'broken:han_s3'] },
   ],
+
+  /** 제출 기회를 다 쓰면 */
+  failed: {
+    stamp: '수사 실패',
+    title: '검찰 송치 실패 / 영장 기각',
+    story: [
+      '세 번의 보고서가 모두 반려되었습니다. 증거와 진술이 맞물리지 않는 조서로는 영장을 받을 수 없었습니다.',
+      '용의자들은 저택을 떠났고, 강태오의 죽음과 3주 전의 실종은 다시 어둠 속에 묻혔습니다.',
+    ],
+  },
 
   solved: {
     stamp: '사건 종결 · 진범 검거',

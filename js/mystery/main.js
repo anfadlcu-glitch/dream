@@ -9,26 +9,11 @@
 import { el } from '../reader/dom.js';
 import { s, loadCaseImages, portraitSvg, floorArt, stickerArt, mapDefs } from './art.js';
 import { CASES, DEFAULT_CASE } from './cases/index.js';
+import { setupSound, setSound, soundIsOn, chime, busted, tone } from './sound.js';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const norm = (v) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
 const MAP_W = 420, MAP_H = 355;
-
-// ── 효과음 (버튼으로 끄기) ──
-let soundOn = true;
-let audio = null;
-function tone(freq, dur = 0.06, type = 'triangle') {
-  if (!soundOn) return;
-  try {
-    audio ??= new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-    const osc = audio.createOscillator(), gain = audio.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, audio.currentTime);
-    gain.gain.setValueAtTime(0.05, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
-    osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + dur);
-  } catch { /* 소리 못 내는 브라우저 */ }
-}
 
 const caseId = new URLSearchParams(location.search).get('case') ?? DEFAULT_CASE;
 const C = (await (CASES[caseId] ?? CASES[DEFAULT_CASE])()).default;
@@ -58,10 +43,17 @@ function fresh() {
     doubtMode: false, doubtLeft: C.doubt?.tries ?? 0, peeled: false, peeling: false,
     selected: [], synthLeft: C.synthAttempts ?? 0, synthFeedback: null,
     tl: Object.fromEntries(C.suspects.map((p) => [p.id, TL ? TL.slots.map(() => null) : []])), tlPick: null, tlStatus: null,
-    panel: 'panel-map', fresh: new Set(),
+    panel: 'panel-map', fresh: new Set(), submitsLeft: C.reportSeal?.submits ?? Infinity, over: false,
   };
 }
-function addClue(id) { if (id && !st.clues.has(id)) { st.clues.add(id); st.fresh.add(id); } }
+/** 새 단서면 true (띠롱!) */
+function addClue(id) {
+  if (!id || st.clues.has(id)) return false;
+  st.clues.add(id);
+  st.fresh.add(id);
+  chime();
+  return true;
+}
 
 // ── 머리 ──
 function renderHead() {
@@ -156,7 +148,6 @@ function clickRoom(id) {
       st.peeled = true; st.peeling = true; st.doubtMode = false;
       st.view = D.floor;
       visit(D.reveal);
-      tone(720, 0.16);
       renderAll();
       setTimeout(() => { st.peeling = false; renderMap(); }, 900);
       return;
@@ -171,8 +162,9 @@ function clickRoom(id) {
       return;
     }
   }
+  const before = st.clues.size;
   visit(id);
-  tone(520, 0.05);
+  if (st.clues.size === before) tone(520, 0.05);
   renderAll();
 }
 
@@ -242,9 +234,8 @@ function ask(p, q) {
   st.asked.add(q.id);
   st.opened.add(q.unlocks);
   const line = p.statements.find((x) => x.id === q.unlocks);
-  addClue(line?.clue);
+  if (!addClue(line?.clue)) tone(580, 0.06);
   st.feedback = null;
-  tone(580, 0.06);
   renderAll();
   const list = $('mx-statements');
   list.scrollTop = list.scrollHeight;
@@ -261,9 +252,9 @@ function press(event) {
   st.left -= 1;
   const hit = line.lie && line.lie.keywords.some((k) => word.includes(norm(k)) || norm(k).includes(word));
   if (hit) {
-    tone(680, 0.12);
     st.broken.add(line.id);
     st.nervous.add(p.id);
+    if (!busted()) tone(680, 0.12);
     addClue(line.lie.clue);
     input.value = '';
     st.feedback = { kind: 'good', text: '거짓말 돌파 성공! 용의자가 당황해 숨겨온 비밀을 털어놓았습니다.' };
@@ -323,7 +314,6 @@ function synth() {
   st.selected = [];
   if (recipe) {
     addClue(recipe.result);
-    tone(720, 0.14);
     st.synthFeedback = { kind: 'deduce', text: `추론 성공! [${C.clues[recipe.result].title}] 확보!` };
   } else {
     tone(230, 0.1, 'sawtooth');
@@ -366,14 +356,54 @@ function checkTimeline() {
   renderTimeline();
 }
 
-// ── 조서 ──
+// ── 조서 (봉인 → 칸마다 열림 → 제출 기회) ──
 function buildReport() {
-  $('mx-report-fields').replaceChildren(...C.report.map((q) => el('label', { class: 'mx-field' },
-    el('span', { text: q.label }), el('input', { id: `mx-ans-${q.id}`, type: 'text', autocomplete: 'off', placeholder: q.placeholder }))));
+  $('mx-report-fields').replaceChildren(...C.report.map((q) => el('label', { class: 'mx-field', id: `mx-field-${q.id}` },
+    el('span', { id: `mx-label-${q.id}` }), el('input', { id: `mx-ans-${q.id}`, type: 'text', autocomplete: 'off' }))));
+}
+
+/** 'clue:id' / 'broken:id' 하나라도 해냈나 */
+const reached = (keys) => keys.some((k) => {
+  const [kind, id] = k.split(':');
+  return kind === 'clue' ? st.clues.has(id) : kind === 'broken' ? st.broken.has(id) : false;
+});
+function reportState() {
+  const seal = C.reportSeal;
+  const sealed = Boolean(seal) && (st.clues.size < seal.clues || st.broken.size < seal.broken);
+  const open = C.report.map((q) => !sealed && (!q.unlock?.length || reached(q.unlock)));
+  return { seal, sealed, open, ready: !sealed && open.every(Boolean) && st.submitsLeft > 0 && !st.over };
+}
+
+function renderReport() {
+  const { seal, sealed, open, ready } = reportState();
+  $('mx-report').classList.toggle('sealed', sealed);
+  const sealLine = $('mx-seal');
+  if (sealed) {
+    sealLine.hidden = false;
+    sealLine.className = 'mx-seal';
+    sealLine.replaceChildren(el('b', { text: '[초동 수사 진행 중 — 보고서 봉인]' }),
+      el('span', { text: `단서 ${Math.min(st.clues.size, seal.clues)}/${seal.clues} · 돌파 ${Math.min(st.broken.size, seal.broken)}/${seal.broken}` }));
+  } else if (!open.every(Boolean)) {
+    sealLine.hidden = false;
+    sealLine.className = 'mx-seal partial';
+    sealLine.replaceChildren(el('span', { text: `열린 항목 ${open.filter(Boolean).length}/${open.length} · 모든 항목이 열려야 제출할 수 있습니다.` }));
+  } else sealLine.hidden = true;
+  C.report.forEach((q, i) => {
+    const input = /** @type {HTMLInputElement} */ ($(`mx-ans-${q.id}`));
+    $(`mx-label-${q.id}`).textContent = open[i] ? q.label : sealed ? `${i + 1}. ???` : `${i + 1}. ??? (관련 단서 미확보)`;
+    $(`mx-field-${q.id}`).classList.toggle('locked', !open[i]);
+    input.disabled = !open[i] || st.over;
+    input.placeholder = open[i] ? q.placeholder : '';
+  });
+  $('mx-report-go').toggleAttribute('disabled', !ready);
+  const total = seal?.submits;
+  $('mx-submits').textContent = total ? `남은 제출: ${st.submitsLeft}/${total}` : '직접 타이핑';
+  $('mx-submits').className = `mx-small ${total && st.submitsLeft <= 1 ? 'mx-red' : 'mx-muted'}`;
 }
 
 function submitReport(event) {
   event.preventDefault();
+  if (!reportState().ready) return;
   const fb = $('mx-verdict');
   const given = C.report.map((q) => norm(/** @type {HTMLInputElement} */ ($(`mx-ans-${q.id}`)).value));
   fb.hidden = false;
@@ -390,9 +420,24 @@ function submitReport(event) {
     return;
   }
   tone(210, 0.12, 'sawtooth');
+  st.submitsLeft = Math.max(0, st.submitsLeft - 1);
   fb.className = 'mx-feedback warn';
-  fb.replaceChildren(el('b', { text: '보고서 반려:' }),
+  fb.replaceChildren(el('b', { text: `보고서 반려: (남은 제출 ${st.submitsLeft}회)` }),
     ...C.report.map((q, i) => el('span', { text: `${ok[i] ? '✓' : '✗'} ${i + 1}. ${q.short ?? q.label} ${ok[i] ? '일치' : '불일치'}` })));
+  if (st.submitsLeft <= 0 && C.failed) {
+    st.over = true;
+    openFailed();
+  }
+  renderReport();
+}
+
+function openFailed() {
+  tone(140, 0.4, 'sawtooth');
+  $('mx-failed-stamp').textContent = C.failed.stamp;
+  $('mx-failed-title').textContent = C.failed.title;
+  $('mx-failed-story').replaceChildren(...C.failed.story.map((t) => el('p', { text: t })));
+  $('mx-failed').hidden = false;
+  $('mx-failed-replay').focus();
 }
 
 function openSolved() {
@@ -409,7 +454,7 @@ function renderPanels() {
   for (const id of ['panel-map', 'panel-interrogate', 'panel-notebook']) $(id).classList.toggle('mx-off', id !== st.panel);
 }
 
-function renderAll() { renderHead(); renderMap(); renderSuspect(); renderNotebook(); renderPanels(); if (!$('mx-timeline').hidden) renderTimeline(); }
+function renderAll() { renderHead(); renderMap(); renderSuspect(); renderNotebook(); renderReport(); renderPanels(); if (!$('mx-timeline').hidden) renderTimeline(); }
 
 function reset() {
   fresh();
@@ -417,11 +462,13 @@ function reset() {
   input.value = '';
   $('mx-verdict').hidden = true;
   $('mx-solved').hidden = true;
+  $('mx-failed').hidden = true;
   $('mx-timeline').hidden = true;
   renderAll();
 }
 
 // ── 연결 ──
+setupSound(C.sound);
 fresh();
 buildReport();
 $('mx-views').replaceChildren(...[...C.floors.map((f) => [f.id, f.label]), ['overlay', '겹쳐보기']].map(([id, label]) =>
@@ -485,9 +532,10 @@ grid.addEventListener('click', (e) => {
 
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { st.panel = /** @type {HTMLElement} */ (b).dataset.panel; renderPanels(); });
 $('mx-sound').addEventListener('click', () => {
-  soundOn = !soundOn;
-  $('mx-sound').replaceChildren(el('span', { class: 'ico', text: soundOn ? '🔊' : '🔇' }), el('span', { class: 'txt', text: soundOn ? '효과음 ON' : '효과음 OFF' }));
-  $('mx-sound').setAttribute('aria-label', soundOn ? '효과음 끄기' : '효과음 켜기');
+  setSound(!soundIsOn());
+  const soundOn = soundIsOn();
+  $('mx-sound').replaceChildren(el('span', { class: 'ico', text: soundOn ? '🔊' : '🔇' }), el('span', { class: 'txt', text: soundOn ? '소리 ON' : '소리 OFF' }));
+  $('mx-sound').setAttribute('aria-label', soundOn ? '소리 끄기' : '소리 켜기');
 });
 $('mx-reset').addEventListener('click', reset);
 // 작품 글의 [링크] 단추로 들어왔으면 '작품으로' 돌아가기 (뒤로 가기라서 읽던 자리 그대로)
@@ -499,6 +547,7 @@ try {
   }
 } catch { /* 주소를 못 읽으면 단추 없이 */ }
 $('mx-replay').addEventListener('click', reset);
+$('mx-failed-replay').addEventListener('click', reset);
 $('mx-solved-close').addEventListener('click', () => { $('mx-solved').hidden = true; });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

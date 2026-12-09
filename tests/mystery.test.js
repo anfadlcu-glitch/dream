@@ -43,7 +43,18 @@ for (const [id, load] of Object.entries(CASES)) {
         for (const [slot, place] of Object.entries(want)) assert.ok(Number(slot) < C.timeline.slots.length && places.has(place), `타임라인 ${sid}[${slot}]`);
       }
     }
-    for (const q of C.report) assert.ok(q.answers.length, `조서 ${q.id}`);
+    const stmtIds = new Set(lines.map((l) => l.id));
+    for (const q of C.report) {
+      assert.ok(q.answers.length, `조서 ${q.id}`);
+      for (const k of q.unlock ?? []) {
+        const [kind, ref] = k.split(':');
+        assert.ok(kind === 'clue' ? clueIds.has(ref) : kind === 'broken' ? stmtIds.has(ref) && lines.find((l) => l.id === ref).lie : false, `조서 ${q.id} 열림 조건 ${k}`);
+      }
+    }
+    if (C.reportSeal) {
+      assert.ok(C.reportSeal.clues <= clueIds.size && C.reportSeal.broken <= lines.filter((l) => l.lie).length, '봉인 조건은 해낼 수 있는 만큼');
+      assert.ok(C.reportSeal.submits >= 1 && C.failed?.title, '제출 기회와 실패 결말');
+    }
     for (const room of C.floors.flatMap((f) => [...f.rooms, ...(f.sticker ?? [])])) {
       const [x, y, w, h] = room.rect;
       assert.ok(x >= 0 && y >= 0 && x + w <= 420 && y + h <= 355, `${room.id}는 도면(420×355) 안에`);

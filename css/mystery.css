@@ -146,7 +146,7 @@
 .mx input:disabled { background: var(--color-mx-disabled); }
 .mx input:focus, .mx textarea:focus { outline: none; border-color: var(--color-mx-red); }
 .mx-go, .mx-submit { flex: none; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 6px; background: var(--color-mx-red); color: var(--color-mx-white); font-weight: 700; }
-.mx-go:hover:not(:disabled), .mx-submit:hover { background: var(--color-mx-red-dark); }
+.mx-go:hover:not(:disabled), .mx-submit:hover:not(:disabled) { background: var(--color-mx-red-dark); }
 .mx-go:disabled { background: var(--color-mx-btn-off); }
 .mx-chips-title { margin: 0; font-size: .68rem; color: var(--color-mx-muted); }
 .mx-chips { display: grid; gap: 4px; max-height: 9rem; overflow-y: auto; }
@@ -191,6 +191,16 @@
 #mx-report-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mx-field { display: grid; gap: 2px; }
 .mx-field span { font-size: .72rem; font-weight: 700; }
+.mx-field.locked span { color: var(--color-mx-badge); font-weight: 500; }
+.mx-field.locked input { border-style: dashed; }
+.mx-seal { display: grid; gap: 2px; margin: 0; padding: 10px; border: 2px dashed var(--color-mx-red); border-radius: 6px; background: var(--color-mx-bad-bg); color: var(--color-mx-red); font-size: .78rem; text-align: center; }
+.mx-seal[hidden] { display: none; }
+.mx-seal b { letter-spacing: .02em; }
+.mx-seal span { font-variant-numeric: tabular-nums; color: var(--color-mx-red-dark); font-weight: 600; }
+.mx-seal.partial { border: 1px solid var(--color-mx-line-strong); background: var(--color-mx-paper-light); color: var(--color-mx-muted); }
+.mx-seal.partial span { color: var(--color-mx-muted); font-weight: 500; }
+.mx-report.sealed #mx-report-fields { opacity: .55; }
+.mx-submit:disabled { background: var(--color-mx-btn-off); cursor: not-allowed; }
 .mx-submit { width: 100%; }
 
 /* 사건 종결 */
@@ -198,6 +208,8 @@
 .mx-modal[hidden] { display: none; }
 .mx-modal-card { width: min(100%, 520px); max-height: 90dvh; overflow-y: auto; display: grid; gap: 12px; padding: 22px; border: 2px solid var(--color-mx-red); }
 .mx-modal-card .mx-row { justify-content: space-between; flex-wrap: nowrap; }
+.mx-modal-card.dark { border-color: var(--color-mx-ink); }
+.mx-modal-card.dark .mx-stamp { border-color: var(--color-mx-ink); color: var(--color-mx-ink); }
 .mx-modal-card.wide { width: min(100%, 780px); }
 .mx-modal-card.blue { border-color: var(--color-mx-blue); }
 .mx-modal-card.blue h2 { font-size: 1.05rem; }
