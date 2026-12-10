@@ -6,17 +6,18 @@
  * {
  *   type: 'desktop', intro: '컴퓨터를 발견했다.', time: '23:41', date: '12월 5일', user: '김도윤', wallpaper: 'night',
  *   lock: { code: 'dy0612', hint: '여동생 생일' },          // 없으면 바로 바탕화면
- *   files: [{ kind: 'text', name: '일기.txt', icon: '📔', text: '첫 줄 = 제목\n내용', memory: '…', effects: [...],
+ *   files: [{ kind: 'text', name: '일기.txt', icon: '📔', text: '메모장에 보일 글', memory: '…', effects: [...],
  *             lock: { code: '0417', hint: '…' } }]
  * }
  */
 
 /** 파일 종류 (열면 뜨는 창 모양) */
-export const DESKTOP_KINDS = ['text', 'image', 'folder', 'audio', 'mail', 'chat', 'web', 'trash'];
+export const DESKTOP_KINDS = ['text', 'official', 'image', 'folder', 'audio', 'mail', 'chat', 'web', 'trash'];
 
 /** 원고에 쓰는 낱말 → 파일 종류 */
 export const DESKTOP_KIND_WORDS = {
   메모: 'text', 메모장: 'text', 문서: 'text', 텍스트: 'text', 일기: 'text',
+  공문: 'official', 공문서: 'official', 서류: 'official',
   사진: 'image', 이미지: 'image', 그림: 'image',
   폴더: 'folder',
   녹음: 'audio', 음성: 'audio', 음악: 'audio',
@@ -29,6 +30,7 @@ export const DESKTOP_KIND_WORDS = {
 /** 종류별 기본 아이콘·창 이름 */
 export const DESKTOP_KIND_INFO = {
   text: { icon: '📄', app: '메모장' },
+  official: { icon: '📑', app: '문서 보기' },
   image: { icon: '🖼️', app: '사진 보기' },
   folder: { icon: '📁', app: '폴더' },
   audio: { icon: '🎵', app: '녹음 재생' },
@@ -62,6 +64,22 @@ export function desktopIcon(raw) {
   const v = raw.trim();
   if (Object.hasOwn(DESKTOP_ICON_WORDS, v)) return DESKTOP_ICON_WORDS[/** @type {keyof typeof DESKTOP_ICON_WORDS} */ (v)];
   return v.length <= 16 && EMOJI.test(v) ? v : null;
+}
+
+/** 파일 이름 끝(확장자)에 맞는 기본 아이콘: 보고서.pdf → 📕, 증거.jpg → 🖼️ */
+const EXT_ICONS = {
+  pdf: '📕', txt: '📄', hwp: '📃', doc: '📃', docx: '📃', xls: '📊', xlsx: '📊', ppt: '📙', pptx: '📙',
+  jpg: '🖼️', jpeg: '🖼️', png: '🖼️', gif: '🖼️', heic: '🖼️', webp: '🖼️',
+  mp3: '🎵', m4a: '🎵', wav: '🎵', mp4: '🎬', mov: '🎬', avi: '🎬', zip: '🗜️', rar: '🗜️', '7z': '🗜️', exe: '⚙️', eml: '✉️',
+};
+export function iconForFileName(name) {
+  const ext = String(name ?? '').toLowerCase().match(/\.([a-z0-9]{1,5})$/)?.[1] ?? '';
+  return Object.hasOwn(EXT_ICONS, ext) ? EXT_ICONS[/** @type {keyof typeof EXT_ICONS} */ (ext)] : null;
+}
+
+/** 바탕화면에 보일 아이콘: 작가가 고른 것 → 확장자 → 종류 기본 */
+export function desktopFileIcon(file) {
+  return file?.icon || (file?.kind !== 'folder' && file?.kind !== 'trash' ? iconForFileName(file?.name) : null) || DESKTOP_KIND_INFO[file?.kind]?.icon || '📄';
 }
 
 /** 비밀번호: 띄어쓰기 없이 글자·숫자만 */

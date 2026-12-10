@@ -17,7 +17,7 @@ import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-p
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
-import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../../engine/desktop.js?v=1';
+import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=2';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=album1';
 import { el, confirmButton } from '../../reader/dom.js';
@@ -2018,9 +2018,10 @@ function phone(ctx, block, body) {
   }
 }
 
-const DESKTOP_KIND_NAMES = { text: '📄 메모장', image: '🖼️ 사진', folder: '📁 폴더', audio: '🎵 녹음', mail: '✉️ 메일', chat: '💬 메신저', web: '🌐 인터넷 기록', trash: '🗑️ 휴지통' };
+const DESKTOP_KIND_NAMES = { text: '📄 메모장', official: '📑 공문서', image: '🖼️ 사진', folder: '📁 폴더', audio: '🎵 녹음', mail: '✉️ 메일', chat: '💬 메신저', web: '🌐 인터넷 기록', trash: '🗑️ 휴지통' };
 const DESKTOP_FILE_HINTS = {
-  text: '첫 줄 = 제목, 아래 = 내용. [[강조]]는 형광펜',
+  text: '메모장에 보일 글 그대로. [[강조]]는 형광펜',
+  official: '첫 줄 = 맨 위 기관명·문서 이름, 아래 = 본문 (오른쪽 아래 직인)',
   image: '한 줄에 사진 설명 하나',
   folder: '한 줄에 하나: 파일 이름 | 누르면 보이는 내용',
   trash: '한 줄에 하나: 지운 파일 이름 | 누르면 보이는 내용',
@@ -2062,7 +2063,7 @@ function desktopBlock(ctx, block, body) {
         confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => { block.files.splice(i, 1); ctx.changed(); ctx.refresh(); } })),
       el('div', { class: 'inline' },
         textInput(file.name, (v) => { file.name = v; ctx.changed(); }, { placeholder: '파일 이름 예: 일기.txt', 'aria-label': `${i + 1}번 파일 이름`, maxlength: DESKTOP_LIMITS.name }),
-        textInput(file.icon ?? '', (v) => { const icon = desktopIcon(v); if (icon) file.icon = icon; else delete file.icon; ctx.changed(); }, { placeholder: `아이콘 ${DESKTOP_KIND_INFO[file.kind]?.icon ?? ''}`, 'aria-label': `${i + 1}번 아이콘 (그림 이름이나 이모지)`, class: 'short', title: '폴더·문서·사진·자물쇠·열쇠·일기장·해골… 또는 이모지 하나' })),
+        textInput(file.icon ?? '', (v) => { const icon = desktopIcon(v); if (icon) file.icon = icon; else delete file.icon; ctx.changed(); }, { placeholder: `아이콘 ${desktopFileIcon({ ...file, icon: undefined })}`, 'aria-label': `${i + 1}번 아이콘 (그림 이름이나 이모지)`, class: 'short', title: '폴더·문서·사진·자물쇠·열쇠·일기장·해골… 또는 이모지 하나' })),
       textArea(file.text, (v) => { file.text = v; ctx.changed(); }, { placeholder: DESKTOP_FILE_HINTS[file.kind] ?? '', 'aria-label': `${i + 1}번 파일 내용`, rows: 4 }),
       el('div', { class: 'inline' }, lockField(file, `${i + 1}번 파일 암호`), hintField(file, `${i + 1}번 암호 힌트`)),
       textInput(file.memory, (v) => { file.memory = v || undefined; ctx.changed(); }, { placeholder: '✦ 기억 (열면 「기억의 조각이 저장되었습니다!」, 수첩에 들어감)', 'aria-label': `${i + 1}번 파일 기억` }),

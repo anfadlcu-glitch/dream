@@ -5,7 +5,9 @@
  *   파일마다 암호를 걸 수 있어요 (창 안에서 입력)
  *
  * 파일 글(text) 쓰는 법 — 한 줄에 하나
- *   text:   첫 줄 = 제목, 나머지 = 내용. [[강조]]는 형광펜
+ *   text:   메모장 창에 그대로 (줄바꿈 그대로, [[강조]]는 형광펜)
+ *   official: 공문서 종이. 첫 줄 = 맨 위 기관명, 수신:/경유:/제목: 머리 칸, 아래(- 아 래 -), 표: a | b (칸 안 줄바꿈 //),
+ *             그림: img-… | 설명, 붙임:, 발행:(큰 글씨 + 직인), 하단:(맨 아래 작은 글씨), 나머지 줄 = 본문 문단
  *   image:  사진 설명
  *   folder / trash: "파일 이름 | 누르면 보이는 내용"
  *   audio:  "제목 | 받아 적은 내용"
@@ -14,7 +16,7 @@
  *   web:    방문·검색 기록 한 줄씩
  */
 import { el } from '../dom.js';
-import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS } from '../../engine/desktop.js?v=1';
+import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=2';
 import { phoneMemoryApps } from '../../engine/player.js?v=album1';
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
@@ -25,17 +27,8 @@ function highlighted(text) {
     .map((part) => (part.startsWith('[[') ? el('mark', { class: 'vp-mark', text: part.slice(2, -2) }) : part));
 }
 
-/** 이름 끝 확장자로 폴더 안 아이콘 고르기 */
-function iconForName(name) {
-  const ext = String(name).toLowerCase().match(/\.([a-z0-9]{1,5})$/)?.[1] ?? '';
-  if (['jpg', 'jpeg', 'png', 'gif', 'heic', 'webp'].includes(ext)) return '🖼️';
-  if (['mp3', 'm4a', 'wav', 'ogg'].includes(ext)) return '🎵';
-  if (['mp4', 'mov', 'avi', 'mkv'].includes(ext)) return '🎬';
-  if (['zip', 'rar', '7z'].includes(ext)) return '🗜️';
-  if (['exe', 'app', 'msi'].includes(ext)) return '⚙️';
-  if (ext) return '📄';
-  return '📁';
-}
+/** 폴더 안 파일 아이콘: 확장자, 없으면 폴더 */
+const iconForName = (name) => iconForFileName(name) ?? (/\.[a-z0-9]{1,5}$/i.test(name) ? '📄' : '📁');
 
 export function drawDesktop(block, ctx) {
   const files = (Array.isArray(block.files) ? block.files : []).filter((f) => DESKTOP_KINDS.includes(f?.kind));
@@ -115,7 +108,7 @@ export function drawDesktop(block, ctx) {
   function desktopScreen() {
     const icons = files.map((file, index) => el('button', { class: `dk-icon${opened.has(index) ? ' seen' : ''}`, type: 'button', 'data-file': String(index),
       onclick: () => openFile(file, index) },
-    el('span', { class: 'dk-icon-img', 'aria-hidden': 'true', text: file.icon || DESKTOP_KIND_INFO[file.kind].icon },
+    el('span', { class: 'dk-icon-img', 'aria-hidden': 'true', text: desktopFileIcon(file) },
       file.lock && !unlockedFiles.has(index) ? el('span', { class: 'dk-icon-lock', text: '🔒' }) : null),
     el('span', { class: 'dk-icon-name', text: ctx.text(file.name) })));
     windowHost = el('div', { class: 'dk-window-host' });
@@ -139,9 +132,9 @@ export function drawDesktop(block, ctx) {
       screen.querySelector(`[data-file="${index}"]`)?.focus({ preventScroll: true });
     };
     const body = el('div', { class: `dk-win-body dk-body-${file.kind}` });
-    const win = el('div', { class: 'dk-window', role: 'dialog', 'aria-label': name },
+    const win = el('div', { class: `dk-window${file.kind === 'official' ? ' wide' : ''}`, role: 'dialog', 'aria-label': name },
       el('header', { class: 'dk-titlebar' },
-        el('span', { class: 'dk-title-icon', 'aria-hidden': 'true', text: file.icon || info.icon }),
+        el('span', { class: 'dk-title-icon', 'aria-hidden': 'true', text: desktopFileIcon(file) }),
         el('span', { class: 'dk-title', text: `${name} - ${info.app}` }),
         el('button', { class: 'dk-close', type: 'button', 'aria-label': '창 닫기', text: '✕', onclick: close })),
       body);
@@ -167,7 +160,7 @@ export function drawDesktop(block, ctx) {
       setTimeout(() => input.focus({ preventScroll: true }), 50);
     } else reveal();
     windowHost.replaceChildren(win);
-    taskTitle.replaceChildren(el('span', { 'aria-hidden': 'true', text: `${file.icon || info.icon} ` }), name);
+    taskTitle.replaceChildren(el('span', { 'aria-hidden': 'true', text: `${desktopFileIcon(file)} ` }), name);
     if (!file.lock || unlockedFiles.has(index)) win.querySelector('.dk-close')?.focus({ preventScroll: true });
   }
 
@@ -233,10 +226,13 @@ function fileContent(file, ctx) {
   const rows = lines(ctx.text(file.text));
   if (!rows.length) return null;
   switch (file.kind) {
-    case 'text': {
-      const [title, ...rest] = rows;
-      return el('article', { class: 'dk-doc' }, el('h3', {}, highlighted(title)), el('p', { class: 'dk-doc-text' }, highlighted(rest.join('\n'))));
-    }
+    case 'text':
+      // 메모장: 메뉴 줄 + 흰 종이에 쓴 그대로
+      return el('div', { class: 'dk-notepad' },
+        el('div', { class: 'dk-notepad-menu', 'aria-hidden': 'true' }, ...['파일', '편집', '서식', '보기', '도움말'].map((m) => el('span', { text: m }))),
+        el('p', { class: 'dk-notepad-text' }, highlighted(ctx.text(file.text).replace(/^\n+|\n+$/g, ''))));
+    case 'official':
+      return officialDoc(rows, ctx);
     case 'image':
       return el('div', { class: 'vp-gallery dk-gallery' }, rows.map((caption, i) => el('figure', { class: `vp-photo vp-tone-${i % 4}` },
         el('span', { class: 'vp-photo-img', 'aria-hidden': 'true', text: '📷' }), el('figcaption', { text: caption }))));
@@ -273,4 +269,59 @@ function fileContent(file, ctx) {
     default:
       return null;
   }
+}
+
+const META_KEYS = { 수신: '수  신', 경유: '(경유)', 제목: '제  목' };
+const RASTER = /^data:image\/(?:png|jpeg|webp|avif);base64,/;
+
+/** 공문서: 회색 문서 보기 화면 위 종이 한 장 */
+function officialDoc(rows, ctx) {
+  const [head, ...rest] = rows;
+  const page = el('article', { class: 'dk-official' }, el('h3', { class: 'dk-official-head', text: head }));
+  const footer = [];
+  let meta = null;
+  let table = null;
+  for (const row of rest) {
+    const m = row.match(/^(수신|경유|제목|표|그림|사진|붙임|발행|하단)\s*[:：]\s*(.*)$/);
+    const key = m?.[1] === '사진' ? '그림' : m?.[1];
+    const value = (m?.[2] ?? '').trim();
+    if (key !== '표') table = null;
+    if (!META_KEYS[key]) meta = null;
+    if (META_KEYS[key]) {
+      if (!meta) { meta = el('dl', { class: 'dk-official-meta' }); page.append(meta); }
+      meta.append(el('div', { class: `dk-meta-row${key === '제목' ? ' title' : ''}` }, el('dt', { text: META_KEYS[key] }), el('dd', {}, highlighted(value))));
+    } else if (key === '표') {
+      const cells = value.split('|').map((c) => c.trim());
+      if (!table) {
+        table = el('tbody');
+        page.append(el('div', { class: 'dk-official-table-wrap' }, el('table', { class: 'dk-official-table' }, table)));
+        table.append(el('tr', { class: 'head' }, cells.map((c) => el('th', { scope: 'col' }, cellText(c)))));
+      } else table.append(el('tr', {}, cells.map((c) => el('td', {}, cellText(c)))));
+    } else if (key === '그림') {
+      const [ref, ...cap] = value.split('|').map((s) => s.trim());
+      const caption = (/^img-/.test(ref) ? cap.join(' | ') : value).trim();
+      const asset = /^img-/.test(ref) ? ctx.story?.assets?.[ref] : null;
+      const shot = asset && typeof asset.data === 'string' && RASTER.test(asset.data)
+        ? el('img', { src: asset.data, alt: ctx.text(asset.alt || caption || '첨부 그림'), decoding: 'async', draggable: 'false' })
+        : el('span', { class: 'dk-official-noimg', 'aria-hidden': 'true', text: '🖼️' });
+      page.append(el('figure', { class: 'dk-official-figure' }, shot, caption ? el('figcaption', { text: caption }) : null));
+    } else if (key === '붙임') {
+      page.append(el('p', { class: 'dk-official-attach' }, el('span', { text: '붙임 : ' }), highlighted(value)));
+    } else if (key === '발행') {
+      page.append(el('p', { class: 'dk-official-issuer' }, el('span', { text: value }), el('span', { class: 'dk-seal', 'aria-hidden': 'true', text: '직인' })));
+    } else if (key === '하단') {
+      footer.push(value);
+    } else if (/^-?\s*아\s*래\s*-?\s*[:：]?$/.test(row)) {
+      page.append(el('p', { class: 'dk-official-below', text: '- 아 래 -' }));
+    } else {
+      page.append(el('p', { class: `dk-official-p${row === '끝.' || row === '끝' ? ' end' : ''}` }, highlighted(row)));
+    }
+  }
+  if (footer.length) page.append(el('footer', { class: 'dk-official-footer' }, footer.map((f) => el('p', { text: f }))));
+  return el('div', { class: 'dk-pdf' }, page);
+}
+
+/** 표 칸: // 는 칸 안 줄바꿈 */
+function cellText(text) {
+  return text.split(/\s*\/\/\s*/).flatMap((part, i) => (i ? [el('br'), part] : [part]));
 }

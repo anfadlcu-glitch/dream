@@ -2,7 +2,7 @@
 import { drawNarration } from './narration.js?v=box1';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
-import { drawDesktop } from './desktop.js?v=1';
+import { drawDesktop } from './desktop.js?v=2';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';

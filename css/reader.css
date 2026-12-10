@@ -1851,7 +1851,46 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
   .dk-window-host { padding: 0; }
   .dk-window { width: 100%; height: 100%; border-radius: 0; }
 }
-.dk-doc h3, .dk-mail h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.dk-mail h3 { margin: 0 0 8px; font-size: 1.1rem; }
+/* 메모장 */
+.dk-win-body.dk-body-text, .dk-win-body.dk-body-official { padding: 0; }
+.dk-notepad { display: flex; flex-direction: column; min-height: 100%; }
+.dk-notepad-menu { position: sticky; top: 0; display: flex; gap: 14px; padding: 6px 12px; border-bottom: 1px solid var(--color-border); background: var(--color-desk-window); color: var(--color-desk-notepad-menu); font-size: 0.78rem; }
+.dk-notepad-text { flex: 1; margin: 0; padding: 14px 16px 20px; font-family: var(--font-mono); font-size: 0.95rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 공문서 (문서 보기: 회색 바탕 위 A4 종이) */
+.dk-window.wide { width: min(100%, 720px); }
+.dk-pdf { min-height: 100%; padding: 20px 14px; background: var(--color-desk-pdf-bg); }
+.dk-official { position: relative; max-width: 620px; margin: 0 auto; padding: 34px 34px 22px; background: var(--color-desk-paper); color: var(--color-desk-paper-ink); box-shadow: var(--color-desk-paper-shadow); font-family: var(--font-sans); font-size: 0.9rem; line-height: 1.75; }
+.dk-official-head { margin: 0 0 22px; font-size: 1.55rem; font-weight: 800; letter-spacing: .45em; text-indent: .45em; text-align: center; overflow-wrap: anywhere; }
+.dk-official-meta { margin: 0 0 18px; }
+.dk-meta-row { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; padding: 2px 6px; }
+.dk-meta-row dt { white-space: pre; }
+.dk-meta-row dd { margin: 0; overflow-wrap: anywhere; }
+.dk-meta-row.title { border-bottom: 2px solid var(--color-desk-paper-rule); padding-bottom: 4px; }
+.dk-official-p { margin: 0 0 4px; padding-inline-start: 1.6em; text-indent: -1.6em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dk-official-p.end { padding: 0; text-indent: 0; margin-top: 10px; }
+.dk-official-below { margin: 16px 0; text-align: center; }
+.dk-official-table-wrap { margin: 10px 0 16px; overflow-x: auto; }
+.dk-official-table { width: 100%; border-collapse: collapse; border: 2px solid var(--color-desk-paper-rule); font-size: 0.82rem; line-height: 1.55; }
+.dk-official-table th, .dk-official-table td { padding: 6px 8px; border: 1px solid var(--color-desk-paper-rule); vertical-align: middle; }
+.dk-official-table th { background: var(--color-desk-table-head); font-weight: 700; text-align: center; }
+.dk-official-table td { text-align: start; }
+.dk-official-table th { white-space: nowrap; }
+.dk-official-table td:first-child { text-align: center; white-space: nowrap; }
+.dk-official-figure { margin: 12px 0 16px; text-align: center; }
+.dk-official-figure img { display: block; max-width: 100%; max-height: 320px; margin: 0 auto; border: 1px solid var(--color-desk-table-head); }
+.dk-official-noimg { display: grid; place-items: center; height: 120px; border: 1px dashed var(--color-desk-paper-rule); font-size: 2rem; opacity: .5; }
+.dk-official-figure figcaption { margin-top: 4px; font-size: 0.78rem; }
+.dk-official-attach { margin: 14px 0 0; }
+.dk-official-issuer { position: relative; display: flex; justify-content: center; align-items: center; gap: 4px; margin: 34px 0 26px; font-size: 1.3rem; font-weight: 800; letter-spacing: .04em; text-align: center; }
+.dk-official-issuer .dk-seal { position: relative; right: auto; bottom: auto; margin-inline-start: -14px; }
+.dk-official-footer { margin-top: 8px; padding-top: 10px; border-top: 6px solid var(--color-desk-table-head); font-size: 0.72rem; line-height: 1.6; }
+.dk-official-footer p { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .dk-official { padding: 24px 16px 16px; }
+  .dk-official-head { font-size: 1.25rem; letter-spacing: .25em; text-indent: .25em; }
+}
+.dk-seal { position: absolute; right: 18px; bottom: 14px; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--color-desk-seal); border-radius: 4px; color: var(--color-desk-seal); font-size: 0.78rem; font-weight: 800; letter-spacing: .1em; transform: rotate(-8deg); opacity: .85; }
 .dk-doc-text { margin: 0; white-space: pre-line; line-height: 1.8; }
 .dk-mail-from { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border); font-size: 0.82rem; color: var(--color-text-muted); }
 .dk-mail-from b { color: var(--color-text); }

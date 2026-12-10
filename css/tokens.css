@@ -864,6 +864,14 @@
   --color-desk-input: rgb(255 255 255 / 0.9);
   --color-desk-input-ink: #1C1D24;
   --color-desk-web: #F1F3F8;
+  --color-desk-notepad-menu: #5D6070;
+  --color-desk-pdf-bg: #8A8D96;
+  --color-desk-paper: #FFFEFA;
+  --color-desk-paper-ink: #22201C;
+  --color-desk-paper-rule: #2A2824;
+  --color-desk-seal: #C8312B;
+  --color-desk-table-head: #C9CBD1;
+  --color-desk-paper-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
   --phone-sheet-height: 88dvh;
 
   /* 배경화면 */

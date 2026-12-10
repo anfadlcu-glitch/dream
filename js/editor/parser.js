@@ -117,7 +117,7 @@ import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink } from '../engine/story.js?v=heartbeatcue1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
-import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=1';
+import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
@@ -1665,6 +1665,14 @@ export function parseStory(source, options = {}) {
     const kv = t.match(/^([^:：\s]{1,8})[:：]\s?(.*)$/);
     const key = kv?.[1];
     const value = (kv?.[2] ?? '').trim();
+    // 공문서 안의 "그림:" "사진:" "표:" 같은 줄은 새 파일이 아니라 그 문서 내용
+    if (lastFile?.kind === 'official' && key && ['수신', '경유', '제목', '표', '그림', '사진', '붙임', '발행', '하단'].includes(key)) {
+      const ref = ['그림', '사진'].includes(key) ? value.split('|')[0].trim() : '';
+      if (/^img-/i.test(ref) && !IMAGE_ID.test(ref)) warn(line, '그림 ID가 올바르지 않아요. 「사진 넣기」로 올린 뒤 나오는 img-… 를 그대로 써 주세요.');
+      lastFile.text = lastFile.text ? `${lastFile.text}\n${t}` : t;
+      chars += t.length;
+      return;
+    }
     // "휴지통: 내용"처럼 이름 없이 쓰면 종류 낱말이 파일 이름
     if (key && Object.hasOwn(DESKTOP_KIND_WORDS, key)) {
       if (desktop.files.length >= DESKTOP_LIMITS.files) return warn(line, `바탕화면 파일은 ${DESKTOP_LIMITS.files}개까지예요.`);
