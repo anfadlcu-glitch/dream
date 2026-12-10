@@ -50,6 +50,7 @@
  *   [일지: 연습 노트 | 4월 12일 | 위]   아래 줄(빈 줄까지)이 그날 일지. 탭하면 연필로 써지고,
  *                           같은 이름의 일지를 또 쓰면 어제 장을 넘긴 뒤 써요 (방향: 왼쪽·위)
  *   [사진첩: 네코마 3학년]   아래 줄(빈 줄까지): 사진: img-abc | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장의 글
+ *   [폴더폰: 1205]  [폰]과 같은 줄로 쓰는 2000년대 폴더폰 (닫힌 채 올라와 탭하면 열림, 방향키·숫자키)
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
  *     메모: 내용            ← 2칸 들여쓰기: 앱 (메시지·통화·메모·사진·SNS·녹음)
  *     기억: 열쇠 위치        ← 바로 위 앱을 열면 '기억의 조각' 저장
@@ -1307,13 +1308,15 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const ph = t.match(/^\[폰(?:\s*:\s*([^\]]*))?\]$/);
+    // [폰] = 스마트폰, [폴더폰] = 닫힌 채로 올라와 덮개를 열고 방향키로 다니는 폴더폰 (내용 줄은 같아요)
+    const ph = t.match(/^\[(폰|폴더폰)(?:\s*:\s*([^\]]*))?\]$/);
     if (ph) {
       narr = null;
       const block = push({ type: 'phone', time: '01:02', apps: [] }, cond);
-      const code = (ph[1] ?? '').trim();
+      if (ph[1] === '폴더폰') block.model = 'flip';
+      const code = (ph[2] ?? '').trim();
       if (code) {
-        if (!/^\d{1,8}$/.test(code)) warn(line, '휴대폰 비밀번호는 숫자만 쓸 수 있어요. (예: [폰: 1205])');
+        if (!/^\d{1,8}$/.test(code)) warn(line, `휴대폰 비밀번호는 숫자만 쓸 수 있어요. (예: [${ph[1]}: 1205])`);
         block.lock = { code: code.replace(/\D/g, '').slice(0, 8) };
       }
       phone = block;
@@ -1599,11 +1602,23 @@ export function parseStory(source, options = {}) {
   /** 들여쓴 휴대폰 줄: "메모: 내용" / "기억: …" / "힌트: …" / "알림: …" */
   const addPhoneLine = (t, line) => {
     const m = t.match(/^([^:：]{1,20})[:：]\s?(.*)$/);
+    const known = m && (PHONE_APP_WORDS[m[1].trim()] || /^(?:기억|알림|힌트\d*|오답\s*\d+\s*회|최대\s*시도(?:\s*횟수)?|실패(?:이동)?|한도이동|시간|날짜)$/.test(m[1].trim()));
+    // 앱 줄 아래 이어지는 줄 (메모 둘째 줄, "윤서진: 내용" 같은 다음 문자)은 바로 위 앱 내용에 붙어요
+    if (!known && lastApp) {
+      lastApp.text = lastApp.text ? `${lastApp.text}\n${t}` : t;
+      chars += t.length;
+      return;
+    }
     if (!m) {
       warn(line, '휴대폰 아래 줄은 "메모: 내용"처럼 써 주세요.');
       return;
     }
     const [word, value] = [m[1].trim(), m[2]];
+    if (word === '시간' || word === '날짜') {
+      if (word === '시간') phone.time = value.trim().slice(0, 10) || phone.time;
+      else phone.date = value.trim().slice(0, 40);
+      return;
+    }
     chars += value.length;
     const key = word.replace(/\s+/g, '');
     const stageHint = key.match(/^(?:오답(\d+)회|힌트(\d+))$/);

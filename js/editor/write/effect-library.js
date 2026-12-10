@@ -25,7 +25,7 @@ export const LIBRARY_SHELVES = [
   ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
 ];
 const specificShelves = {
-  'device:phone': 'conversation', 'device:desktop': 'conversation', 'device:clock': 'conversation',
+  'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:clock': 'conversation',
   'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound',
   'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
 };
@@ -91,6 +91,7 @@ const SYNONYMS = {
   'paper:journal': '일기 일지 노트 연습 노트 손글씨 연필 필기 다음 날 넘기기 배구 드림 눈물 번짐 지운 줄 낙서',
   'fx:teary': '눈물 울음 우는 시야 흐림 뿌옇게 깜빡 감동 슬픔',
   'fx:link': '링크 단추 버튼 이동 다른 페이지 추리게임 게임',
+  'device:flipphone': '폴더폰 피처폰 2G 옛날 휴대폰 핸드폰 문자 키패드 방향키 앨범 2000년대 레트로',
   'device:desktop': '컴퓨터 노트북 PC 바탕화면 파일 폴더 아이콘 윈도우 창 메모장 휴지통 로그인 해킹',
   'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',

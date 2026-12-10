@@ -601,6 +601,8 @@ export function prepareStory(raw) {
       }
       if (b.type === 'phone') {
         if (b.wallpaper !== undefined && !PHONE_WALLPAPERS.includes(b.wallpaper)) delete b.wallpaper;
+        // 모양: 'flip' = 폴더폰 (없으면 스마트폰)
+        if (b.model !== undefined && b.model !== 'flip') delete b.model;
         b.apps = (Array.isArray(b.apps) ? b.apps : []).filter((a) => isObject(a) && PHONE_APPS.includes(a.app)).slice(0, 8);
         for (const a of b.apps) if (a.badge !== undefined) a.badge = clampInt(a.badge, 0, 99, 0);
         if (b.lock !== undefined && !isObject(b.lock)) delete b.lock;

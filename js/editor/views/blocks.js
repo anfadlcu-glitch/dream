@@ -1988,6 +1988,7 @@ function phone(ctx, block, body) {
       textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜 예: 12월 5일 금요일', 'aria-label': '휴대폰 날짜' }),
     ),
     selectBox(PHONE_WALLPAPERS.map((w) => ({ value: w, label: WALLPAPER_NAMES[w] })), block.wallpaper ?? 'night', (v) => { block.wallpaper = v; ctx.changed(); }, { 'aria-label': '배경화면' }),
+    selectBox([{ value: '', label: '📱 스마트폰' }, { value: 'flip', label: '📟 폴더폰 (닫힌 채 올라와 열고, 방향키로 다님)' }], block.model ?? '', (v) => { if (v) block.model = v; else delete block.model; ctx.changed(); }, { 'aria-label': '휴대폰 모양' }),
     field('잠금 비밀번호', codeInput, '비워 두면 잠금 없이 열려요.'),
     lockSetup,
     el('div', { class: 'inline' },
