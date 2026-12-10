@@ -4,6 +4,6 @@
  *   mystery.html?case=043 → cases/043.js
  */
 export const CASES = {
-  '043': () => import('./043.js'),
+  '043': () => import('./043.js?v=case043-qa1'),
 };
 export const DEFAULT_CASE = '043';

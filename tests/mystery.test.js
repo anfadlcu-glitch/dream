@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CASES } from '../js/mystery/cases/index.js';
+import { hasPressEvidence, reportState } from '../js/mystery/progression.js';
 
 for (const [id, load] of Object.entries(CASES)) {
   test(`사건 ${id}: 방·단서·진술·조서가 서로 맞아요`, async () => {
@@ -16,7 +17,12 @@ for (const [id, load] of Object.entries(CASES)) {
     const lines = C.suspects.flatMap((p) => p.statements);
     assert.equal(new Set(lines.map((l) => l.id)).size, lines.length, '진술 id는 겹치면 안 돼요');
     for (const l of lines.filter((x) => x.lie)) {
-      assert.ok(l.lie.keywords.length && l.lie.reply, `${l.id}: 거짓말엔 키워드와 대답`);
+      assert.ok(Object.keys(l.lie.evidence).length && l.lie.reply, `${l.id}: 거짓말엔 단서와 대답`);
+      for (const evidence of Object.keys(l.lie.evidence)) {
+        assert.ok(clueIds.has(evidence), `${l.id}: 존재하는 단서 ${evidence}`);
+        assert.ok(hasPressEvidence(l.lie, C.clues[evidence].chip, C.clues, new Set([evidence])));
+        assert.ok(!hasPressEvidence(l.lie, C.clues[evidence].chip, C.clues, new Set()));
+      }
       if (l.lie.clue) assert.ok(clueIds.has(l.lie.clue), `${l.id}의 보상 단서 ${l.lie.clue}`);
     }
     for (const l of lines) if (l.clue) assert.ok(clueIds.has(l.clue), `${l.id}의 진술 단서 ${l.clue}`);
@@ -61,3 +67,32 @@ for (const [id, load] of Object.entries(CASES)) {
     }
   });
 }
+
+const C043 = (await CASES['043']()).default;
+const lie = (id) => C043.suspects.flatMap((p) => p.statements).find((line) => line.id === id).lie;
+
+test('확보한 단서 칩과 완전한 별칭만 추궁 근거가 된다', () => {
+  const matches = (id, word, ...clues) => hasPressEvidence(lie(id), word, C043.clues, new Set(clues));
+  assert.equal(matches('han_s3', '정', 'blackout'), false);
+  assert.equal(matches('han_s3', '정전', 'autopsy'), false);
+  assert.equal(matches('han_s3', '#정전(10:15)', 'blackout'), true);
+  assert.equal(matches('han_s3', ' ２２：１５ ', 'blackout'), true);
+  assert.equal(matches('yoon_s2', '한도현:10시30분퇴실', 'han_testimony'), true);
+  assert.equal(matches('shin_s3', '2층 비밀 욕실', 'f1_pipe', 'water_noise'), false);
+  assert.equal(matches('shin_s3', '2층 비밀 욕실', 'hidden_bath'), true);
+  assert.equal(matches('yoon_s3', '무출혈 질식', 'autopsy'), false);
+});
+
+test('추궁 소진: 돌파 미달이면 재시작, 단서만 빠지면 추가 조사, 준비되면 제출', () => {
+  const st = { left: 0, submitsLeft: 3, over: false, broken: new Set(['han_s3', 'han_s2']),
+    clues: new Set(['autopsy', 'blackout', 'study_clock', 'study_safe', 'storage_blood', 'gallery_frame']) };
+  assert.equal(reportState(C043, st).recovery, 'restart');
+  st.broken.add('baek_s2');
+  assert.equal(reportState(C043, st).recovery, 'investigate');
+  st.clues.add('hidden_bath');
+  assert.equal(reportState(C043, st).ready, true);
+  assert.equal(reportState(C043, st).recovery, 'submit');
+  st.submitsLeft = 0;
+  assert.equal(reportState(C043, st).ready, false);
+  assert.equal(reportState(C043, st).recovery, null);
+});

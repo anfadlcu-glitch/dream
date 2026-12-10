@@ -8,6 +8,11 @@
  * - 탭을 내리면(다른 앱으로 가면) 소리를 멈추고, 돌아오면 다시 켜요.
  */
 
+import { createStorage } from '../engine/storage.js';
+
+const storage = createStorage();
+const readSettings = () => storage.get('settings', {}) ?? {};
+
 /** @type {AudioContext|null} */
 let ctx = null;
 let on = true;
@@ -21,14 +26,24 @@ let bgmGain = null;
 let bgmSource = null;
 let thunderTimer = 0;
 let started = false;
+let audioVersion = 0;
+/** @type {Set<AudioBufferSourceNode|OscillatorNode>} */
+const oneShots = new Set();
+
+/** @param {AudioBufferSourceNode|OscillatorNode} source */
+function track(source) {
+  oneShots.add(source);
+  source.addEventListener('ended', () => oneShots.delete(source), { once: true });
+}
 
 function audio() {
+  if (!on || !started || document.hidden) return null;
   if (!ctx) {
     const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
   }
-  if (ctx.state === 'suspended' && on && !document.hidden) void ctx.resume();
+  if (ctx.state === 'suspended' && on && !document.hidden) void ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -37,7 +52,10 @@ function load(url) {
   if (!url) return Promise.resolve(null);
   buffers[url] ??= fetch(url)
     .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(String(res.status)))))
-    .then((data) => new Promise((resolve, reject) => audio()?.decodeAudioData(data, resolve, reject)))
+    .then((data) => new Promise((resolve, reject) => {
+      if (ctx) ctx.decodeAudioData(data, resolve, reject);
+      else reject(new Error('Audio not initialized'));
+    }))
     .catch(() => null);
   return buffers[url];
 }
@@ -71,13 +89,14 @@ function playOnce(buffer, volume, { rate = 1, lowpass = 0 } = {}) {
   }
   tail.connect(ac.destination);
   src.start();
+  track(src);
 }
 
 async function startBgm() {
   const ac = audio();
   if (!ac || !cfg?.bgm || bgmSource) return;
   const buffer = await load(cfg.bgm);
-  if (!buffer || bgmSource) return;
+  if (!buffer || bgmSource || !on || document.hidden) return;
   const [loopStart, loopEnd] = soundSpan(buffer);
   bgmGain = ac.createGain();
   bgmGain.gain.setValueAtTime(0, ac.currentTime);
@@ -95,16 +114,16 @@ async function startBgm() {
 function scheduleThunder() {
   clearTimeout(thunderTimer);
   const t = cfg?.thunder;
-  if (!t || !on) return;
+  if (!t || !on || document.hidden) return;
   const [min, max] = t.every;
+  const version = audioVersion;
   thunderTimer = window.setTimeout(async () => {
     const buffer = await load(t.src);
-    if (on && !document.hidden) {
-      const near = Math.random();
-      // 가까운 천둥은 크고 또렷하게, 먼 천둥은 작고 웅웅하게
-      playOnce(buffer, t.volume[0] + (t.volume[1] - t.volume[0]) * near,
-        { rate: 0.88 + Math.random() * 0.14, lowpass: 700 + near * 3800 });
-    }
+    if (version !== audioVersion || !on || document.hidden) return;
+    const near = Math.random();
+    // 가까운 천둥은 크고 또렷하게, 먼 천둥은 작고 웅웅하게
+    playOnce(buffer, t.volume[0] + (t.volume[1] - t.volume[0]) * near,
+      { rate: 0.88 + Math.random() * 0.14, lowpass: 700 + near * 3800 });
     scheduleThunder();
   }, (min + Math.random() * (max - min)) * 1000);
 }
@@ -112,33 +131,59 @@ function scheduleThunder() {
 /** 사건의 소리 설정을 받고, 첫 터치를 기다림 */
 export function setupSound(soundConfig) {
   cfg = soundConfig ?? null;
+  on = readSettings().sfxMuted !== true;
+  const begin = (event) => {
+    if (!event.isTrusted || started || (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ')) return;
+    started = true;
+    document.removeEventListener('click', begin, true);
+    document.removeEventListener('keydown', begin, true);
+    if (on) startSound();
+  };
+  document.addEventListener('click', begin, true);
+  document.addEventListener('keydown', begin, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopTransient();
+      if (ctx) void ctx.suspend().catch(() => {});
+    } else if (started && on) startSound();
+  });
+}
+
+function stopTransient() {
+  audioVersion += 1;
+  clearTimeout(thunderTimer);
+  for (const source of oneShots) source.stop();
+  oneShots.clear();
+  chimeDelay = 0;
+}
+
+function startSound() {
+  if (!audio()) return;
   if (cfg?.clue) void load(cfg.clue);
   if (cfg?.lie) void load(cfg.lie.src);
-  const begin = () => {
-    if (started) return;
-    started = true;
-    audio();
-    if (on) { void startBgm(); scheduleThunder(); }
-  };
-  document.addEventListener('pointerdown', begin, { once: true, capture: true });
-  document.addEventListener('keydown', begin, { once: true, capture: true });
-  document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
-    else if (on) void ctx.resume();
-  });
+  void startBgm();
+  scheduleThunder();
+}
+
+function applySound(value) {
+  on = value;
+  if (bgmGain && ctx) {
+    bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+    bgmGain.gain.setValueAtTime(on ? cfg.bgmVolume : 0, ctx.currentTime);
+  }
+  if (on && started) startSound();
+  else stopTransient();
 }
 
 /** 소리 켜기/끄기 (배경음·천둥·효과음 전부) */
 export function setSound(value) {
-  on = value;
-  const ac = audio();
-  if (bgmGain && ac) {
-    bgmGain.gain.cancelScheduledValues(ac.currentTime);
-    bgmGain.gain.setValueAtTime(bgmGain.gain.value, ac.currentTime);
-    bgmGain.gain.linearRampToValueAtTime(on ? cfg.bgmVolume : 0, ac.currentTime + 0.6);
-  }
-  if (on && started) { void startBgm(); scheduleThunder(); } else clearTimeout(thunderTimer);
+  applySound(value);
+  storage.set('settings', { ...readSettings(), sfxMuted: !value });
+}
+
+export function refreshSoundPreference() {
+  const next = readSettings().sfxMuted !== true;
+  if (next !== on) applySound(next);
 }
 
 export const soundIsOn = () => on;
@@ -147,22 +192,27 @@ export const soundIsOn = () => on;
 let chimePending = false;
 let chimeDelay = 0;
 export function chime() {
-  if (!on || !cfg?.clue || chimePending) return;
+  if (!on || !started || !cfg?.clue || chimePending) return;
   chimePending = true;
+  const version = audioVersion;
   queueMicrotask(async () => {
     chimePending = false;
-    const buffer = await load(cfg.clue);
+    if (version !== audioVersion) return;
     const wait = chimeDelay;
     chimeDelay = 0;
-    setTimeout(() => playOnce(buffer, cfg.clueVolume ?? 0.6), wait);
+    const buffer = await load(cfg.clue);
+    setTimeout(() => { if (version === audioVersion) playOnce(buffer, cfg.clueVolume ?? 0.6); }, wait);
   });
 }
 
 /** 거짓말 들통! (뒤따르는 단서 띠롱은 쿵이 잦아든 뒤에) */
 export function busted() {
   const lie = cfg?.lie;
-  if (!on || !lie) return false;
-  void load(lie.src).then((buffer) => playOnce(buffer, lie.volume ?? 0.7, { rate: lie.rate ?? 1 }));
+  if (!on || !started || !lie) return false;
+  const version = audioVersion;
+  void load(lie.src).then((buffer) => {
+    if (version === audioVersion) playOnce(buffer, lie.volume ?? 0.7, { rate: lie.rate ?? 1 });
+  });
   chimeDelay = lie.chimeAfter ?? 700;
   return true;
 }
@@ -177,6 +227,6 @@ export function tone(freq, dur = 0.06, type = 'triangle') {
     osc.frequency.setValueAtTime(freq, ac.currentTime);
     gain.gain.setValueAtTime(0.05, ac.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    osc.connect(gain); gain.connect(ac.destination); osc.start(); osc.stop(ac.currentTime + dur);
+    osc.connect(gain); gain.connect(ac.destination); osc.start(); osc.stop(ac.currentTime + dur); track(osc);
   } catch { /* 소리 못 내는 브라우저 */ }
 }
