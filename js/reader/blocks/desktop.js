@@ -61,6 +61,12 @@ export function drawDesktop(block, ctx) {
   );
   const backdrop = el('div', { class: 'dk-backdrop' }, monitor);
   backdrop.addEventListener('click', (e) => e.stopPropagation()); // 컴퓨터를 만지는 동안 본문은 넘어가지 않음
+  // Capture before a control replaces the screen. Password buttons are handled
+  // by submit so mouse/tap and Enter produce exactly one click.
+  backdrop.addEventListener('click', (e) => {
+    const control = e.target instanceof Element ? e.target.closest('button:not([type="submit"]):not(:disabled)') : null;
+    if (control && monitor.contains(control)) ctx.playDesktopClick?.(e);
+  }, true);
 
   const show = (view) => {
     screen.replaceChildren(view);
@@ -76,6 +82,7 @@ export function drawDesktop(block, ctx) {
     let wrong = 0;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      ctx.playDesktopClick?.(e);
       if (input.value.trim() === String(lock.code)) return onOk();
       wrong += 1;
       input.value = '';
@@ -203,7 +210,9 @@ export function drawDesktop(block, ctx) {
     backdrop.remove();
     document.body.classList.remove('no-scroll');
   });
-  openButton.addEventListener('click', () => { if (!backdrop.isConnected) { finishing = false; open(); } });
+  openButton.addEventListener('click', (event) => {
+    if (!backdrop.isConnected) { ctx.playDesktopClick?.(event); finishing = false; open(); }
+  });
   open();
   return 1;
 }
