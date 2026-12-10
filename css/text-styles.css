@@ -49,6 +49,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 메모장·공문서 문단 안에서도 고른 글자색(빨강 등)이 보이게 */
+:is(.b-narration, .d-text, .face-copy).fmt-layout-notepad.fmt-tone-red,
+:is(.b-narration, .d-text, .face-copy).fmt-layout-official.fmt-tone-red { color: var(--color-danger); }
 :is(.b-narration, .d-text, .face-copy).fmt-layout-notepad::before {
   content: '📄  제목 없음 - 메모장\A파일   편집   서식   보기   도움말';
   position: absolute;
