@@ -117,6 +117,7 @@ import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink } from '../engine/story.js?v=heartbeatcue1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
+import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
@@ -316,6 +317,10 @@ export function parseStory(source, options = {}) {
   let lastOption = null; // 들여쓴 반응이 붙을 선택지 {flag}
   let phone = null; // 들여쓴 앱이 붙을 휴대폰
   let lastApp = null;
+  /** @type {any} 들여쓴 파일이 붙을 컴퓨터 */
+  let desktop = null;
+  /** @type {any} */
+  let lastFile = null;
   /** @type {any} 들여쓴 줄이 붙을 화면 블록 (게시판·포스트잇·앱 화면) */
   let screen = null;
   /** @type {{ cond: Condition } | null} [조건: …]을 혼자 쓰면 다음 빈 줄까지 이 조건 */
@@ -341,7 +346,7 @@ export function parseStory(source, options = {}) {
   const newScene = (title, line) => {
     scene = { id: `s${scenes.length + 1}`, title, line, blocks: [] };
     scenes.push(scene);
-    narr = chat = optionsHost = lastOption = phone = lastApp = screen = section = null;
+    narr = chat = optionsHost = lastOption = phone = lastApp = desktop = lastFile = screen = section = null;
     condChain = [];
   };
 
@@ -1286,6 +1291,22 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // [컴퓨터] / [컴퓨터: 비밀번호] + 들여쓴 파일 줄 → 바탕화면
+    const pc = t.match(/^\[(?:컴퓨터|노트북|PC)(?:\s*[:：]\s*([^\]]*))?\]$/i);
+    if (pc) {
+      narr = chat = null;
+      const block = push({ type: 'desktop', intro: '컴퓨터를 발견했다.', time: '23:41', wallpaper: 'night', files: [] }, cond);
+      const raw = (pc[1] ?? '').trim();
+      if (raw) {
+        const code = desktopCode(raw);
+        if (code) block.lock = { code };
+        else warn(line, '컴퓨터 비밀번호는 띄어쓰기 없이 글자·숫자 16자까지예요. (예: [컴퓨터: dy0612])');
+      }
+      desktop = block;
+      lastFile = null;
+      return;
+    }
+
     const ph = t.match(/^\[폰(?:\s*:\s*([^\]]*))?\]$/);
     if (ph) {
       narr = null;
@@ -1621,6 +1642,89 @@ export function parseStory(source, options = {}) {
     } else {
       warn(line, `"${word}"는 휴대폰 앱이 아니에요. (메시지·통화·메모·사진·SNS·녹음)`);
     }
+  };
+
+  /**
+   * 들여쓴 컴퓨터 줄
+   *   파일:      "메모 일기.txt: 첫 줄"  (종류 낱말 + 파일 이름 + : 내용)
+   *   파일 설정: "아이콘: 자물쇠" "기억: …" "암호: 0417" "암호힌트: …"
+   *   컴퓨터:    "사용자: 김도윤" "시간: 23:41" "날짜: …" "배경: 바다" "소개: …" "힌트: …"(첫 파일 전)
+   *   나머지 줄은 바로 위 파일 내용에 한 줄씩 이어져요
+   */
+  const addDesktopLine = (t, line) => {
+    const file = t.match(/^(\S+)\s+([^:：]{1,40}?)\s*[:：]\s?(.*)$/);
+    if (file && Object.hasOwn(DESKTOP_KIND_WORDS, file[1])) {
+      if (desktop.files.length >= DESKTOP_LIMITS.files) return warn(line, `바탕화면 파일은 ${DESKTOP_LIMITS.files}개까지예요.`);
+      const name = file[2].trim();
+      if (name.length > DESKTOP_LIMITS.name) warn(line, `파일 이름은 ${DESKTOP_LIMITS.name}자까지예요.`);
+      lastFile = { kind: DESKTOP_KIND_WORDS[file[1]], name: name.slice(0, DESKTOP_LIMITS.name), text: file[3] };
+      desktop.files.push(lastFile);
+      chars += name.length + file[3].length;
+      return;
+    }
+    const kv = t.match(/^([^:：\s]{1,8})[:：]\s?(.*)$/);
+    const key = kv?.[1];
+    const value = (kv?.[2] ?? '').trim();
+    // 공문서 안의 "그림:" "사진:" "표:" 같은 줄은 새 파일이 아니라 그 문서 내용
+    if (lastFile?.kind === 'official' && key && ['수신', '경유', '제목', '표', '그림', '사진', '붙임', '발행', '하단'].includes(key)) {
+      const ref = ['그림', '사진'].includes(key) ? value.split('|')[0].trim() : '';
+      if (/^img-/i.test(ref) && !IMAGE_ID.test(ref)) warn(line, '그림 ID가 올바르지 않아요. 「사진 넣기」로 올린 뒤 나오는 img-… 를 그대로 써 주세요.');
+      lastFile.text = lastFile.text ? `${lastFile.text}\n${t}` : t;
+      chars += t.length;
+      return;
+    }
+    // "휴지통: 내용"처럼 이름 없이 쓰면 종류 낱말이 파일 이름
+    if (key && Object.hasOwn(DESKTOP_KIND_WORDS, key)) {
+      if (desktop.files.length >= DESKTOP_LIMITS.files) return warn(line, `바탕화면 파일은 ${DESKTOP_LIMITS.files}개까지예요.`);
+      lastFile = { kind: DESKTOP_KIND_WORDS[key], name: key, text: kv?.[2] ?? '' };
+      desktop.files.push(lastFile);
+      chars += lastFile.text.length;
+      return;
+    }
+    if (lastFile && key === '아이콘') {
+      const icon = desktopIcon(value);
+      if (icon) lastFile.icon = icon;
+      else warn(line, '아이콘은 그림 이름(폴더·문서·사진·자물쇠·열쇠·일기장·해골 …)이나 이모지 하나로 써 주세요.');
+      return;
+    }
+    if (lastFile && key === '기억') {
+      const flag = `m${Object.keys(variables).filter((k) => k.startsWith('m')).length + 1}`;
+      variables[flag] = { type: 'flag', initial: false, label: `기억: ${value.slice(0, 30)}` };
+      lastFile.memory = value;
+      lastFile.effects = [{ set: flag, value: true }];
+      return;
+    }
+    if (lastFile && key === '암호') {
+      const code = desktopCode(value);
+      if (code) lastFile.lock = { ...lastFile.lock, code };
+      else warn(line, '파일 암호는 띄어쓰기 없이 글자·숫자 16자까지예요.');
+      return;
+    }
+    if (lastFile && key === '암호힌트') {
+      if (!lastFile.lock) return warn(line, '"암호힌트:"는 "암호:" 줄 다음에 써 주세요.');
+      lastFile.lock.hint = value;
+      return;
+    }
+    if (!lastFile && key && ['사용자', '시간', '날짜', '배경', '소개', '힌트'].includes(key)) {
+      if (key === '사용자') desktop.user = value.slice(0, DESKTOP_LIMITS.user);
+      else if (key === '시간') desktop.time = value;
+      else if (key === '날짜') desktop.date = value;
+      else if (key === '소개') desktop.intro = value;
+      else if (key === '배경') {
+        const wall = DESKTOP_WALL_WORDS[/** @type {keyof typeof DESKTOP_WALL_WORDS} */ (value)];
+        if (wall) desktop.wallpaper = wall;
+        else warn(line, '배경은 밤·노을·바다·분홍·숲·흑백 중에 골라 주세요.');
+      } else if (!desktop.lock) warn(line, '컴퓨터에 비밀번호를 먼저 정해 주세요. 예: [컴퓨터: dy0612]');
+      else desktop.lock.hint = value;
+      chars += value.length;
+      return;
+    }
+    if (!lastFile) {
+      warn(line, '컴퓨터 아래 줄은 "메모 일기.txt: 내용"처럼 파일 종류(메모·사진·폴더·녹음·메일·채팅·인터넷·휴지통)로 시작해 주세요.');
+      return;
+    }
+    lastFile.text = lastFile.text ? `${lastFile.text}\n${t}` : t;
+    chars += t.length;
   };
 
   /** 화면 블록 머리 줄 → 빈 블록 */
@@ -2406,6 +2510,10 @@ export function parseStory(source, options = {}) {
       anchors.set(line, { sceneId: scene.id, block: phone });
       return addPhoneLine(t, line);
     }
+    if (indented && desktop) {
+      anchors.set(line, { sceneId: scene.id, block: desktop });
+      return addDesktopLine(t, line);
+    }
     if (screen && (indented || (screen.loose && !/^(\[|\?|@|->|\/\/)/.test(t)))) {
       anchors.set(line, { sceneId: scene.id, block: screen.block });
       return addScreenLine(t, line);
@@ -2433,6 +2541,7 @@ export function parseStory(source, options = {}) {
     }
 
     phone = null;
+    desktop = lastFile = null;
     if (screen) finishScreen();
     screen = null;
     if (t === '[앞 블록과 함께]') {

@@ -2,6 +2,7 @@
 import { drawNarration } from './narration.js?v=box1';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
+import { drawDesktop } from './desktop.js?v=2';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
@@ -77,6 +78,7 @@ export const DRAWERS = {
   narration: drawNarration,
   echo: drawEcho,
   link: drawLink,
+  desktop: drawDesktop,
   compare: drawCompare,
   cut: drawCut,
   tactile: drawTactile,

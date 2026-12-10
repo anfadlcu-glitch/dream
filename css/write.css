@@ -651,3 +651,17 @@ body.write-page #app { max-width: none; padding: 0; }
 .art.art-o { display: grid; place-items: center; background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
 .art .art-options { display: grid; gap: 4px; font-size: .68rem; }
 .art .art-options span { padding: 3px 10px; border-radius: 8px; background: var(--color-bg); color: var(--color-text); }
+
+/* 공문서 파일 만들기 */
+.w-official { gap: 12px; }
+.w-official-field { display: grid; gap: 4px; }
+.w-official-label { font-size: 0.85rem; font-weight: 700; }
+.w-official-field input, .w-official-field textarea { width: 100%; }
+.w-official-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.w-official-table { display: grid; gap: 8px; }
+.w-official-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(90px, 1fr)); gap: 4px; overflow-x: auto; }
+.w-official-grid textarea { min-width: 0; padding: 6px; font-size: 0.85rem; resize: vertical; }
+.w-official-grid textarea.head { background: var(--color-surface); font-weight: 700; text-align: center; }
+.w-official-pictures { display: grid; gap: 6px; }
+.w-official-picture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; }
+@media (max-width: 480px) { .w-official-picture { grid-template-columns: 1fr auto; } .w-official-picture input { grid-column: 1 / -1; grid-row: 2; } }

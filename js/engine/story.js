@@ -19,6 +19,7 @@ import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=alb
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
+import { cleanDesktop } from './desktop.js?v=2';
 import { resolveSoundEffect } from './sound-names.js?v=weather1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
@@ -64,7 +65,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 사진첩: 표지를 펼치고 한 장씩 넘기는 앨범 (작가가 올린 사진 또는 글로 된 사진)
   'album',
   // 링크 버튼: 우리 사이트 안의 다른 페이지(예: 추리게임)로 가는 단추
-  'link'];
+  'link',
+  // 가상 컴퓨터: 바탕화면 파일(이름·아이콘 지정)을 누르면 창이 뜸
+  'desktop'];
 /** 링크 버튼 이름 길이 */
 export const LINK_LABEL_MAX = 40;
 /**
@@ -468,6 +471,7 @@ export function prepareStory(raw) {
         if (!b.last) delete b.last;
         if (!b.title) delete b.title;
       }
+      if (b.type === 'desktop') cleanDesktop(b);
       if (b.type === 'link') {
         b.label = str(b.label, LINK_LABEL_MAX).trim() || '이동하기';
         const href = sitePageLink(b.href);
@@ -756,9 +760,10 @@ export function prepareStory(raw) {
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
       const sportBranches = outcomeKeys(block.type).map((key) => [key, SPORT_OUTCOMES[key]]);
       const branches = sportBranches.length ? sportBranches : { input: [['correct', '정답'], ['wrong', '오답']], dice: [['success', '성공'], ['fail', '실패']], qte: [['success', '성공'], ['fail', '실패']] }[block.type];
-      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone' || block.type === 'ink' || block.type === 'highfive') {
+      if (block.type === 'item' || block.type === 'investigate' || block.type === 'phone' || block.type === 'desktop' || block.type === 'ink' || block.type === 'highfive') {
         const effects = ['item', 'ink', 'highfive'].includes(block.type) ? block.effects
           : block.type === 'phone' ? block.apps.flatMap((a) => (Array.isArray(a.effects) ? a.effects : []))
+            : block.type === 'desktop' ? block.files.flatMap((f) => (Array.isArray(f.effects) ? f.effects : []))
             : (Array.isArray(block.spots) ? block.spots.flatMap((s) => s?.effects ?? []) : []);
         for (const eff of Array.isArray(effects) ? effects : []) {
           const name = eff?.set ?? eff?.add;
