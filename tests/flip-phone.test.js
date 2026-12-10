@@ -32,3 +32,12 @@ test('[폰]은 그대로 스마트폰, 모르는 모양 값은 지워져요', ()
   phoneOf(raw).model = 'brick';
   assert.equal(phoneOf(prepareStory(raw).story).model, undefined);
 });
+
+test('폴더폰 통화 기록은 화자가 바뀔 때 한 줄을 비워서 보여줘요', async () => {
+  const { spaceCallTranscript } = await import('../js/reader/blocks/flip-phone.js');
+  const turn = '[[담당자]] "안녕하세요."　　[[나]] "확인 부탁드립니다."　　　[[담당자]] "알겠습니다."';
+  assert.equal(spaceCallTranscript(turn), '[[담당자]] "안녕하세요."\n\n[[나]] "확인 부탁드립니다."\n\n[[담당자]] "알겠습니다."');
+  assert.equal(spaceCallTranscript('부재중　　[[메모]] 내일 전화'), '부재중　　[[메모]] 내일 전화');
+  assert.equal(spaceCallTranscript('[[담당자]] "한 문장　[[강조]] 이어서."'), '[[담당자]] "한 문장　[[강조]] 이어서."');
+  assert.equal(spaceCallTranscript(''), '');
+});
