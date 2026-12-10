@@ -36,6 +36,12 @@ function highlighted(text) {
     .map((part) => (part.startsWith('[[') ? el('mark', { class: 'ff-mark', text: part.slice(2, -2) }) : part));
 }
 
+// Older authored call transcripts use two full-width spaces between [[speaker]] turns.
+export function spaceCallTranscript(note) {
+  if (!/^\[\[[^\[\]\r\n]{1,30}\]\]\s+\S/.test(note)) return note;
+  return note.replace(/\u3000{2,}(?=\[\[[^\[\]\r\n]{1,30}\]\]\s+\S)/g, '\n\n');
+}
+
 export function drawFlipPhone(block, ctx) {
   const apps = (Array.isArray(block.apps) ? block.apps : []).filter((a) => PHONE_APPS.includes(a?.app));
   const memoryApps = new Set(phoneMemoryApps(block));
@@ -230,7 +236,7 @@ export function drawFlipPhone(block, ctx) {
       const written = rows.map(({ row, index }) => {
         const [name, when = '', note = ''] = row.split(/\s*[·|]\s*/);
         const missed = /부재/.test(note);
-        return { index, icon: missed ? '↙' : '↗', title: name, sub: [when, note].filter(Boolean).join(' · '), missed, head: name, body: [when, note].filter(Boolean).join('\n') || '통화 기록' };
+        return { index, icon: missed ? '↙' : '↗', title: name, sub: [when, note].filter(Boolean).join(' · '), missed, head: name, body: [when, spaceCallTranscript(note)].filter(Boolean).join('\n') || '통화 기록' };
       });
       group.entries.forEach((en) => { if (!lines(ctx.text(en.app.text)).length) reveal(en.index); });
       next = { name: 'list', title: label, items: [...mine, ...written], sel: 0, then: 'read' };
