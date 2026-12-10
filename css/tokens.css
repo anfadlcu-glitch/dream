@@ -1536,3 +1536,70 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --reader-ink-sepia: #f0c9a6;
   --reader-ink-navy: #b9cef7;
 }
+
+/* 폴더폰 웜 실버 기기 색상. 독자 테마와 독립된 소품 팔레트. */
+.ff-device {
+  --fold-edge: #756b65;
+  --fold-ink: #29383d;
+  --color-flip-soft: #cedbd9;
+  --color-flip-bar: #c4d4d4;
+  --color-flip-sel: #466066;
+  --color-flip-sel-ink: #fff;
+  --color-flip-c1: #c2d1d1;
+  --color-flip-c2: #aabdbd;
+  --color-flip-c3: #9eb1b2;
+  --color-flip-c7: #869b9c;
+  --color-flip-c13: #c8d7d6;
+  --color-flip-c15: #e5eeeb;
+  --color-flip-c16: #e6eeeb;
+  --color-flip-key-ko: #4b423c;
+  --color-flip-key-en: #594e47;
+  --color-flip-toast: #edf3f0;
+  --color-flip-toast-ink: #2a3c3f;
+  --color-flip-call: #246047;
+  --color-flip-end: #8c343d;
+  --fold-body-rim-box-shadow: inset 0 0 0 .11em #f9f4ecb3, inset 0 -.27em .5em #6e605848,
+    0 .15em 0 #64564d, 0 .55em 1.3em #231c1940;
+  --fold-outer-background: radial-gradient(ellipse at 38% 14%, #fff9f2b3, transparent 51%),
+    linear-gradient(108deg, #ae9f96, #dcd2c9 17%, #c4b6ac 69%, #aa9a8e);
+  --fold-lid-seam-background: #75675e8f;
+  --fold-lid-seam-box-shadow: 0 1px 0 #f8f3eba1;
+  --fold-cam-background: radial-gradient(circle at 36% 32%, #92a3a6 0 8%, #394748 10% 27%, #111b1e 36% 55%, #4b4b46 62% 70%);
+  --fold-cam-box-shadow: 0 0 0 .11em #655e56, 0 0 0 .25em #ded6cc, 0 .11em .3em .25em #6f625977;
+  --fold-sub-border: .2em solid #665e57;
+  --fold-sub-background: linear-gradient(125deg, #c8d6d5 0%, #9fb6b8 70%, #aec2c3);
+  --fold-sub-color: #213539;
+  --fold-sub-box-shadow: inset 0 0 .35em #47595870, 0 0 0 .19em #a49990, 0 0 0 .26em #e8e0d7;
+  --fold-inner-background: radial-gradient(ellipse at 48% 0%, #eee5dc, transparent 60%),
+    linear-gradient(120deg, #c2b5ac, #ab9d93);
+  --fold-inner-screws-background: #9d8f85;
+  --fold-inner-screws-box-shadow: 13.4em 0 #9d8f85, inset 0 1px 1px #5e514894;
+  --fold-speaker-border: 1px solid #b0a196;
+  --fold-speaker-background: repeating-linear-gradient(90deg,#292725 0 1px,#4b443e 1px 2px);
+  --fold-speaker-box-shadow: 0 0 0 .11em #eadfd6, inset 0 1px 1px #211b17;
+  --fold-lcd-frame-border: 1px solid #766e65;
+  --fold-lcd-frame-background: linear-gradient(145deg, #a99f92, #817970);
+  --fold-lcd-frame-box-shadow: 0 1px 0 #f4e9df, inset 0 1px 1px #d6cdc3;
+  --fold-lcd-wall-background: linear-gradient(152deg,#e6efeb 1%,#dce7e5 55%,#c5d7d9 100%);
+  --fold-glass-tint-background: linear-gradient(151deg,#e4efebf0,#d2e2e4c7);
+  --fold-lcd-reflection-background: linear-gradient(146deg, #fff7dc38 0 40%, transparent 40% 100%);
+  --fold-softbar-border-top: 1px solid #9db0b1;
+  --fold-noti-border: 1px solid #aabaaf;
+  --fold-menu-badge-color: #fff;
+  --fold-hinge-border: 1px solid #77685e;
+  --fold-hinge-background: linear-gradient(#8d8177, #f4eae1 31%, #c2b3a8 63%, #8e7c6e 100%);
+  --fold-hinge-box-shadow: -1.16em .08em 0 -.13em #97877d, 1.16em .08em 0 -.13em #97877d, 0 .25em .32em #4c403948;
+  --fold-base-background: radial-gradient(ellipse at 42% 38%, #e7ded2 26%, transparent 72%),
+    linear-gradient(135deg,#cfc4ba,#b1a195);
+  --fold-key-border-color: #87786a;
+  --fold-key-background: linear-gradient(158deg,#f9f5eb 0%,#e6dccd 73%,#d2c4b2);
+  --fold-key-color: #332d29;
+  --fold-key-box-shadow: 0 1px 0 #8d7d6c, inset 0 1px 0 #fff9ec;
+  --fold-key-press-background: #d9cbb9;
+  --fold-key-press-box-shadow: inset 0 1px 2px #786858;
+  --fold-dpad-border-color: #8b7d70;
+  --fold-dpad-background: linear-gradient(135deg,#f6f0e2,#d7cbbc);
+  --fold-dpad-box-shadow: 0 1px 0 #8d7e70,inset 0 0 0 .1em #fff8ed;
+  --fold-mic-background: #75695d;
+  --fold-mic-box-shadow: -3.9em -.04em #827264, 3.9em -.04em #827264;
+}
