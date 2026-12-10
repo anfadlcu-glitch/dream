@@ -123,6 +123,15 @@ function blip({ type = 'sine', hz, endHz = hz, ms, gain, filterHz = null }) {
   } catch { /* 소리를 못 내는 기기 */ }
 }
 
+/** 폴더폰 키패드 '삑' (숫자는 실제 전화 다이얼 두 음, 나머지 키는 짧은 한 음) */
+const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477],
+  7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
+export function keyBeep(key) {
+  const pair = DTMF[/** @type {keyof typeof DTMF} */ (key)];
+  if (pair) for (const hz of pair) blip({ type: 'sine', hz, ms: 110, gain: 0.05 });
+  else blip({ type: 'square', hz: 1320, ms: 35, gain: 0.018, filterHz: 2600 });
+}
+
 /** 메신저 "토도독": 너무 촘촘하면 시끄러우니 45ms에 한 번까지만 */
 export function tick({ fallbackIfLoading = false } = {}) {
   if (audio?.state !== 'running') return;

@@ -127,7 +127,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', ...SPORT_BLOCKS];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'desktop', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -139,8 +139,14 @@ export function isPausing(block) {
 }
 
 /** 가상 휴대폰에서 '기억'이 붙은 앱(열면 기억이 저장됨)의 번호 목록 */
+/** 기억을 품는 칸: 휴대폰은 앱, 컴퓨터는 파일 */
+export function memoryHolders(block) {
+  const list = block?.type === 'desktop' ? block.files : block?.apps;
+  return Array.isArray(list) ? list : [];
+}
+
 export function phoneMemoryApps(block) {
-  return (Array.isArray(block?.apps) ? block.apps : [])
+  return memoryHolders(block)
     .map((app, index) => ({ app, index }))
     .filter(({ app }) => (Array.isArray(app.effects) && app.effects.length) || String(app.memory ?? '').trim())
     .map(({ index }) => index);
@@ -205,6 +211,10 @@ function baseOptions(block) {
   if (block?.type === 'system' && block.display === 'popup') {
     // 팝업 시스템창: 작가가 정한 버튼 (없으면 [확인] 하나)
     return Array.isArray(block.buttons) && block.buttons.length ? block.buttons : [{ text: '확인' }];
+  }
+  if (block?.type === 'desktop') {
+    // 가상 컴퓨터: [스토리로 돌아가기] 하나. 기억은 독자가 연 파일 것만 (choose의 opened)
+    return [{ text: '스토리로 돌아가기', effects: memoryHolders(block).flatMap((f) => (Array.isArray(f.effects) ? f.effects : [])) }];
   }
   if (block?.type === 'phone') {
     // 가상 휴대폰: [스토리로 돌아가기] 하나. 기억은 독자가 연 앱 것만 적용 (choose의 opened)
@@ -375,8 +385,8 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
 
   let items = game.items;
   const entry = { index: blockIndex, option: optionIndex };
-  if (block.type === 'phone' && !option.phoneLimit) {
-    const apps = Array.isArray(block.apps) ? block.apps : [];
+  if ((block.type === 'phone' && !option.phoneLimit) || block.type === 'desktop') {
+    const apps = memoryHolders(block);
     const opened = Array.isArray(extra.opened) ? extra.opened.filter((i) => Number.isInteger(i) && apps[i]) : apps.map((_, i) => i);
     const memoryApps = phoneMemoryApps(block).filter((i) => opened.includes(i));
     option = { ...option, effects: memoryApps.flatMap((i) => (Array.isArray(apps[i].effects) ? apps[i].effects : [])) };

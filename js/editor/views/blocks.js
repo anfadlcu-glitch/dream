@@ -17,6 +17,7 @@ import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-p
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
+import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=2';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=album1';
 import { el, confirmButton } from '../../reader/dom.js';
@@ -194,7 +195,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
   const editors = {
     narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
-    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, album: albumBlock, link: linkBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
+    random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, album: albumBlock, link: linkBlock, desktop: desktopBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
     market: marketBlock, dm: dmBlock, story: storyScreenBlock, delivery: deliveryBlock, poster: posterBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
@@ -1987,6 +1988,7 @@ function phone(ctx, block, body) {
       textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜 예: 12월 5일 금요일', 'aria-label': '휴대폰 날짜' }),
     ),
     selectBox(PHONE_WALLPAPERS.map((w) => ({ value: w, label: WALLPAPER_NAMES[w] })), block.wallpaper ?? 'night', (v) => { block.wallpaper = v; ctx.changed(); }, { 'aria-label': '배경화면' }),
+    selectBox([{ value: '', label: '📱 스마트폰' }, { value: 'flip', label: '📟 폴더폰 (닫힌 채 올라와 열고, 방향키로 다님)' }], block.model ?? '', (v) => { if (v) block.model = v; else delete block.model; ctx.changed(); }, { 'aria-label': '휴대폰 모양' }),
     field('잠금 비밀번호', codeInput, '비워 두면 잠금 없이 열려요.'),
     lockSetup,
     el('div', { class: 'inline' },
@@ -2014,6 +2016,65 @@ function phone(ctx, block, body) {
   });
   if (block.apps.length < 8) {
     body.append(smallButton('+ 앱 추가', () => { block.apps.push({ app: PHONE_APPS.find((a) => !block.apps.some((x) => x.app === a)) ?? 'notes', text: '' }); ctx.changed(); ctx.refresh(); }));
+  }
+}
+
+const DESKTOP_KIND_NAMES = { text: '📄 메모장', official: '📑 공문서', image: '🖼️ 사진', folder: '📁 폴더', audio: '🎵 녹음', mail: '✉️ 메일', chat: '💬 메신저', web: '🌐 인터넷 기록', trash: '🗑️ 휴지통' };
+const DESKTOP_FILE_HINTS = {
+  text: '메모장에 보일 글 그대로. [[강조]]는 형광펜',
+  official: '첫 줄 = 맨 위 기관명·문서 이름, 아래 = 본문 (오른쪽 아래 직인)',
+  image: '한 줄에 사진 설명 하나',
+  folder: '한 줄에 하나: 파일 이름 | 누르면 보이는 내용',
+  trash: '한 줄에 하나: 지운 파일 이름 | 누르면 보이는 내용',
+  audio: '한 줄에 하나: 제목 | 받아 적은 내용',
+  mail: '첫 줄: 보낸 사람 · 제목 / 아래 = 본문',
+  chat: '한 줄에 하나: 이름: 내용 (나: 내용 = 내가 보낸 말)',
+  web: '한 줄에 방문·검색 기록 하나',
+};
+
+/** 가상 컴퓨터: 로그인 · 바탕화면 파일(이름·아이콘·내용·암호·기억) */
+function desktopBlock(ctx, block, body) {
+  if (!Array.isArray(block.files)) block.files = [];
+  const lockField = (owner, label) => textInput(owner.lock?.code ?? '', (v) => {
+    const code = desktopCode(v);
+    if (code) owner.lock = { ...owner.lock, code };
+    else delete owner.lock;
+    ctx.changed();
+  }, { placeholder: `${label} (비우면 없음)`, 'aria-label': label });
+  const hintField = (owner, label) => textInput(owner.lock?.hint ?? '', (v) => {
+    if (!owner.lock) return;
+    if (v) owner.lock.hint = v; else delete owner.lock.hint;
+    ctx.changed();
+  }, { placeholder: `${label} (틀리면 보여요)`, 'aria-label': label });
+  body.append(
+    textInput(block.intro, (v) => { block.intro = v || undefined; ctx.changed(); }, { placeholder: '글 사이에 보일 문장 예: 컴퓨터를 발견했다.', 'aria-label': '소개 문장' }),
+    el('div', { class: 'inline' },
+      textInput(block.user, (v) => { block.user = v || undefined; ctx.changed(); }, { placeholder: '사용자 이름', 'aria-label': '로그인 사용자 이름' }),
+      textInput(block.time, (v) => { block.time = v || undefined; ctx.changed(); }, { placeholder: '23:41', 'aria-label': '컴퓨터 시각', class: 'short' }),
+      textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜', 'aria-label': '컴퓨터 날짜' })),
+    selectBox(DESKTOP_WALLPAPERS.map((w) => ({ value: w, label: WALLPAPER_NAMES[w] })), block.wallpaper ?? 'night', (v) => { block.wallpaper = v; ctx.changed(); }, { 'aria-label': '배경화면' }),
+    el('div', { class: 'inline' }, lockField(block, '로그인 비밀번호'), hintField(block, '로그인 힌트')),
+    el('p', { class: 'ed-label', text: '💻 바탕화면 파일 (누르면 창이 떠요)' }),
+  );
+  block.files.forEach((file, i) => {
+    body.append(el('div', { class: 'opt' },
+      el('div', { class: 'opt-head' },
+        selectBox(DESKTOP_KINDS.map((k) => ({ value: k, label: DESKTOP_KIND_NAMES[k] })), file.kind, (v) => { file.kind = v; ctx.changed(); ctx.refresh(); }, { 'aria-label': `${i + 1}번 파일 종류` }),
+        iconButton('↑', '위로', () => moveItem(block.files, i, i - 1) && (ctx.changed(), ctx.refresh()), { disabled: i === 0 }),
+        confirmButton({ label: '✕', confirmLabel: '삭제?', className: 'icon-btn del', onConfirm: () => { block.files.splice(i, 1); ctx.changed(); ctx.refresh(); } })),
+      el('div', { class: 'inline' },
+        textInput(file.name, (v) => { file.name = v; ctx.changed(); }, { placeholder: '파일 이름 예: 일기.txt', 'aria-label': `${i + 1}번 파일 이름`, maxlength: DESKTOP_LIMITS.name }),
+        textInput(file.icon ?? '', (v) => { const icon = desktopIcon(v); if (icon) file.icon = icon; else delete file.icon; ctx.changed(); }, { placeholder: `아이콘 ${desktopFileIcon({ ...file, icon: undefined })}`, 'aria-label': `${i + 1}번 아이콘 (그림 이름이나 이모지)`, class: 'short', title: '폴더·문서·사진·자물쇠·열쇠·일기장·해골… 또는 이모지 하나' })),
+      textArea(file.text, (v) => { file.text = v; ctx.changed(); }, { placeholder: DESKTOP_FILE_HINTS[file.kind] ?? '', 'aria-label': `${i + 1}번 파일 내용`, rows: 4 }),
+      el('div', { class: 'inline' }, lockField(file, `${i + 1}번 파일 암호`), hintField(file, `${i + 1}번 암호 힌트`)),
+      textInput(file.memory, (v) => { file.memory = v || undefined; ctx.changed(); }, { placeholder: '✦ 기억 (열면 「기억의 조각이 저장되었습니다!」, 수첩에 들어감)', 'aria-label': `${i + 1}번 파일 기억` }),
+      fold(file.effects?.length ? '열면 바뀌는 변수 (설정됨)' : '+ 열면 기억 플래그·호감도 바꾸기', effectsEditor(ctx, {
+        get: () => file.effects,
+        set: (effects) => (effects ? (file.effects = effects) : delete file.effects),
+      }))));
+  });
+  if (block.files.length < DESKTOP_LIMITS.files) {
+    body.append(smallButton('+ 파일 추가', () => { block.files.push({ kind: 'text', name: '새 문서.txt', text: '' }); ctx.changed(); ctx.refresh(); }));
   }
 }
 

@@ -14,8 +14,8 @@ export function notebookEntries(story, game, labels, text) {
         descriptions.set(key, earlier === undefined || earlier === copy ? copy : null);
       } else if (block.type === 'ink' && block.memory) {
         memoryFromOtherBlock.add(String(block.memory).trim());
-      } else if (block.type === 'phone') {
-        for (const app of block.apps ?? []) if (app.memory) memoryFromOtherBlock.add(String(app.memory).trim());
+      } else if (block.type === 'phone' || block.type === 'desktop') {
+        for (const app of (block.type === 'desktop' ? block.files : block.apps) ?? []) if (app.memory) memoryFromOtherBlock.add(String(app.memory).trim());
       }
     }
   }

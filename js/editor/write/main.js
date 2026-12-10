@@ -39,7 +39,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=weather1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=cardart2';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=desk1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -1061,7 +1061,7 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
   const isText = editBlock && ['narration', 'dialogue'].includes(editBlock.type);
   const hasLine = insertAt === null && (editBlock ? isText : Boolean(line && !/^[#?]|^\/\//.test(line)));
   openEffectLibrary({
-    category, recent, picked: Boolean(range.original.slice(range.start, range.end).trim()), hasLine,
+    category, recent, picked: Boolean(range.original.slice(range.start, range.end).trim()), hasLine, assets: state.doc?.assets ?? {},
     targetLine: insertAt !== null ? '현재 블록 다음' : editBlock?.label ?? line,
     onPreview: (item, screen, event, options) => showLibraryPreview(item, screen, event, options, hasLine ? (editBlock?.block?.text ?? line) : ''),
     onUse(item, mode, lines, extra) {

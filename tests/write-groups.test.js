@@ -17,7 +17,7 @@ test('요청한 항목이 모두 겉에 보임', () => {
   const shown = (gid) => TOOL_GROUPS.find((g) => g.id === gid).items.filter((i) => !i.more).map((i) => i.label);
   assert.deepEqual(shown('talk'), ['마주 보고 말하기', '카톡 대화', '전화 수신', 'DM 쪽지', '느리게 도착', '빠르게 도착', '망설임', '다음 날', '읽음 기다리기', '실시간 게시판']);
   assert.deepEqual(shown('paper'), ['안내문', '포스트잇', '손글씨 일지', '사진첩', '접힌 쪽지', '구겨진 종이', '종이 뒷면', '눌린 글씨', '비밀 잉크', '검열 긁기', '증거 수집', '두 기록 비교']);
-  assert.deepEqual(shown('device'), ['가상 휴대폰', '키패드 자물쇠', '다이얼 자물쇠', '라디오 주파수', '조각 퍼즐', '추리 보드']);
+  assert.deepEqual(shown('device'), ['가상 휴대폰', '폴더폰', '가상 컴퓨터', '키패드 자물쇠', '다이얼 자물쇠', '라디오 주파수', '조각 퍼즐', '추리 보드']);
   assert.deepEqual(shown('fx'), ['시스템창', '경고창', '효과음', '타자', '피 흐르는 글씨', '암전', '흔들림', '스포 가림막']);
   assert.deepEqual(shown('court'), ['점수판 넘기기', '타이밍 맞추기', '하이파이브', '응원 함성', '테이핑 해주기', '타임아웃·시합 종료']);
   assert.deepEqual(shown('flow'), ['선택지', '타이머', '침묵', '기억 조건', '엔딩']);

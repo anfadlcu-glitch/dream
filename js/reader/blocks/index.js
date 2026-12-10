@@ -2,6 +2,7 @@
 import { drawNarration } from './narration.js?v=box1';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
+import { drawDesktop } from './desktop.js?v=2';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
@@ -48,6 +49,7 @@ import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
+import { drawFlipPhone } from './flip-phone.js?v=1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=forum1';
 import { drawStory } from './story.js';
 import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=tapefist2';
@@ -77,6 +79,7 @@ export const DRAWERS = {
   narration: drawNarration,
   echo: drawEcho,
   link: drawLink,
+  desktop: drawDesktop,
   compare: drawCompare,
   cut: drawCut,
   tactile: drawTactile,
@@ -148,5 +151,5 @@ export const DRAWERS = {
   story: drawStory,
   delivery: drawDelivery,
   poster: drawPoster,
-  phone: drawPhone,
+  phone: (block, ctx) => (block.model === 'flip' ? drawFlipPhone(block, ctx) : drawPhone(block, ctx)),
 };
