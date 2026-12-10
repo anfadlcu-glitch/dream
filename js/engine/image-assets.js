@@ -32,7 +32,10 @@ export function usedImageIds(story) {
     for (const b of Array.isArray(scene?.blocks) ? scene.blocks : []) {
       const refs = b?.type === 'imageScene' ? [b.asset]
         : b?.type === 'compare' ? [b.beforeImage,b.afterImage]
-          : b?.type === 'album' && Array.isArray(b.photos) ? b.photos.map((photo) => photo?.asset) : [];
+          : b?.type === 'album' && Array.isArray(b.photos) ? b.photos.map((photo) => photo?.asset)
+            // 가상 컴퓨터 공문서의 "그림: img-…" 줄
+            : b?.type === 'desktop' && Array.isArray(b.files) ? b.files.filter((f) => f?.kind === 'official' && typeof f.text === 'string')
+              .flatMap((f) => [...f.text.matchAll(/^그림\s*[:：]\s*(img-[a-z0-9-]+)/gm)].map((m) => m[1])) : [];
       for (const id of refs) if (typeof id === 'string' && IMAGE_ID.test(id)) ids.add(id);
     }
   }
