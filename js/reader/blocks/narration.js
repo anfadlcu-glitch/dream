@@ -57,13 +57,15 @@ export async function drawNarration(block, ctx) {
   if (block.fx && FX_SPEED[block.fx]) return drawFx(block, ctx);
   if (block.fx && SCENE_FX.includes(block.fx)) return drawSceneFx(block, ctx);
   const p = paintNarrationBox(el('p', { class: `b-narration ${formatClass(block.format)}`.trim() }), block.box);
+  const isDoc = ['notepad', 'official'].includes(block.format?.layout);
+  if (isDoc && block.docTitle) p.dataset.docTitle = ctx.text(block.docTitle); // 창 제목 (CSS attr()로만 보여요)
   if (block.spoiler) return drawSpoiler(p, block, ctx);
 
   const text = (ctx.markedText ?? ctx.text)(block.text);
   const parts = block.textSpans?.length ? styledTextParts(block,ctx) : null;
   const lines = parts ? splitStyledLines(parts) : text.split('\n');
   // 한 줄씩: 첫 줄만 보여 주고, 나머지 줄은 독자가 탭할 때마다 하나씩
-  if (ctx.later && !ctx.instant && lines.length > 1 && !block.format?.delivery && !['typewriter', 'typewriterSound'].includes(block.format?.anim)) {
+  if (ctx.later && !ctx.instant && !isDoc && lines.length > 1 && !block.format?.delivery && !['typewriter', 'typewriterSound'].includes(block.format?.anim)) {
     const line = (s, enter) => {
       const span = el('span', { class: `n-line${enter ? ' enter' : ''}` });
       if (parts) setStyledText(span,s);

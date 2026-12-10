@@ -105,7 +105,7 @@ const ART = {
   'talk:school': ['i', '🏫', '#eef5ee'], 'talk:market': ['i', '🥕', '#fff1e1'], 'talk:story': ['i', '⭕', '#fdeef6'],
   'talk:delivery': ['i', '🛵', '#eaf7f4'], 'device:phone': ['i', '📱', '#eef0f7'],
   // ── 소품·기록 ──
-  image: ['p', '🖼', '#f4f1ea', '사진 퍼즐'], 'paper:poster': ['p', '📋', '#fbf7ee', '안내문'], 'paper:postit': ['p', '🟨', '#fff9cf', '메모'],
+  image: ['p', '🖼', '#f4f1ea', '사진 퍼즐'], 'paper:poster': ['p', '📋', '#fbf7ee', '안내문'], 'paper:postit': ['p', '🟨', '#fff9cf', '메모'], 'paper:docFile': ['p', '🗒️', '#f3f4f8', '메모장'],
   'paper:journal': ['p', '📓', '#f8f1e4', '오늘의 일지'], 'paper:album': ['p', '📔', '#f6efe6', '사진첩'], 'paper:note': ['p', '✉', '#fbf6ec', '접힌 쪽지'],
   'paper:crumple': ['p', '🗞', '#efeae1', '구겨진 종이'], 'paper:paperBack': ['p', '🔄', '#f8f4ec', '뒷면'], 'paper:impression': ['p', '✍', '#f3efe7', '눌린 자국'],
   'paper:ink': ['p', '🕯', '#f6f0e4', '비밀 잉크'], 'paper:redact': ['p', '▬', '#f4f4f4', '검열'], 'paper:evidence': ['p', '🔍', '#eef2f6', '증거'],

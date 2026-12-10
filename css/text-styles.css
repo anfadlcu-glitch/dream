@@ -30,6 +30,100 @@
   padding-block-end: .25em;
   border-bottom: 1px solid var(--color-border);
 }
+/* 메모장 파일: 창 제목 표시줄 + 메뉴 줄 + 흰 종이 (컴퓨터에서 연 txt) */
+:is(.b-narration, .d-text, .face-copy).fmt-layout-notepad {
+  position: relative;
+  margin-block: .6em;
+  padding: calc(4em + 12px) 16px 16px;
+  border: 1px solid var(--color-text-style-notepad-line);
+  border-radius: 8px;
+  background: linear-gradient(var(--color-text-style-notepad-bar), var(--color-text-style-notepad-bar)) top / 100% 2em no-repeat,
+    linear-gradient(var(--color-text-style-notepad-line), var(--color-text-style-notepad-line)) 0 2em / 100% 1px no-repeat,
+    linear-gradient(var(--color-text-style-notepad-line), var(--color-text-style-notepad-line)) 0 4em / 100% 1px no-repeat,
+    var(--color-text-style-notepad-bg);
+  color: var(--color-text-style-notepad-ink);
+  box-shadow: var(--color-text-style-notepad-shadow);
+  font-family: var(--font-mono);
+  font-size: .95em;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:is(.b-narration, .d-text, .face-copy).fmt-layout-notepad::before {
+  content: '📄  제목 없음 - 메모장\A파일   편집   서식   보기   도움말';
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding-inline: 12px 7em;
+  font-family: var(--font-sans);
+  font-size: .78em;
+  line-height: 2.564em;
+  font-weight: 600;
+  white-space: pre;
+  overflow: hidden;
+  color: var(--color-text-style-notepad-menu);
+}
+:is(.b-narration, .d-text, .face-copy).fmt-layout-notepad[data-doc-title]::before { content: '📄  ' attr(data-doc-title) ' - 메모장\A파일   편집   서식   보기   도움말'; }
+:is(.b-narration, .d-text, .face-copy).fmt-layout-notepad::after {
+  content: '—    ☐    ✕';
+  position: absolute;
+  top: 0;
+  right: 14px;
+  height: 2.564em;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: .78em;
+  white-space: pre;
+  color: var(--color-text-style-notepad-menu);
+}
+
+/* 공문서: 위 두 줄 제목선 + 가운데 '공 문' + 아래 붉은 직인 */
+:is(.b-narration, .d-text, .face-copy).fmt-layout-official {
+  position: relative;
+  margin-block: .8em;
+  padding: 3.6em 1.4em 3.4em;
+  border: 1px solid var(--color-text-style-notepad-line);
+  background: var(--color-text-style-official-paper);
+  color: var(--color-text-style-official-ink);
+  box-shadow: var(--color-text-style-official-shadow);
+  font-family: 'Dream Reed', serif;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:is(.b-narration, .d-text, .face-copy).fmt-layout-official::before {
+  content: '공    문';
+  position: absolute;
+  top: .9em;
+  left: 1.4em;
+  right: 1.4em;
+  padding-bottom: .35em;
+  border-bottom: 3px double var(--color-text-style-official-rule);
+  font-size: 1.15em;
+  font-weight: 800;
+  letter-spacing: .3em;
+  text-align: center;
+  white-space: pre;
+}
+:is(.b-narration, .d-text, .face-copy).fmt-layout-official[data-doc-title]::before { content: attr(data-doc-title); letter-spacing: .12em; }
+:is(.b-narration, .d-text, .face-copy).fmt-layout-official::after {
+  content: '직인';
+  position: absolute;
+  right: 1.2em;
+  bottom: .8em;
+  display: grid;
+  place-items: center;
+  width: 3.1em;
+  height: 3.1em;
+  border: 2px solid var(--color-text-style-official-seal);
+  border-radius: 4px;
+  color: var(--color-text-style-official-seal);
+  font-size: .8em;
+  font-weight: 800;
+  letter-spacing: .1em;
+  transform: rotate(-8deg);
+  opacity: .82;
+}
 .fmt-chip { max-width: 100%; white-space: normal; }
 .text-style-sheet { display: grid; gap: 12px; }
 .text-style-sheet .fmt-title { width: 3.4em; }
