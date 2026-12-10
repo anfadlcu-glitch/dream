@@ -48,6 +48,7 @@ import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
 import { drawPhone } from './phone.js?v=phone1';
+import { drawFlipPhone } from './flip-phone.js?v=1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=forum1';
 import { drawStory } from './story.js';
 import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=tapefist2';
@@ -148,5 +149,5 @@ export const DRAWERS = {
   story: drawStory,
   delivery: drawDelivery,
   poster: drawPoster,
-  phone: drawPhone,
+  phone: (block, ctx) => (block.model === 'flip' ? drawFlipPhone(block, ctx) : drawPhone(block, ctx)),
 };

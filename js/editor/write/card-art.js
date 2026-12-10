@@ -103,7 +103,7 @@ const ART = {
   'talk:fast': ['b', '⚡', '#fff6db', null, '야야야야|왜왜왜'], 'talk:hesitate': ['b', '…', '#f3f3f6', null, '그게 있잖아|…'], 'talk:nextday': ['b', '🌅', '#fff1e3', null, '잘 잤어?|응 너는?'],
   'talk:readWait': ['b', '1', '#fff9d6', null, '보고 싶어|1'], 'talk:fictionForum': ['i', '📰', '#eef0f6'], 'talk:anon': ['i', '🎭', '#f0eef6'],
   'talk:school': ['i', '🏫', '#eef5ee'], 'talk:market': ['i', '🥕', '#fff1e1'], 'talk:story': ['i', '⭕', '#fdeef6'],
-  'talk:delivery': ['i', '🛵', '#eaf7f4'], 'device:phone': ['i', '📱', '#eef0f7'],
+  'talk:delivery': ['i', '🛵', '#eaf7f4'], 'device:phone': ['i', '📱', '#eef0f7'], 'device:flipphone': ['i', '📟', '#ecebf5'],
   // ── 소품·기록 ──
   image: ['p', '🖼', '#f4f1ea', '사진 퍼즐'], 'paper:poster': ['p', '📋', '#fbf7ee', '안내문'], 'paper:postit': ['p', '🟨', '#fff9cf', '메모'],
   'paper:journal': ['p', '📓', '#f8f1e4', '오늘의 일지'], 'paper:album': ['p', '📔', '#f6efe6', '사진첩'], 'paper:note': ['p', '✉', '#fbf6ec', '접힌 쪽지'],
