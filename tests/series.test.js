@@ -70,3 +70,27 @@ test('unlinked scene ends are valid for series but not for existing standalone s
   assert.ok(checkStory(raw).issues.some(i=>i.kind==='deadEnd'));
   assert.deepEqual(checkStory(serial(raw)).issues.filter(i=>i.level==='error'), []);
 });
+
+test('publication shows the actual episode list and warns when a route or alternative ending can be exposed', async () => {
+  const { serialPublishGuide } = await import('../js/editor/views/serial-guide.js');
+  const simple = source();
+  const guide = serialPublishGuide(simple, 'ongoing');
+  assert.deepEqual(guide.episodes, episodeList(serial(simple)));
+  assert.equal(guide.warn, false, 'implicit sequential moves are not branches');
+  assert.equal(serialPublishGuide(simple, 'standalone'), null);
+  assert.equal(serialPublishGuide({ ...simple, meta: { plainProse: true } }, 'complete'), null);
+
+  const split = structuredClone(simple);
+  const [start, next] = episodeList(split).map(e => e.id);
+  split.scenes.bad = { title: '숨겨진 결말', blocks: [{ type: 'ending', endingId: 'bad' }] };
+  split.scenes[start].blocks = [{ type: 'choice', options: [{ text: '기다리기', goto: next }, { text: '문 열기', goto: 'bad' }] }];
+  const snapshot = structuredClone(split);
+  assert.deepEqual(serialPublishGuide(split, 'complete').episodes.map(e => e.title), ['우산', '비 오는 날', '숨겨진 결말']);
+  assert.equal(serialPublishGuide(split, 'complete').warn, true);
+  assert.deepEqual(split, snapshot, 'the guide never rewrites the manuscript');
+  split.scenes[start].blocks = [{ type:'narration', text:'시작' }];
+  assert.equal(serialPublishGuide(split, 'ongoing').warn, true, 'alternative ending cards are replaced by chapter ends');
+  delete split.scenes.bad;
+  split.scenes[start].blocks.push({ type:'goto', scene:next, if:{ var:'met', eq: true } });
+  assert.equal(serialPublishGuide(split, 'ongoing').warn, true, 'a conditional final goto is not an implicit link');
+});

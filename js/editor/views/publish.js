@@ -5,7 +5,7 @@
  * 이 브라우저에 editor:publish:<작품 id> 로 저장돼요.
  */
 import { el, confirmButton } from '../../reader/dom.js';
-import { field, selectBox, toast, formatDate } from '../ui.js';
+import { field, fold, selectBox, toast, formatDate } from '../ui.js';
 import { checkStory } from '../../engine/check.js?v=proseserial1';
 import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
@@ -15,6 +15,7 @@ import * as api from '../../platform/api.js?v=series1';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=typingtone1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
+import { serialPublishGuide } from './serial-guide.js?v=1';
 import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
@@ -93,6 +94,21 @@ function form(ctx, box, me, story, saved, initialStatus) {
   if (resolved && (saved.remoteId !== resolved.id || saved.pendingInsert)) remember();
   let newCover = null; // 새로 고른 표지 파일
   let password = '';
+
+  const serialGuide = el('div', { 'aria-live': 'polite' });
+  const showSerialGuide = () => {
+    const guide = serialPublishGuide(story, s.installmentMode);
+    serialGuide.hidden = !guide;
+    serialGuide.replaceChildren();
+    if (!guide) return;
+    if (guide.warn) serialGuide.append(el('p', { class: 'hint' },
+      el('strong', { text: '분기 장면도 회차 목록에 나와요. ' }),
+      '선택하지 않은 장면의 제목도 공개되고, 엔딩 카드 대신 회차 끝 화면이 나와요. 지금 분기와 엔딩을 그대로 보여주려면 단편을 선택하세요.'));
+    const list = el('ul', { class: 'issues' },
+      ...guide.episodes.map(({ no, title }) => el('li', { text: title === `${no}화` ? title : `${no}화 · ${title}` })));
+    serialGuide.append(fold(`독자에게 보이는 회차 목록 · ${guide.episodes.length}화`, list));
+  };
+  showSerialGuide();
 
   const checkStatus = el('div', { 'aria-live': 'polite' });
   let errors = [];
@@ -378,8 +394,10 @@ function form(ctx, box, me, story, saved, initialStatus) {
         s.installmentMode = normalizeInstallmentMode(value);
         remember();
         checkMode();
+        showSerialGuide();
         reflect();
       }), '연재는 장면 하나가 한 화예요. 새 화는 장면을 추가한 뒤 같은 작품에 다시 발행하세요. 단편으로 바꾸면 기존 엔딩 카드가 돌아와요.'),
+      serialGuide,
       field('드림주 외모 묘사', selectBox(Object.entries(APPEARANCES).map(([value, label]) => ({ value, label })), s.appearance, (v) => { s.appearance = v; remember(); }),
         '독자가 거르기에서 "외모 묘사 없음"만 골라 볼 수 있어요.'),
       el('span', { class: 'ed-label', text: `장르 (최대 ${MAX_GENRES}개)` }),
