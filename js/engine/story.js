@@ -68,6 +68,8 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'link',
   // 가상 컴퓨터: 바탕화면 파일(이름·아이콘 지정)을 누르면 창이 뜸
   'desktop'];
+/** 메모장·공문서 문단의 창 제목 길이 */
+export const DOC_TITLE_MAX = 40;
 /** 링크 버튼 이름 길이 */
 export const LINK_LABEL_MAX = 40;
 /**
@@ -226,7 +228,8 @@ export const TEXT_FORMAT = {
   tone: ['red', 'blue', 'gold', 'gray', 'accent'],
   highlight: ['yellow', 'mint', 'lavender'],
   face: ['diary', 'archive', 'classic', 'linen', 'clean', 'roundplay', 'scribble'],
-  layout: ['quote', 'heading'],
+  // 메모장 파일 · 공문서: 컴퓨터에서 연 파일처럼 보이는 문단
+  layout: ['quote', 'heading', 'notepad', 'official'],
   // 글자 움직임: 타자기 / 떨림 / 빛남 / 흐릿하게 나타남
   anim: ['typewriter', 'typewriterSound', 'tremble', 'glow', 'blur', 'wave', 'rainbow', 'flicker'],
 };
@@ -620,6 +623,12 @@ export function prepareStory(raw) {
       if (b.type === 'poll' && Array.isArray(b.options)) for (const o of b.options) if (isObject(o)) o.percent = clampInt(o.percent ?? 0, 0, 100, 0);
       if (b.type === 'gauge' && b.max !== undefined) b.max = clampInt(b.max, 1, 100000, 100);
       if (b.type === 'narration' && b.fx !== undefined && !TEXT_FX.includes(b.fx)) delete b.fx;
+      // 메모장·공문서 문단의 제목 (그 모양일 때만)
+      if (b.docTitle !== undefined) {
+        const docTitle = b.type === 'narration' && ['notepad', 'official'].includes(b.format?.layout) ? str(b.docTitle, DOC_TITLE_MAX).trim() : '';
+        if (docTitle) b.docTitle = docTitle;
+        else delete b.docTitle;
+      }
       // [글자바뀜]: 바뀔 문장 (없으면 그냥 지문)
       if (b.type === 'narration' && b.fx === 'swap') b.after = str(b.after, 1000);
       else if (b.type === 'narration') delete b.after;

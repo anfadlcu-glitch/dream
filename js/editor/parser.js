@@ -25,6 +25,7 @@
  *                                       충분히 본 독자는 '기억의 조각'을 얻고, [봤다면: 비밀 글]로 이어 쓸 수 있음
  *   [독백] 문장 / [혼잣말] “문장”      라벨 없는 가운데 독백 연출
  *   {{글꾸: 밑줄}}낱말{{/글꾸}}       선택한 낱말만 꾸미기 (본문에는 태그가 안 보여요)
+ *   [메모장: 일기.txt] 글 / [공문: ○○경찰서] 글  컴퓨터에서 연 파일처럼 보이는 문단 (들여쓴 다음 줄이 이어 붙음)
  *   [글꾸미기: 밑줄, 민트 형광펜] 글   줄 전체의 글씨·표시·형광펜·문단 스타일
  *   [화면: 문틈 빛] 지문     지문과 동시에 시작하는 짧은 화면 효과
  *   [화면: 문틈 빛 | 노랑 | 3초] 지문   색(이름·#hex)과 길이를 '|'로 덧붙이기 (둘 다 선택)
@@ -116,7 +117,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink } from '../engine/story.js?v=heartbeatcue1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=heartbeatcue1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -318,6 +319,8 @@ export function parseStory(source, options = {}) {
   let lastOption = null; // 들여쓴 반응이 붙을 선택지 {flag}
   let phone = null; // 들여쓴 앱이 붙을 휴대폰
   let lastApp = null;
+  /** @type {any} 들여쓴 줄이 이어 붙을 문서 문단 (메모장 파일·공문서) */
+  let docBlock = null;
   /** @type {any} 들여쓴 파일이 붙을 컴퓨터 */
   let desktop = null;
   /** @type {any} */
@@ -347,7 +350,7 @@ export function parseStory(source, options = {}) {
   const newScene = (title, line) => {
     scene = { id: `s${scenes.length + 1}`, title, line, blocks: [] };
     scenes.push(scene);
-    narr = chat = optionsHost = lastOption = phone = lastApp = desktop = lastFile = screen = section = null;
+    narr = chat = optionsHost = lastOption = phone = lastApp = docBlock = desktop = lastFile = screen = section = null;
     condChain = [];
   };
 
@@ -926,6 +929,20 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    // [메모장: 일기.txt] 글 / [공문: ○○경찰서] 글 → 컴퓨터에서 연 파일처럼 보이는 문단. 들여쓴 다음 줄들이 이어 붙어요
+    const doc = t.match(/^\[(메모장|공문서?)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/);
+    if (doc) {
+      const layout = doc[1] === '메모장' ? 'notepad' : 'official';
+      const title = (doc[2] ?? '').trim();
+      if (title.length > DOC_TITLE_MAX) warn(line, `문서 제목은 ${DOC_TITLE_MAX}자까지예요.`);
+      narr = chat = null;
+      const block = push({ type: 'narration', text: doc[3].trim(), format: { layout } }, cond);
+      if (title) block.docTitle = title.slice(0, DOC_TITLE_MAX);
+      chars += block.text.length;
+      docBlock = block;
+      return;
+    }
+
     const typeBeforeMono = t.match(/^\[(타자기?(?:\s*[:：]\s*소리\s*)?)\]\s*(\[(?:독백|혼잣말)\])\s*(.*)$/);
     if (typeBeforeMono) return handle(`${typeBeforeMono[2]} [${typeBeforeMono[1]}] ${typeBeforeMono[3]}`, line, cond);
     const monologue = t.match(/^\[(독백|혼잣말)\]\s*(.*)$/);
@@ -943,6 +960,7 @@ export function parseStory(source, options = {}) {
       if (target && Object.keys(styles).length) target.format = { ...target.format, ...styles };
       if (target?.type === 'dialogue' && speech) target.kind = speech;
       else if (!target) warn(line, '글 꾸미기는 지문과 대면 대사에 쓸 수 있어요.');
+      if (target?.type === 'narration' && ['notepad', 'official'].includes(target.format?.layout)) docBlock = target;
       // 다른 줄까지 이 줄의 꾸미기가 번지지 않도록 문단 경계를 보존.
       narr = chat = null;
       return;
@@ -2521,6 +2539,14 @@ export function parseStory(source, options = {}) {
     }
     ensureScene(line);
 
+    if (indented && docBlock) {
+      anchors.set(line, { sceneId: scene.id, block: docBlock });
+      const ref = docBlock.format?.layout === 'official' ? t.match(/^(?:그림|사진)\s*[:：]\s*([^|]*)/)?.[1]?.trim() : '';
+      if (ref && /^img-/i.test(ref) && !IMAGE_ID.test(ref)) warn(line, '그림 ID가 올바르지 않아요. 「사진 넣기」로 올린 뒤 나오는 img-… 를 그대로 써 주세요.');
+      docBlock.text = docBlock.text ? `${docBlock.text}\n${t}` : t;
+      chars += t.length;
+      return;
+    }
     if (indented && phone) {
       anchors.set(line, { sceneId: scene.id, block: phone });
       return addPhoneLine(t, line);
@@ -2556,6 +2582,8 @@ export function parseStory(source, options = {}) {
     }
 
     phone = null;
+    if (docBlock && !docBlock.text) warn(line, '문서에 내용을 써 주세요. 첫 줄에 쓰거나, 아래 줄을 들여써서 이어 쓰면 돼요.');
+    docBlock = null;
     desktop = lastFile = null;
     if (screen) finishScreen();
     screen = null;

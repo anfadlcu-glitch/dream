@@ -25,7 +25,7 @@ const HIGHLIGHT = group('형광펜', make('highlight', true, [
   ['노란 형광펜', 'yellow'], ['민트 형광펜', 'mint'], ['라벤더 형광펜', 'lavender'],
 ]));
 const ALIGN = group('정렬', make('align', false, [['가운데', 'center'], ['오른쪽', 'right']]));
-const LAYOUT = group('문단', make('layout', true, [['인용선', 'quote'], ['한 줄 표제', 'heading']]));
+const LAYOUT = group('문단', make('layout', true, [['인용선', 'quote'], ['한 줄 표제', 'heading'], ['메모장 파일', 'notepad'], ['공문서', 'official']]));
 const MOTION = group('등장', make('anim', false, [
   ['타자', 'typewriter'], ['타자 소리', 'typewriterSound'], ['떨림', 'tremble'], ['빛남', 'glow'],
   ['흐릿하게 나타남', 'blur'], ['물결', 'wave'], ['무지개', 'rainbow'], ['깜빡임', 'flicker'],

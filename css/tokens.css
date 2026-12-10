@@ -563,6 +563,18 @@
   --color-text-style-marker-yellow: rgb(208 160 21 / .25);
   --color-text-style-marker-mint: rgb(52 165 129 / .22);
   --color-text-style-marker-lavender: rgb(153 107 201 / .25);
+  /* 글 꾸미기 문단: 메모장 창 · 공문서 (컴퓨터에서 연 파일처럼, 밝은/어두운 화면 모두 같은 종이색) */
+  --color-text-style-notepad-bg: #FFFFFF;
+  --color-text-style-notepad-ink: #1F2128;
+  --color-text-style-notepad-bar: #F0F1F5;
+  --color-text-style-notepad-menu: #5D6070;
+  --color-text-style-notepad-line: #D5D7E0;
+  --color-text-style-notepad-shadow: 0 8px 24px rgb(15 17 30 / 0.18);
+  --color-text-style-official-paper: #FFFEFA;
+  --color-text-style-official-ink: #22201C;
+  --color-text-style-official-rule: #2A2824;
+  --color-text-style-official-seal: #C8312B;
+  --color-text-style-official-shadow: 0 6px 20px rgb(30 24 15 / 0.16);
 
   /* 전화 */
   --color-screen-phone-call-bg: #2b2d42;
