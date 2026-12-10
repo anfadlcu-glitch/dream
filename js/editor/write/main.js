@@ -39,7 +39,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=weather1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=desk1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=doc2';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';

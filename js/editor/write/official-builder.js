@@ -1,5 +1,5 @@
 /**
- * 공문서 파일 만들기: 가상 컴퓨터 바탕화면에 놓일 공문서(PDF처럼 보이는 파일)를 칸을 채워 만들어요.
+ * 공문서 만들기: 본문 공문서 문단([공문: 기관명]) 또는 가상 컴퓨터 바탕화면의 공문서 파일을 칸을 채워 만들어요.
  * 결과는 원고 줄이라서, 넣은 뒤에도 원고에서 글을 그대로 고칠 수 있어요.
  *
  *   [컴퓨터]
@@ -27,7 +27,7 @@ function field(label, control, hint) {
     hint ? el('small', { class: 'hint', text: hint }) : null);
 }
 
-export function openOfficialBuilder({ assets = {}, onInsert }) {
+export function openOfficialBuilder({ assets = {}, mode = 'computer', onInsert }) {
   const input = (placeholder, value = '', max = 80) => el('input', { type: 'text', placeholder, value, maxlength: max });
   const name = input('수사결과통보.pdf', '공문.pdf', DESKTOP_LIMITS.name);
   const icon = input('비우면 이름(.pdf → 📕)에 맞춰요', '', 16);
@@ -41,7 +41,13 @@ export function openOfficialBuilder({ assets = {}, onInsert }) {
   const end = el('input', { type: 'checkbox', checked: true });
   const issuer = input('서울중앙경찰서장');
   const footer = el('textarea', { rows: 3, placeholder: '담당 김형사   과장 박반장\n시행 수사과-1205 (2026. 12. 5.)\n우 04524 서울특별시 중구 … / 전화 02-000-0000' });
-  const wrap = el('input', { type: 'checkbox', checked: true });
+  // 넣을 곳: 본문에 바로(공문서 문단) / 새 컴퓨터 파일 / 이미 쓴 컴퓨터 안 파일
+  const place = el('select', { 'aria-label': '넣을 곳' },
+    el('option', { value: 'body', text: '📄 본문에 바로 (공문서 문단)' }),
+    el('option', { value: 'computer', text: '💻 새 컴퓨터 바탕화면의 파일로' }),
+    el('option', { value: 'inside', text: '💻 이미 쓴 [컴퓨터] 안 파일로' }));
+  place.value = mode === 'body' ? 'body' : 'computer';
+  const fileRow = el('div', { class: 'w-official-two' });
 
   // ── 표: 칸을 늘리고 줄이기 ──
   let table = [['번호', '내용', '비고'], ['1', '', '']];
@@ -87,8 +93,9 @@ export function openOfficialBuilder({ assets = {}, onInsert }) {
 
   const error = el('p', { class: 'form-error', role: 'alert' });
   const form = el('form', { class: 'stack w-official', novalidate: true },
-    el('p', { class: 'hint', text: '바탕화면에서 누르면 열리는 공문서 파일을 만들어요. 넣은 뒤에도 원고에서 글을 고칠 수 있어요.' }),
-    el('div', { class: 'w-official-two' }, field('파일 이름', name), field('아이콘 (그림 이름·이모지)', icon)),
+    el('p', { class: 'hint', text: '본문에 바로 넣거나, 컴퓨터 바탕화면에서 누르면 열리는 공문서 파일로 만들어요. 넣은 뒤에도 원고에서 글을 고칠 수 있어요.' }),
+    field('넣을 곳', place),
+    fileRow,
     field('맨 위 기관명', org, '예: (주) 오픈클릭, 서울중앙경찰서'),
     el('div', { class: 'w-official-two' }, field('수신', to), field('경유', via)),
     field('제목', title),
@@ -103,17 +110,18 @@ export function openOfficialBuilder({ assets = {}, onInsert }) {
     el('label', { class: 'w-copy-check' }, end, el('span', { text: '"끝." 넣기' })),
     field('발행자 (맨 아래 큰 글씨 + 직인)', issuer, '예: (주) 오픈클릭 대표이사 유형욱'),
     field('하단 정보', footer, '담당·시행·주소·전화 등. 한 줄씩 작게 나와요'),
-    el('label', { class: 'w-copy-check' }, wrap, el('span', { text: '새 컴퓨터([컴퓨터])로 감싸기 — 이미 쓴 컴퓨터 안에 넣을 거면 끄기' })),
     error,
     el('button', { class: 'btn primary', type: 'submit', text: '공문서 넣기' }));
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    const inBody = place.value === 'body';
     const fileName = one(name.value) || '공문.pdf';
-    if (fileName.includes(':') || fileName.length > DESKTOP_LIMITS.name) return (error.textContent = `파일 이름은 ${DESKTOP_LIMITS.name}자 안에서 : 없이 써 주세요.`);
-    const iconValue = one(icon.value);
+    if (!inBody && (fileName.includes(':') || fileName.length > DESKTOP_LIMITS.name)) return (error.textContent = `파일 이름은 ${DESKTOP_LIMITS.name}자 안에서 : 없이 써 주세요.`);
+    const iconValue = inBody ? '' : one(icon.value);
     if (iconValue && !desktopIcon(iconValue)) return (error.textContent = '아이콘은 그림 이름(자물쇠·열쇠·일기장 …)이나 이모지 하나로 써 주세요.');
-    const lines = [`공문 ${fileName}: ${one(org.value) || '공 문'}`];
+    const orgName = one(org.value).replace(/[\]]/g, '');
+    const lines = inBody ? [] : [`공문 ${fileName}: ${orgName || '공 문'}`];
     if (iconValue) lines.push(`아이콘: ${iconValue}`);
     for (const [key, control] of [['수신', to], ['경유', via], ['제목', title]]) if (one(control.value)) lines.push(`${key}: ${one(control.value)}`);
     lines.push(...body.value.split('\n').map((s) => s.trim()).filter(Boolean));
@@ -128,8 +136,16 @@ export function openOfficialBuilder({ assets = {}, onInsert }) {
     if (one(issuer.value)) lines.push(`발행: ${one(issuer.value)}`);
     lines.push(...footer.value.split('\n').map(one).filter(Boolean).map((s) => `하단: ${s}`));
     if (lines.join('\n').length > DESKTOP_LIMITS.text) return (error.textContent = '공문서 글이 너무 길어요. 조금 줄여 주세요.');
+    if (inBody && !lines.length) return (error.textContent = '공문서에 들어갈 글을 하나 이상 써 주세요.');
     close();
-    onInsert([...(wrap.checked ? ['[컴퓨터]'] : []), ...lines.map((s) => `  ${s}`)]);
+    if (inBody) return onInsert([orgName ? `[공문: ${orgName}]` : '[공문]', ...lines.map((s) => `  ${s}`)]);
+    onInsert([...(place.value === 'computer' ? ['[컴퓨터]'] : []), ...lines.map((s) => `  ${s}`)]);
   });
-  const close = openSheet('공문서 파일 만들기', () => [form]);
+  const drawPlace = () => {
+    fileRow.replaceChildren(...(place.value === 'body' ? [] : [field('파일 이름', name), field('아이콘 (그림 이름·이모지)', icon)]));
+    fileRow.hidden = place.value === 'body';
+  };
+  place.addEventListener('change', drawPlace);
+  drawPlace();
+  const close = openSheet('공문서 만들기', () => [form]);
 }

@@ -78,7 +78,7 @@
 }
 
 /* 공문서: 위 두 줄 제목선 + 가운데 '공 문' + 아래 붉은 직인 */
-:is(.b-narration, .d-text, .face-copy).fmt-layout-official {
+:is(.d-text, .face-copy).fmt-layout-official {
   position: relative;
   margin-block: .8em;
   padding: 3.6em 1.4em 3.4em;
@@ -91,7 +91,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-:is(.b-narration, .d-text, .face-copy).fmt-layout-official::before {
+:is(.d-text, .face-copy).fmt-layout-official::before {
   content: '공    문';
   position: absolute;
   top: .9em;
@@ -105,8 +105,8 @@
   text-align: center;
   white-space: pre;
 }
-:is(.b-narration, .d-text, .face-copy).fmt-layout-official[data-doc-title]::before { content: attr(data-doc-title); letter-spacing: .12em; }
-:is(.b-narration, .d-text, .face-copy).fmt-layout-official::after {
+:is(.d-text, .face-copy).fmt-layout-official[data-doc-title]::before { content: attr(data-doc-title); letter-spacing: .12em; }
+:is(.d-text, .face-copy).fmt-layout-official::after {
   content: '직인';
   position: absolute;
   right: 1.2em;
@@ -148,3 +148,8 @@
 .face-whisper .face-copy:not([class*="fmt-size-"]), .author-style-sample.face-whisper:not([class*="fmt-size-"]) { font-size: .9em; }
 .face-whisper .face-copy:not([class*="fmt-tone-"]), .author-style-sample.face-whisper:not([class*="fmt-tone-"]) { color: var(--color-text-muted); }
 .author-style-sample { padding: 10px; min-height: 36px; margin: 2px 0 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 본문 공문서 문단: 가상 컴퓨터 공문서 종이를 본문 폭에 맞춰 */
+.b-official { margin-block: 1em; }
+.b-official .b-official-doc { min-height: 0; padding: 0; background: none; }
+.b-official .dk-official { max-width: 100%; }

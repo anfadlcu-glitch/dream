@@ -35,7 +35,10 @@ export function usedImageIds(story) {
           : b?.type === 'album' && Array.isArray(b.photos) ? b.photos.map((photo) => photo?.asset)
             // 가상 컴퓨터 공문서의 "그림: img-…" 줄
             : b?.type === 'desktop' && Array.isArray(b.files) ? b.files.filter((f) => f?.kind === 'official' && typeof f.text === 'string')
-              .flatMap((f) => [...f.text.matchAll(/^그림\s*[:：]\s*(img-[a-z0-9-]+)/gm)].map((m) => m[1])) : [];
+              .flatMap((f) => [...f.text.matchAll(/^(?:그림|사진)\s*[:：]\s*(img-[a-z0-9-]+)/gm)].map((m) => m[1]))
+              // 본문 공문서 문단의 "그림: img-…" 줄
+              : b?.type === 'narration' && b.format?.layout === 'official' && typeof b.text === 'string'
+                ? [...b.text.matchAll(/^(?:그림|사진)\s*[:：]\s*(img-[a-z0-9-]+)/gm)].map((m) => m[1]) : [];
       for (const id of refs) if (typeof id === 'string' && IMAGE_ID.test(id)) ids.add(id);
     }
   }

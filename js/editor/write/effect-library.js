@@ -3,14 +3,14 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxfree2';
-import { TOOL_GROUPS } from './groups.js?v=desk1';
+import { TOOL_GROUPS } from './groups.js?v=doc2';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=weather1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
 import { cardArt } from './card-art.js';
-import { openOfficialBuilder } from './official-builder.js?v=1';
+import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -292,11 +292,11 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => { if (look.check()) select(item, 'cinematic', undefined, look.read()); }, true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '빈 채팅창 넣기', () => select(item, item.action), true));
-      if (item.builder === 'official') acts.push(action('📑 공문서 파일 만들기', () => {
+      if (item.builder === 'official') acts.push(action(item.id === 'paper:docFile' ? '📑 공문서 만들기' : '📑 공문서 파일 만들기', () => {
         preview?.stop();
         close();
-        openOfficialBuilder({ assets, onInsert: (lines) => onUse(item, 'form', lines) });
-      }, true, '공문서 파일 만들기'));
+        openOfficialBuilder({ assets, mode: item.id === 'paper:docFile' ? 'body' : 'computer', onInsert: (lines) => onUse(item, 'form', lines) });
+      }, true, '공문서 만들기'));
       if (hasPuzzleCopy(item.id)) acts.push(action('문구 직접 쓰기', () => {
         preview?.stop();
         close();

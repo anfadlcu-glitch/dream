@@ -6,6 +6,7 @@ import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
 import { drawEffect } from './effect.js?v=fxfree2';
 import { blackoutTiming } from '../../engine/blackout.js';
+import { officialDoc } from './desktop.js?v=3';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
@@ -56,6 +57,14 @@ export async function drawNarration(block, ctx) {
   if (beats && !ctx.instant && !ctx.reduceMotion && !ctx.skipping?.()) return drawKnocks(block, ctx, beats);
   if (block.fx && FX_SPEED[block.fx]) return drawFx(block, ctx);
   if (block.fx && SCENE_FX.includes(block.fx)) return drawSceneFx(block, ctx);
+  // 공문서 문단: 가상 컴퓨터 공문서와 같은 종이 (기관명 · 수신/제목 · 표 · 그림 · 발행 직인 · 하단)
+  if (block.format?.layout === 'official' && !block.spoiler) {
+    const rows = String(ctx.text(block.text)).split('\n').map((s) => s.trim()).filter(Boolean);
+    const doc = officialDoc([ctx.text(block.docTitle || '공    문'), ...rows], ctx);
+    doc.classList.add('b-official-doc');
+    ctx.append(el('div', { class: 'b-narration b-official' }, doc));
+    return 1;
+  }
   const p = paintNarrationBox(el('p', { class: `b-narration ${formatClass(block.format)}`.trim() }), block.box);
   const isDoc = ['notepad', 'official'].includes(block.format?.layout);
   if (isDoc && block.docTitle) p.dataset.docTitle = ctx.text(block.docTitle); // 창 제목 (CSS attr()로만 보여요)

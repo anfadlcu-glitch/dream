@@ -275,7 +275,7 @@ const META_KEYS = { 수신: '수  신', 경유: '(경유)', 제목: '제  목' }
 const RASTER = /^data:image\/(?:png|jpeg|webp|avif);base64,/;
 
 /** 공문서: 회색 문서 보기 화면 위 종이 한 장 */
-function officialDoc(rows, ctx) {
+export function officialDoc(rows, ctx) {
   const [head, ...rest] = rows;
   const page = el('article', { class: 'dk-official' }, el('h3', { class: 'dk-official-head', text: head }));
   const footer = [];

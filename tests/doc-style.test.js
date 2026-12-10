@@ -25,3 +25,12 @@ test('제목은 문서 모양 문단에만 남아요', () => {
   assert.equal(memo.docTitle, '일기.txt');
   assert.equal(plain.docTitle, undefined);
 });
+
+test('본문 공문서의 그림 사진도 발행에 따라가요', async () => {
+  const { usedImageIds } = await import('../js/engine/image-assets.js');
+  const r = parseStory('# 서재\n[공문: 경찰서]\n  제목: 도면\n  표: 번호 | 내용\n  그림: img-abc123 | 현장\n  발행: 경찰서장');
+  assert.deepEqual(r.issues, []);
+  assert.ok(usedImageIds(r.story).has('img-abc123'));
+  const doc = narrations(r)[0];
+  assert.equal(doc.text, '제목: 도면\n표: 번호 | 내용\n그림: img-abc123 | 현장\n발행: 경찰서장');
+});

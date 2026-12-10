@@ -2541,6 +2541,8 @@ export function parseStory(source, options = {}) {
 
     if (indented && docBlock) {
       anchors.set(line, { sceneId: scene.id, block: docBlock });
+      const ref = docBlock.format?.layout === 'official' ? t.match(/^(?:그림|사진)\s*[:：]\s*([^|]*)/)?.[1]?.trim() : '';
+      if (ref && /^img-/i.test(ref) && !IMAGE_ID.test(ref)) warn(line, '그림 ID가 올바르지 않아요. 「사진 넣기」로 올린 뒤 나오는 img-… 를 그대로 써 주세요.');
       docBlock.text = docBlock.text ? `${docBlock.text}\n${t}` : t;
       chars += t.length;
       return;
