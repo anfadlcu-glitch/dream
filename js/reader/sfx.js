@@ -22,7 +22,7 @@ let proseKeyBuffers = null;
 let proseKeyIndex = 0;
 
 const IMPLICIT_SOUNDS = {
-  call: ['vibration'], messenger: ['typing-key'], phone: ['typing-key'],
+  call: ['vibration'], messenger: ['typing-key'], phone: ['typing-key'], desktop: ['click'],
   tally: ['court-whistle'], scoreboard: ['court-whistle'], referee: ['court-timeout', 'court-match-end'],
   receive: ['receive-snap'], highfive: ['highfive-clap'], cheer: ['crowd-loop'],
   tune: ['static'], crumple: ['paper-unfurl'], ambient: ['rain-loop'],
@@ -703,10 +703,10 @@ export function effectCycle(id, spacing = .45) {
  * 사용자 활성화 이후만 재생. allowed는 재생 직전에도 확인해요.
  * 노크 기본 간격은 0.45초, 글자 연출과 맞출 때는 0.5초로 지정.
  * @param {string} name
- * @param {{ spacing?: number, repeat?: number, allowed?: () => boolean }} [options]
+ * @param {{ spacing?: number, repeat?: number, allowed?: () => boolean, immediate?: boolean }} [options]
  * @returns {{ stop: () => void } | null}
  */
-export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => true } = {}) {
+export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => true, immediate = false } = {}) {
   const id = resolveSoundEffect(name);
   if (!id || !allowed() || !unlocked || !audio) return null;
   const a = audio;
@@ -783,7 +783,11 @@ export function playEffect(name, { spacing = 0.45, repeat = 1, allowed = () => t
       if (clips.some((item) => typeof item.then === 'function')) void Promise.all(clips).then(play).catch(stop);
       else play(clips);
     } else if (clip && typeof clip.then === 'function') {
-      void clip.then(play).catch(() => (id === 'rain' || id === 'thunder') ? play() : stop());
+      if (immediate) {
+        // A UI click should never arrive late or double when decoding finishes.
+        void clip.catch(() => {});
+        play();
+      } else void clip.then(play).catch(() => (id === 'rain' || id === 'thunder') ? play() : stop());
     }
     else play(clip);
   };

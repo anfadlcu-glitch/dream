@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=weather1';
+import { createReader } from './renderer.js?v=desktopclick1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=weather1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
@@ -34,7 +34,7 @@ import { endingExtras, safeLinks } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
-import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=weather1';
+import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=desktopclick1';
 import { recordRecent } from '../platform/recent.js';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 

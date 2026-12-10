@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=sfxkeep2';
+import { DRAWERS } from './blocks/index.js?v=desktopclick1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -23,7 +23,7 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=weather1';
+import * as sfx from './sfx.js?v=desktopclick1';
 import { knockBeats } from './blocks/narration.js?v=box1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=box1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
@@ -477,6 +477,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (!extra.instant && !settings.sfxMuted && !settings.reduceMotion) {
           sfx.prefetchSceneSounds({ blocks: [{ type: 'highfive' }] });
         }
+      },
+      playDesktopClick: (event) => {
+        const allowed = () => !extra.instant && !destroyed && !document.hidden && !settings.sfxMuted && !settings.reduceMotion;
+        if (!event?.isTrusted || !allowed()) return;
+        awaken(event);
+        sfx.playEffect('click', { allowed, immediate: true });
       },
       playHighfiveContact: (event) => {
         if (extra.instant || !event?.isTrusted || document.hidden || settings.sfxMuted || settings.reduceMotion) return;
