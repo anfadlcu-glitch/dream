@@ -1737,6 +1737,144 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .vp-play { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--color-primary); color: var(--color-text-on-primary); cursor: pointer; }
 .vp-voice-text { flex-basis: 100%; margin: 4px 0 0 44px; font-size: 0.88rem; color: var(--color-text-muted); white-space: pre-line; }
 
+/* ---------- 가상 컴퓨터: 화면을 덮는 모니터 = 컴퓨터 화면 ---------- */
+.dk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--color-overlay);
+  animation: fade-in 0.25s ease both;
+  cursor: default;
+}
+.dk-backdrop.leaving { animation: fade-out 0.3s ease both; }
+.dk-backdrop.leaving .dk-monitor { animation: dk-off 0.3s ease both; }
+@keyframes dk-off { to { transform: scaleY(0.02); opacity: 0; } }
+@keyframes dk-on { from { transform: scaleY(0.02); opacity: 0.2; } 60% { transform: scaleY(1.02); } }
+.dk-monitor { display: flex; flex-direction: column; align-items: center; width: min(100%, 960px); animation: dk-on 0.45s cubic-bezier(.2,.8,.3,1) both; }
+.dk-bezel { width: 100%; padding: 12px; border-radius: 16px; background: var(--color-desk-bezel); box-shadow: inset 0 0 0 1px var(--color-desk-bezel-edge), var(--color-desk-shadow); }
+.dk-stand { width: 22%; height: 34px; background: var(--color-desk-stand); clip-path: polygon(30% 0, 70% 0, 82% 100%, 18% 100%); }
+.dk-stand::after { content: ''; display: block; height: 8px; margin: 26px -40% 0; border-radius: 8px 8px 3px 3px; background: var(--color-desk-stand); }
+.dk-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 16 / 10;
+  max-height: calc(100dvh - 120px);
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--color-phone-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+.dk-screen.vp-wall-night { background: var(--phone-wall-night); }
+.dk-screen::before { content: ''; position: absolute; inset: 0; background: var(--color-phone-shade); pointer-events: none; }
+.dk-screen > * { position: relative; flex: 1; min-height: 0; }
+/* 휴대폰처럼 좁은 화면: 모니터 틀 없이 화면 가득 */
+@media (max-width: 640px) {
+  .dk-backdrop { padding: 0; }
+  .dk-monitor { width: 100%; height: 100dvh; }
+  .dk-bezel { flex: 1; display: flex; padding: 0; border-radius: 0; box-shadow: none; }
+  .dk-screen { flex: 1; aspect-ratio: auto; max-height: none; border-radius: 0; }
+  .dk-stand { display: none; }
+}
+
+/* 1. 로그인 */
+.dk-login { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.dk-avatar { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--color-phone-glass-border); background: var(--color-phone-glass-strong); font-size: 2.4rem; font-weight: 700; }
+.dk-user { margin: 0 0 6px; font-size: 1.2rem; font-weight: 700; text-shadow: 0 1px 3px var(--color-phone-shade); }
+.dk-pass-form { display: grid; justify-items: center; gap: 6px; width: min(100%, 280px); }
+.dk-pass-form.shake { animation: shake 0.42s ease both; }
+.dk-pass-row { display: flex; width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--color-phone-glass-border); }
+.dk-pass { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; background: var(--color-desk-input); color: var(--color-desk-input-ink); font-size: 1rem; }
+.dk-pass-go { width: 46px; border: 0; background: var(--color-primary); color: var(--color-text-on-primary); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.dk-pass-msg { min-height: 1.4em; margin: 0; font-size: 0.85rem; text-align: center; text-shadow: 0 1px 3px var(--color-phone-shade); }
+.dk-signin { min-height: 44px; padding: 0 28px; border: 1px solid var(--color-phone-glass-border); border-radius: 8px; background: var(--color-phone-glass-strong); color: var(--color-phone-ink); font-weight: 700; cursor: pointer; }
+.dk-login-time { position: absolute; left: 22px; bottom: 16px; margin: 0; font-size: 2rem; font-weight: 300; font-variant-numeric: tabular-nums; }
+
+/* 2. 바탕화면 */
+.dk-desktop { display: flex; flex-direction: column; }
+.dk-icons {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 96px);
+  grid-auto-columns: 88px;
+  align-content: start;
+  gap: 6px 8px;
+  padding: 12px;
+  overflow: auto;
+}
+.dk-icon { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 88px; height: 96px; padding: 6px 4px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--color-phone-ink); cursor: pointer; }
+.dk-icon:hover { background: var(--color-desk-icon-hover); }
+.dk-icon:focus-visible, .dk-icon:active { background: var(--color-desk-icon-select); border-color: var(--color-phone-glass-border); }
+.dk-icon-img { position: relative; font-size: 2.3rem; line-height: 1.1; filter: drop-shadow(0 2px 3px var(--color-phone-shade)); }
+.dk-icon-lock { position: absolute; right: -8px; bottom: -4px; font-size: 0.95rem; }
+.dk-icon-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font-size: 0.74rem; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; text-shadow: 0 1px 2px var(--color-phone-shade), 0 0 4px var(--color-phone-shade); }
+.dk-icon.seen .dk-icon-name { opacity: 0.85; }
+@media (max-width: 640px) {
+  .dk-icons { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); grid-auto-rows: 96px; grid-auto-columns: auto; padding-top: max(14px, env(safe-area-inset-top)); }
+  .dk-icon { width: 100%; }
+}
+.dk-taskbar { flex: none; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 8px max(0px, env(safe-area-inset-bottom)); background: var(--color-desk-taskbar); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.dk-power { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-phone-glass-border); border-radius: 6px; background: var(--color-phone-glass); color: var(--color-phone-ink); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.dk-task-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; font-weight: 600; }
+.dk-clock { flex: none; display: grid; justify-items: end; font-size: 0.8rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dk-clock small { font-size: 0.68rem; opacity: 0.8; }
+
+/* 3. 창 */
+.dk-window-host:empty { display: none; }
+.dk-window-host { position: absolute; inset: 0 0 46px; display: grid; place-items: center; padding: 14px; pointer-events: none; }
+.dk-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-desk-window);
+  color: var(--color-text);
+  box-shadow: var(--color-desk-shadow);
+  pointer-events: auto;
+  animation: ph-in 0.22s ease both;
+}
+.dk-titlebar { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding-left: 10px; background: var(--color-desk-titlebar); color: var(--color-desk-title-ink); }
+.dk-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.82rem; font-weight: 600; }
+.dk-close { width: 46px; height: 100%; border: 0; background: none; color: inherit; font-size: 1rem; cursor: pointer; }
+.dk-close:hover, .dk-close:focus-visible { background: var(--color-desk-close-hover); color: var(--color-phone-ink); }
+.dk-win-body { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+@media (max-width: 640px) {
+  .dk-window-host { padding: 0; }
+  .dk-window { width: 100%; height: 100%; border-radius: 0; }
+}
+.dk-doc h3, .dk-mail h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.dk-doc-text { margin: 0; white-space: pre-line; line-height: 1.8; }
+.dk-mail-from { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border); font-size: 0.82rem; color: var(--color-text-muted); }
+.dk-mail-from b { color: var(--color-text); }
+.dk-entries { list-style: none; margin: 0; padding: 0; }
+.dk-entry { border-bottom: 1px solid var(--color-border); }
+.dk-entry > .dk-entry-name, .dk-entry-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.dk-entry:not(:has(button)) { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 4px; }
+.dk-entry-btn { cursor: pointer; }
+.dk-entry-btn:hover { background: var(--color-surface); }
+.dk-entry-icon { font-size: 1.25rem; }
+.dk-entry-name { font-weight: 600; overflow-wrap: anywhere; }
+.dk-entry-detail { margin: 0 0 10px 38px; font-size: 0.9rem; color: var(--color-text-muted); white-space: pre-line; }
+.dk-web { display: grid; gap: 10px; }
+.dk-web-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-pill); background: var(--color-desk-web); color: var(--color-text-muted); font-size: 0.85rem; }
+.dk-web-list { list-style: none; margin: 0; padding: 0; }
+.dk-web-list li { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--color-border); }
+.dk-web-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); }
+.dk-locked { display: grid; justify-items: center; gap: 8px; padding: 12px 0; text-align: center; }
+.dk-locked-icon { font-size: 2.4rem; }
+.dk-locked p { margin: 0; }
+.dk-locked .dk-pass-msg { text-shadow: none; color: var(--color-text-muted); }
+.vp-memory.dk-memory { left: 0; right: 0; bottom: 58px; width: min(calc(100% - 32px), 360px); margin-inline: auto; z-index: 2; }
+
 /* 기억의 조각 토스트 (라벤더 유리) */
 .vp-memory {
   position: absolute;

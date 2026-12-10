@@ -324,7 +324,7 @@ function reportStuck() {
 
 // ── 수첩 (단서·아이템 블록이 있는 작품에서만 메뉴에 보임) ──
 function hasItemBlocks() {
-  return Object.values(story.scenes).some((s) => s.blocks.some((b) => b.type === 'item' || (b.type === 'ink' && String(b.memory ?? '').trim()) || (b.type === 'phone' && (b.apps ?? []).some((a) => a.memory))));
+  return Object.values(story.scenes).some((s) => s.blocks.some((b) => b.type === 'item' || (b.type === 'ink' && String(b.memory ?? '').trim()) || (b.type === 'phone' && (b.apps ?? []).some((a) => a.memory)) || (b.type === 'desktop' && (b.files ?? []).some((f) => f.memory))));
 }
 function openNotebook() {
   const game = reader?.getGame();
