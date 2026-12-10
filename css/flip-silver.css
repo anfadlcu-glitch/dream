@@ -1,0 +1,120 @@
+/* DREAM clamshell • warm silver hardware. Only the flip-phone renderer is styled. */
+.ff-device {
+  --color-flip-lcd-ink: var(--fold-ink);
+  --color-flip-c12: transparent;
+  --color-flip-c17: transparent;
+  width: 15.9em;
+}
+.ff-device :is(.ff-face, .ff-base) {
+  border-color: var(--fold-edge);
+  box-shadow: var(--fold-body-rim-box-shadow);
+}
+.ff-device .ff-outer {
+  position: absolute;
+  justify-content: flex-start;
+  gap: 0;
+  padding-top: 2.35em;
+  border-radius: 1.25em 1.25em 3.1em 3.1em / 1.7em 1.7em 3em 3em;
+  background: var(--fold-outer-background);
+}
+.ff-device .ff-outer::before {
+  content: ''; position: absolute; inset: 1.05em .12em auto;
+  height: 1px; background: var(--fold-lid-seam-background); box-shadow: var(--fold-lid-seam-box-shadow); pointer-events: none;
+}
+.ff-device .ff-cam {
+  width: 1.4em; height: 1.4em; flex: none;
+  background: var(--fold-cam-background);
+  box-shadow: var(--fold-cam-box-shadow);
+}
+.ff-device .ff-sub {
+  width: 8.7em; min-height: 5.2em; align-content: center; margin-top: 2.85em;
+  border: var(--fold-sub-border); border-radius: .83em; gap: .13em; padding: .5em .35em;
+  background: var(--fold-sub-background);
+  color: var(--fold-sub-color);
+  box-shadow: var(--fold-sub-box-shadow);
+  font-family: var(--font-sans);
+}
+.ff-device .ff-sub-time,
+.ff-device .ff-clock {
+  text-shadow: none; font-family: var(--font-sans);
+  font-weight: 530; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+}
+.ff-device .ff-sub-date { font-size: .68em; }
+.ff-device .ff-sub-msg,
+.ff-device .ff-env { animation: none; }
+.ff-device :is(.ff-brand, .ff-outer-logo) { visibility: hidden; }
+
+.ff-device .ff-inner {
+  padding: 1.45em .96em 1.08em;
+  border-radius: 3.2em 3.2em 1.25em 1.25em / 2.65em 2.65em 1.45em 1.45em;
+  background: var(--fold-inner-background);
+}
+.ff-device .ff-inner::after {
+  content: ''; position: absolute; width: .48em; height: .48em; bottom: .52em; left: .95em;
+  border-radius: 50%; background: var(--fold-inner-screws-background); box-shadow: var(--fold-inner-screws-box-shadow); pointer-events:none;
+}
+.ff-device .ff-speaker {
+  width: 3.4em; height: .45em; flex: none; margin-bottom: .94em;
+  border: var(--fold-speaker-border);
+  background: var(--fold-speaker-background);
+  box-shadow: var(--fold-speaker-box-shadow);
+}
+.ff-device .ff-lcd-frame {
+  border-radius: .95em; padding: .43em;
+  border: var(--fold-lcd-frame-border); background: var(--fold-lcd-frame-background);
+  box-shadow: var(--fold-lcd-frame-box-shadow);
+}
+.ff-device .ff-lcd.vp-wall-night {
+  background: var(--fold-lcd-wall-background);
+}
+.ff-device .ff-lcd:not(.vp-wall-night)::before {
+  background: var(--fold-glass-tint-background);
+}
+.ff-device .ff-lcd.vp-wall-night::before {
+  background: var(--fold-lcd-reflection-background);
+}
+.ff-device .ff-status { border-radius: .43em .43em 0 0; }
+.ff-device .ff-softbar { border-radius: 0 0 .43em .43em; border-top: var(--fold-softbar-border-top); }
+.ff-device .ff-standby { text-shadow: none; }
+.ff-device .ff-noti { border: var(--fold-noti-border); border-radius: .15em; }
+.ff-device .ff-menu-badge { color: var(--fold-menu-badge-color); }
+.ff-device .ff-hinge {
+  left: 2.72em; right: 2.72em; bottom: -.61em; height: 1.24em; border-radius: .46em;
+  border: var(--fold-hinge-border);
+  background: var(--fold-hinge-background);
+  box-shadow: var(--fold-hinge-box-shadow);
+}
+
+.ff-device .ff-base {
+  padding-inline: 1em;
+  border-radius: 1.25em 1.25em 3.1em 3.1em / 1.45em 1.45em 2.8em 2.8em;
+  background: var(--fold-base-background);
+}
+.ff-device .ff-nav { grid-template-columns: 1fr 5.85em 1fr; }
+.ff-device .ff-key:not(.dir) {
+  border-color: var(--fold-key-border-color);
+  background: var(--fold-key-background);
+  color: var(--fold-key-color);
+  box-shadow: var(--fold-key-box-shadow);
+}
+.ff-device .ff-key:not(.dir):is(:active,.hit) {
+  background: var(--fold-key-press-background); box-shadow: var(--fold-key-press-box-shadow);
+}
+.ff-device .ff-key.call:not(.dir) { color: var(--color-flip-call); }
+.ff-device .ff-key.end:not(.dir) { color: var(--color-flip-end); }
+.ff-device .ff-dpad {
+  width: 5.85em; border-radius: 1.45em;
+  border-color: var(--fold-dpad-border-color);
+  background: var(--fold-dpad-background);
+  box-shadow: var(--fold-dpad-box-shadow);
+}
+.ff-device .ff-key.ok { border-radius: .78em; }
+.ff-device .ff-key.soft { border-radius: .9em .42em .42em .9em; }
+.ff-device .ff-key.soft.r { border-radius: .42em .9em .9em .42em; }
+.ff-device .ff-key.n { border-radius: .48em; }
+.ff-device .ff-n { gap: .20em; white-space: nowrap; }
+.ff-device .ff-n small { font-size: .59em; }
+.ff-device .ff-mic {
+  width: .38em; height: .18em; background: var(--fold-mic-background);
+  box-shadow: var(--fold-mic-box-shadow);
+}
