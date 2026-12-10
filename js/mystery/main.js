@@ -8,11 +8,11 @@
  */
 import { el } from '../reader/dom.js';
 import { s, loadCaseImages, portraitSvg, floorArt, stickerArt, mapDefs } from './art.js';
-import { CASES, DEFAULT_CASE } from './cases/index.js';
-import { setupSound, setSound, soundIsOn, chime, busted, tone } from './sound.js';
+import { CASES, DEFAULT_CASE } from './cases/index.js?v=case043-qa1';
+import { setupSound, setSound, soundIsOn, refreshSoundPreference, chime, busted, tone } from './sound.js?v=case043-qa1';
+import { hasPressEvidence, normalize as norm, reportState } from './progression.js?v=case043-qa1';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-const norm = (v) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
 const MAP_W = 420, MAP_H = 355;
 
 const caseId = new URLSearchParams(location.search).get('case') ?? DEFAULT_CASE;
@@ -209,7 +209,11 @@ function renderSuspect() {
   $('mx-questions').replaceChildren(...ready.map((q) => el('button', { type: 'button', class: 'mx-question', text: `▶ "${q.prompt}"`, onclick: () => ask(p, q) })));
 
   const picked = p.statements.find((x) => x.id === st.picked);
-  const [msg, tone_, open] = st.left <= 0 ? [`⏱ 추궁 횟수(${C.attempts}회)를 모두 썼습니다. 확보한 단서로 최종 조서를 제출하세요.`, 'mx-red', false]
+  const { recovery } = reportState(C, st);
+  const [msg, tone_, open] = st.left <= 0 ? [recovery === 'submit' ? '추궁 기회를 모두 썼습니다. 수첩에서 최종 조서를 제출할 수 있습니다.'
+    : recovery === 'restart' ? '추궁 기회를 모두 썼습니다. 필요한 돌파 횟수를 채우지 못해 다시 수사해야 합니다.'
+      : recovery === 'investigate' ? '추궁은 끝났지만 조서가 아직 잠겨 있습니다. 도면을 더 살피거나 수첩에서 단서를 합쳐 보세요.'
+        : '추궁 기회를 모두 썼습니다.', 'mx-red', false]
     : silent ? [`🤐 ${p.name}이(가) 경계심을 품고 완전히 입을 닫았습니다. 더 이상 추궁할 수 없습니다.`, 'mx-red', false]
       : !picked ? ['위 진술문에서 의심스러운 부분을 먼저 고르세요. (헛다리면 경계심 +1)', 'mx-muted', false]
         : st.broken.has(picked.id) ? ['이미 거짓말을 돌파한 진술입니다.', 'mx-green', false]
@@ -250,7 +254,7 @@ function press(event) {
   const word = norm(raw);
   if (!line || !word || st.left <= 0 || st.wary[p.id] >= C.patience || st.broken.has(line.id)) return;
   st.left -= 1;
-  const hit = line.lie && line.lie.keywords.some((k) => word.includes(norm(k)) || norm(k).includes(word));
+  const hit = hasPressEvidence(line.lie, word, C.clues, st.clues);
   if (hit) {
     st.broken.add(line.id);
     st.nervous.add(p.id);
@@ -264,7 +268,7 @@ function press(event) {
     const shut = st.wary[p.id] >= C.patience;
     st.feedback = { kind: 'bad', text: !line.lie
       ? (shut ? `헛다리 추궁! ${p.name}이(가) 경계심을 품고 완전히 입을 닫았습니다.` : `모순이 아닌 문장입니다! (남은 추궁 -1, ${p.name} 경계심 ${st.wary[p.id]}/${C.patience})`)
-      : (shut ? `"${raw}" 추궁 실패! ${p.name}이(가) 화를 내며 입을 닫았습니다.` : `"${raw}"(으)론 부족합니다! (남은 추궁 -1, ${p.name} 경계심 ${st.wary[p.id]}/${C.patience})`) };
+      : (shut ? `"${raw}" 추궁 실패! ${p.name}이(가) 화를 내며 입을 닫았습니다.` : `"${raw}"(으)론 부족합니다. 수첩에 확보한 관련 단서를 제시해 보세요. (남은 추궁 -1, ${p.name} 경계심 ${st.wary[p.id]}/${C.patience})`) };
   }
   renderAll();
 }
@@ -362,20 +366,8 @@ function buildReport() {
     el('span', { id: `mx-label-${q.id}` }), el('input', { id: `mx-ans-${q.id}`, type: 'text', autocomplete: 'off' }))));
 }
 
-/** 'clue:id' / 'broken:id' 하나라도 해냈나 */
-const reached = (keys) => keys.some((k) => {
-  const [kind, id] = k.split(':');
-  return kind === 'clue' ? st.clues.has(id) : kind === 'broken' ? st.broken.has(id) : false;
-});
-function reportState() {
-  const seal = C.reportSeal;
-  const sealed = Boolean(seal) && (st.clues.size < seal.clues || st.broken.size < seal.broken);
-  const open = C.report.map((q) => !sealed && (!q.unlock?.length || reached(q.unlock)));
-  return { seal, sealed, open, ready: !sealed && open.every(Boolean) && st.submitsLeft > 0 && !st.over };
-}
-
 function renderReport() {
-  const { seal, sealed, open, ready } = reportState();
+  const { seal, sealed, open, ready, recovery } = reportState(C, st);
   $('mx-report').classList.toggle('sealed', sealed);
   const sealLine = $('mx-seal');
   if (sealed) {
@@ -396,6 +388,12 @@ function renderReport() {
     input.placeholder = open[i] ? q.placeholder : '';
   });
   $('mx-report-go').toggleAttribute('disabled', !ready);
+  const retry = recovery === 'restart' || recovery === 'investigate';
+  $('mx-report-retry').hidden = !retry;
+  $('mx-report-recovery').hidden = !retry;
+  $('mx-report-recovery').textContent = !retry ? '' : recovery === 'restart'
+    ? '추궁 기회를 다 써서 조서 봉인에 필요한 돌파를 더 할 수 없습니다. 다시 수사해 주세요.'
+    : '추궁 기회는 끝났지만, 도면 조사와 단서 합쳐보기로 조서를 열 수 있는지 확인해 보세요.';
   const total = seal?.submits;
   $('mx-submits').textContent = total ? `남은 제출: ${st.submitsLeft}/${total}` : '직접 타이핑';
   $('mx-submits').className = `mx-small ${total && st.submitsLeft <= 1 ? 'mx-red' : 'mx-muted'}`;
@@ -403,7 +401,7 @@ function renderReport() {
 
 function submitReport(event) {
   event.preventDefault();
-  if (!reportState().ready) return;
+  if (!reportState(C, st).ready) return;
   const fb = $('mx-verdict');
   const given = C.report.map((q) => norm(/** @type {HTMLInputElement} */ ($(`mx-ans-${q.id}`)).value));
   fb.hidden = false;
@@ -531,13 +529,17 @@ grid.addEventListener('click', (e) => {
 });
 
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { st.panel = /** @type {HTMLElement} */ (b).dataset.panel; renderPanels(); });
-$('mx-sound').addEventListener('click', () => {
-  setSound(!soundIsOn());
+function renderSoundToggle() {
   const soundOn = soundIsOn();
   $('mx-sound').replaceChildren(el('span', { class: 'ico', text: soundOn ? '🔊' : '🔇' }), el('span', { class: 'txt', text: soundOn ? '소리 ON' : '소리 OFF' }));
   $('mx-sound').setAttribute('aria-label', soundOn ? '소리 끄기' : '소리 켜기');
-});
+  $('mx-sound').setAttribute('aria-pressed', String(soundOn));
+}
+renderSoundToggle();
+window.addEventListener('pageshow', () => { refreshSoundPreference(); renderSoundToggle(); });
+$('mx-sound').addEventListener('click', () => { setSound(!soundIsOn()); renderSoundToggle(); });
 $('mx-reset').addEventListener('click', reset);
+$('mx-report-retry').addEventListener('click', () => { reset(); $('mx-reset').focus(); });
 // 작품 글의 [링크] 단추로 들어왔으면 '작품으로' 돌아가기 (뒤로 가기라서 읽던 자리 그대로)
 try {
   const from = document.referrer ? new URL(document.referrer) : null;

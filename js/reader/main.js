@@ -108,6 +108,13 @@ function changeText(changes) {
   if ('sfxMuted' in changes || 'readAll' in changes) { reader?.refreshSound(); plainAmbience?.sync(); }
 }
 
+// 게임 등 다른 페이지에서 바꾼 소리 설정을 읽기 화면으로 돌아올 때 반영해요.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  const sfxMuted = storage.get('settings', {})?.sfxMuted === true;
+  if (sfxMuted !== settings.sfxMuted) changeText({ sfxMuted });
+});
+
 // ── 전에 고른 선택지 기록 (작품마다, 이 브라우저에만) ──
 function pickedStore(storyId) {
   const key = `picked:${storyId}`;

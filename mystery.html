@@ -111,6 +111,8 @@
           <div class="mx-panel-head plain"><h3 class="mx-serif">최종 수사 보고서 제출</h3><span class="mx-small" id="mx-submits"></span></div>
           <p class="mx-seal" id="mx-seal" aria-live="polite"></p>
           <div id="mx-report-fields"></div>
+          <p class="mx-picked mx-red" id="mx-report-recovery" role="status" hidden></p>
+          <button type="button" class="mx-tool" id="mx-report-retry" hidden>처음부터 다시 수사하기</button>
           <button type="submit" class="mx-submit" id="mx-report-go">최종 보고서 제출하기</button>
           <div class="mx-feedback" id="mx-verdict" role="status" hidden></div>
         </form>
@@ -151,6 +153,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/mystery/main.js?v=7"></script>
+  <script type="module" src="js/mystery/main.js?v=8"></script>
 </body>
 </html>
