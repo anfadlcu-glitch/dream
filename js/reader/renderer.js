@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=dep2';
+import { DRAWERS } from './blocks/index.js?v=transfer1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';

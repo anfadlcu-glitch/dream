@@ -3,7 +3,7 @@ import { drawNarration } from './narration.js?v=doc2';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
 import { drawDesktop } from './desktop.js?v=click1';
-import { drawDeposit } from './deposit.js?v=currency1';
+import { drawDeposit } from './deposit.js?v=transfer1';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
