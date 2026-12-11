@@ -231,7 +231,8 @@
    어두운 화면 (독자가 읽기 설정에서 「어둡게」를 켜면 <html data-mode="dark">)
    예전 누아르 디자인 그대로예요
    ========================================================= */
-:root[data-mode='dark'] {
+:root[data-mode='dark'], .reader[data-scene-dark] {
+  --scene-dark-bg: #09090B;
   /* ── 색: 바탕 (누아르) ── */
   --color-bg: #09090B;                      /* 매트 블랙 */
   --color-surface: #111113;                 /* 카드·메신저 영역 */
@@ -1356,7 +1357,7 @@
   /* 라인아트 (선은 mask로만 씀: 색은 위 --place-ink) */
   --place-art-gym: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='20' y='110' width='560' height='270'/%3E%3Cline x1='300' y1='110' x2='300' y2='380'/%3E%3Cline x1='200' y1='110' x2='200' y2='380'/%3E%3Cline x1='400' y1='110' x2='400' y2='380'/%3E%3Cline x1='300' y1='20' x2='300' y2='110'/%3E%3Cpath d='M300 30 L300 80 M300 30 H300' /%3E%3Cg stroke-width='1'%3E%3Crect x='170' y='30' width='260' height='50'/%3E%3Cpath d='M170 40H430M170 50H430M170 60H430M170 70H430M190 30V80M210 30V80M230 30V80M250 30V80M270 30V80M290 30V80M310 30V80M330 30V80M350 30V80M370 30V80M390 30V80M410 30V80'/%3E%3C/g%3E%3Cline x1='170' y1='30' x2='170' y2='110'/%3E%3Cline x1='430' y1='30' x2='430' y2='110'/%3E%3C/svg%3E");
 }
-:root[data-mode='dark'] {
+:root[data-mode='dark'], .reader[data-scene-dark] {
   --place-paper: rgb(9 9 11 / 0.82);
   --place-ink: rgb(230 220 200 / 0.07);
   --place-bg-gym: #17140F;
@@ -1470,7 +1471,7 @@
   --teary-shine: rgb(255 255 255 / 0.35);
   --teary-lid: #0B0B0E;
 }
-:root[data-mode='dark'] {
+:root[data-mode='dark'], .reader[data-scene-dark] {
   --journal-paper: #211F1C;
   --journal-paper-edge: #3A3631;
   --journal-rule: rgb(170 182 205 / 0.14);
@@ -1578,7 +1579,7 @@
   --reader-ink-navy: #273d62;
   --color-reader-typography-shadow: rgb(0 0 0 / .14);
 }
-:root[data-mode='dark'] body[data-theme='default'],
+:root[data-mode='dark'] body[data-theme='default'], .reader[data-scene-dark],
 body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [data-theme='horror'], [data-theme='cyber'], [data-theme='library']) {
   --reader-ink-contrast: #fffcf7;
   --reader-ink-sepia: #f0c9a6;

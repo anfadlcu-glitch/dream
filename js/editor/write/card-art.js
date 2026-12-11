@@ -14,6 +14,8 @@ const KAKAO = '#fee500', COURT = '#f3e7d3';
 /** @type {Record<string, [string, string, string?, string?, string?]>} */
 const ART = {
   // ── 화면 효과 (빛) ──
+  'screen:scene-dark': ['t', 'plain', NIGHT, '#e9e0d5', '불이 꺼졌다.'],
+  'screen:scene-mode-reset': ['t', 'plain', PAPER, '#2f2931', '밖은 밝았다.'],
   'screen:door-gap': ['c', 'slit', NIGHT, '#ffd98a'],
   'screen:cctv-skip': ['c', 'rec', '#1a1f1c', '#ff4d4d'],
   'screen:emergency-sweep': ['c', 'beam', NIGHT, '#ff3b3b'],

@@ -1,6 +1,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
+import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxfree2';
 import { TOOL_GROUPS } from './groups.js?v=dep1';
@@ -9,7 +10,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js';
+import { cardArt } from './card-art.js?v=scenedark1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -48,6 +49,10 @@ const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', lay
 
 export const EFFECTS = [
   ...soundOptions(true).map(({ id, ...sound }) => ({ ...sound, id: `sound:${id}`, audio: id, category: 'sound' })),
+  ...SCENE_MODE_EFFECTS.map(({ id, label, desc }) => ({
+    id: `screen:${id}`, label, desc, fresh: true, category: 'screen', sceneMode: id,
+    forms: [{ label: '넣기', lines: [`[${label}]`] }],
+  })),
   ...CINEMATIC_EFFECTS.map(({ id, label, desc, example }) => ({
     id: `screen:${id}`, label, desc, fresh: true, category: 'screen', cinematic: label,
     forms: [{ label: '예시 넣기', lines: [`[화면: ${label}] ${example}`] }],
@@ -305,9 +310,9 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       }, true, `${item.label} 문구 직접 쓰기`));
       const forms = item.forms ?? [];
       if (forms.length && item.action !== 'room' && !isBlackout && !item.shortcut && !(item.id === 'fx:type' && (hasLine || picked))) {
-        const formButton = ({ label, lines }) => action(forms.length === 1 ? item.category === 'notice' ? '넣기' : '양식 넣기' : label,
+        const formButton = ({ label, lines }) => action(forms.length === 1 ? (item.category === 'notice' || item.sceneMode) ? '넣기' : '양식 넣기' : label,
           () => { if (!look || look.check()) select(item, 'form', withLook(lines)); }, !acts.some((node) => node.tagName === 'BUTTON') && forms.length === 1,
-          forms.length === 1 ? `${item.label} ${item.category === 'notice' ? '넣기' : '예시 넣기'}` : label);
+          forms.length === 1 ? `${item.label} ${(item.category === 'notice' || item.sceneMode) ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
         else acts.push(el('details', { class: 'w-library-forms' }, el('summary', { text: `방식 고르기 (${forms.length})` }),
           el('div', { class: 'w-library-actions' }, forms.map(formButton))));

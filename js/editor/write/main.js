@@ -16,18 +16,18 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=dep2';
+import { prepareStory } from '../../engine/story.js?v=scenedark1';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=dep1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=foldnote1';
+import { createReader } from '../../reader/renderer.js?v=scenedark1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=foldnote1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=scenedark1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=dep1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
@@ -38,8 +38,8 @@ import { publishView } from '../views/publish.js?v=serialguide1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=weather1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=dep1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=scenedark1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=scenedark1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -1021,6 +1021,10 @@ function showLibraryPreview(item, screen, event, settings, line = '') {
     const { hold, timing, color } = settings?.() ?? {};
     const tag = blackoutTagFor(hold ?? 420, color);
     rows = timing === 'together' ? [`${tag} ${plain || '불이 꺼졌다.'}`] : [tag, plain || '불이 꺼졌다.'];
+  } else if (item.sceneMode) {
+    rows = item.sceneMode === 'scene-dark'
+      ? ['[장면 다크]', plain || '복도에 들어서자 불빛이 끊겼다.', '[원래 모드로]', '문을 열자 다시 환해졌다.']
+      : ['[장면 다크]', '불 꺼진 복도를 지나갔다.', '[원래 모드로]', plain || '문을 열자 다시 환해졌다.'];
   } else if (item.cinematic) {
     // 고른 색·길이로 미리 보기
     const tag = `[화면: ${item.cinematic}${fxOptionsTail(settings?.() ?? {})}]`;
@@ -1103,6 +1107,7 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
           const tail = /^\[화면\s*[:：][^|\]]*((?:\|[^\]]*)?)\]/.exec(lines?.[0] ?? '')?.[1]?.trimEnd() ?? '';
           return wrapScreenLine(text, start, end, item.cinematic, tail ? ` ${tail}` : '');
         }
+        if (item.sceneMode && editBlock) return insertBoardBlock(text, editBlock.start, lines.join('\n'));
         if (insertAt !== null || editBlock) return insertBoardBlock(text, insertAt ?? editBlock.end, lines.join('\n'));
         return insertScreenTemplate(text, start, lines);
       };

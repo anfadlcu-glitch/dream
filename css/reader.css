@@ -4310,3 +4310,11 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .dp-banner.is-dropping, .dp-app.is-opening, .is-printing .pb-book, .is-printing .pb-head-line, .is-printed .pb-row.is-fresh { animation: none; }
 }
+
+/* Scene cues must also work inside the writer preview without darkening the editor. */
+.reader[data-scene-dark] {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  color-scheme: dark;
+}
+:root[data-scene-dark] body { background-color: var(--scene-dark-bg); }

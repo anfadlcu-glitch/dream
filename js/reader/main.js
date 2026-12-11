@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=dep2';
+import { prepareStory, evidenceList } from '../engine/story.js?v=scenedark1';
 import { newGame } from '../engine/player.js?v=dep1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=place1';
 import { notebookEntries } from './notebook.js';
@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=foldnote1';
+import { createReader } from './renderer.js?v=scenedark1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=entry1';
 import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=1';
@@ -42,6 +42,7 @@ import { installmentMode } from '../engine/series.js?v=proseserial1';
 const app = document.getElementById('app');
 const storage = createStorage();
 let story = null;
+let sceneIsDark = false;
 let workMode = null; // 이 작품에서 독자가 직접 고른 화면 (사이트 설정과 달라요)
 let names = {};
 let reader = null;
@@ -93,7 +94,7 @@ function applySettings() {
   document.body.dataset.leading = settings.leading;
   document.body.dataset.font = settings.font;
   ensureReaderFont(settings.font);
-  applyMode(effectiveDark());
+  applyMode(sceneIsDark || effectiveDark());
 }
 
 function changeText(changes) {
@@ -289,6 +290,12 @@ function startReading(game, activation = null) {
     names,
     game,
     settings,
+    onSceneDark: (active) => {
+      sceneIsDark = active;
+      if (active) document.documentElement.setAttribute('data-scene-dark', '');
+      else document.documentElement.removeAttribute('data-scene-dark');
+      applyMode(sceneIsDark || effectiveDark());
+    },
     onMenu: openMenu,
     onSave: () => openSaves('save'),
     onNotebook: openNotebook,
