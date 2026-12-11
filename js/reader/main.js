@@ -1,6 +1,6 @@
 /**
  * 독자 화면의 시작점. 화면 흐름을 관리합니다.
- *   타이틀 → (소리 고지) → 이름 입력 → 읽기 → 엔딩
+ *   타이틀 → (첫 소리/이름 설정) → 읽기 → 엔딩
  *
  * 작품 여는 방법 두 가지
  *   read.html?id=작품번호     서버에 올라간 작품 (비공개면 비밀번호를 물어봄)
@@ -21,7 +21,8 @@ import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
 import { createReader } from './renderer.js?v=foldnote1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=weather1';
+import * as screens from './screens.js?v=entry1';
+import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
@@ -59,7 +60,8 @@ const systemPrefersReduce = (() => {
     return false;
   }
 })();
-const savedSettings = storage.get('settings', {});
+const savedSettings = storage.get('settings', {}) ?? {};
+let preferredSound = soundPreference(savedSettings);
 const settings = {
   reduceMotion: typeof savedSettings.reduceMotion === 'boolean' ? savedSettings.reduceMotion : systemPrefersReduce,
   textSizePx: readerTextSizePx(savedSettings.textSizePx, savedSettings.textSize),
@@ -67,7 +69,7 @@ const settings = {
   leading: savedSettings.leading ?? 'normal',
   font: normalizeReaderFont(savedSettings.font),
   noTimer: savedSettings.noTimer === true, // 시간 제한 선택지를 기다려 주기
-  sfxMuted: savedSettings.sfxMuted === true, // 메신저·전화 효과음 끄기
+  sfxMuted: preferredSound !== 'on', // 소리를 켜기로 고르기 전에는 무음
   vibrateOff: savedSettings.vibrateOff === true, // 경고 시스템창 진동 끄기
   dark: savedSettings.dark === true, // 어두운 화면
   auto: ['slow', 'normal', 'fast'].includes(savedSettings.auto) ? savedSettings.auto : 'off', // 자동 진행
@@ -101,6 +103,7 @@ function changeText(changes) {
     if (story) storage.remove(readingModeKey());
   }
   Object.assign(settings, changes);
+  if ('sfxMuted' in changes) preferredSound = soundPreference(settings);
   storage.set('settings', { ...storage.get('settings', {}), ...changes });
   applySettings();
   if ('auto' in changes) reader?.refreshAuto();
@@ -108,11 +111,21 @@ function changeText(changes) {
   if ('sfxMuted' in changes || 'readAll' in changes) { reader?.refreshSound(); plainAmbience?.sync(); }
 }
 
-// 게임 등 다른 페이지에서 바꾼 소리 설정을 읽기 화면으로 돌아올 때 반영해요.
+// 게임이나 다른 작품에서 바꾼 설정을 복원한 읽기 화면에도 반영해요.
+function refreshSoundPreference() {
+  const before = preferredSound;
+  preferredSound = soundPreference(storage.get('settings', {}));
+  const muted = preferredSound !== 'on';
+  if (muted !== settings.sfxMuted) {
+    settings.sfxMuted = muted;
+    reader?.refreshSound();
+    plainAmbience?.sync();
+  }
+  return preferredSound !== before;
+}
 window.addEventListener('pageshow', (event) => {
-  if (!event.persisted) return;
-  const sfxMuted = storage.get('settings', {})?.sfxMuted === true;
-  if (sfxMuted !== settings.sfxMuted) changeText({ sfxMuted });
+  if (event.persisted && refreshSoundPreference() && story &&
+      app.querySelector('.title-screen') && !document.querySelector('.sheet-backdrop')) showTitle();
 });
 
 // ── 전에 고른 선택지 기록 (작품마다, 이 브라우저에만) ──
@@ -157,10 +170,9 @@ function showTitle({ fromContinue = false } = {}) {
     onContinue: saved ? continueReading : null,
     resumeNotice: stale ? UNAVAILABLE_READING_POSITION
       : fromContinue && !saved ? '이 브라우저에 이어 읽을 기록이 없어요.' : null,
-    onStart: (event) => {
-      clearAuto(storage, id); // 처음부터 = 이전 진행(기억·수첩·잠금장치 기록) 지우기
-      beginReading(null, event);
-    },
+    onStart: (event) => beginReading(null, event),
+    onName: hasNameFields() ? openNameSettings : null,
+    soundChoice: hasReaderSound(story) ? { state: preferredSound, onClick: changeTitleSound } : null,
     onLoad: () => openSaves('load'),
     onCollection: openCollection,
     onMotion: setReduceMotion,
@@ -172,7 +184,24 @@ function showTitle({ fromContinue = false } = {}) {
   }));
 }
 
-/** 읽기 시작: 소리 안내 → 권장 모드 → 이름 입력 → 본문 (해당하는 단계만). */
+function chooseSoundThen(next, activation = null) {
+  refreshSoundPreference();
+  if (preferredSound !== null) return next(activation);
+  return screens.soundNotice((enable, event) => {
+    changeText({ sfxMuted: !enable });
+    if (enable && !settings.reduceMotion) unlockAudio(event);
+    next(event);
+  });
+}
+
+function changeTitleSound() {
+  refreshSoundPreference();
+  if (preferredSound === null) return chooseSoundThen(() => showTitle());
+  changeText({ sfxMuted: preferredSound === 'on' });
+  showTitle();
+}
+
+/** 이미 아는 설정은 묻지 않고, 작품별 화면 권장이나 새 이름 칸만 보여 줘요. */
 function beginReading(fromScene = null, activation = null) {
   if (work) {
     online.countPlayOnce(storage, work.id);
@@ -190,7 +219,7 @@ function beginReading(fromScene = null, activation = null) {
       showNames(fromScene, choiceEvent);
     });
   };
-  return story.meta.hasSound ? screens.soundNotice(next) : next(activation);
+  return hasReaderSound(story) ? chooseSoundThen(next, activation) : next(activation);
 }
 
 /** 자동 저장된 자리에서 이어 읽기 (이름도 그때 것으로) */
@@ -198,8 +227,11 @@ function continueReading(activation = null) {
   const saved = loadAuto(storage, story.meta.id, story);
   if (!saved) return showTitle({ fromContinue: true });
   if (work) recordRecent(storage, work);
-  names = saved.names && typeof saved.names === 'object' ? saved.names : resolveNames(story, storage.get('names', {}));
-  startReading(saved.game, activation);
+  const resume = (event) => {
+    names = readerNameSetup(story, storage.get('names', {}), saved.names).resolved;
+    startReading(saved.game, event);
+  };
+  return hasReaderSound(story) ? chooseSoundThen(resume, activation) : resume(activation);
 }
 
 function firstGame(fromScene) {
@@ -207,21 +239,42 @@ function firstGame(fromScene) {
   return fromScene && story.scenes[fromScene] ? { ...game, sceneId: fromScene } : game;
 }
 
+const hasNameFields = () => Object.keys(story.reader.fields).length > 0;
+
 function showNames(fromScene = null, activation = null) {
-  // 이름 칸이 없는 작품(일반 글)은 바로 시작
-  if (Object.keys(story.reader.fields).length === 0) {
-    names = {};
-    startReading(firstGame(fromScene), activation);
-    return;
-  }
+  const pick = readerNameSetup(story, storage.get('names', {}));
+  const start = (resolved, event) => {
+    names = resolved;
+    // 설정을 취소하고 돌아갔을 때 읽던 기록을 지우지 않아요.
+    clearAuto(storage, story.meta.id);
+    startReading(firstGame(fromScene), event);
+  };
+  if (!pick.askFor.length) return start(pick.resolved, activation);
   show(screens.nameScreen({
     story,
-    lastNames: storage.get('names', {}),
+    lastNames: pick.lastNames,
+    askFor: pick.askFor,
     onBack: showTitle,
+    onSubmit: (raw, event) => start(rememberReaderNames(storage, story, raw), event),
+  }));
+}
+
+function openNameSettings() {
+  if (!hasNameFields()) return;
+  const game = reader?.getGame();
+  const saved = game ? null : loadAuto(storage, story.meta.id, story);
+  const { lastNames } = readerNameSetup(story, storage.get('names', {}));
+  const editing = game ? { ...lastNames, ...names } : { ...lastNames, ...saved?.names };
+  const back = (event) => game ? startReading(game, event) : showTitle();
+  show(screens.nameScreen({
+    story, lastNames: editing, edit: true,
+    onBack: back,
     onSubmit: (raw, event) => {
-      storage.set('names', raw); // 다음에 다시 입력 안 해도 되게
-      names = resolveNames(story, raw);
-      startReading(firstGame(fromScene), event);
+      names = rememberReaderNames(storage, story, raw);
+      const checkpoint = game ?? saved?.game;
+      if (checkpoint) autoSave(storage, story.meta.id, { game: checkpoint, names, story });
+      back(event);
+      toast('이 브라우저에 이름을 저장했어요.');
     },
   }));
 }
@@ -292,6 +345,7 @@ function openMenu() {
     onTitle: showTitle,
     onMotion: setReduceMotion,
     onText: openText,
+    onName: hasNameFields() ? openNameSettings : null,
     onNotebook: hasItemBlocks() ? openNotebook : null,
     onBoard: evidenceList(story).length ? openEvidenceBoard : null,
     onStuck: work ? reportStuck : null,
@@ -354,8 +408,12 @@ function openSaves(mode) {
         toast('이 저장 기록의 위치를 지금 원고에서 찾을 수 없어요.');
         return;
       }
-      names = resolveNames(story, data.names ?? {});
-      startReading(data.game);
+      const resume = (event) => {
+        names = resolveNames(story, data.names ?? {});
+        startReading(data.game, event);
+      };
+      if (hasReaderSound(story)) chooseSoundThen(resume);
+      else resume();
     },
   });
 }
@@ -482,8 +540,8 @@ function showPlainPost(body, resume, episode = null, next = null) {
       present(modeEvent);
     });
   };
-  const warnSound = hasRain && !settings.sfxMuted;
-  const start = (event) => warnSound ? screens.soundNotice(enter) : enter(event);
+  const warnSound = hasRain && preferredSound === null;
+  const start = (event) => hasRain ? chooseSoundThen(enter, event) : enter(event);
   if (warnSound || choice) {
     show(el('div', { class: 'screen' },
       work ? online.titleTop(work) : null,
