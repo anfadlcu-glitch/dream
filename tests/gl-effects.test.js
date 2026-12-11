@@ -107,8 +107,19 @@ test('편집기 미리보기 칸에서도 three.js 연출을 그 칸 안에만 �
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   assert.match(read('js/reader/gl/runtime.js'), /export function playGl\(make, ms, box = null\)/);
   assert.match(read('js/reader/gl/runtime.js'), /setScissorTest\(true\)/);
-  assert.match(read('js/reader/cinematic.js'), /playGl\(GL_SCREEN\[effect\.id\]\(\{ color \}\), ms, scroller\)/);
-  assert.match(read('js/reader/blocks/cut.js'), /playGl\(GL_CUTS\[style\]\(\), DURATION\[style\], scroller\)/);
+  assert.match(read('js/reader/cinematic.js'), /playGl\(GL_SCREEN\[effect\.id\]\(\{ color \}\), glMs, scroller\)/);
+  assert.match(read('js/reader/blocks/cut.js'), /playGl\(GL_CUTS\[style\]\(\), glMs, scroller\)/);
   assert.match(read('js/reader/blocks/effect.js'), /ms, glBox\)/);
   assert.doesNotMatch(read('js/reader/renderer.js'), /if \(!scroller && !settings\.reduceMotion && !glWarm/);
+});
+
+test('3단계 연출은 진짜 3D 물체(문짝·경광등·형광등·조명기·유리 조각)로 그리고, 3D가 보이도록 조금 더 길게 튼다', async () => {
+  const src = readFileSync(new URL('../js/reader/gl/effects3.js', import.meta.url), 'utf8');
+  for (const part of ['BoxGeometry', 'ConeGeometry', 'CylinderGeometry', 'LineSegments', 'PerspectiveCamera', 'MeshStandardMaterial']) assert.ok(src.includes(part), part);
+  assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgb\(/, '색은 토큰에서만');
+  const { GL_MS } = await import('../js/reader/gl/fx.js');
+  assert.equal(GL_MS.door, 2000);
+  for (const ms of Object.values(GL_MS)) assert.ok(ms <= 2600);
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of [...src.matchAll(/'(--color-gl-[a-z0-9-]+)'/g)].map((m) => m[1])) assert.ok(tokens.includes(`${name}:`), name);
 });

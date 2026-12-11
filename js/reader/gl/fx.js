@@ -1,6 +1,7 @@
 // 어떤 연출을 three.js로 그리는지 한곳에 모아 둬요. 여기 없는 연출은 원래 CSS로 그려요.
 import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=2';
-import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight, bloodDrips } from './effects2.js?v=3';
+import { bloodDrips } from './effects2.js?v=4';
+import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight } from './effects3.js?v=1';
 import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */
@@ -16,6 +17,12 @@ export const GL_LAYERS = Object.freeze({ crack: glassCrack, spotlight });
 export { bloodDrips };
 /** [전환: …] (cut-presets.js의 id) */
 export const GL_CUTS = Object.freeze({ burn: burnCut, page: pageCut, eyelids: eyelidsCut, door: doorCut });
+
+/** three.js로 그릴 때는 3D 장면이 충분히 보이도록 조금 더 길게 (작가가 길이를 정하면 그 길이) */
+export const GL_MS = Object.freeze({
+  eyelids: 2000, door: 2000,
+  'door-gap': 2600, 'emergency-sweep': 2600, 'lamp-afterglow': 2600, 'film-leak': 2600, 'passing-shadow': 1700,
+});
 
 /** [효과: 비·눈·꽃잎…] 날리는 효과 (screen-fx.js의 id) */
 export const GL_PARTICLES = Object.freeze(Object.fromEntries(GL_PARTICLE_KINDS.map((kind) => [kind, (look) => particlesFx(kind, look)])));

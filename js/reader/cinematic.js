@@ -1,8 +1,8 @@
 // Visual accents never capture taps or block progress. One active accent per reader.
 import { el } from './dom.js';
 import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
-import { playGl } from './gl/runtime.js?v=gl6';
-import { GL_SCREEN, GL_WITH_CSS } from './gl/fx.js?v=gl6';
+import { playGl } from './gl/runtime.js?v=gl7';
+import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=gl7';
 
 // 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
 const TINT = {
@@ -35,11 +35,12 @@ export function drawCinematic(effect, ctx, look = {}) {
   const ms = fxMs(look.ms) ?? effect.ms;
   const color = fxColor(look.color);
   // three.js로 그릴 수 있으면 그쪽으로 (미리보기 칸에서는 그 칸 안에만)
-  const gl = GL_SCREEN[effect.id] ? playGl(GL_SCREEN[effect.id]({ color }), ms, scroller) : null;
+  const glMs = fxMs(look.ms) ?? GL_MS[effect.id] ?? effect.ms;
+  const gl = GL_SCREEN[effect.id] ? playGl(GL_SCREEN[effect.id]({ color }), glMs, scroller) : null;
   if (gl && !GL_WITH_CSS.has(effect.id)) {
     const current = { layer: gl, scroller: null, fit: null, timer: setTimeout(() => {
       if (active.get(stage)?.layer === gl) clearCinematic(stage);
-    }, ms) };
+    }, glMs) };
     active.set(stage, current);
     ctx.playOnce?.();
     return;

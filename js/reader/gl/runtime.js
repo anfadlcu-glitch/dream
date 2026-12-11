@@ -101,6 +101,7 @@ function tick(now) {
         renderer.setScissorTest(false);
       }
       act.fx.update(t, dt, view.width, view.height, t * 1000 / act.ms, view);
+      renderer.clearDepth();
       renderer.render(act.fx.scene, act.fx.camera);
     } catch { act.stop(); }
   }

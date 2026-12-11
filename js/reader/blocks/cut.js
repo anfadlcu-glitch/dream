@@ -2,8 +2,8 @@
 import { el } from '../dom.js';
 
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
-import { playGl } from '../gl/runtime.js?v=gl6';
-import { GL_CUTS } from '../gl/fx.js?v=gl6';
+import { playGl } from '../gl/runtime.js?v=gl7';
+import { GL_CUTS, GL_MS } from '../gl/fx.js?v=gl7';
 
 const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();
@@ -63,9 +63,10 @@ export function drawCut(block, ctx) {
   }
 
   const scroller = ctx.cutScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
-  const gl = !text && GL_CUTS[style] ? playGl(GL_CUTS[style](), DURATION[style], scroller) : null;
+  const glMs = GL_MS[style] ?? DURATION[style];
+  const gl = !text && GL_CUTS[style] ? playGl(GL_CUTS[style](), glMs, scroller) : null;
   if (gl) {
-    track(ctx.stage, { layer: gl }, DURATION[style]);
+    track(ctx.stage, { layer: gl }, glMs);
     ctx.playOnce?.();
     return;
   }
