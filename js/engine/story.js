@@ -27,7 +27,7 @@ import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
-import { fxColor, fxMs, fxSize, fxGlyph, fxAmount } from './effect-options.js';
+import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale } from './effect-options.js';
 import { screenFx } from './screen-fx.js';
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
@@ -402,7 +402,7 @@ export function prepareStory(raw) {
       for (const [key, check, ok] of [
         ['screenColor', fxColor, (cinematicHere && cinematicHere.id !== 'cctv-skip') || fxHere?.color],
         ['screenMs', fxMs, cinematicHere || fxHere?.ms],
-        ['screenGlyph', fxGlyph, particleHere], ['screenAmount', fxAmount, particleHere],
+        ['screenGlyph', fxGlyph, particleHere], ['screenAmount', fxAmount, particleHere], ['screenScale', fxScale, particleHere],
         ['blackoutColor', fxColor, blackoutHere]]) {
         if (b[key] === undefined) continue;
         const value = ok ? check(b[key]) : null;

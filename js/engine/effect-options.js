@@ -37,6 +37,10 @@ const amountName = (n) => Object.keys(FX_AMOUNTS).find((k) => FX_AMOUNTS[k] === 
 /** 손전등 불빛 원 크기 (반지름 px) */
 export const FX_SIZES = Object.freeze({ 작게: 30, 보통: 44, 크게: 66, '아주 크게': 92 });
 
+/** 날리는 입자 크기 배율 ([효과: 꽃잎 | 크게], 작품 전체 흩날림) */
+export const FX_SCALES = Object.freeze({ 작게: 0.6, 보통: 1, 크게: 1.5, '아주 크게': 2 });
+const scaleName = (n) => Object.keys(FX_SCALES).find((k) => FX_SCALES[k] === n) ?? null;
+
 const squash = (value) => String(value ?? '').normalize('NFKC').replace(/\s+/g, '');
 
 /** 색 이름·#hex → '#rrggbb' (못 알아보면 null) */
@@ -82,6 +86,16 @@ export function fxSize(value) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : null;
 }
 
+/** '크게' '아주 크게' → 입자 크기 배율 */
+export function readFxScale(text) {
+  const raw = squash(String(text ?? '').replace(/^\s*크기\s*[:：]\s*/, ''));
+  const word = Object.keys(FX_SCALES).find((k) => squash(k) === raw);
+  return word ? FX_SCALES[word] : null;
+}
+export function fxScale(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0.5, Math.min(2, Math.round(value * 10) / 10)) : null;
+}
+
 /** 공·입자 모양: 이모지나 짧은 글자 (한글·영어 낱말은 안 받음) */
 export function readFxGlyph(text) {
   const raw = String(text ?? '').normalize('NFC').trim().replace(/^(?:공|모양|이모지|아이콘)\s*[:：]\s*/, '');
@@ -92,30 +106,32 @@ export const fxGlyph = (value) => typeof value === 'string' ? readFxGlyph(value)
 
 const KEYS = {
   color: /^(?:색|색깔|빛|빛색|빛깔)$/, ms: /^(?:시간|길이|유지|유지시간)$/, size: /^(?:크기|원|원크기)$/,
-  glyph: /^(?:공|모양|이모지|아이콘)$/, dark: /^(?:어둠|어둠색|배경|배경색)$/, amount: /^(?:양|개수)$/,
+  glyph: /^(?:공|모양|이모지|아이콘)$/, dark: /^(?:어둠|어둠색|배경|배경색)$/, amount: /^(?:양|개수)$/, scale: /^(?:크기)$/,
 };
 
 /**
  * '|'로 나눈 조각들 → 옵션. allowed: 받을 옵션 이름 목록
  * @param {string[]} parts
- * @param {Array<'color'|'ms'|'size'|'glyph'|'dark'|'amount'>} allowed
- * @returns {{ options: { color?: string, ms?: number, size?: number, glyph?: string, dark?: string, amount?: number }, bad: string[] }}
+ * @param {Array<'color'|'ms'|'size'|'glyph'|'dark'|'amount'|'scale'>} allowed
+ * @returns {{ options: { color?: string, ms?: number, size?: number, glyph?: string, dark?: string, amount?: number, scale?: number }, bad: string[] }}
  */
 export function readFxOptions(parts, allowed) {
   /** @type {any} */
   const options = {};
   const bad = [];
-  const read = { color: readFxColor, dark: readFxColor, ms: readFxMs, size: readFxSize, glyph: readFxGlyph, amount: readFxAmount };
+  const read = { color: readFxColor, dark: readFxColor, ms: readFxMs, size: readFxSize, glyph: readFxGlyph, amount: readFxAmount, scale: readFxScale };
   for (const part of parts.map((p) => String(p ?? '').trim()).filter(Boolean)) {
     const keyed = part.match(/^([^:：]+?)\s*[:：]\s*(.+)$/);
-    const key = keyed && Object.keys(KEYS).find((k) => KEYS[k].test(squash(keyed[1])));
+    // '크기'는 손전등(px)과 입자(배율)가 같이 써요: 이 효과가 받는 쪽을 먼저
+    const keys = Object.keys(KEYS).filter((k) => keyed && KEYS[k].test(squash(keyed[1])));
+    const key = keys.find((k) => allowed.includes(/** @type {any} */ (k))) ?? keys[0];
     if (key) {
       const value = allowed.includes(/** @type {any} */ (key)) ? read[key](keyed[2]) : null;
       if (value === null) bad.push(part); else options[key] = value;
       continue;
     }
     // 키 없이 값만: 시간 → 색 → 크기 → 모양 순서로 알아봄 (어둠 색은 키가 있어야 함)
-    const guess = ['ms', 'color', 'size', 'glyph', 'amount'].filter((k) => allowed.includes(/** @type {any} */ (k)))
+    const guess = ['ms', 'color', 'size', 'glyph', 'amount', 'scale'].filter((k) => allowed.includes(/** @type {any} */ (k)))
       .map((k) => [k, read[k](part)]).find(([k, v]) => v !== null && options[k] === undefined);
     if (guess) options[guess[0]] = guess[1]; else bad.push(part);
   }
@@ -123,10 +139,11 @@ export function readFxOptions(parts, allowed) {
 }
 
 /** 원고에 다시 쓸 옵션 꼬리: ' | 노랑 | 2초' */
-export function fxOptionsTail({ color = null, ms = null, glyph = null, amount = null } = {}) {
+export function fxOptionsTail({ color = null, ms = null, glyph = null, amount = null, scale = null } = {}) {
   const parts = [];
   if (glyph) parts.push(glyph);
   if (amount && amount !== 1 && amountName(amount)) parts.push(amountName(amount));
+  if (scale && scale !== 1 && scaleName(scale)) parts.push(scaleName(scale));
   if (fxColor(color)) parts.push(fxColorName(color));
   if (fxMs(ms) !== null) parts.push(`${ms / 1000}초`);
   return parts.map((p) => ` | ${p}`).join('');

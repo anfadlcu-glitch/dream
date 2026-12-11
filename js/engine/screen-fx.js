@@ -54,7 +54,7 @@ export const screenFx = (id) => byId.get(id) ?? null;
 /** 이 효과가 받는 옵션 */
 export function screenFxOptions(fx) {
   if (!fx) return [];
-  return /** @type {Array<'color'|'ms'|'glyph'|'amount'>} */ ([
-    ...(fx.color ? ['color'] : []), ...(fx.ms ? ['ms'] : []), ...(fx.kind === 'particle' ? ['glyph', 'amount'] : []),
+  return /** @type {Array<'color'|'ms'|'glyph'|'amount'|'scale'>} */ ([
+    ...(fx.color ? ['color'] : []), ...(fx.ms ? ['ms'] : []), ...(fx.kind === 'particle' ? ['glyph', 'amount', 'scale'] : []),
   ]);
 }

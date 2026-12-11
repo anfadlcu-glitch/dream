@@ -8,7 +8,7 @@ import { TOOL_GROUPS } from './groups.js?v=dep1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
-import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
+import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
 import { cardArt } from './card-art.js?v=gl1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
@@ -188,11 +188,14 @@ export function lookControls({ color = true, seconds = null, particle = false } 
   const glyph = particle ? el('input', { type: 'text', maxlength: FX_LIMITS.glyph, placeholder: '예: 🍁', 'aria-label': '입자 모양 이모지', class: 'w-look-glyph' }) : null;
   const amount = particle ? el('select', { 'aria-label': '입자 양' },
     ...Object.entries(FX_AMOUNTS).map(([name, n]) => el('option', { value: String(n), text: name, selected: n === 1 }))) : null;
+  const scale = particle ? el('select', { 'aria-label': '입자 크기' },
+    ...Object.entries(FX_SCALES).map(([name, n]) => el('option', { value: String(n), text: name, selected: n === 1 }))) : null;
   return {
     node: el('div', { class: 'w-look' },
       glyph ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '모양' }), glyph,
         el('span', { class: 'w-look-hint', text: '이모지 하나 (비우면 기본)' })) : null,
       amount ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '양' }), amount) : null,
+      scale ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '크기' }), scale) : null,
       color ? el('div', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '색' }), chips) : null,
       time ? el('label', { class: 'w-look-row' }, el('span', { class: 'w-look-label', text: '길이 (초)' }), time) : null),
     /** 길이·모양 칸이 잘못됐으면 알려 주고 false */
@@ -206,7 +209,7 @@ export function lookControls({ color = true, seconds = null, particle = false } 
       return !time || !time.value || readFxMs(`${time.value}초`) !== null || (time.reportValidity(), false);
     },
     read: () => ({ color: color ? picked : null, ms: time?.value ? readFxMs(`${time.value}초`) : null,
-      glyph: glyph?.value.trim() ? readFxGlyph(glyph.value) : null, amount: amount ? Number(amount.value) : null }),
+      glyph: glyph?.value.trim() ? readFxGlyph(glyph.value) : null, amount: amount ? Number(amount.value) : null, scale: scale ? Number(scale.value) : null }),
   };
 }
 

@@ -13,7 +13,7 @@ import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
 import { drawCinematic } from '../cinematic.js?v=gl3';
 import { playGl } from '../gl/runtime.js?v=gl2';
 import { GL_PARTICLES } from '../gl/fx.js?v=gl3';
-import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba } from '../../engine/effect-options.js';
+import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale } from '../../engine/effect-options.js';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },
@@ -100,7 +100,7 @@ export async function drawEffect(block, ctx) {
     return;
   }
   if (PARTICLES[block.effect]) {
-    particles(block.effect, { glyph: block.screenGlyph, amount: block.screenAmount, color: block.screenColor, ms: block.screenMs });
+    particles(block.effect, { glyph: block.screenGlyph, amount: block.screenAmount, color: block.screenColor, ms: block.screenMs, size: fxScale(block.screenScale) ?? 1 });
     await ctx.wait(900); // 입자는 계속 떨어지고, 글은 조금 뒤에 이어서 읽을 수 있게
     return;
   }

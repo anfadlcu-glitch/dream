@@ -18,7 +18,7 @@ import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js';
 import { drawLetter } from './letter.js';
-import { drawEffect } from './effect.js?v=gl3';
+import { drawEffect } from './effect.js?v=gl4';
 import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=foldnote1';

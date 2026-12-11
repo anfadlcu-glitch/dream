@@ -76,3 +76,14 @@ test('작품 전체 흩날림은 미리보기 칸·연출 끄기·모두 보기�
   assert.match(src, /ambientFx\?\.sync\(!destroyed && !scroller && !settings\.reduceMotion && !settings\.readAll/);
   assert.match(src, /destroyed = true;\n\s*ambientFx\?\.stop\(\);/);
 });
+
+test('[효과: 꽃잎 | 크게] — 한 번만 나오는 입자도 크기를 정할 수 있다', () => {
+  const parsed = parseStory('# 1화\n[효과: 꽃잎 | 크게 | 많이] 꽃잎이 날렸다.\n\n[효과: 눈 | 크기: 아주 크게]\n\n[효과: 번쩍 | 크게] 번쩍.');
+  const { story } = prepareStory(parsed.story);
+  const [petals, snow] = story.scenes[story.start].blocks;
+  assert.equal(petals.screenScale, 1.5);
+  assert.equal(petals.screenAmount, 1.7);
+  assert.equal(snow.screenScale, 2);
+  // 번쩍(덮개)은 크기를 받지 않아요 → 경고
+  assert.ok(parsed.issues.some((i) => /크게/.test(i.message ?? i.text ?? JSON.stringify(i))));
+});

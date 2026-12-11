@@ -1069,6 +1069,7 @@ export function parseStory(source, options = {}) {
       const look = {
         ...(options.color ? { screenColor: options.color } : {}), ...(options.ms ? { screenMs: options.ms } : {}),
         ...(options.glyph ? { screenGlyph: options.glyph } : {}), ...(options.amount ? { screenAmount: options.amount } : {}),
+        ...(options.scale ? { screenScale: options.scale } : {}),
       };
       const start = scene.blocks.length;
       if (screenTag[2] && fx.kind !== 'buzz') {

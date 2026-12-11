@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=gl3';
+import { DRAWERS } from './blocks/index.js?v=gl4';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -32,7 +32,7 @@ import { drawCinematic, clearCinematic } from './cinematic.js?v=gl3';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl2';
 import { isGlBlock } from './gl/fx.js?v=gl3';
 let glWarm = false;
-import { createAmbient } from './ambient-fx.js?v=1';
+import { createAmbient } from './ambient-fx.js?v=2';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl3';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
@@ -815,7 +815,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
       // Start with the paragraph, but leave the paragraph's own sound in charge of timing.
       const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs, blackoutColor: line.blackoutColor,
-        screenColor: line.screenColor, screenMs: line.screenMs, screenGlyph: line.screenGlyph, screenAmount: line.screenAmount }, { ...ctx, playOnce: undefined });
+        screenColor: line.screenColor, screenMs: line.screenMs, screenGlyph: line.screenGlyph, screenAmount: line.screenAmount, screenScale: line.screenScale }, { ...ctx, playOnce: undefined });
       await Promise.all([draw(line, ctx), visual]);
     };
   }
