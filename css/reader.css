@@ -2576,6 +2576,8 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 @keyframes fx-drip { to { height: var(--drip, 1.05em); } }
 @keyframes fx-drop { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 1; transform: translateY(calc(var(--drip, 1.05em) - 2px)); } }
 .fx-blood.done .fx-ch:not(.in).drip::after { animation-delay: 0s; }
+/* three.js 피가 흐르는 동안은 CSS 핏방울을 숨겼다가, 사라질 때 그 자리에 남겨요 */
+.fx-blood.gl-dripping .fx-ch.drip::after, .fx-blood.gl-dripping .fx-ch.drip::before { visibility: hidden; }
 
 /* [창문] 김 서린 유리창 + 손가락으로 쓴 글씨 */
 .fx-glass {

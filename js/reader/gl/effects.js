@@ -1,27 +1,27 @@
 // three.js로 그리는 연출들. 각 함수는 runtime.playGl(make, ms)에 넘길 make를 만들어요.
 // 셰이더는 '미리 곱한 알파'(rgb*a, a)로 내보내요. 색은 모두 tokens.css 변수에서 읽어요.
 
-const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const NOISE = `
+export const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+export const NOISE = `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * vnoise(p); p *= 2.03; a *= .5; } return v; }
 `;
 
-const vec4u = (THREE, c) => ({ value: new THREE.Vector4(c[0], c[1], c[2], c[3]) });
-const layerMaterial = (THREE, uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({
+export const vec4u = (THREE, c) => ({ value: new THREE.Vector4(c[0], c[1], c[2], c[3]) });
+export const layerMaterial = (THREE, uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({
   uniforms, vertexShader: QUAD_VS, fragmentShader, transparent: true, premultipliedAlpha: true,
   depthTest: false, depthWrite: false, ...extra,
 });
-const quad = (THREE, material) => {
+export const quad = (THREE, material) => {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   mesh.frustumCulled = false;
   return mesh;
 };
-const dpr = () => Math.min(globalThis.devicePixelRatio || 1, 1.5);
+export const dpr = () => Math.min(globalThis.devicePixelRatio || 1, 1.5);
 /** 작가가 고른 색이 있으면 그 색(투명도는 토큰 것), 없으면 토큰 색 */
-const pick = (tools, token, color, fallback) => {
+export const pick = (tools, token, color, fallback) => {
   const base = tools.tokenColor(token, fallback);
   if (!color) return base;
   const own = tools.cssColor(color, base);

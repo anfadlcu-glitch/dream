@@ -1,9 +1,9 @@
 // 작품 전체 흩날림 (meta.ambient): 읽는 동안 내내 입자가 날려요.
 // three.js가 되면 끊김 없이 되풀이하는 입체 입자, 안 되면 몇 초마다 CSS 입자를 새로 뿌려요.
-import { warmGl, playGl } from './gl/runtime.js?v=gl2';
-import { GL_PARTICLES } from './gl/fx.js?v=gl3';
+import { warmGl, playGl } from './gl/runtime.js?v=gl5';
+import { GL_PARTICLES } from './gl/fx.js?v=gl5';
 import { screenFx } from '../engine/screen-fx.js';
-import { particles as cssParticles } from './blocks/effect.js?v=gl4';
+import { particles as cssParticles } from './blocks/effect.js?v=gl5';
 
 /** @param {{ kind: string, size: number, amount: number }} ambient */
 export function createAmbient(ambient) {

@@ -1362,6 +1362,21 @@
   --color-gl-bubble: rgb(120 186 232 / .9);
   --color-gl-bubble-2: rgb(220 150 226 / .9);
   --color-gl-ash: rgb(96 90 86 / .75);
+  /* 3단계: 예전 연출을 three.js로 */
+  --color-gl-lid: rgb(14 8 8 / 1);               /* 눈뜨기: 눈꺼풀 */
+  --color-gl-lid-glow: rgb(150 40 30 / .55);     /* 눈꺼풀 너머 비치는 붉은 빛 */
+  --color-gl-door: rgb(24 18 15 / 1);            /* 문틈: 문짝 */
+  --color-gl-alert: rgb(232 28 28 / .55);        /* 비상등 */
+  --color-gl-tube: rgb(236 246 255 / .9);        /* 전등 잔광: 형광등 */
+  --color-gl-dark: rgb(6 6 10 / .78);            /* 불 꺼진 어둠 */
+  --color-gl-film-2: rgb(255 196 90 / .5);       /* 필름 빛샘: 노란 빛 */
+  --color-gl-film-3: rgb(220 60 60 / .35);       /* 필름 빛샘: 붉은 줄 */
+  --color-gl-crack: rgb(255 255 255 / .92);      /* 유리깨짐: 금 */
+  --color-gl-crack-shade: rgb(20 26 36 / .55);   /* 금 그늘 */
+  --color-gl-spot-dark: rgb(6 6 10 / .86);       /* 스포트라이트: 바깥 어둠 */
+  --color-gl-spot: rgb(255 244 214 / .3);        /* 스포트라이트 빛 */
+  --color-gl-noise: rgb(220 232 226 / .35);      /* CCTV 지지직 */
+  --color-gl-scan: rgb(170 214 194 / .12);       /* CCTV 주사선 */
 }
 :root[data-mode='dark'] {
   --color-gl-fog: rgb(34 42 56 / .8);

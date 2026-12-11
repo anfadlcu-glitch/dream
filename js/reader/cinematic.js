@@ -1,8 +1,8 @@
 // Visual accents never capture taps or block progress. One active accent per reader.
 import { el } from './dom.js';
 import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
-import { playGl } from './gl/runtime.js?v=gl2';
-import { GL_SCREEN } from './gl/fx.js?v=gl3';
+import { playGl } from './gl/runtime.js?v=gl5';
+import { GL_SCREEN, GL_WITH_CSS } from './gl/fx.js?v=gl5';
 
 // 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
 const TINT = {
@@ -22,6 +22,7 @@ export function clearCinematic(stage) {
   clearTimeout(current.timer);
   if (current.fit) current.scroller?.removeEventListener('scroll', current.fit);
   current.layer.remove();
+  current.gl?.remove();
 }
 
 /** @param {{ color?: string, ms?: number }} [look] 작가가 정한 색·길이 */
@@ -35,7 +36,7 @@ export function drawCinematic(effect, ctx, look = {}) {
   const color = fxColor(look.color);
   // three.js로 그릴 수 있으면 그쪽으로 (미리보기 칸 안에서는 원래 CSS 그대로)
   const gl = !scroller && GL_SCREEN[effect.id] ? playGl(GL_SCREEN[effect.id]({ color }), ms) : null;
-  if (gl) {
+  if (gl && !GL_WITH_CSS.has(effect.id)) {
     const current = { layer: gl, scroller: null, fit: null, timer: setTimeout(() => {
       if (active.get(stage)?.layer === gl) clearCinematic(stage);
     }, ms) };
@@ -60,7 +61,7 @@ export function drawCinematic(effect, ctx, look = {}) {
   fit();
   scroller?.addEventListener('scroll', fit, { passive: true });
   stage.append(layer);
-  const current = { layer, scroller, fit, timer: setTimeout(() => {
+  const current = { layer, scroller, fit, gl, timer: setTimeout(() => {
     if (active.get(stage)?.layer === layer) clearCinematic(stage);
   }, ms) };
   active.set(stage, current);

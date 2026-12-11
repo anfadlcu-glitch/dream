@@ -2,9 +2,11 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
+import { playGl } from '../gl/runtime.js?v=gl5';
+import { bloodDrips } from '../gl/fx.js?v=gl5';
 import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
-import { drawEffect } from './effect.js?v=gl4';
+import { drawEffect } from './effect.js?v=gl5';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { officialDoc } from './desktop.js?v=3';
 
@@ -264,6 +266,16 @@ async function drawFx(block, ctx) {
     return;
   }
   p.classList.add('typing');
+  // [피]: three.js가 되면 번들거리는 피가 흘러내려요. 그동안 CSS 핏방울은 숨겼다가, 사라질 때 그대로 남겨요
+  if (fx === 'blood' && !ctx.insideScroller) {
+    const ms = chars.length * FX_SPEED.blood + 3800;
+    const gl = playGl(bloodDrips(p), ms);
+    if (gl) {
+      p.classList.add('gl-dripping');
+      const unregister = ctx.onDispose?.(() => gl.remove());
+      setTimeout(() => { p.classList.remove('gl-dripping'); unregister?.(); }, ms - 650);
+    }
+  }
   for (let i = 0; i < chars.length; i++) {
     if (ctx.skipping()) {
       for (const ch of characters.slice(i)) add(ch, false);

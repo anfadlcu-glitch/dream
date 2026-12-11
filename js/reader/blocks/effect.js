@@ -10,9 +10,9 @@
 import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
-import { drawCinematic } from '../cinematic.js?v=gl3';
-import { playGl } from '../gl/runtime.js?v=gl2';
-import { GL_PARTICLES } from '../gl/fx.js?v=gl3';
+import { drawCinematic } from '../cinematic.js?v=gl5';
+import { playGl } from '../gl/runtime.js?v=gl5';
+import { GL_PARTICLES, GL_LAYERS } from '../gl/fx.js?v=gl5';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale } from '../../engine/effect-options.js';
 
 const PARTICLES = {
@@ -136,6 +136,14 @@ export async function drawEffect(block, ctx) {
   const ownMs = timing ? null : fxMs(block.screenMs); // [효과: 번쩍 | 2초]
   const ms = timing?.total ?? ownMs ?? legacyMs;
   if (!cls) return;
+  // 유리깨짐·스포트라이트: three.js로 그릴 수 있으면 그쪽으로 (미리보기 칸 안에서는 CSS)
+  const glLayer = GL_LAYERS[block.effect] && !ctx.insideScroller ? playGl(GL_LAYERS[block.effect]({ color: fxColor(block.screenColor) }), ms) : null;
+  if (glLayer) {
+    const unregisterGl = ctx.onDispose?.(() => glLayer.remove());
+    try { await ctx.wait(ms); }
+    finally { unregisterGl?.(); glLayer.remove(); }
+    return;
+  }
   if (block.effect === 'heartbeat') {
     ctx.vibrate?.([80, 120, 80, 500, 80, 120, 80]);
   }

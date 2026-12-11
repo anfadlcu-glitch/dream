@@ -16,7 +16,8 @@ export function glSupported() {
   if (supported != null) return supported;
   try {
     const probe = document.createElement('canvas');
-    supported = Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
+    // three.js 0.170은 WebGL2만 써요. WebGL1뿐인 오래된 기기는 CSS 연출로.
+    supported = Boolean(probe.getContext('webgl2'));
   } catch { supported = false; }
   return supported;
 }
@@ -61,7 +62,7 @@ function ensureStage() {
   canvas = document.createElement('canvas');
   canvas.className = 'gl-fx';
   canvas.setAttribute('aria-hidden', 'true');
-  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+  renderer = new THREE.WebGLRenderer({ failIfMajorPerformanceCaveat: false, canvas, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false;
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));

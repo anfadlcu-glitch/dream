@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { GL_SCREEN, GL_CUTS, GL_PARTICLES, isGlBlock } from '../js/reader/gl/fx.js';
+import { GL_SCREEN, GL_CUTS, GL_PARTICLES, GL_LAYERS, GL_WITH_CSS, isGlBlock } from '../js/reader/gl/fx.js';
 import { SCREEN_FX } from '../js/engine/screen-fx.js';
 import { storyWantsGl, glReady, playGl } from '../js/reader/gl/runtime.js';
 import { CINEMATIC_EFFECTS } from '../js/engine/screen-effects.js';
@@ -28,7 +28,7 @@ test('[전환: 불탐] [전환: 책장] [화면: 빗물 유리창] [화면: 빛�
 });
 
 test('three.js 연출이 없는 작품은 three.js를 불러오지 않는다', () => {
-  const { story } = prepareStory(parseStory('# 1화\n[전환: 문틈] 문이 열렸다.\n\n[화면: 필름 빛샘] 사진.').story);
+  const { story } = prepareStory(parseStory('# 1화\n[전환: 정적] 조용했다.\n\n[효과: 번쩍] 번개.\n\n[효과: 지진] 흔들렸다.').story);
   assert.equal(storyWantsGl(story, isGlBlock), false);
 });
 
@@ -86,4 +86,19 @@ test('[효과: 꽃잎 | 크게] — 한 번만 나오는 입자도 크기를 정
   assert.equal(snow.screenScale, 2);
   // 번쩍(덮개)은 크기를 받지 않아요 → 경고
   assert.ok(parsed.issues.some((i) => /크게/.test(i.message ?? i.text ?? JSON.stringify(i))));
+});
+
+test('3단계: 눈뜨기·문틈·화면 효과 6종·유리깨짐·스포트라이트·[피]도 three.js로 그린다', () => {
+  assert.deepEqual(Object.keys(GL_CUTS).sort(), ['burn', 'door', 'eyelids', 'page']);
+  for (const { id } of CINEMATIC_EFFECTS) assert.ok(GL_SCREEN[id], id);
+  assert.deepEqual(Object.keys(GL_LAYERS).sort(), ['crack', 'spotlight']);
+  assert.ok(isGlBlock({ type: 'narration', fx: 'blood', text: '도망쳐' }));
+  assert.ok(isGlBlock({ type: 'effect', effect: 'crack' }));
+  // CCTV는 테두리·시각 글자를 CSS로 같이 보여 줘요
+  assert.ok(GL_WITH_CSS.has('cctv-skip'));
+});
+
+test('three.js는 WebGL2가 있어야 쓴다 (없으면 CSS 연출)', () => {
+  const src = readFileSync(new URL('../js/reader/gl/runtime.js', import.meta.url), 'utf8');
+  assert.match(src, /supported = Boolean\(probe\.getContext\('webgl2'\)\)/);
 });
