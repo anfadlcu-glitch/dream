@@ -1,16 +1,16 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=gl7';
+import { drawNarration } from './narration.js?v=gl8';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
 import { drawDesktop } from './desktop.js?v=click1';
 import { drawDeposit } from './deposit.js?v=transfer1';
 import { drawCompare } from './compare.js';
-import { drawCut } from './cut.js?v=gl7';
+import { drawCut } from './cut.js?v=gl8';
 import { drawTactile } from './tactile.js';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=fxfree2';
-import { drawDialogue } from './dialogue.js?v=gl7';
+import { drawDialogue } from './dialogue.js?v=gl8';
 import { drawChoice } from './choice.js?v=place1';
 import { drawMessenger } from './messenger.js?v=chatbeat1';
 import { drawSystem } from './system.js';
@@ -18,7 +18,7 @@ import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js';
 import { drawLetter } from './letter.js';
-import { drawEffect } from './effect.js?v=gl7';
+import { drawEffect } from './effect.js?v=gl8';
 import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=foldnote1';

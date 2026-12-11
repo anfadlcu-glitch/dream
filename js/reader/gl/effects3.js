@@ -3,7 +3,7 @@
 // - 문짝·경광등·형광등·조명기·유리 조각은 three.js 메시와 조명으로, 빛줄기는 부피감 있는 원뿔·빛살 셰이더로 그려요.
 // - 셰이더는 미리 곱한 알파(rgb*a, a)로 내보내요. 색은 모두 tokens.css 변수에서 읽어요.
 import { NOISE, vec4u, layerMaterial, quad, pick, dpr } from './effects.js?v=2';
-import { overlay, ease, clamp01, envelope } from './effects2.js?v=4';
+import { overlay, ease, clamp01, envelope } from './effects2.js?v=5';
 
 const smooth = (x) => { const e = clamp01(x); return e * e * (3 - 2 * e); };
 const rand = (a, b) => a + Math.random() * (b - a);

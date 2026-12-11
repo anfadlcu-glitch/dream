@@ -1072,9 +1072,10 @@
    글자 연출 [타자]·[피]·[창문] (밝은/어두운 화면 같은 색)
    ========================================================= */
 :root {
-  --color-fx-blood: #DC2626;
-  --color-fx-blood-dark: #7F1D1D;
-  --color-fx-blood-glow: rgb(220 38 38 / 0.35);
+  --color-fx-blood: #8C0F17;               /* [피] 엉긴 핏빛 */
+  --color-fx-blood-dark: #4A060B;          /* 고인 피 */
+  --color-fx-blood-fresh: #B3161F;         /* 얇게 묻은 갓 흐른 피 */
+  --color-fx-blood-sheen: rgb(255 214 214 / 0.55);  /* 젖은 표면의 반짝임 */
   --color-fx-window-text: rgb(236 244 248 / 0.92);
   --color-fx-window-glow: rgb(210 230 240 / 0.55);
   --color-fx-window-edge: rgb(255 255 255 / 0.18);
@@ -1394,6 +1395,9 @@
   --color-gl-glass: rgb(190 208 228 / .08);      /* 유리 조각 */
 }
 :root[data-mode='dark'] {
+  --color-fx-blood: #A8141D;
+  --color-fx-blood-dark: #6B0A10;
+  --color-fx-blood-fresh: #D0222C;
   --color-gl-fog: rgb(34 42 56 / .8);
   --color-gl-glint: rgb(220 232 255 / .7);
   --color-gl-drop-shade: rgb(4 6 10 / .5);

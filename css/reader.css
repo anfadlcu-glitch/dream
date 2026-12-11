@@ -2556,30 +2556,38 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 /* Keep the type-on text and audio without the lingering cursor. */
 .fx-caret { display: none; }
 
-/* [피] 붉게 꾹 찍히고, 몇 글자에서 핏방울이 아래로 흘러내림 */
-.fx-blood { color: var(--color-fx-blood); font-weight: 800; letter-spacing: 0.02em; padding-bottom: 1.4em; }
-.fx-blood .fx-ch { position: relative; text-shadow: 0 0 1px var(--color-fx-blood), 0 1px 3px var(--color-fx-blood-glow); }
-.fx-blood .fx-ch.in { animation: fx-blood-stamp 0.35s cubic-bezier(.2,.9,.3,1.3) both; }
-@keyframes fx-blood-stamp { from { opacity: 0; transform: scale(1.5); filter: blur(2px); } 60% { opacity: 1; } to { opacity: 1; transform: none; filter: none; } }
+/* [피] 피로 쓴 글씨: 위는 선명한 붉은색, 아래로 갈수록 검붉게 고이고, 가장자리는 거칠어요.
+   몇 글자 밑에서는 핏물이 흘러내리다 끝에 방울이 맺혀요 (자리·굵기·길이·속도는 글자마다 JS가 정한 변수) */
+.fx-blood { color: var(--color-fx-blood); font-weight: 800; letter-spacing: 0.02em; padding-bottom: 1.4em; filter: url(#fx-blood-rough); }
+.fx-blood .fx-ch {
+  position: relative;
+  background: linear-gradient(to bottom, var(--color-fx-blood-fresh) 0%, var(--color-fx-blood) 48%, var(--color-fx-blood-dark) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.fx-blood .fx-ch.in { animation: fx-blood-soak 0.5s ease-out both; }
+@keyframes fx-blood-soak { from { opacity: 0; transform: scale(1.04); filter: blur(1.5px); } 40% { opacity: 0.85; } to { opacity: 1; transform: none; filter: none; } }
 .fx-blood .fx-ch.drip::after {
-  content: ''; position: absolute; left: 42%; top: 82%; width: 3px; height: 0; border-radius: 0 0 3px 3px;
-  background: linear-gradient(var(--color-fx-blood), var(--color-fx-blood-dark));
-  animation: fx-drip 2.6s ease-in 0.3s forwards;
+  content: ''; position: absolute; left: var(--drip-x, 42%); top: 80%; width: var(--drip-w, 2.4px); height: 0;
+  transform: translateX(-50%); border-radius: 40% 40% 999px 999px / 2px 2px 999px 999px;
+  background: linear-gradient(to bottom, var(--color-fx-blood) 0%, var(--color-fx-blood-dark) 90%);
+  animation: fx-drip var(--drip-dur, 2.6s) cubic-bezier(.25,.6,.35,1) 0.3s forwards;
 }
-.fx-blood .fx-ch.drip:nth-child(3n)::after { left: 30%; animation-duration: 3.4s; --drip: 1.3em; }
-.fx-blood .fx-ch.drip:nth-child(4n)::after { left: 58%; width: 2px; animation-duration: 2.2s; --drip: 0.8em; }
 .fx-blood .fx-ch.drip::before {
-  content: ''; position: absolute; left: calc(42% - 1.5px); top: 82%; width: 6px; height: 6px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-  background: var(--color-fx-blood-dark); opacity: 0;
-  animation: fx-drop 2.6s ease-in 0.3s forwards;
+  content: ''; position: absolute; left: var(--drip-x, 42%); top: 86%; z-index: 1;
+  width: calc(var(--drip-w, 2.4px) * 1.7); height: calc(var(--drip-w, 2.4px) * 2.2);
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: radial-gradient(circle at 36% 32%, var(--color-fx-blood-sheen) 0 12%, var(--color-fx-blood) 34%, var(--color-fx-blood-dark) 100%);
+  opacity: 0; transform: translate(-50%, -50%);
+  animation: fx-drop var(--drip-dur, 2.6s) cubic-bezier(.25,.6,.35,1) 0.3s forwards;
 }
-@keyframes fx-drip { to { height: var(--drip, 1.05em); } }
-@keyframes fx-drop { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 1; transform: translateY(calc(var(--drip, 1.05em) - 2px)); } }
-.fx-blood.done .fx-ch:not(.in).drip::after { animation-delay: 0s; }
+@keyframes fx-drip { to { height: calc(var(--drip, 1.05em) + 0.06em); } }
+@keyframes fx-drop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 1; transform: translate(-50%, calc(var(--drip, 1.05em) - 50%)); } }
+.fx-blood.done .fx-ch:not(.in).drip::after, .fx-blood.done .fx-ch:not(.in).drip::before { animation-delay: 0s; }
 /* three.js 피가 흐르는 동안은 CSS 핏방울을 숨겼다가, 사라질 때 그 자리에 남겨요 */
 .fx-blood.gl-dripping .fx-ch.drip::after, .fx-blood.gl-dripping .fx-ch.drip::before { visibility: hidden; }
 
 /* [창문] 김 서린 유리창 + 손가락으로 쓴 글씨 */
+.fx-svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-glass {
   position: relative; overflow: hidden; margin: var(--space-2) 0; padding: 28px 20px; border-radius: 10px;
   border: 1px solid var(--color-fx-window-edge); background: var(--gradient-fx-window);
@@ -2595,12 +2603,12 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 
 @media (prefers-reduced-motion: reduce) {
   .n-line.enter, .fx-ch.in { animation: none !important; }
-  .fx-blood .fx-ch.drip::after { animation: none; height: var(--drip, 1.05em); }
-  .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; transform: translateY(calc(var(--drip, 1.05em) - 2px)); }
+  .fx-blood .fx-ch.drip::after { animation: none; height: calc(var(--drip, 1.05em) + 0.06em); }
+  .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; transform: translate(-50%, calc(var(--drip, 1.05em) - 50%)); }
 }
 body.reduce-motion .n-line.enter, body.reduce-motion .fx-ch.in { animation: none; }
-body.reduce-motion .fx-blood .fx-ch.drip::after { animation: none; height: var(--drip, 1.05em); }
-body.reduce-motion .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; transform: translateY(calc(var(--drip, 1.05em) - 2px)); }
+body.reduce-motion .fx-blood .fx-ch.drip::after { animation: none; height: calc(var(--drip, 1.05em) + 0.06em); }
+body.reduce-motion .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; transform: translate(-50%, calc(var(--drip, 1.05em) - 50%)); }
 
 /* =========================================================
    포스트잇: 한 장이면 크게 한 장 / 탭 안내 배지가 글씨를 가리지 않게 아래 여백

@@ -2,11 +2,11 @@
 // spoiler: true → 흐린 가림막으로 덮여 있고, 독자가 눌러야 보임 ([스포] 문법)
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
-import { playGl } from '../gl/runtime.js?v=gl7';
-import { bloodDrips } from '../gl/fx.js?v=gl7';
+import { playGl } from '../gl/runtime.js?v=gl8';
+import { bloodDrips } from '../gl/fx.js?v=gl8';
 import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
-import { drawEffect } from './effect.js?v=gl7';
+import { drawEffect } from './effect.js?v=gl8';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { officialDoc } from './desktop.js?v=3';
 
@@ -231,6 +231,34 @@ async function drawSceneFx(block, ctx) {
   }
 }
 
+/** 0~1 사이의 고정된 값 (n이 같으면 늘 같아요) */
+const fixedRandom = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+/** [피] 글자 n번째의 핏물 모양. 핏물이 없는 글자는 null */
+export function bloodDripLook(n) {
+  if (fixedRandom(n) > 0.42 && n % 4 !== 2) return null;
+  return {
+    '--drip-x': `${(30 + fixedRandom(n + 0.31) * 40).toFixed(1)}%`,
+    '--drip': `${(0.15 + Math.pow(fixedRandom(n + 0.57), 1.8) * 2).toFixed(2)}em`,
+    '--drip-w': `${(1.1 + Math.pow(fixedRandom(n + 0.73), 1.5) * 2).toFixed(1)}px`,
+    '--drip-dur': `${(2.2 + fixedRandom(n + 0.91) * 1.8).toFixed(2)}s`,
+  };
+}
+
+/** [피] 글자 가장자리를 붓으로 쓴 것처럼 거칠게 만드는 SVG 필터 (한 번만 만들어요) */
+function ensureBloodFilter() {
+  if (document.getElementById('fx-blood-rough')) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs) => { const node = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v); return node; };
+  const svg = make('svg', { class: 'fx-svg-defs', width: '0', height: '0', 'aria-hidden': 'true', focusable: 'false' });
+  const filter = make('filter', { id: 'fx-blood-rough', x: '-5%', y: '-20%', width: '110%', height: '220%' });
+  filter.append(
+    make('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.32', numOctaves: '2', seed: '7', result: 'n' }),
+    make('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: '1.3', xChannelSelector: 'R', yChannelSelector: 'G' }),
+  );
+  svg.append(filter);
+  document.body.append(svg);
+}
+
 async function drawFx(block, ctx) {
   const fx = block.fx;
   const characters = block.textSpans?.length
@@ -238,6 +266,7 @@ async function drawFx(block, ctx) {
     : Array.from(ctx.text(block.text),(ch) => ({ch}));
   const chars = characters.map(({ch}) => ch);
   const line = el('span', { class: 'fx-text' });
+  if (fx === 'blood') ensureBloodFilter();
   const p = paintNarrationBox(el('p', { class: `b-narration fx-${fx} ${formatClass(block.format)}`.trim(), 'aria-label': chars.join('') }, line), block.box);
   const caret = fx === 'type' ? el('span', { class: 'fx-caret', 'aria-hidden': 'true' }) : null;
   if (caret) p.append(caret);
@@ -256,9 +285,10 @@ async function drawFx(block, ctx) {
       return;
     }
     count += 1;
-    // 핏방울은 글자 몇 개에만 (늘 같은 자리: 다시 읽어도 같은 모양)
-    const drip = fx === 'blood' && count % 3 === 2 ? ' drip' : '';
-    target.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${drip}${cls ? ' fmt-inline ' + cls : ''}`, 'aria-hidden': 'true', text: ch }));
+    // 핏물은 글자 몇 개에서만, 자리·굵기·길이는 글자마다 달라요 (늘 같은 값: 다시 읽어도 같은 모양)
+    const look = fx === 'blood' ? bloodDripLook(count) : null;
+    target.append(el('span', { class: `fx-ch${animate ? ' in' : ''}${look ? ' drip' : ''}${cls ? ' fmt-inline ' + cls : ''}`, 'aria-hidden': 'true', text: ch,
+      ...(look ? { vars: look } : {}) }));
   };
   if (still) {
     for (const ch of characters) add(ch, false);

@@ -123,3 +123,17 @@ test('3단계 연출은 진짜 3D 물체(문짝·경광등·형광등·조명기
   const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
   for (const name of [...src.matchAll(/'(--color-gl-[a-z0-9-]+)'/g)].map((m) => m[1])) assert.ok(tokens.includes(`${name}:`), name);
 });
+
+test('[피] 핏물은 글자마다 정해진 모양이라, three.js 피가 사라진 뒤 남는 CSS 핏물과 똑같다', async () => {
+  const { bloodDripLook } = await import('../js/reader/blocks/narration.js');
+  const looks = Array.from({ length: 40 }, (_, i) => bloodDripLook(i + 1));
+  assert.deepEqual(looks, Array.from({ length: 40 }, (_, i) => bloodDripLook(i + 1)), '다시 읽어도 같은 모양');
+  const drips = looks.filter(Boolean);
+  assert.ok(drips.length >= 10 && drips.length <= 30, `핏물은 글자 일부에만 (${drips.length})`);
+  for (const look of drips) for (const name of ['--drip-x', '--drip', '--drip-w', '--drip-dur']) assert.ok(look[name], name);
+  const gl = readFileSync(new URL('../js/reader/gl/effects2.js', import.meta.url), 'utf8');
+  for (const name of ['--drip-x', '--drip-w', "'--drip'", '--drip-dur']) assert.ok(gl.includes(name), `three.js도 ${name}를 읽어요`);
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  assert.match(css, /\.fx-blood \{[^}]*filter: url\(#fx-blood-rough\)/);
+  assert.doesNotMatch(css, /--color-fx-blood-glow/);
+});
