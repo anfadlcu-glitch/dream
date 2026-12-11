@@ -19,7 +19,7 @@ const COLORS = {
 export const GL_PARTICLE_KINDS = Object.freeze(Object.keys(KINDS));
 
 const VS = `
-uniform float uT, uLife, uK; uniform vec2 uRes;
+uniform float uT, uLife, uK, uLoop, uSize, uFade; uniform vec2 uRes;
 attribute vec4 aA, aB;
 varying vec2 vUv; varying float vAlpha, vShade, vZ, vSide, vPick, vFlake;
 vec2 rot(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
@@ -28,7 +28,9 @@ void main(){
   float z = aA.z, ph = aB.y * 6.2832;
   float start = aA.w * .45 * uLife, life = mix(.45, .62, aB.x) * uLife;
   float p = (uT - start) / life;
-  vAlpha = step(0., p) * step(p, 1.) * smoothstep(0., .06, p) * smoothstep(1., .88, p) * smoothstep(1., .93, uK);
+  // 계속 날리기(작품 전체 흩날림): 입자마다 시작점을 어긋나게 해서 끊김 없이 되풀이
+  if (uLoop > .5) { life = mix(.45, .62, aB.x) * uLife; p = fract(uT / life + aA.w); }
+  vAlpha = step(0., p) * step(p, 1.) * smoothstep(0., .06, p) * smoothstep(1., .88, p) * smoothstep(1., .93, uK) * uFade;
   p = clamp(p, 0., 1.);
   float x0 = aA.x * 2.3 - 1.15;
   vec2 c = vec2(0.); vec2 sc = vec2(10.); float ang = 0.;
@@ -89,7 +91,7 @@ void main(){
   ang = uT * 2. * (aB.w - .5) + ph;
   vAlpha *= vFlake > .5 ? .8 : (.6 + .4 * sin(uT * 18. * (1. + aB.z) + ph)) * (1. - p * .55);
 #endif
-  vec2 off = rot(position.xy * sc, ang) * 2. / uRes;
+  vec2 off = rot(position.xy * sc * uSize, ang) * 2. / uRes;
   gl_Position = vec4(c + off, 0., 1.);
 }`;
 
@@ -161,12 +163,12 @@ void main(){
   gl_FragColor = vec4(col * a, a);
 }`;
 
-/** look: { glyph, amount, color, ms } — 작가가 정한 모양·양·색, 입자가 날리는 시간 */
+/** look: { glyph, amount, color, ms, size, loop } — 작가가 정한 모양·양·색, 날리는 시간, 크기 배율, 계속 날리기 */
 export const particlesFx = (kind, look = {}) => (THREE, tools) => {
   const glyph = look.glyph ? GLYPH : null;
   const code = glyph ?? KINDS[kind];
   const base = COUNTS[kind] ?? 60;
-  const count = Math.max(4, Math.round(base * (look.amount ?? 1)));
+  const count = Math.max(4, Math.round(base * (look.amount ?? 1) * (look.loop ? 0.6 : 1)));
   const plane = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = plane.index;
@@ -194,7 +196,7 @@ export const particlesFx = (kind, look = {}) => (THREE, tools) => {
   }
   const v4 = (c) => new THREE.Vector4(c[0], c[1], c[2], c[3]);
   const uniforms = {
-    uT: { value: 0 }, uK: { value: 0 }, uLife: { value: (look.ms ?? 4000) / 1000 }, uRes: { value: new THREE.Vector2(1, 1) },
+    uT: { value: 0 }, uK: { value: 0 }, uLoop: { value: look.loop ? 1 : 0 }, uSize: { value: look.size ?? 1 }, uFade: { value: 1 }, uLife: { value: (look.ms ?? 4000) / 1000 }, uRes: { value: new THREE.Vector2(1, 1) },
     uC0: { value: v4(colors[0]) }, uC1: { value: v4(colors[1]) }, uC2: { value: v4(colors[2]) }, uC3: { value: v4(colors[3]) },
     uTint: { value: own && !glyph ? new THREE.Vector4(own[0], own[1], own[2], 1) : new THREE.Vector4(0, 0, 0, 0) },
     uGlyph: { value: texture },
@@ -210,6 +212,8 @@ export const particlesFx = (kind, look = {}) => (THREE, tools) => {
     scene, camera: new THREE.Camera(),
     update(t, dt, w, h, k) {
       uniforms.uT.value = t; uniforms.uK.value = k; uniforms.uRes.value.set(w, h);
+      // 계속 날릴 때는 처음 2초 동안 천천히 나타나고, 글을 가리지 않게 조금 옅게
+      if (look.loop) uniforms.uFade.value = Math.min(1, t / 2) * 0.8;
     },
     dispose() { plane.dispose(); },
   };

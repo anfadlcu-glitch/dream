@@ -10,9 +10,9 @@
 import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
-import { drawCinematic } from '../cinematic.js?v=gl2';
+import { drawCinematic } from '../cinematic.js?v=gl3';
 import { playGl } from '../gl/runtime.js?v=gl2';
-import { GL_PARTICLES } from '../gl/fx.js?v=gl2';
+import { GL_PARTICLES } from '../gl/fx.js?v=gl3';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba } from '../../engine/effect-options.js';
 
 const PARTICLES = {
@@ -54,14 +54,14 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const TINT_ALPHA = { flash: 0.95, 'flash-red': 0.7, whiteout: 1, heartbeat: 0.55, blush: 0.5, bloom: 0.5, spotlight: 0.92, flicker: 1, ink: 0.95 };
 
 /** look: 작가가 정한 모양(이모지)·양·색·길이 */
-function particles(kind, look = {}) {
+export function particles(kind, look = {}) {
   const base = PARTICLES[kind];
   const glyph = fxGlyph(look.glyph);
   const ms = fxMs(look.ms) ?? base.ms;
   const count = Math.round(base.count * (fxAmount(look.amount) ?? 1));
   const color = fxColor(look.color);
   // three.js로 그릴 수 있으면 입체 입자로 (안 되면 아래의 글자 입자)
-  if (playGl(GL_PARTICLES[kind]({ glyph, amount: fxAmount(look.amount) ?? 1, color, ms }), ms + 300)) return ms;
+  if (playGl(GL_PARTICLES[kind]({ glyph, amount: fxAmount(look.amount) ?? 1, color, ms, size: look.size }), ms + 300)) return ms;
   // 그림 입자(비·반딧불 등)에 이모지를 주면 글자 입자로 바꿔 그려요
   const layer = el('div', { class: `fx-particles p-${glyph && !base.glyph ? 'emoji' : kind}`, 'aria-hidden': 'true',
     ...(color ? { vars: { '--fx-p-color': color, '--fx-p-glow': fxRgba(color, 0.6) } } : {}) });
@@ -73,7 +73,7 @@ function particles(kind, look = {}) {
         '--drift': `${rand(-12, 12).toFixed(1)}vw`,
         '--delay': `${rand(0, ms * 0.45).toFixed(0)}ms`,
         '--dur': `${rand(ms * 0.45, ms * 0.6).toFixed(0)}ms`,
-        '--size': `${rand(0.7, 1.4).toFixed(2)}`,
+        '--size': `${(rand(0.7, 1.4) * (look.size ?? 1)).toFixed(2)}`,
         '--spin': `${rand(-200, 200).toFixed(0)}deg`,
       },
     }));

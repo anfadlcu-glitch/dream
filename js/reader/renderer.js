@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=gl2';
+import { DRAWERS } from './blocks/index.js?v=gl3';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -28,11 +28,12 @@ import { knockBeats } from './blocks/narration.js?v=box1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=gl1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
-import { drawCinematic, clearCinematic } from './cinematic.js?v=gl2';
+import { drawCinematic, clearCinematic } from './cinematic.js?v=gl3';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl2';
-import { isGlBlock } from './gl/fx.js?v=gl2';
+import { isGlBlock } from './gl/fx.js?v=gl3';
 let glWarm = false;
-import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl2';
+import { createAmbient } from './ambient-fx.js?v=1';
+import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl3';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
@@ -342,6 +343,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function rainAllowed() {
     return !destroyed && !finished && hasReaderGesture && !document.hidden &&
       !settings.sfxMuted && !settings.reduceMotion && !settings.readAll;
+  }
+
+  // 작품 전체 흩날림: 읽는 화면에서만 (미리보기 칸·연출 끄기·모두 보기에서는 쉬어요)
+  const ambientFx = story.meta.ambient ? createAmbient(story.meta.ambient) : null;
+  function syncAmbient() {
+    ambientFx?.sync(!destroyed && !scroller && !settings.reduceMotion && !settings.readAll &&
+      !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   }
 
   function syncRain() {
@@ -929,6 +937,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (activation?.isTrusted && (activation.type === 'click' ||
       (activation.type === 'submit' && globalThis.navigator?.userActivation?.isActive))) awaken(activation);
     updateProgress();
+    syncAmbient();
     drawSceneTitle(true);
     paintMatchClock();
     setPlace(state.place); // 앞 장면에서 깔린 장소 배경 (세이브에 남아 있음)
@@ -963,6 +972,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (settings.sfxMuted || settings.reduceMotion || settings.readAll) { stopThriller(); radio?.stop(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
       syncRain();
+      syncAmbient();
     },
     refreshOneCut,
     refreshAuto: scheduleAuto, // 읽기 설정에서 자동 진행을 바꿨을 때
@@ -970,6 +980,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     destroy: () => {
       stopYouTubeMusic(root);
       destroyed = true;
+      ambientFx?.stop();
       sceneDark = false;
       paintSceneDark();
       radio?.stop();

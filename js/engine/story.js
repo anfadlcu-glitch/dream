@@ -8,6 +8,7 @@
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
+import { cleanAmbient } from './ambient.js';
 import { cleanNarrationBox } from './narration-box.js?v=1';
 import { blackoutHold } from './blackout.js';
 import { normalizePostitNote } from './postit.js';
@@ -343,6 +344,9 @@ export function prepareStory(raw) {
     genre: GENRES.includes(meta.genre) ? meta.genre : 'free',
   };
   if (story.meta.backgroundSound !== 'rain') delete story.meta.backgroundSound;
+  const ambient = cleanAmbient(meta.ambient);
+  if (ambient) story.meta.ambient = ambient;
+  else delete story.meta.ambient;
   if (meta.theme && !THEMES.includes(meta.theme)) warnings.push(`테마 "${meta.theme}"는 없어서 기본 테마를 썼어요.`);
 
   story.characters = isObject(story.characters) ? story.characters : {};

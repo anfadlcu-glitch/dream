@@ -5,6 +5,7 @@ import { textInput, textArea, selectBox, checkbox, field, smallButton } from '..
 import { THEMES } from '../../engine/story.js';
 import { GENRE_INFO } from '../model.js';
 import { fillText, resolveNames } from '../../engine/names.js';
+import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },
@@ -72,6 +73,19 @@ export function infoView(ctx) {
     '같은 원작 작품끼리 모아 볼 수 있어요. 독자가 찾기 쉽게 정식 이름으로 써 주세요.');
   fandomField.hidden = !FANDOM_CATEGORIES.includes(meta.category);
 
+  // 작품 전체 흩날림: 켜면 작품 처음부터 끝까지 입자가 계속 날려요
+  const ambient = { kind: 'petals', size: 1, amount: 1, ...(meta.ambient ?? {}) };
+  const saveAmbient = () => { if (meta.ambient) meta.ambient = { ...ambient }; ctx.changed(); };
+  const pickList = (table) => Object.entries(table).map(([label, value]) => ({ value: String(value), label }));
+  const ambientOptions = el('div', { class: 'ambient-options' },
+    field('날릴 것', selectBox(AMBIENT_KINDS.map(({ id, label }) => ({ value: id, label })), ambient.kind, (v) => { ambient.kind = v; saveAmbient(); },
+      { 'aria-label': '작품 전체에 날릴 것' })),
+    field('입자 크기', selectBox(pickList(AMBIENT_SIZES), String(ambient.size), (v) => { ambient.size = Number(v); saveAmbient(); },
+      { 'aria-label': '흩날리는 입자 크기' })),
+    field('밀도', selectBox(pickList(AMBIENT_AMOUNTS), String(ambient.amount), (v) => { ambient.amount = Number(v); saveAmbient(); },
+      { 'aria-label': '흩날리는 입자 밀도' }), '독자가 \'연출 효과 끄기\'를 켜면 나오지 않아요. 미리보기 칸 말고 읽기 화면에서 보여요.'));
+  ambientOptions.hidden = !meta.ambient;
+
   updatePreview();
   return el('div', { class: 'view' },
     el('section', { class: 'card' },
@@ -94,6 +108,16 @@ export function infoView(ctx) {
           ctx.changed();
         }, { 'aria-label': '작품 전체 배경음' }), '빗소리가 장면 사이에도 이어져요. 독자는 소리를 끌 수 있어요.'),
       checkbox(meta.hasSound, (v) => { meta.hasSound = v; ctx.changed(); }, '소리가 나오는 작품이에요 (시작 전에 안내창이 떠요)'),
+    ),
+    el('h2', { class: 'section-title', text: '작품 전체 흩날림' }),
+    el('section', { class: 'card' },
+      checkbox(Boolean(meta.ambient), (on) => {
+        if (on) meta.ambient = { ...ambient };
+        else delete meta.ambient;
+        ambientOptions.hidden = !on;
+        ctx.changed();
+      }, '작품 처음부터 끝까지 계속 흩날리게'),
+      ambientOptions,
     ),
     el('h2', { class: 'section-title', text: '드림주 이름 칸' }),
     el('p', { class: 'view-intro', text: '독자가 시작할 때 입력하는 칸이에요. 본문에 {이름}, {이름:은}처럼 쓰면 바뀌어요. 칸을 모두 지우면 이름 입력 없이 바로 시작해요(일반 글).' }),

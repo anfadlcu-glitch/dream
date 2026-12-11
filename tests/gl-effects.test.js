@@ -57,3 +57,22 @@ test('입자 셰이더에 음수에서 깨지는 pow(음수)를 쓰지 않는다
   const src = readFileSync(new URL('../js/reader/gl/particles.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /pow\(q\.x/);
 });
+
+test('작품 전체 흩날림: 종류·크기·밀도를 확인해서 저장하고, 이상한 값은 고치거나 지운다', async () => {
+  const { cleanAmbient, AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } = await import('../js/engine/ambient.js');
+  assert.equal(AMBIENT_KINDS.length, 12);
+  assert.deepEqual(cleanAmbient({ kind: 'petals', size: AMBIENT_SIZES.크게, amount: AMBIENT_AMOUNTS.많이 }), { kind: 'petals', size: 1.5, amount: 1.7 });
+  assert.deepEqual(cleanAmbient({ kind: 'snow', size: 99, amount: -1 }), { kind: 'snow', size: 2, amount: 0.3 });
+  assert.deepEqual(cleanAmbient({ kind: 'snow' }), { kind: 'snow', size: 1, amount: 1 });
+  assert.equal(cleanAmbient({ kind: 'flash' }), null); // 덮개 효과는 계속 날릴 수 없음
+  assert.equal(cleanAmbient('petals'), null);
+  const story = (meta) => prepareStory({ ...parseStory('# 1화\n시작.').story, meta: { title: 't', ...meta } }).story;
+  assert.deepEqual(story({ ambient: { kind: 'leaves', size: 0.6, amount: 0.5 } }).meta.ambient, { kind: 'leaves', size: 0.6, amount: 0.5 });
+  assert.equal('ambient' in story({ ambient: { kind: 'nope' } }).meta, false);
+});
+
+test('작품 전체 흩날림은 미리보기 칸·연출 끄기·모두 보기에서 쉬고, 나가면 멈춘다', () => {
+  const src = readFileSync(new URL('../js/reader/renderer.js', import.meta.url), 'utf8');
+  assert.match(src, /ambientFx\?\.sync\(!destroyed && !scroller && !settings\.reduceMotion && !settings\.readAll/);
+  assert.match(src, /destroyed = true;\n\s*ambientFx\?\.stop\(\);/);
+});

@@ -4,7 +4,7 @@
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
 import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
-import { drawEffect } from './effect.js?v=gl2';
+import { drawEffect } from './effect.js?v=gl3';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { officialDoc } from './desktop.js?v=3';
 

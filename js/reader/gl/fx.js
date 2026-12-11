@@ -1,6 +1,6 @@
 // 어떤 연출을 three.js로 그리는지 한곳에 모아 둬요. 여기 없는 연출은 원래 CSS로 그려요.
 import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=1';
-import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=1';
+import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */
 export const GL_SCREEN = Object.freeze({ 'rain-glass': rainGlass, 'dust-light': dustLight });
