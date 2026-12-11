@@ -6,7 +6,7 @@ import { FONTS, normalizeReaderFont } from './font-options.js';
 import { TEXT_INKS, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { textSizeStepper } from './text-size-stepper.js?v=1';
 import { el, confirmButton } from './dom.js';
-import { fillText } from '../engine/names.js';
+import { fillText, resolveNames, NAME_MAX_LENGTH } from '../engine/names.js';
 import { SLOT_COUNT } from '../engine/saves.js';
 import { installmentMode } from '../engine/series.js';
 
@@ -65,7 +65,7 @@ export function storageWarning() {
 
 // ── 타이틀 화면 ──
 
-export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onContinue = null, resumeNotice = null, onLoad, onCollection, onMotion, onText, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
+export function titleScreen({ story, seen, persistent, hasSaves, settings, onStart, onContinue = null, resumeNotice = null, onLoad, onCollection, onMotion, onText, onName = null, soundChoice = null, top = null, cover = null, bottom = null, eyebrow = '인터랙티브 소설' }) {
   const total = installmentMode(story) === 'standalone' ? Object.keys(story.endings).length : 0;
   return el('div', { class: 'screen title-screen' },
     top,
@@ -77,7 +77,6 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
     story.meta.warnings.length
       ? el('ul', { class: 'tags', 'aria-label': '주의 태그' }, story.meta.warnings.map((w) => el('li', { class: 'tag warn', text: `⚠ ${w}` })))
       : null,
-    story.meta.hasSound ? el('p', { class: 'tag', text: '🔊 소리가 있는 작품' }) : null,
     resumeNotice ? el('p', { class: 'warn-banner', role: 'note', text: resumeNotice }) : null,
     el('div', { class: 'menu-buttons' },
       onContinue ? el('button', { class: 'btn primary big', type: 'button', text: '이어 읽기', onclick: onContinue }) : null,
@@ -85,6 +84,12 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
       hasSaves ? el('button', { class: 'btn', type: 'button', text: '저장한 곳 불러오기', onclick: onLoad }) : null, // 저장이 없으면 누를 수 없는 단추는 숨김
       total ? el('button', { class: 'btn', type: 'button', text: `엔딩 도감 (${seen.length}/${total})`, onclick: onCollection }) : null,
     ),
+    onName || soundChoice ? el('div', { class: 'text-settings-btn', role: 'group', 'aria-label': '독자 설정' },
+      onName ? el('button', { class: 'btn ghost small', type: 'button', text: '이름 바꾸기', onclick: onName }) : null,
+      soundChoice ? el('button', { class: 'btn ghost small', type: 'button', text:
+        soundChoice.state === 'on' ? '소리 끄기' : soundChoice.state === 'muted' ? '소리 켜기' : '소리 설정',
+        onclick: soundChoice.onClick }) : null,
+    ) : null,
     motionToggle(settings, onMotion),
     onText ? el('button', { class: 'btn ghost small text-settings-btn', type: 'button', text: '가 글자 크기·글꼴 바꾸기', onclick: onText }) : null,
     persistent ? null : storageWarning(),
@@ -93,10 +98,12 @@ export function titleScreen({ story, seen, persistent, hasSaves, settings, onSta
 }
 
 // ── 소리 고지 ──
-export function soundNotice(onOk) {
-  return openSheet('소리 안내', (close) => [
-    el('p', { class: 'sheet-text', text: '🔊 이 작품에는 소리가 나오는 장면이 있어요. 주변 환경과 이어폰을 확인해 주세요.' }),
-    el('button', { class: 'btn primary big', type: 'button', text: '확인했어요', onclick: (event) => { close(); onOk(event); } }),
+export function soundNotice(onChoose) {
+  const choose = (close, enabled) => (event) => { close(); onChoose(enabled, event); };
+  return openSheet('소리 설정', (close) => [
+    el('p', { class: 'sheet-text', text: '이 작품에는 소리가 나와요. 선택은 이 브라우저에 저장되며 읽는 중에도 바꿀 수 있어요.' }),
+    el('button', { class: 'btn primary big', type: 'button', text: '무음으로 읽기', onclick: choose(close, false) }),
+    el('button', { class: 'btn', type: 'button', text: '소리 켜고 읽기', onclick: choose(close, true) }),
   ]);
 }
 
@@ -115,29 +122,25 @@ export function readingModeNotice(mode, alreadyMatches, onChoose) {
 }
 
 // ── 이름 입력 ──
-export function nameScreen({ story, lastNames, onSubmit, onBack }) {
-  const fields = story.reader.fields;
-  const inputs = {};
+export function nameScreen({ story, lastNames, askFor = null, edit = false, onSubmit, onBack }) {
+  const fields = Object.entries(story.reader.fields).filter(([key]) => !askFor || askFor.includes(key));
+  const inputs = Object.create(null);
   const preview = el('p', { class: 'name-preview', 'aria-live': 'polite' });
 
-  const current = () => {
-    const out = {};
-    for (const [key, def] of Object.entries(fields)) out[key] = inputs[key].value.trim() || def.default || key;
-    return out;
-  };
+  const current = () => Object.fromEntries(fields.map(([key]) => [key, inputs[key].value]));
   const updatePreview = () => {
-    const n = current();
+    const n = resolveNames(story, { ...lastNames, ...current() });
     // 조사가 어떻게 바뀌는지 미리 보여 줌
     const sample = story.reader.preview ?? '"{이름:아}, 같이 가자." {이름:은} 고개를 끄덕였다.';
     preview.textContent = fillText(sample, { names: n });
   };
 
   const form = el('form', { class: 'screen name-screen', novalidate: true },
-    el('h1', { class: 'screen-title', text: '이름을 정해 주세요' }),
-    el('p', { class: 'screen-sub', text: '본문 속 주인공 이름이 바뀌어요. 비워 두면 기본 이름을 써요.' }),
-    Object.entries(fields).map(([key, def]) => {
+    el('h1', { class: 'screen-title', text: edit ? '이름 바꾸기' : '이름을 정해 주세요' }),
+    el('p', { class: 'screen-sub', text: '이 브라우저에서 기억해요. 비워 두면 각 작품의 기본 이름을 써요.' }),
+    fields.map(([key, def]) => {
       const input = el('input', {
-        type: 'text', name: key, maxlength: 12, autocomplete: 'off', enterkeyhint: 'next',
+        type: 'text', name: key, maxlength: NAME_MAX_LENGTH, autocomplete: 'off', enterkeyhint: 'next',
         placeholder: def.default ?? '', value: lastNames?.[key] ?? '',
       });
       input.addEventListener('input', updatePreview);
@@ -148,14 +151,12 @@ export function nameScreen({ story, lastNames, onSubmit, onBack }) {
       );
     }),
     el('div', { class: 'preview-box' }, el('span', { class: 'preview-label', text: '미리보기' }), preview),
-    el('button', { class: 'btn primary big', type: 'submit', text: '이 이름으로 시작' }),
+    el('button', { class: 'btn primary big', type: 'submit', text: edit ? '이 이름 저장' : '이 이름으로 시작' }),
     el('button', { class: 'btn ghost', type: 'button', text: '← 돌아가기', onclick: onBack }),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const raw = {};
-    for (const key of Object.keys(fields)) raw[key] = inputs[key].value;
-    onSubmit(raw, e);
+    onSubmit(current(), e);
   });
   updatePreview();
   return form;
@@ -257,13 +258,14 @@ export function textSettingsSheet({ settings, onChange, scrollOnly = false }) {
   ]);
 }
 
-export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onNotebook = null, onBoard = null, onStuck = null }) {
+export function menuSheet({ settings, onSave, onLoad, onCollection, onRestart, onTitle, onMotion, onText, onName = null, onNotebook = null, onBoard = null, onStuck = null }) {
   return openSheet('메뉴', (close) => [
     el('div', { class: 'menu-grid' },
       tile('저장', () => { close(); onSave(); }),
       tile('불러오기', () => { close(); onLoad(); }),
       onCollection ? tile('엔딩 도감', () => { close(); onCollection(); }) : null,
       tile('읽기 설정', () => { close(); onText(); }),
+      onName ? tile('이름 바꾸기', () => { close(); onName(); }) : null,
       onNotebook ? tile('수첩', () => { close(); onNotebook(); }) : null,
       onBoard ? tile('추리 보드', () => { close(); onBoard(); }) : null,
     ),
