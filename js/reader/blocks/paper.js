@@ -14,6 +14,14 @@ import { el } from '../dom.js';
 
 /** 쪽지를 이만큼(px) 이상 끌면 펼쳐짐 */
 export const NOTE_OPEN_PX = 70;
+export const NOTE_GENTLE_PX = 20;
+const NOTE_TAP_PX = 9;
+
+/** 일상 쪽지에선 짧은 탭이나 가볍게 미는 동작이면 열려요. */
+export function gentleNoteOpens(dx, dy, travel) {
+  const distance = Math.hypot(dx, dy);
+  return travel <= NOTE_TAP_PX || distance >= NOTE_GENTLE_PX;
+}
 /** 구겨진 종이: 한 번 잡아당기거나, 여러 번 문질러 풀 수 있는 거리(px) */
 export const CRUMPLE_PULL_PX = 106;
 export const CRUMPLE_RUB_PX = 170;
@@ -33,8 +41,8 @@ export function dragAlong(direction, dx, dy) {
 }
 
 /** 계속 버튼 (열기 전에는 숨김) */
-function continueButton(ctx, getExtra, { hidden = true } = {}) {
-  const button = el('button', { class: 'btn primary paper-next', type: 'button', text: '계속 읽기', hidden });
+function continueButton(ctx, getExtra, { hidden = true, text = '계속 읽기' } = {}) {
+  const button = el('button', { class: 'btn primary paper-next', type: 'button', text, hidden });
   button.addEventListener('click', () => {
     button.disabled = true;
     ctx.onChoose(0, getExtra());
@@ -55,33 +63,43 @@ function feedback(ctx, ms = 110) {
 export function drawNote(block, ctx) {
   const direction = ARROWS[block.direction] ? block.direction : 'right';
   const title = ctx.text(block.title ?? '');
+  const gentle = block.gesture === 'gentle';
+  const instruction = gentle ? '살짝 밀거나 눌러서 펼치기' : `${DIRECTION_WORDS[direction]}으로 끌어서 펼치기`;
+  const motionOff = ctx.reduceMotion || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const flap = el('div', { class: 'note-flap', 'aria-hidden': 'true' },
     el('div', { class: 'flap-face front paper' },
       title ? el('p', { class: 'note-title', text: title }) : null,
-      el('span', { class: 'note-hint', text: `${ARROWS[direction]} ${DIRECTION_WORDS[direction]}으로 끌어서 펼치기` }),
+      gentle ? el('i', { class: 'note-crease', 'aria-hidden': 'true' }) : el('span', { class: 'note-hint', text: `${ARROWS[direction]} ${instruction}` }),
     ),
     el('div', { class: 'flap-face back paper' }),
   );
   const inner = el('div', { class: 'note-inner paper' }, el('p', { class: 'note-text', text: ctx.text(block.text ?? '') }));
   const stage = el('div', {
     class: 'paper-zone note-stage', tabindex: '0', role: 'button',
-    'aria-label': `접힌 쪽지${title ? ` "${title}"` : ''}. ${DIRECTION_WORDS[direction]}으로 끌거나 Enter를 눌러 펼치기`,
+    'aria-label': `접힌 쪽지${title ? ` "${title}"` : ''}. ${gentle ? instruction : `${DIRECTION_WORDS[direction]}으로 끌거나 Enter를 눌러 펼치기`}`,
   }, inner, flap);
-  const box = el('section', { class: `b-paper b-note dir-${direction}` }, stage);
+  const box = el('section', { class: `b-paper b-note dir-${direction}${gentle ? ' gentle-note' : ''}` }, stage);
+  const gentleHint = gentle ? el('p', { class: 'paper-hint', text: instruction }) : null;
+  if (gentle) stage.setAttribute('aria-expanded', 'false');
 
   if (ctx.chosen !== undefined) { // 불러오기: 펼친 모습 그대로
     box.classList.add('open', 'settled');
     stage.removeAttribute('tabindex');
     stage.removeAttribute('role');
+    stage.removeAttribute('aria-expanded');
     ctx.append(box);
     return 1;
   }
 
   let opened = false;
   let misses = 0;
-  const next = continueButton(ctx, () => ({ opened }));
+  const nextLabel = gentle && typeof block.nextText === 'string' ? ctx.text(block.nextText.trim().slice(0, 40)) : '';
+  const next = continueButton(ctx, () => ({ opened }), { text: nextLabel || '계속 읽기' });
   const fallback = fallbackButton('눌러서 펼치기', () => open());
+  if (gentleHint) box.append(gentleHint);
   box.append(fallback, next);
+  let settleTimer;
+  ctx.onDispose?.(() => clearTimeout(settleTimer));
 
   const setFold = (v) => stage.style.setProperty('--fold', String(v));
   function open() {
@@ -94,12 +112,21 @@ export function drawNote(block, ctx) {
     stage.setAttribute('aria-label', '펼친 쪽지');
     inner.removeAttribute('aria-hidden');
     fallback.hidden = true;
-    setTimeout(() => {
+    if (gentleHint) gentleHint.hidden = true;
+    if (gentle) stage.setAttribute('aria-expanded', 'true');
+    const settle = () => {
       box.classList.add('settled');
+      if (gentle) {
+        stage.removeAttribute('tabindex');
+        stage.removeAttribute('role');
+        stage.removeAttribute('aria-expanded');
+      }
       next.hidden = false;
       ctx.scroll();
       next.focus({ preventScroll: true });
-    }, ctx.reduceMotion ? 0 : 650);
+    };
+    if (gentle && motionOff) settle();
+    else settleTimer = setTimeout(settle, motionOff ? 0 : (gentle ? 490 : 650));
   }
   function miss() {
     misses += 1;
@@ -115,21 +142,34 @@ export function drawNote(block, ctx) {
 
   let start = null;
   stage.addEventListener('pointerdown', (e) => {
-    if (opened) return;
-    start = { x: e.clientX, y: e.clientY };
+    if (opened || start || e.isPrimary === false || e.button > 0) return;
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId, travel: 0 };
     stage.setPointerCapture?.(e.pointerId);
     stage.classList.add('dragging');
   });
   stage.addEventListener('pointermove', (e) => {
-    if (!start || opened) return;
-    const { along } = dragAlong(direction, e.clientX - start.x, e.clientY - start.y);
-    setFold(Math.max(0, Math.min(along / (NOTE_OPEN_PX * 2.2), 0.45))); // 끄는 만큼 살짝 들림
+    if (!start || opened || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const distance = Math.hypot(dx, dy);
+    start.travel = Math.max(distance, start.travel);
+    if (gentle) {
+      if (!motionOff) setFold(Math.min(distance / 92, 0.56));
+    } else {
+      const { along } = dragAlong(direction, dx, dy);
+      setFold(Math.max(0, Math.min(along / (NOTE_OPEN_PX * 2.2), 0.45))); // 끄는 만큼 살짝 들림
+    }
   });
   const end = (e) => {
-    if (!start || opened) return;
-    const { along, cross } = dragAlong(direction, e.clientX - start.x, e.clientY - start.y);
+    if (!start || opened || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const travel = Math.max(start.travel, Math.hypot(dx, dy));
+    const { along, cross } = dragAlong(direction, dx, dy);
     start = null;
     stage.classList.remove('dragging');
+    if (gentle) {
+      if (gentleNoteOpens(dx, dy, travel)) return open();
+      return setFold(0);
+    }
     if (along >= NOTE_OPEN_PX && along > cross) return open();
     setFold(0);
     if (-along > 24 || (cross > 30 && cross > along)) shake(); // 틀린 방향
@@ -141,7 +181,16 @@ export function drawNote(block, ctx) {
     }
   };
   stage.addEventListener('pointerup', end);
-  stage.addEventListener('pointercancel', () => { start = null; stage.classList.remove('dragging'); setFold(0); });
+  stage.addEventListener('pointercancel', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    start = null;
+    stage.classList.remove('dragging');
+    setFold(0);
+  });
+  if (gentle) stage.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.detail === 0) open(); // assistive activation; physical taps already resolve on pointerup
+  });
   stage.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();

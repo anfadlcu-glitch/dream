@@ -1,0 +1,28 @@
+/* 가벼운 쪽지: 매끈한 종이 한 장과 끼워 넣은 삼각 접힘. 기존 방향 퍼즐은 그대로. */
+.gentle-note .note-stage { width: min(82%, 272px); min-height: 138px; }
+.gentle-note .note-inner { min-height: 138px; background-color: var(--color-paper); }
+.gentle-note .note-flap { transition: transform 470ms cubic-bezier(.19,.7,.22,1); }
+.gentle-note .note-stage.dragging .note-flap { transition: none; }
+.gentle-note .flap-face.front { isolation: isolate; overflow: hidden; background-color: var(--color-paper); }
+.gentle-note .flap-face.front::before,
+.gentle-note .flap-face.front::after,
+.gentle-note .note-crease { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.gentle-note .flap-face.front::before {
+  clip-path: polygon(0 0, 100% 0, 58% 68%);
+  background: linear-gradient(151deg, transparent 27%, var(--color-paper-edge) 108%);
+  background-color: color-mix(in srgb, var(--color-paper) 95%, var(--color-paper-ink));
+}
+.gentle-note .flap-face.front::after {
+  clip-path: polygon(0 100%, 0 3%, 60% 72%, 100% 36%, 100% 100%);
+  background: linear-gradient(12deg, var(--color-paper) 20%, var(--color-paper-back) 114%);
+  opacity: .95;
+}
+.gentle-note .note-crease {
+  z-index: 1;
+  background: linear-gradient(150deg, transparent 10%, var(--color-paper-shadow) 110%);
+  clip-path: polygon(58% 67%, 100% 31%, 100% 60%, 83% 75%);
+}
+.gentle-note .note-title { position: relative; z-index: 2; margin-top: 2.4rem; font-weight: 600; font-size: .9rem; }
+.gentle-note .note-text { font-size: 1rem; font-weight: 500; }
+body.reduce-motion .gentle-note .note-flap { transition: none; }
+@media (prefers-reduced-motion: reduce) { .gentle-note .note-flap { transition: none; } }
