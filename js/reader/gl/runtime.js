@@ -1,0 +1,151 @@
+// three.js(WebGL)로 그리는 화면 연출의 공용 무대.
+// - three.js는 연출이 필요한 작품에서만 뒤늦게 불러와요 (약 680KB).
+// - 아직 못 불러왔거나 WebGL이 안 되는 기기에서는 glReady()가 false → 원래 CSS 연출을 그대로 써요.
+// - 캔버스 하나를 화면 맨 위에 깔고, 연출 여러 개를 한 캔버스에 같이 그려요. 터치는 막지 않아요.
+// 색은 css/tokens.css의 변수만 읽어요 (tokenColor).
+
+const THREE_URL = '../../vendor/three/three-0.170.0.module.min.js';
+
+/** @type {any} */
+let THREE = null;
+/** @type {Promise<any>|null} */
+let loading = null;
+let supported = null;
+
+export function glSupported() {
+  if (supported != null) return supported;
+  try {
+    const probe = document.createElement('canvas');
+    supported = Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
+  } catch { supported = false; }
+  return supported;
+}
+
+/** 미리 불러오기. 실패해도 조용히 CSS 연출로 남아요. */
+export function warmGl() {
+  if (loading || !glSupported()) return loading;
+  loading = import(THREE_URL).then((mod) => { THREE = mod; return mod; }, () => { supported = false; return null; });
+  return loading;
+}
+
+export const glReady = () => Boolean(THREE) && supported !== false;
+
+/* ---------- 색: 토큰 → [r,g,b,a] (0~1) ---------- */
+let probe2d = null;
+export function cssColor(value, fallback = [1, 1, 1, 1]) {
+  if (!value) return fallback;
+  try {
+    probe2d ??= document.createElement('canvas').getContext('2d');
+    probe2d.fillStyle = '#000';
+    probe2d.fillStyle = String(value).trim();
+    const out = String(probe2d.fillStyle);
+    if (out.startsWith('#')) {
+      const n = parseInt(out.slice(1), 16);
+      return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1];
+    }
+    const m = out.match(/[\d.]+/g)?.map(Number) ?? [];
+    return [m[0] / 255, m[1] / 255, m[2] / 255, m[3] ?? 1];
+  } catch { return fallback; }
+}
+export function tokenColor(name, fallback) {
+  const value = getComputedStyle(document.body ?? document.documentElement).getPropertyValue(name);
+  return cssColor(value, fallback);
+}
+
+/* ---------- 무대 ---------- */
+let renderer = null, canvas = null, frame = 0, last = 0;
+const acts = new Set();
+
+function ensureStage() {
+  if (renderer) return renderer;
+  canvas = document.createElement('canvas');
+  canvas.className = 'gl-fx';
+  canvas.setAttribute('aria-hidden', 'true');
+  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+  renderer.setClearColor(0x000000, 0);
+  renderer.autoClear = false;
+  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    for (const act of [...acts]) act.stop();
+    renderer?.dispose(); renderer = null; canvas?.remove(); canvas = null; supported = false;
+  });
+  return renderer;
+}
+
+function tick(now) {
+  frame = 0;
+  if (!renderer || !acts.size) return;
+  const w = innerWidth, h = innerHeight;
+  const size = renderer.getSize(new THREE.Vector2());
+  if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
+  const dt = Math.min(0.05, (now - (last || now)) / 1000);
+  last = now;
+  renderer.clear();
+  for (const act of [...acts]) {
+    const t = (now - act.start) / 1000;
+    if (t * 1000 >= act.ms) { act.stop(); continue; }
+    try {
+      act.fx.update(t, dt, w, h, t * 1000 / act.ms);
+      renderer.render(act.fx.scene, act.fx.camera);
+    } catch { act.stop(); }
+  }
+  if (acts.size) frame = requestAnimationFrame(tick);
+}
+
+/**
+ * 연출 하나를 틀어요. make(THREE, tools)는 { scene, camera, update(t, dt, w, h, k), dispose? }를 돌려줘요.
+ * k는 0→1 진행도. 돌려주는 값은 { remove() } — 예전 CSS 덮개처럼 지울 수 있어요.
+ * @returns {{ remove(): void } | null}
+ */
+export function playGl(make, ms) {
+  if (!glReady()) return null;
+  let fx;
+  try {
+    ensureStage();
+    fx = make(THREE, { tokenColor, cssColor, textureFromCanvas });
+  } catch { return null; }
+  if (!canvas.isConnected) document.body.append(canvas);
+  const act = {
+    fx, ms, start: performance.now(),
+    stop() {
+      if (!acts.delete(act)) return;
+      try { disposeScene(fx); } catch { /* 이미 정리됨 */ }
+      if (!acts.size) { renderer?.clear(); canvas?.remove(); last = 0; }
+    },
+  };
+  acts.add(act);
+  if (!frame) frame = requestAnimationFrame(tick);
+  return { remove: () => act.stop() };
+}
+
+function textureFromCanvas(source) {
+  const texture = new THREE.CanvasTexture(source);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function disposeScene(fx) {
+  fx.dispose?.();
+  fx.scene.traverse((obj) => {
+    obj.geometry?.dispose();
+    const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (const mat of mats) {
+      for (const u of Object.values(mat.uniforms ?? {})) u?.value?.isTexture && u.value.dispose();
+      mat.map?.dispose(); mat.dispose();
+    }
+  });
+}
+
+/** 작품 안에 three.js 연출이 하나라도 있으면 미리 불러와요. */
+export function storyWantsGl(story, isGlBlock) {
+  let found = false;
+  const walk = (node) => {
+    if (found || !node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (isGlBlock(node)) { found = true; return; }
+    for (const value of Object.values(node)) if (value && typeof value === 'object') walk(value);
+  };
+  walk(story?.scenes);
+  return found;
+}

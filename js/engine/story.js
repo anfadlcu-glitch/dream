@@ -17,14 +17,14 @@ import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
-import { CUT_PRESETS } from './cut-presets.js';
+import { CUT_PRESETS } from './cut-presets.js?v=gl1';
 import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
 import { cleanDeposit } from './deposit.js?v=currency1';
 import { resolveSoundEffect } from './sound-names.js?v=dep1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
-import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
+import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount } from './effect-options.js';
 import { screenFx } from './screen-fx.js';

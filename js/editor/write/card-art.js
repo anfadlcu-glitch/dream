@@ -21,6 +21,8 @@ const ART = {
   'screen:emergency-sweep': ['c', 'beam', NIGHT, '#ff3b3b'],
   'screen:lamp-afterglow': ['c', 'glow', NIGHT, '#ffcf7a'],
   'screen:film-leak': ['c', 'leak', '#221a16', '#ff8a5c'],
+  'screen:rain-glass': ['s', '╲', '#2e3a4c', '#cfe3ff'],
+  'screen:dust-light': ['c', 'beam', '#1d1712', '#ffe3a8'],
   'screen:passing-shadow': ['c', 'shadow', MIST, '#2b2733'],
   // ── 입자 ──
   'effect:rain': ['s', '╱', '#2e3a4c', '#9cc4ff'],
@@ -62,6 +64,8 @@ const ART = {
   'cut:date': ['i', '📅', '#fff4e0'],
   'cut:quiet': ['t', 'plain', '#f2f2f4', '#8a8a94', '……'],
   'cut:eyelids': ['c', 'lids', '#1a1416', '#ffd7c2'],
+  'cut:burn': ['c', 'glow', '#1e1512', '#ff8a3d'],
+  'cut:page': ['t', 'plain', PAPER, '#3a3340', '다음 장'],
   'cut:dissolve': ['t', 'ghost', '#f3eff8', '#5b4d7a', '꿈이었다'],
   // ── 글자 연출 ──
   'fx:sound': ['a', '🔊', '#ece9f7'],

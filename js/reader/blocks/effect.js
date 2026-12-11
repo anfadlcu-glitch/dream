@@ -9,8 +9,8 @@
  */
 import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
-import { cinematicEffect } from '../../engine/screen-effects.js';
-import { drawCinematic } from '../cinematic.js';
+import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
+import { drawCinematic } from '../cinematic.js?v=gl1';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba } from '../../engine/effect-options.js';
 
 const PARTICLES = {

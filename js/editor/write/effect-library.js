@@ -1,8 +1,8 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
+import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
-import { CUT_PRESETS } from '../../engine/cut-presets.js';
+import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxfree2';
 import { TOOL_GROUPS } from './groups.js?v=dep1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
@@ -10,7 +10,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=scenedark1';
+import { cardArt } from './card-art.js?v=gl1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -118,6 +118,10 @@ const SYNONYMS = {
   image: '이미지 업로드 회전 지그소 흐림 블러',
   'cut:eyelids': '장면 전환 잠 눈 뜨기 기절',
   'cut:dissolve': '장면 전환 회상 꿈 페이드 디졸브',
+  'cut:burn': '장면 전환 불 타는 편지 재 태우기 화재',
+  'cut:page': '장면 전환 책 페이지 넘김 다음 화 종이',
+  'screen:rain-glass': '비 창문 유리 물방울 김 서림 밤',
+  'screen:dust-light': '빛 햇살 먼지 창고 문 열림 조명 빛줄기',
 };
 const RECOMMENDED = ['fx:type', 'talk:face', 'cut:eyelids', 'screen:door-gap', 'sound:knock', 'paper:crumple', 'flow:choice'];
 const fold = (value) => String(value ?? '').normalize('NFKC').toLocaleLowerCase('ko-KR').replace(/[^\p{L}\p{N}]/gu, '');

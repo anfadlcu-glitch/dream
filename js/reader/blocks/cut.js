@@ -1,7 +1,9 @@
 // 화면 전환은 진행을 막지 않고, 본문 화면 위의 짧은 시각효과만 관리합니다.
 import { el } from '../dom.js';
 
-import { CUT_PRESETS } from '../../engine/cut-presets.js';
+import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
+import { playGl } from '../gl/runtime.js?v=gl1';
+import { GL_CUTS } from '../gl/fx.js?v=gl1';
 
 const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();
@@ -60,6 +62,13 @@ export function drawCut(block, ctx) {
     return;
   }
 
+  const scroller = ctx.cutScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
+  const gl = !scroller && !text && GL_CUTS[style] ? playGl(GL_CUTS[style](), DURATION[style]) : null;
+  if (gl) {
+    track(ctx.stage, { layer: gl }, DURATION[style]);
+    ctx.playOnce?.();
+    return;
+  }
   const layer = layerFor(style, ctx);
   if (text) layer.append(el('p', { class: 'cut-date-label', text }));
   ctx.stage.append(layer);

@@ -7,4 +7,6 @@ export const CUT_PRESETS = Object.freeze([
   { id: 'quiet', label: '정적', duration: 520, desc: '다음 문장 앞에 하얀 여백을 잠깐 둘 때', example: '그 순간, 옆방의 소리가 들리지 않았다.' },
   { id: 'eyelids', label: '눈뜨기', duration: 780, fresh: true, desc: '감겼던 눈이 위아래로 천천히 열려요. 잠이나 기절에서 깰 때.', example: '천장에 붙은 비상등이 가장 먼저 보였다.' },
   { id: 'dissolve', label: '잔상', duration: 1060, fresh: true, desc: '옅은 막이 천천히 걷혀요. 회상에서 현실로 돌아올 때.', example: '아까 들었던 목소리가 아직 귀에 남아 있었다.' },
+  { id: 'burn', label: '불탐', duration: 1700, fresh: true, desc: '화면이 종이처럼 모서리부터 타들어가며 다음 장면이 드러나요.', example: '편지는 재가 되어 흩어졌다.' },
+  { id: 'page', label: '책장', duration: 1400, fresh: true, desc: '종이 한 장이 말리며 넘어가요. 화나 장이 바뀔 때.', example: '다음 날 아침, 알람이 세 번 울렸다.' },
 ].map((entry) => Object.freeze(entry)));

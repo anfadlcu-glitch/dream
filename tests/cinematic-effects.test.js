@@ -6,10 +6,12 @@ import { parseStory } from '../js/editor/parser.js';
 import { needsReadingBeat } from '../js/engine/reading-beat.js';
 import { effectResults, wrapScreenLine } from '../js/editor/write/effect-library.js';
 
-test('six cinematics are discoverable, parse standalone or on a narration beat, and retain their labels on load', () => {
-  assert.equal(CINEMATIC_EFFECTS.length, 6);
+test('eight cinematics are discoverable, parse standalone or on a narration beat, and retain their labels on load', () => {
+  assert.equal(CINEMATIC_EFFECTS.length, 8);
+  // three.js로 그리는 두 연출(빗물 유리창·빛과 먼지)만 조금 길어요
+  const long = new Set(['rain-glass', 'dust-light']);
   for (const { id, label, example, ms } of CINEMATIC_EFFECTS) {
-    assert.ok(ms < 1600);
+    assert.ok(ms <= (long.has(id) ? 3200 : 1600));
     assert.equal(readCinematicEffect(label.replace(/ /g, '')).id, id);
     assert.ok(INLINE_SCREEN_EFFECTS.includes(id));
     assert.ok(effectResults('screen', label).some((x) => x.id === `screen:${id}`));

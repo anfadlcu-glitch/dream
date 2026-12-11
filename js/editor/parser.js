@@ -113,16 +113,18 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
-import { CUT_PRESETS } from '../engine/cut-presets.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=scenedark1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=gl1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
-import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneModeEffect } from '../engine/scene-mode.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';

@@ -1,6 +1,8 @@
 // Visual accents never capture taps or block progress. One active accent per reader.
 import { el } from './dom.js';
 import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
+import { playGl } from './gl/runtime.js?v=gl1';
+import { GL_SCREEN } from './gl/fx.js?v=gl1';
 
 // 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
 const TINT = {
@@ -18,7 +20,7 @@ export function clearCinematic(stage) {
   if (!current) return;
   active.delete(stage);
   clearTimeout(current.timer);
-  current.scroller?.removeEventListener('scroll', current.fit);
+  if (current.fit) current.scroller?.removeEventListener('scroll', current.fit);
   current.layer.remove();
 }
 
@@ -31,6 +33,16 @@ export function drawCinematic(effect, ctx, look = {}) {
   const scroller = ctx.cinematicScroller;
   const ms = fxMs(look.ms) ?? effect.ms;
   const color = fxColor(look.color);
+  // three.js로 그릴 수 있으면 그쪽으로 (미리보기 칸 안에서는 원래 CSS 그대로)
+  const gl = !scroller && GL_SCREEN[effect.id] ? playGl(GL_SCREEN[effect.id]({ color }), ms) : null;
+  if (gl) {
+    const current = { layer: gl, scroller: null, fit: null, timer: setTimeout(() => {
+      if (active.get(stage)?.layer === gl) clearCinematic(stage);
+    }, ms) };
+    active.set(stage, current);
+    ctx.playOnce?.();
+    return;
+  }
   const tint = color ? Object.fromEntries((TINT[effect.id] ?? []).map(([name, alpha]) => [name, fxRgba(color, alpha)])) : {};
   const children = effect.id === 'cctv-skip'
     ? [el('i', { class: 'cine-cctv-frame' }), el('span', { class: 'cine-camera', text: 'CCTV' }),

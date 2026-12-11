@@ -1330,6 +1330,27 @@
   --color-cine-rec-strip: rgb(24 36 41 / .18);
 }
 
+/* three.js 화면 연출 (js/reader/gl). 셰이더가 이 값을 읽어 그려요. 투명도까지 그대로 써요. */
+:root {
+  --color-gl-fog: rgb(214 222 232 / .78);        /* 빗물 유리창: 김 서림 */
+  --color-gl-glint: rgb(255 255 255 / .85);      /* 물방울 아래쪽 반짝임 */
+  --color-gl-drop-shade: rgb(30 38 52 / .42);    /* 물방울 위쪽 그늘 */
+  --color-gl-dim: rgb(28 20 12 / .72);           /* 빛과 먼지: 주변 어둠 */
+  --color-gl-beam: rgb(255 226 168 / .3);        /* 빛줄기 */
+  --color-gl-dust: rgb(255 244 214 / .95);       /* 먼지 반짝임 */
+  --color-gl-char: rgb(74 44 24 / 1);            /* 불탐: 그을음 */
+  --color-gl-ember: rgb(255 132 40 / 1);         /* 불티 */
+  --color-gl-page-shade: rgb(40 30 22 / .34);    /* 책장: 말린 종이 그늘 */
+}
+:root[data-mode='dark'] {
+  --color-gl-fog: rgb(34 42 56 / .8);
+  --color-gl-glint: rgb(220 232 255 / .7);
+  --color-gl-drop-shade: rgb(4 6 10 / .5);
+  --color-gl-dim: rgb(0 0 0 / .62);
+  --color-gl-beam: rgb(255 226 170 / .3);
+  --color-gl-page-shade: rgb(0 0 0 / .5);
+}
+
 /* =========================================================
    장소 배경 8종 ([배경: 체육관] / mood: 'gym' …) — 본문 뒤에 아주 연하게
    그림(선·점·빛)은 투명도 0.06~0.12. 본문 뒤에는 반투명 종이(--place-paper)가 받쳐 줘요.
