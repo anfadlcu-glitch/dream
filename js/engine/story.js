@@ -20,7 +20,7 @@ import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
-import { cleanDeposit } from './deposit.js?v=1';
+import { cleanDeposit } from './deposit.js?v=currency1';
 import { resolveSoundEffect } from './sound-names.js?v=dep1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 

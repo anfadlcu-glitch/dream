@@ -10,7 +10,7 @@ const text = (v, max) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001
 
 /** "3,000,000원" "+50000" "-4,500" → 정수 (못 읽으면 NaN) */
 export function readWon(raw) {
-  const m = String(raw ?? '').replace(/\s/g, '').match(/^([+-]?)([\d,]+)(?:원)?$/);
+  const m = String(raw ?? '').replace(/\s/g, '').match(/^([+-]?)([\d,]+)(?:원|엔|円)?$/);
   if (!m || !/\d/.test(m[2])) return NaN;
   const n = Number(m[2].replace(/,/g, ''));
   if (!Number.isSafeInteger(n) || n > DEPOSIT_LIMITS.amount) return NaN;
@@ -28,8 +28,21 @@ const amount = (v, signed = false) => {
   return signed ? n : Math.abs(n);
 };
 
+export function depositCurrency(raw) {
+  const code = String(raw ?? '').trim().toUpperCase();
+  if (['JPY', '엔', '円', '일본엔'].includes(code)) return 'JPY';
+  if (['KRW', '원', '₩'].includes(code)) return 'KRW';
+  return null;
+}
+
+export function depositUnit(currency) {
+  return currency === 'JPY' ? '엔' : '원';
+}
+
 /** 저장·불러오기 때 정해진 값만 남겨요. */
 export function cleanDeposit(b) {
+  if (depositCurrency(b.currency) === 'JPY') b.currency = 'JPY';
+  else delete b.currency;
   if (!DEPOSIT_STYLES.includes(b.style)) b.style = 'app';
   b.bank = text(b.bank, DEPOSIT_LIMITS.name) || DEPOSIT_DEFAULTS[b.style];
   b.from = text(b.from, DEPOSIT_LIMITS.from) || '입금';

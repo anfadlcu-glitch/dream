@@ -4298,6 +4298,7 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   font-family: var(--font-mono); font-size: .62rem; color: var(--pb-ink); letter-spacing: -.02em;
   text-shadow: .3px 0 0 var(--pb-ink); opacity: .9;
 }
+.b-deposit[data-currency="JPY"] .pb-row:not(.pb-head) > span:nth-child(3) { white-space: normal; overflow-wrap: anywhere; }
 .pb-row.is-fresh { background: var(--pb-fresh); }
 .is-printed .pb-row.is-fresh { animation: pb-glow 1.4s ease-out 1; }
 @keyframes pb-glow { from { background: var(--pb-fresh); box-shadow: inset 0 0 0 1px var(--pb-head); } to { box-shadow: none; } }
