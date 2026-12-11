@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { GL_SCREEN, GL_CUTS, isGlBlock } from '../js/reader/gl/fx.js';
+import { GL_SCREEN, GL_CUTS, GL_PARTICLES, isGlBlock } from '../js/reader/gl/fx.js';
+import { SCREEN_FX } from '../js/engine/screen-fx.js';
 import { storyWantsGl, glReady, playGl } from '../js/reader/gl/runtime.js';
 import { CINEMATIC_EFFECTS } from '../js/engine/screen-effects.js';
 import { CUT_PRESETS } from '../js/engine/cut-presets.js';
@@ -42,4 +43,17 @@ test('three.js 파일은 저장소 안에 있고(외부 서버 X) 라이선스�
   assert.ok(statSync(file).size < 800_000);
   assert.match(readFileSync(new URL('../js/vendor/three/LICENSE', import.meta.url), 'utf8'), /MIT License/);
   assert.match(readFileSync(new URL('../js/reader/gl/runtime.js', import.meta.url), 'utf8'), /import\(THREE_URL\)/);
+});
+
+test('날리는 효과 12종은 모두 three.js 입자로 그리고, 작품에 있으면 미리 불러온다', () => {
+  const particles = SCREEN_FX.filter(({ kind }) => kind === 'particle').map(({ id }) => id);
+  assert.equal(particles.length, 12);
+  assert.deepEqual(Object.keys(GL_PARTICLES).sort(), [...particles].sort());
+  const { story } = prepareStory(parseStory('# 1화\n[효과: 꽃잎 | 🍁 | 많이] 단풍이 쏟아졌다.').story);
+  assert.ok(storyWantsGl(story, isGlBlock));
+});
+
+test('입자 셰이더에 음수에서 깨지는 pow(음수)를 쓰지 않는다 (하트 모양)', () => {
+  const src = readFileSync(new URL('../js/reader/gl/particles.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /pow\(q\.x/);
 });

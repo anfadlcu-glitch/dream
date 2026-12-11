@@ -1341,6 +1341,27 @@
   --color-gl-char: rgb(74 44 24 / 1);            /* 불탐: 그을음 */
   --color-gl-ember: rgb(255 132 40 / 1);         /* 불티 */
   --color-gl-page-shade: rgb(40 30 22 / .34);    /* 책장: 말린 종이 그늘 */
+  /* 날리는 효과 (입체 입자) */
+  --color-gl-rain: rgb(96 128 172 / .62);
+  --color-gl-snow: rgb(206 220 238 / .95);
+  --color-gl-snow-edge: rgb(126 146 176 / .7);
+  --color-gl-petal: rgb(244 160 190 / 1);
+  --color-gl-petal-2: rgb(255 226 234 / 1);
+  --color-gl-leaf: rgb(214 112 42 / 1);
+  --color-gl-leaf-2: rgb(170 66 32 / 1);
+  --color-gl-leaf-3: rgb(222 166 58 / 1);
+  --color-gl-heart: var(--color-fx-hearts-text);
+  --color-gl-sparkle: var(--color-fx-sparkle-text);
+  --color-gl-star: var(--color-fx-stars-text);
+  --color-gl-firefly: var(--color-fx-fireflies-bg);
+  --color-gl-confetti-1: rgb(255 122 89 / 1);
+  --color-gl-confetti-2: rgb(255 200 64 / 1);
+  --color-gl-confetti-3: rgb(78 168 238 / 1);
+  --color-gl-confetti-4: rgb(150 108 230 / 1);
+  --color-gl-drip: var(--color-fx-drip-bg);
+  --color-gl-bubble: rgb(120 186 232 / .9);
+  --color-gl-bubble-2: rgb(220 150 226 / .9);
+  --color-gl-ash: rgb(96 90 86 / .75);
 }
 :root[data-mode='dark'] {
   --color-gl-fog: rgb(34 42 56 / .8);
@@ -1349,6 +1370,10 @@
   --color-gl-dim: rgb(0 0 0 / .62);
   --color-gl-beam: rgb(255 226 170 / .3);
   --color-gl-page-shade: rgb(0 0 0 / .5);
+  --color-gl-rain: rgb(170 196 230 / .55);
+  --color-gl-snow: rgb(255 255 255 / .95);
+  --color-gl-snow-edge: rgb(200 214 236 / .4);
+  --color-gl-ash: rgb(150 144 140 / .7);
 }
 
 /* =========================================================

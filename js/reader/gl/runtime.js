@@ -120,9 +120,8 @@ export function playGl(make, ms) {
 }
 
 function textureFromCanvas(source) {
-  const texture = new THREE.CanvasTexture(source);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  // 색 공간 변환 없이 그대로 (셰이더도 sRGB 값을 그대로 내보내요)
+  return new THREE.CanvasTexture(source);
 }
 
 function disposeScene(fx) {

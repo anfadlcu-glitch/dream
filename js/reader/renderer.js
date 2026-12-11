@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=gl1';
+import { DRAWERS } from './blocks/index.js?v=gl2';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -28,11 +28,11 @@ import { knockBeats } from './blocks/narration.js?v=box1';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=gl1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
-import { drawCinematic, clearCinematic } from './cinematic.js?v=gl1';
-import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl1';
-import { isGlBlock } from './gl/fx.js?v=gl1';
+import { drawCinematic, clearCinematic } from './cinematic.js?v=gl2';
+import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl2';
+import { isGlBlock } from './gl/fx.js?v=gl2';
 let glWarm = false;
-import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl1';
+import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl2';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };

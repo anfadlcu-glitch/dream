@@ -10,7 +10,9 @@
 import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
-import { drawCinematic } from '../cinematic.js?v=gl1';
+import { drawCinematic } from '../cinematic.js?v=gl2';
+import { playGl } from '../gl/runtime.js?v=gl2';
+import { GL_PARTICLES } from '../gl/fx.js?v=gl2';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba } from '../../engine/effect-options.js';
 
 const PARTICLES = {
@@ -58,6 +60,8 @@ function particles(kind, look = {}) {
   const ms = fxMs(look.ms) ?? base.ms;
   const count = Math.round(base.count * (fxAmount(look.amount) ?? 1));
   const color = fxColor(look.color);
+  // three.js로 그릴 수 있으면 입체 입자로 (안 되면 아래의 글자 입자)
+  if (playGl(GL_PARTICLES[kind]({ glyph, amount: fxAmount(look.amount) ?? 1, color, ms }), ms + 300)) return ms;
   // 그림 입자(비·반딧불 등)에 이모지를 주면 글자 입자로 바꿔 그려요
   const layer = el('div', { class: `fx-particles p-${glyph && !base.glyph ? 'emoji' : kind}`, 'aria-hidden': 'true',
     ...(color ? { vars: { '--fx-p-color': color, '--fx-p-glow': fxRgba(color, 0.6) } } : {}) });

@@ -2,8 +2,8 @@
 import { el } from '../dom.js';
 
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
-import { playGl } from '../gl/runtime.js?v=gl1';
-import { GL_CUTS } from '../gl/fx.js?v=gl1';
+import { playGl } from '../gl/runtime.js?v=gl2';
+import { GL_CUTS } from '../gl/fx.js?v=gl2';
 
 const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();
