@@ -1,6 +1,6 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=weather1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=weather1';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=weather1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=dep1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 
 /**
  * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.
@@ -475,6 +475,15 @@ function synthesize(a, bus, id, t, spacing) {
       });
       break;
     // 눈물 툭: 종이에 물방울이 떨어지는 아주 작은 소리
+    case 'passbook-print':
+      // 통장 프린터: 도트 헤드가 빠르게 두드리는 소리 두 줄 + 끝에 통장이 밀려 나오는 소리 (브라우저 합성)
+      for (let i = 0; i < 34; i++) {
+        const at = t + 0.08 + i * 0.024 + (i >= 17 ? 0.12 : 0);
+        noise(a, bus, at, 0.016, 0.11 + (i % 3) * 0.02, 2600 + (i % 5) * 140, { q: 3, tailHz: 2200, attack: 0.001 });
+      }
+      tone(a, bus, t + 0.02, 0.06, 0.05, [180, 120], 'triangle');
+      noise(a, bus, t + 1.08, 0.32, 0.16, 900, { q: 0.7, tailHz: 1600, attack: 0.03 });
+      break;
     case 'tear-drop':
       tone(a, bus, t, 0.09, 0.07, [980, 520]);
       noise(a, bus, t, 0.05, 0.16, 1500, { type: 'lowpass', tailHz: 600, attack: 0.002 });
@@ -693,7 +702,7 @@ const REPEAT_GAP = new Map(Object.entries({
   'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
   'crowd-cheer':1.8, 'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
   'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,
-  sniffle:.95, 'tear-drop':.5,
+  sniffle:.95, 'tear-drop':.5, 'passbook-print':1.6,
 }));
 export function effectCycle(id, spacing = .45) {
   return id === 'knock' ? 2 * spacing + .39 : REPEAT_GAP.get(id) ?? 2.45;

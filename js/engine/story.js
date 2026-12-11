@@ -20,7 +20,8 @@ import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS } from './cut-presets.js';
 import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
-import { resolveSoundEffect } from './sound-names.js?v=weather1';
+import { cleanDeposit } from './deposit.js?v=1';
+import { resolveSoundEffect } from './sound-names.js?v=dep1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
@@ -67,7 +68,9 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 링크 버튼: 우리 사이트 안의 다른 페이지(예: 추리게임)로 가는 단추
   'link',
   // 가상 컴퓨터: 바탕화면 파일(이름·아이콘 지정)을 누르면 창이 뜸
-  'desktop'];
+  'desktop',
+  // 입금 확인: 폰 은행 앱 알림(app) / 종이 통장 정리(book)
+  'deposit'];
 /** 메모장·공문서 문단의 창 제목 길이 */
 export const DOC_TITLE_MAX = 40;
 /** 링크 버튼 이름 길이 */
@@ -475,6 +478,7 @@ export function prepareStory(raw) {
         if (!b.title) delete b.title;
       }
       if (b.type === 'desktop') cleanDesktop(b);
+      if (b.type === 'deposit') cleanDeposit(b);
       if (b.type === 'link') {
         b.label = str(b.label, LINK_LABEL_MAX).trim() || '이동하기';
         const href = sitePageLink(b.href);

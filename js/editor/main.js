@@ -6,14 +6,14 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=box1';
+import { prepareStory } from '../engine/story.js?v=dep1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=desktopclick1';
+import { createReader } from '../reader/renderer.js?v=dep1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
-import { createEmptyStory, randomWorkId } from './model.js?v=organize1';
+import { createEmptyStory, randomWorkId } from './model.js?v=dep1';
 import { genrePicker } from './views/genre.js';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=chatbeat1';
 import { homeView } from './views/home.js?v=import2';

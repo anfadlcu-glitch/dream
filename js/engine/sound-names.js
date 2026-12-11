@@ -49,6 +49,8 @@ for (const [name, id] of Object.entries({
   '유리긁기': 'glass-scratch', 'paper-unfurl': 'paper-unfurl',
   '관중들 함성': 'crowd-cheer', '관중 함성 소리': 'crowd-cheer', '함성': 'crowd-cheer',
   'receive-snap': 'receive-snap', 'highfive-clap': 'highfive-clap',
+  // 통장 정리 프린터 (입금 연출 전용, 브라우저 합성)
+  'passbook-print': 'passbook-print',
 })) SOUND_NAMES.set(name, id);
 
 /** 녹음 파일 없이 브라우저가 직접 합성하는 소리. 남의 녹음을 쓰지 않아 저작권 문제가 없어요. */

@@ -3,7 +3,7 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxfree2';
-import { TOOL_GROUPS } from './groups.js?v=doc2';
+import { TOOL_GROUPS } from './groups.js?v=dep1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
@@ -25,7 +25,7 @@ export const LIBRARY_SHELVES = [
   ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
 ];
 const specificShelves = {
-  'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:clock': 'conversation',
+  'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
   'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound',
   'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
 };
@@ -93,6 +93,7 @@ const SYNONYMS = {
   'fx:link': '링크 단추 버튼 이동 다른 페이지 추리게임 게임',
   'paper:docFile': '메모장 공문 공문서 문서 파일 txt 컴퓨터 서류 직인 노트북 글꾸미기',
   'device:flipphone': '폴더폰 피처폰 2G 옛날 휴대폰 핸드폰 문자 키패드 방향키 앨범 2000년대 레트로',
+  'device:deposit': '입금 통장 은행 송금 계좌 이체 돈 잔액 통장정리 알림 뱅킹 앱 ATM',
   'device:desktop': '컴퓨터 노트북 PC 바탕화면 파일 폴더 아이콘 윈도우 창 메모장 휴지통 로그인 해킹',
   'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',

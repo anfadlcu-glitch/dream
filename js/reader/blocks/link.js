@@ -1,6 +1,6 @@
 // [링크]: 우리 사이트 안의 다른 페이지(예: 추리게임)로 가는 단추. 주소는 story.js sitePageLink가 거른 것만 와요.
 import { el } from '../dom.js';
-import { sitePageLink } from '../../engine/story.js?v=heartbeatcue1';
+import { sitePageLink } from '../../engine/story.js?v=dep1';
 
 // 글쓰기 미리보기 안에서는 새 탭으로 (쓰던 화면이 넘어가지 않게)
 export function drawLink(block, ctx) {

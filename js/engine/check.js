@@ -17,7 +17,7 @@
  */
 import { CLOCK_TIME, prepareStory } from './story.js?v=album1';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=series1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=dep1';
 
 import { plainEpisodes } from './plain-prose.js?v=proseserial1';
 import { installmentMode, orderedEpisodeIds } from './series.js?v=proseserial1';

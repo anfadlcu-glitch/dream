@@ -127,7 +127,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'desktop', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', ...SPORT_BLOCKS];
+export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'desktop', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', 'deposit', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -225,7 +225,7 @@ function baseOptions(block) {
     }
     return options;
   }
-  if (['tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtTaping', 'journal', 'teary', 'album'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
+  if (['tactile', 'receiptWait', 'imageScene', 'managerNote', 'scoreboard', 'courtTaping', 'journal', 'teary', 'album', 'deposit'].includes(block?.type) || block?.type === 'compare' || block?.type === 'clock' || block?.type === 'note' || block?.type === 'crumple') return [{ text: '계속' }];
   // 호러·방탈출 기믹: 0번 = 해냄(계속). 손전등 금기는 1번 (독자에게 단추로 보이지 않음)
   if (block?.type === 'redact') return [{ text: '계속', effects: Array.isArray(block.effects) ? block.effects : [] }];
   if (block?.type === 'tune' || block?.type === 'jigsaw') return [{ text: block.type === 'tune' ? '주파수 맞춤' : '퍼즐 완성', effects: block.correct?.effects ?? [], goto: block.correct?.goto }];

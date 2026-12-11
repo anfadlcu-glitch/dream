@@ -3,6 +3,7 @@ import { drawNarration } from './narration.js?v=doc2';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
 import { drawDesktop } from './desktop.js?v=click1';
+import { drawDeposit } from './deposit.js?v=1';
 import { drawCompare } from './compare.js';
 import { drawCut } from './cut.js';
 import { drawTactile } from './tactile.js';
@@ -80,6 +81,7 @@ export const DRAWERS = {
   echo: drawEcho,
   link: drawLink,
   desktop: drawDesktop,
+  deposit: drawDeposit,
   compare: drawCompare,
   cut: drawCut,
   tactile: drawTactile,

@@ -16,20 +16,20 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=weather1';
+import { prepareStory } from '../../engine/story.js?v=dep1';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=series1';
+import { newGame } from '../../engine/player.js?v=dep1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=desktopclick1';
+import { createReader } from '../../reader/renderer.js?v=dep1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=weather1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=dep1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=album1';
+import { randomWorkId } from '../model.js?v=dep1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js?v=weather1';
@@ -39,12 +39,12 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=weather1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=desktopclick1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=dep1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
-import { lineRange, reviewDraft } from './draft-review.js?v=proseserial1';
+import { lineRange, reviewDraft } from './draft-review.js?v=dep1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
@@ -1704,6 +1704,7 @@ const SYNTAX = [
   ['[주파수: 98.5]', '라디오 다이얼. 범위: 88.0 ~ 108.0 · 성공대사: … · 성공: #장면 · 오차: 0.3 · 기억: …. 가까울수록 잡음이 걷히고, 맞춘 채 1초면 성공대사가 손글씨로. 「주파수_98_5」 기억'],
   ['[손전등]', '어둠 속을 손가락 불빛으로 비추기. 단서: … · 금기: … · 금기이동: #장면 · 설명: · 성공: #장면 · 기억: … · 크기: 작게/보통/크게/아주 크게 (또는 24~140) · 빛: 불빛 색 · 어둠: 어둠 색. 단서를 찾으면 「단서_…」, 금기를 0.8초 비추면 「금기_…」 기억 + 금기이동'],
   ['[조각퍼즐: 찢어진 약도]', '돌아간 종이 4조각을 탭해서 바로 세우기. 내용: … · 성공: #장면 · 기억: …. 맞추면 「퍼즐_찢어진_약도」 기억'],
+  ['[입금: 하늘뱅크] / [통장정리: 하늘은행] (아래 여러 줄)', '입금 확인. 폰 은행 앱 알림을 탭하면 거래 상세, 종이 통장은 넣으면 새 줄이 찍혀요. 보낸 사람: · 금액: · 잔액: · 메모: · 시간(날짜): · 계좌: · 지점: · 기록: 날짜 | 내용 | -4,500 | 잔액. 은행 이름은 가상의 이름으로'],
   ['[사진첩: 제목] (아래 여러 줄)', '표지를 펼치고 한 장씩 넘기는 앨범. 사진: img-… | 메모 / 사진: 사진 없이 장면 글 / 마지막: 빈 장의 글 (최대 8장, 빈 줄까지)'],
   ['[젖은 시야] 글 / [젖은 시야: 3] 글', '눈물로 화면 가장자리가 뿌옇게 번져요. 독자가 화면을 탭할 때마다 눈을 깜빡여 조금씩 걷히고, 숫자만큼 깜빡이면 넘어가요 (기본 2번)'],
   ['[과호흡] 글 / [과호흡: 강함] 글', '가장자리가 어두워지고 숨이 점점 가빠짐 (*별표* 낱말만 미세하게 떨림). 독자가 [길게 눌러 숨 고르기]를 1.5초 해야 넘어가요'],

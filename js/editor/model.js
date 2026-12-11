@@ -95,6 +95,7 @@ export const BLOCK_LABELS = {
   album: { icon: '▣', label: '사진첩' },
   link: { icon: '→', label: '링크 단추' },
   desktop: { icon: '💻', label: '가상 컴퓨터' },
+  deposit: { icon: '₩', label: '입금 확인' },
   vaultPuzzle: { icon: '◇', label: '금고 조작 퍼즐' },
   scoreboard: { icon: '▣', label: '점수판 넘기기' },
   imageScene: { icon: '▧', label: '사진 연출' },
@@ -116,7 +117,7 @@ export const GENRE_INFO = {
   },
   thriller: {
     icon: '🔍', label: '스릴러·추리', desc: '조사하기, 단서 수첩, 사건 문서, CCTV, 카운트다운, 비밀번호, 연타', theme: 'midnight',
-    blocks: ['phone', 'desktop', 'clock', 'sound', 'investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
+    blocks: ['phone', 'desktop', 'deposit', 'clock', 'sound', 'investigate', 'item', 'document', 'cctv', 'timeline', 'countdown', 'input', 'qte', 'profile', 'email', 'receipt', 'voice', 'location', 'search', 'photo', 'notify', 'call'],
     effects: ['siren', 'spotlight', 'static', 'glitch', 'heartbeat', 'crack', 'zoom', 'flicker', 'rewind'],
   },
   horror: {
@@ -199,6 +200,7 @@ export function newBlock(type, story) {
     case 'clock': return { type, time: '01:14' };
     case 'notice': return { type, style: 'toast', text: '' };
     case 'link': return { type, label: '추리하러 가기', href: 'mystery.html' };
+    case 'deposit': return { type, style: 'app', bank: '하늘뱅크', from: '', amount: 0 };
     case 'desktop': return { type, intro: '컴퓨터를 발견했다.', time: '23:41', wallpaper: 'night', files: [{ kind: 'text', name: '일기.txt', text: '' }, { kind: 'folder', name: '새 폴더', text: '' }] };
     case 'ambient': return { type, mode: 'rain' };
     case 'echo': return { type, text: '' };

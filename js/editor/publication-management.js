@@ -1,5 +1,5 @@
 import { draftFromPlain } from '../engine/plain-prose.js';
-import { prepareStory } from '../engine/story.js?v=album1';
+import { prepareStory } from '../engine/story.js?v=dep1';
 import { randomWorkId } from './model.js';
 import { listWorks, loadWork, saveWork } from './works.js?v=paperfont1';
 import { studioEditKey } from './studio.js';

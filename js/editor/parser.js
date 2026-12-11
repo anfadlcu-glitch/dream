@@ -50,6 +50,7 @@
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [일지: 연습 노트 | 4월 12일 | 위]   아래 줄(빈 줄까지)이 그날 일지. 탭하면 연필로 써지고,
  *                           같은 이름의 일지를 또 쓰면 어제 장을 넘긴 뒤 써요 (방향: 왼쪽·위)
+ *   [입금: 하늘뱅크] / [통장정리: 하늘은행]  아래 줄(빈 줄까지): 보낸 사람: · 금액: · 잔액: · 메모: · 시간: · 계좌: · 지점: · 기록: 날짜 | 내용 | -4,500 | 잔액
  *   [사진첩: 네코마 3학년]   아래 줄(빈 줄까지): 사진: img-abc | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장의 글
  *   [폴더폰: 1205]  [폰]과 같은 줄로 쓰는 2000년대 폴더폰 (닫힌 채 올라와 탭하면 열림, 방향키·숫자키)
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
@@ -117,15 +118,18 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=heartbeatcue1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=dep1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { resolveSoundEffect } from '../engine/sound-names.js?v=weather1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon } from '../engine/deposit.js?v=1';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
@@ -800,6 +804,19 @@ export function parseStory(source, options = {}) {
       const block = push({ type: 'journal', book: book || '일지', ...(date ? { date } : {}), flip: flip ?? 'left', text: journal[2].trim() }, cond);
       chars += block.text.length;
       screen = { kind: 'journal', block, line, loose: true };
+      return;
+    }
+
+    // [입금: 앱 이름] = 폰 은행 앱 입금 알림 / [통장정리: 은행 이름] = 종이 통장에 찍히는 입금 줄. 아래 줄(빈 줄까지)이 내용
+    const deposit = t.match(/^\[(입금|통장\s*정리|통장\s*입금)(?:\s*[:：]\s*([^\]]*))?\]\s*$/);
+    if (deposit) {
+      narr = chat = null;
+      const style = deposit[1] === '입금' ? 'app' : 'book';
+      const bank = (deposit[2] ?? '').trim();
+      if (bank.length > DEPOSIT_LIMITS.name) return fail(line, `은행·앱 이름은 ${DEPOSIT_LIMITS.name}자 이내로 써 주세요.`);
+      const block = push({ type: 'deposit', style, bank: bank || DEPOSIT_DEFAULTS[style], from: '', amount: 0 }, cond);
+      chars += bank.length;
+      screen = { kind: 'deposit', block, line, loose: true };
       return;
     }
 
@@ -2254,6 +2271,36 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
+    if (kind === 'deposit') {
+      const kv = t.match(/^([^:：]{1,8})\s*[:：]\s*(.*)$/);
+      const key = kv?.[1].replace(/\s/g, '');
+      const value = (kv?.[2] ?? '').trim();
+      if (key === '보낸사람' || key === '입금자' || key === '보낸분') {
+        if (value.length > DEPOSIT_LIMITS.from) return fail(line, `보낸 사람은 ${DEPOSIT_LIMITS.from}자 이내로 써 주세요.`);
+        block.from = value;
+      } else if (key === '금액' || key === '잔액') {
+        const n = readWon(value);
+        if (!Number.isFinite(n) || n < 0) return fail(line, `${key}은 3,000,000처럼 숫자로 써 주세요.`);
+        block[key === '금액' ? 'amount' : 'balance'] = n;
+      } else if (key === '메모' || key === '받는분메모' || key === '적요') {
+        if (value.length > DEPOSIT_LIMITS.memo) return fail(line, `메모는 ${DEPOSIT_LIMITS.memo}자 이내로 써 주세요.`);
+        block.memo = value;
+      } else if (key === '시간' || key === '날짜' || key === '일시') block.when = value.slice(0, DEPOSIT_LIMITS.when);
+      else if (key === '계좌' || key === '통장') block.account = value.slice(0, DEPOSIT_LIMITS.account);
+      else if (key === '지점' || key === '취급점') block.branch = value.slice(0, DEPOSIT_LIMITS.branch);
+      else if (key === '기록') {
+        const [when = '', label = '', money = '', rest = ''] = value.split('|').map((x) => x.trim());
+        const n = readWon(money);
+        if (!Number.isFinite(n)) return fail(line, '기록은 "날짜 | 내용 | -4,500 | 잔액(선택)"처럼 써 주세요. 출금은 앞에 - 를 붙여요.');
+        const left = rest ? readWon(rest) : NaN;
+        if (rest && !Number.isFinite(left)) return fail(line, '기록의 잔액은 숫자로 써 주세요.');
+        block.history ??= [];
+        if (block.history.length >= DEPOSIT_LIMITS.history) return warn(line, `지난 기록은 ${DEPOSIT_LIMITS.history}줄까지예요.`);
+        block.history.push({ when, label, amount: n, ...(Number.isFinite(left) ? { balance: left } : {}) });
+      } else return warn(line, '입금에는 보낸 사람: · 금액: · 잔액: · 메모: · 시간: · 계좌: · 지점: · 기록: 줄을 쓸 수 있어요.');
+      chars += value.length;
+      return;
+    }
     if (kind === 'album') {
       const part = t.match(/^(사진|마지막)\s*[:：]\s*(.*)$/);
       if (!part) return warn(line, '사진첩에는 "사진: img-… | 메모", "사진: 글로 남긴 장면", "마지막: 글" 줄을 써 주세요.');
@@ -2466,6 +2513,11 @@ export function parseStory(source, options = {}) {
     }
     if (screen.kind === 'rewrite') {
       if (!block.from || !block.to) fail(line, '[화면변조] 아래에 "기존: 이미 나온 문장"과 "변경: 바뀔 문장"을 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'deposit') {
+      if (!block.amount) fail(line, `[${block.style === 'app' ? '입금' : '통장정리'}] 아래에 "금액: 3,000,000"을 써 주세요.`);
+      if (!block.from) warn(line, '"보낸 사람:"을 쓰면 누가 보냈는지 보여요. (안 쓰면 "입금")');
       return;
     }
     if (screen.kind === 'album') {

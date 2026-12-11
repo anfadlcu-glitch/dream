@@ -2,9 +2,9 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textInput, selectBox, smallButton, toast, fold } from '../ui.js';
-import { blockCard, sceneOptions } from './blocks.js?v=box1';
+import { blockCard, sceneOptions } from './blocks.js?v=dep1';
 import { pairedWithPrevious } from '../../engine/block-pair.js?v=cinema1';
-import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=organize1';
+import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=dep1';
 import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js?v=album1';
 import { openPasteSheet } from './paste.js';
 

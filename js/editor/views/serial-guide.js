@@ -1,5 +1,5 @@
 import { episodeList } from '../../engine/summary.js?v=proseserial1';
-import { blockOptions } from '../../engine/player.js?v=series1';
+import { blockOptions } from '../../engine/player.js?v=dep1';
 import { normalizeInstallmentMode } from '../../engine/series.js?v=proseserial1';
 
 export function serialPublishGuide(story, mode) {
