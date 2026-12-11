@@ -1,6 +1,6 @@
 // 어떤 연출을 three.js로 그리는지 한곳에 모아 둬요. 여기 없는 연출은 원래 CSS로 그려요.
 import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=2';
-import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight, bloodDrips } from './effects2.js?v=2';
+import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight, bloodDrips } from './effects2.js?v=3';
 import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */

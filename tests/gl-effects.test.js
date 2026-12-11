@@ -102,3 +102,13 @@ test('three.js는 WebGL2가 있어야 쓴다 (없으면 CSS 연출)', () => {
   const src = readFileSync(new URL('../js/reader/gl/runtime.js', import.meta.url), 'utf8');
   assert.match(src, /supported = Boolean\(probe\.getContext\('webgl2'\)\)/);
 });
+
+test('편집기 미리보기 칸에서도 three.js 연출을 그 칸 안에만 그린다', () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  assert.match(read('js/reader/gl/runtime.js'), /export function playGl\(make, ms, box = null\)/);
+  assert.match(read('js/reader/gl/runtime.js'), /setScissorTest\(true\)/);
+  assert.match(read('js/reader/cinematic.js'), /playGl\(GL_SCREEN\[effect\.id\]\(\{ color \}\), ms, scroller\)/);
+  assert.match(read('js/reader/blocks/cut.js'), /playGl\(GL_CUTS\[style\]\(\), DURATION\[style\], scroller\)/);
+  assert.match(read('js/reader/blocks/effect.js'), /ms, glBox\)/);
+  assert.doesNotMatch(read('js/reader/renderer.js'), /if \(!scroller && !settings\.reduceMotion && !glWarm/);
+});

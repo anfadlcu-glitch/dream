@@ -18,9 +18,9 @@ uniform float uT, uK, uAsp, uEnv; uniform vec2 uRes; varying vec2 vUv;
 ${fragment}`)));
   return {
     scene, camera: new THREE.Camera(),
-    update(t, dt, w, h, k) {
+    update(t, dt, w, h, k, view) {
       all.uT.value = t; all.uK.value = k; all.uAsp.value = w / h; all.uRes.value.set(w, h);
-      step?.(all, k, t);
+      step?.(all, k, t, view ?? { left: 0, top: 0, width: w, height: h });
     },
   };
 }
@@ -301,9 +301,9 @@ void main(){
   vec3 col = mix(uBlood.rgb, uDarkB.rgb, smoothstep(-1., -5., d) * .2 + .35 * max(-n.y, 0.));
   col = mix(col, uGlint.rgb, spec * uGlint.a * .8);
   ${OUT}
-}`, (u, k, t) => {
+}`, (u, k, t, view) => {
     u.uEnv.value = clamp01((1 - k) / 0.18);
-    const height = innerHeight;
+    const height = view.height;
     const chars = [...paragraph.querySelectorAll('.fx-ch.drip')].slice(0, MAX_DRIPS);
     u.uCount.value = chars.length;
     chars.forEach((ch, i) => {
@@ -311,7 +311,7 @@ void main(){
       const p = plan[i];
       if (p.born < 0) p.born = t;
       const grow = ease((t - p.born - p.delay) * p.speed / 2.2) * box.height * p.reach;
-      drips[i].set(box.left + box.width * (0.3 + 0.3 * (i % 3) / 2), height - (box.top + box.height * 0.82), 1.4 * p.width, grow);
+      drips[i].set(box.left - view.left + box.width * (0.3 + 0.3 * (i % 3) / 2), height - (box.top - view.top + box.height * 0.82), 1.4 * p.width, grow);
     });
   });
 };

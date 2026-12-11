@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=gl5';
+import { DRAWERS } from './blocks/index.js?v=gl6';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -24,16 +24,16 @@ import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=dep1';
-import { knockBeats } from './blocks/narration.js?v=gl5';
+import { knockBeats } from './blocks/narration.js?v=gl6';
 import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=gl1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
-import { drawCinematic, clearCinematic } from './cinematic.js?v=gl5';
-import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl5';
-import { isGlBlock } from './gl/fx.js?v=gl5';
+import { drawCinematic, clearCinematic } from './cinematic.js?v=gl6';
+import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl6';
+import { isGlBlock } from './gl/fx.js?v=gl6';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=3';
-import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl5';
+import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl6';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
@@ -564,7 +564,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     sceneDark = restoreAmbience && sceneDarkFromTrail(story.scenes[state.sceneId]?.blocks, state.trail);
     paintSceneDark();
     if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
-    if (!scroller && !settings.reduceMotion && !glWarm && storyWantsGl(story, isGlBlock)) { glWarm = true; warmGl(); }
+    if (!settings.reduceMotion && !glWarm && storyWantsGl(story, isGlBlock)) { glWarm = true; warmGl(); }
     crowd?.stop();
     stopYouTubeMusic(root);
     const scene = story.scenes[state.sceneId];

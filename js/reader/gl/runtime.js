@@ -82,12 +82,25 @@ function tick(now) {
   if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
   const dt = Math.min(0.05, (now - (last || now)) / 1000);
   last = now;
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, w, h);
   renderer.clear();
   for (const act of [...acts]) {
     const t = (now - act.start) / 1000;
-    if (t * 1000 >= act.ms) { act.stop(); continue; }
+    if (t * 1000 >= act.ms || (act.box && !act.box.isConnected)) { act.stop(); continue; }
     try {
-      act.fx.update(t, dt, w, h, t * 1000 / act.ms);
+      // box: 작가 편집기의 미리보기 칸처럼, 화면 일부에만 그려야 할 때 그 칸 안으로 잘라 그려요
+      const view = act.box ? act.box.getBoundingClientRect() : { left: 0, top: 0, width: w, height: h };
+      if (view.width < 1 || view.height < 1) continue;
+      if (act.box) {
+        renderer.setViewport(view.left, h - view.top - view.height, view.width, view.height);
+        renderer.setScissor(view.left, h - view.top - view.height, view.width, view.height);
+        renderer.setScissorTest(true);
+      } else {
+        renderer.setViewport(0, 0, w, h);
+        renderer.setScissorTest(false);
+      }
+      act.fx.update(t, dt, view.width, view.height, t * 1000 / act.ms, view);
       renderer.render(act.fx.scene, act.fx.camera);
     } catch { act.stop(); }
   }
@@ -97,9 +110,11 @@ function tick(now) {
 /**
  * 연출 하나를 틀어요. make(THREE, tools)는 { scene, camera, update(t, dt, w, h, k), dispose? }를 돌려줘요.
  * k는 0→1 진행도. 돌려주는 값은 { remove() } — 예전 CSS 덮개처럼 지울 수 있어요.
+ * box를 주면 그 요소(미리보기 칸)가 보이는 자리에만 그려요.
+ * @param {Element|null} [box]
  * @returns {{ remove(): void } | null}
  */
-export function playGl(make, ms) {
+export function playGl(make, ms, box = null) {
   if (!glReady()) return null;
   let fx;
   try {
@@ -108,7 +123,7 @@ export function playGl(make, ms) {
   } catch { return null; }
   if (!canvas.isConnected) document.body.append(canvas);
   const act = {
-    fx, ms, start: performance.now(),
+    fx, ms, box, start: performance.now(),
     stop() {
       if (!acts.delete(act)) return;
       try { disposeScene(fx); } catch { /* 이미 정리됨 */ }
