@@ -11,7 +11,7 @@
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts } from '../gl/paper3d.js?v=p3a';
+import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3b';
 
 /** 쪽지를 이만큼(px) 이상 끌면 펼쳐짐 */
 export const NOTE_OPEN_PX = 70;
@@ -214,8 +214,8 @@ export function drawNote(block, ctx) {
   inner.setAttribute('aria-hidden', 'true');
   ctx.append(box);
   // 진짜 종이처럼: three.js 쪽지를 위에 겹쳐 그려요 (안 되면 원래 CSS 쪽지 그대로)
-  if (paper3dOk(ctx)) afterFonts(() => {
-    if (opened || !box.isConnected || !paper3dOk(ctx)) return;
+  if (paper3dOk(ctx) && hold3d(box)) afterFonts(() => {
+    if (opened || !box.isConnected || !paper3dOk(ctx)) return release3d(box);
     const front = flap.querySelector('.flap-face.front');
     const frontInk = paintDom(front);
     const back = showThrough(paintDom(flap.querySelector('.flap-face.back'), { ink: false }), paintDom(front, { paper: 'transparent' }), 0.09);
@@ -224,7 +224,7 @@ export function drawNote(block, ctx) {
       frameOf(inner, { l: 40, r: 40, t: 40, b: 50 }, clipOf(ctx)),
       () => { gl = null; box.classList.remove('p3', 'p3-done'); });
     if (!gl) box.classList.remove('p3');
-  });
+  }, box);
   return 1;
 }
 
@@ -407,11 +407,14 @@ export function drawCrumple(block, ctx) {
       settleTimer = setTimeout(() => handle?.remove(), 240);
     }, 760);
   }
-  if (paper3dOk(ctx)) afterFonts(() => {
-    if (opened || !box.isConnected || !paper3dOk(ctx)) return;
-    box.classList.add('p3'); // 종이를 다 편 크기로 자리를 잡고 (투명), 글씨는 3D 종이에만 보여요
+  // 종이를 다 편 크기로 자리를 잡고 (투명), 글씨는 3D 종이에만 보여요
+  const unhold = () => { release3d(box); if (!opened) text.hidden = true; text.removeAttribute('aria-hidden'); };
+  if (paper3dOk(ctx) && hold3d(box)) {
     text.hidden = false;
     text.setAttribute('aria-hidden', 'true');
+  }
+  if (box.classList.contains('p3')) afterFonts(() => {
+    if (opened || !box.isConnected || !paper3dOk(ctx)) return unhold();
     const paper = paintDom(sheet, { ink: false });
     const ink = paintDom(sheet, { paper: 'transparent' });
     gl = play3d(crumpleSheet({ el: sheet, paper, ink, state: glSheet, creases }),
@@ -423,7 +426,7 @@ export function drawCrumple(block, ctx) {
         text.removeAttribute('aria-hidden');
       });
     if (!gl) { box.classList.remove('p3'); text.hidden = true; text.removeAttribute('aria-hidden'); }
-  });
+  }, box);
   return 1;
 }
 

@@ -14,6 +14,7 @@
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3b';
 import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=gl1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
@@ -204,10 +205,36 @@ export function drawPostit(block, ctx) {
       'data-note-font': note.font, 'data-note-ink': note.ink, 'data-note-tilt': note.tilt, 'data-note-align': note.align,
     }, note.label ? el('span', { class: 'pi-label', text: ctx.text(note.label) }) : null, ctx.text(note.text)));
   }
-  ctx.append(el('section', { class: 'b-postit', 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
+  const section = el('section', { class: 'b-postit', 'aria-label': `포스트잇${block.name ? `: ${ctx.text(block.name)}` : ''}` },
     block.name ? el('p', { class: 'pi-name', text: ctx.text(block.name) }) : null,
     grid,
-  ));
+  );
+  ctx.append(section);
+  if (paper3dOk(ctx) && notes.length && hold3d(section)) afterFonts(() => landPostits(section, grid, ctx), section);
+}
+
+/** 진짜 종이처럼: 포스트잇이 한 장씩 떠 있다가 압정에 꽂히며 붙고, 아래쪽이 살짝 말려요. 끝나면 말린 그늘만 남겨요. */
+function landPostits(section, grid, ctx) {
+  if (!section.isConnected || !paper3dOk(ctx)) return release3d(section);
+  const notes = [...grid.children];
+  const STEP = 140;
+  const items = notes.map((note, i) => ({ el: note, tilt: tiltOf(note), front: paintDom(note, { flat: true }), delay: i * STEP, pin: true }));
+  let handle = null;
+  const timer = setTimeout(() => {
+    for (const note of notes) {
+      if (bakeShade(note, landSheets({ items: [{ el: note, front: plainPaper(note.offsetWidth, note.offsetHeight) }], bake: true }))) note.classList.add('p3-shade');
+    }
+    section.classList.add('p3-done');
+    setTimeout(() => handle?.remove(), 240);
+  }, notes.length * STEP + 1150);
+  ctx.onDispose?.(() => clearTimeout(timer));
+  section.classList.add('p3');
+  handle = play3d(landSheets({ items }), frameOf(grid, { l: 40, r: 40, t: 50, b: 50 }, clipOf(ctx)), () => {
+    handle = null;
+    clearTimeout(timer);
+    section.classList.remove('p3', 'p3-done');
+  });
+  if (!handle) { clearTimeout(timer); section.classList.remove('p3'); }
 }
 
 // ─────────────────────────── 안내문·벽보 ───────────────────────────

@@ -3,11 +3,11 @@
 // - DOM 글자는 글자마다 실제 위치(Range)를 읽어 종이 그림에 똑같이 옮겨 그려요.
 // - 움직임이 끝나면 3D를 내리고 DOM을 다시 보여 줘요. 주름처럼 남아야 할 그늘은 그림으로 구워 DOM 위에 곱해요.
 // 색은 모두 tokens.css 변수(계산된 스타일)에서 읽어요.
-import { glReady, playGl, bakeGl } from './runtime.js?v=gl10';
+import { glReady, playGl, bakeGl } from './runtime.js?v=gl11';
 
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** 3D 종이를 써도 되는지: three.js 준비됨 + 움직임 줄이기 아님 + 바로 보여 주기 아님 */
-export const paper3dOk = (ctx) => Boolean(glReady() && !ctx.instant && !ctx.reduceMotion && !reduceMotion());
+export const paper3dOk = (ctx) => Boolean(glReady() && !ctx.instant && !ctx.reduceMotion && !ctx.readAll && !ctx.skipping?.() && !reduceMotion());
 
 const ease = (x) => { const e = Math.min(1, Math.max(0, x)); return e * e * (3 - 2 * e); };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -30,11 +30,29 @@ export function play3d(make, frame, onEnd) {
 }
 
 /** 글꼴이 준비된 다음 프레임에 (캔버스에 같은 글꼴로 옮겨 그리려고) */
-export const afterFonts = (fn) => {
-  const go = () => requestAnimationFrame(() => fn());
-  const ready = globalThis.document?.fonts?.ready;
-  if (ready) ready.then(go, go); else go();
+export const afterFonts = (fn, root = null) => {
+  let started = false;
+  const go = () => { if (!started) { started = true; requestAnimationFrame(() => fn()); } };
+  const fonts = globalThis.document?.fonts;
+  // root 안 글자가 쓰는 글꼴을 직접 불러요 (아직 화면에 안 그려진 글꼴은 fonts.ready가 기다려 주지 않아요)
+  const loads = [];
+  if (fonts?.load && root) {
+    const seen = new Set();
+    for (const node of [root, ...root.querySelectorAll('*')]) {
+      if (!node.firstChild || ![...node.childNodes].some((c) => c.nodeType === 3 && c.data.trim())) continue;
+      const cs = getComputedStyle(node);
+      const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if (seen.has(font)) continue;
+      seen.add(font);
+      loads.push(fonts.load(font, node.textContent.slice(0, 40)).catch(() => {}));
+    }
+  }
+  Promise.all([...loads, fonts?.ready]).then(go, go);
+  setTimeout(go, 1500); // 글꼴이 늦어도 1.5초 뒤엔 시작
 };
+/** 3D로 그릴 소품은 처음부터 DOM 그림을 숨겨요 (원래 모습이 잠깐 보였다 사라지지 않게). 3D를 못 틀면 release3d */
+export const hold3d = (box) => { box.classList.add('p3'); return true; };
+export const release3d = (box) => { box.classList.remove('p3', 'p3-done'); };
 
 /* ───────── DOM → 종이 그림 ───────── */
 /**
@@ -43,6 +61,62 @@ export const afterFonts = (fn) => {
  * @param {{ paper?: string, decorate?: (g: CanvasRenderingContext2D, w: number, h: number) => void, grain?: boolean, ink?: boolean, scale?: number }} [opts]
  */
 export function paintDom(root, opts = {}) {
+  // flat: 소품 자체의 기울기(rotate)는 3D가 맡으니, 그리는 동안만 반듯하게 펴요
+  if (opts.flat) root.classList.add('p3-flat');
+  try { return paintFlat(root, opts); } finally { if (opts.flat) root.classList.remove('p3-flat'); }
+}
+const visibleColor = (c) => Boolean(c) && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
+/** el부터 root 바로 안쪽까지의 투명도(opacity)를 곱해요 (root 자신은 3D로 그리는 동안 투명할 수 있어서 빼요) */
+function opacityOf(el, root) {
+  let a = 1;
+  for (let n = el; n && n !== root; n = n.parentElement) {
+    const o = parseFloat(getComputedStyle(n).opacity);
+    a *= Number.isNaN(o) ? 1 : o;
+  }
+  return a;
+}
+function roundedPath(g, x, y, w, h, cs) {
+  const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+    .map((v) => Math.min(parseFloat(v) || 0, w / 2, h / 2));
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+}
+/** root 안에서 node까지 쌓인 기울기(라디안). root 자신의 기울기는 3D가 맡아요 */
+function angleIn(node, root, cache) {
+  if (!node || node === root) return 0;
+  if (cache.has(node)) return cache.get(node);
+  const own = getComputedStyle(node).transform;
+  const a = angleIn(node.parentElement, root, cache) + (own && own !== 'none' ? tiltOf(node) * Math.PI / 180 : 0);
+  cache.set(node, a);
+  return a;
+}
+/** 상자 하나: 배경색·테두리·사진 (그라데이션 무늬는 decorate로 따로). (x, y)는 왼쪽 위, 기울어진 상자는 가운데를 축으로 돌려 그려요 */
+function paintBox(g, node, cs, x, y, w, h, fill, angle = 0) {
+  if (angle) {
+    g.save();
+    g.translate(x + w / 2, y + h / 2); g.rotate(angle);
+    const ow = node.offsetWidth || w, oh = node.offsetHeight || h;
+    paintBox(g, node, cs, -ow / 2, -oh / 2, ow, oh, fill, 0);
+    g.restore();
+    return;
+  }
+  if (fill && visibleColor(cs.backgroundColor)) { g.fillStyle = cs.backgroundColor; roundedPath(g, x, y, w, h, cs); g.fill(); }
+  const sides = [['Top', x, y, w, 0], ['Right', x + w, y, 0, h], ['Bottom', x, y + h, w, 0], ['Left', x, y, 0, h]];
+  for (const [side, sx, sy, sw, sh] of sides) {
+    const bw = parseFloat(cs[`border${side}Width`]) || 0;
+    const color = cs[`border${side}Color`];
+    if (!bw || cs[`border${side}Style`] === 'none' || !visibleColor(color)) continue;
+    g.fillStyle = color;
+    g.fillRect(side === 'Right' ? sx - bw : sx, side === 'Bottom' ? sy - bw : sy, sw || bw, sh || bw);
+  }
+  if (node.tagName === 'IMG' && node.complete && node.naturalWidth) {
+    // object-fit: cover 처럼 가운데를 잘라 채워요
+    const k = Math.max(w / node.naturalWidth, h / node.naturalHeight);
+    const sw = w / k, sh = h / k;
+    try { g.drawImage(node, (node.naturalWidth - sw) / 2, (node.naturalHeight - sh) / 2, sw, sh, x, y, w, h); } catch { /* 못 그리는 사진은 빈 자리 */ }
+  }
+}
+function paintFlat(root, opts) {
   const rect = root.getBoundingClientRect();
   const scale = opts.scale ?? Math.min(2, Math.max(1.5, globalThis.devicePixelRatio || 1));
   const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
@@ -50,11 +124,31 @@ export function paintDom(root, opts = {}) {
   c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale);
   const g = c.getContext('2d');
   g.scale(scale, scale);
-  const bg = getComputedStyle(root).backgroundColor;
-  g.fillStyle = opts.paper ?? (bg && !/^rgba\(.*,\s*0\)$|^transparent$/.test(bg) ? bg : cssVar('--color-paper'));
-  if (opts.paper !== 'transparent') g.fillRect(0, 0, w, h);
-  if (opts.grain !== false && opts.paper !== 'transparent') grain(g, w, h);
-  opts.decorate?.(g, w, h);
+  const rootStyle = getComputedStyle(root);
+  const bg = rootStyle.backgroundColor;
+  const blank = opts.paper === 'transparent';
+  if (!blank) {
+    // 둥근 모서리 밖은 투명 (3D 종이도 그 모양대로 잘려요)
+    g.fillStyle = opts.paper ?? (visibleColor(bg) ? bg : cssVar('--color-paper'));
+    roundedPath(g, 0, 0, w, h, rootStyle); g.fill();
+    g.save(); roundedPath(g, 0, 0, w, h, rootStyle); g.clip();
+    if (opts.grain !== false) grain(g, w, h);
+    g.restore();
+  }
+  const angles = new Map();
+  if (!blank && opts.boxes !== false) {
+    for (const node of [root, ...root.querySelectorAll('*')]) {
+      if (node.closest('[hidden], [data-p3-skip]') || node instanceof SVGElement) continue;
+      const cs = getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = node.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      g.globalAlpha = opacityOf(node, root);
+      paintBox(g, node, cs, r.left - rect.left, r.top - rect.top, r.width, r.height, node !== root, angleIn(node, root, angles));
+    }
+    g.globalAlpha = 1;
+  }
+  opts.decorate?.(g, w, h, rect);
   if (opts.ink === false) return c;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -62,6 +156,8 @@ export function paintDom(root, opts = {}) {
     const parent = node.parentElement;
     if (!parent || parent.closest('[hidden], [data-p3-skip]')) continue;
     const cs = getComputedStyle(parent);
+    if (cs.visibility === 'hidden') continue;
+    g.globalAlpha = opacityOf(parent, root);
     g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     g.fillStyle = cs.color;
     g.textBaseline = 'alphabetic';
@@ -76,11 +172,43 @@ export function paintDom(root, opts = {}) {
       const m = g.measureText(ch);
       const asc = m.fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.88;
       const desc = m.fontBoundingBoxDescent ?? parseFloat(cs.fontSize) * 0.24;
-      g.fillText(ch, r.left - rect.left + (r.width - m.width) / 2, r.top - rect.top + (r.height - asc - desc) / 2 + asc);
+      // 글자 상자 가운데를 축으로, 기울어진 글(사진 메모·낙서)은 그만큼 돌려 써요
+      const angle = angleIn(parent, root, angles);
+      g.save();
+      g.translate(r.left - rect.left + r.width / 2, r.top - rect.top + r.height / 2);
+      if (angle) g.rotate(angle);
+      g.fillText(ch, -m.width / 2, (asc - desc) / 2);
+      g.restore();
     }
   }
+  g.globalAlpha = 1;
   return c;
 }
+/**
+ * 줄 공책 무늬 (CSS repeating-linear-gradient와 같은 자리): child 안에서 top부터 period마다 1px 줄
+ * @param {CanvasRenderingContext2D} g @param {DOMRect} rootRect @param {Element} child
+ */
+export function ruleLines(g, rootRect, child, { period, offset = 0, color, margin = null, marginColor = color }) {
+  const r = child.getBoundingClientRect();
+  const x = r.left - rootRect.left, y = r.top - rootRect.top;
+  g.fillStyle = color;
+  for (let ly = y + offset + period - 1; ly < y + r.height; ly += period) g.fillRect(x, ly, r.width, 1);
+  if (margin != null) { g.fillStyle = marginColor; g.fillRect(x + margin, y, 1, r.height); }
+}
+/** 기울어진 소품도: 기울기 전 크기(offsetWidth/Height)와 화면 위 가운데 */
+export function layoutRect(el) {
+  const r = el.getBoundingClientRect();
+  const width = el.offsetWidth || r.width, height = el.offsetHeight || r.height;
+  return { left: r.left + r.width / 2 - width / 2, top: r.top + r.height / 2 - height / 2, width, height };
+}
+/** 소품의 CSS 기울기(도) */
+export function tiltOf(el) {
+  try {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return Math.atan2(m.b, m.a) * 180 / Math.PI;
+  } catch { return 0; }
+}
+
 /** 종이 결: 아주 옅은 섬유 점 */
 function grain(g, w, h) {
   const ink = cssVar('--color-paper-ink') || cssVar('--color-text');
@@ -194,7 +322,7 @@ const colorOf = (THREE, tools, name, fallback = '--color-paper') => {
   const [r, g, b] = tools.cssColor(cssVar(name) || cssVar(fallback));
   return new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
 };
-const lambert = (THREE, map, extra = {}) => new THREE.MeshLambertMaterial({ map, side: THREE.FrontSide, ...extra });
+const lambert = (THREE, map, extra = {}) => new THREE.MeshLambertMaterial({ map, side: THREE.FrontSide, alphaTest: extra.transparent ? 0 : 0.5, ...extra });
 
 /* ───────── 구겨진 종이 ───────── */
 /** 주름(접힌 선)들: 선을 따라 V자로 꺾여서 면이 생겨요 */
@@ -330,11 +458,20 @@ export const foldedNote = ({ el, inner, front, back, direction, state }) => (THR
   const prof = new Float32Array((N + 1) * 2);
   return {
     scene: stage.scene, camera: stage.camera,
-    still: () => Math.abs(state.fold - shown) < 1e-3 && !state.dragging && !(state.openAt && performance.now() - state.openAt < 900),
+    still: () => !state.turn && Math.abs(state.fold - shown) < 1e-3 && !state.dragging && !(state.openAt && performance.now() - state.openAt < 900),
     update(t, dt, w, h, k, view) {
       const rect = el.getBoundingClientRect();
       const P = stage.place(view, rect);
-      shown = state.dragging ? state.fold : shown + (state.fold - shown) * Math.min(1, dt * 7.5);
+      // 장 넘기기(state.turn): 시간에 따라 한 장이 넘어가요. reverse면 지난 장이 거꾸로 넘어와 덮여요
+      let fade = null;
+      if (state.turn) {
+        const q = ease((performance.now() - state.turn.at) / state.turn.ms);
+        state.fold = state.turn.reverse ? 1 - q : q;
+        fade = state.turn.reverse ? clamp(q / 0.3, 0, 1) : 1 - clamp((q - 0.72) / 0.28, 0, 1);
+        shown = state.fold;
+        shadow.visible = false;
+      }
+      shown = state.dragging || state.turn ? state.fold : shown + (state.fold - shown) * Math.min(1, dt * 7.5);
       const A = clamp(shown, 0, 1) * Math.PI * 0.995;
       // 경첩 쪽이 먼저 넘어가고 끝은 살짝 뒤따라와요 (종이가 휘어요)
       const bend = 0.85 * Math.sin(A);
@@ -369,7 +506,7 @@ export const foldedNote = ({ el, inner, front, back, direction, state }) => (THR
       else { shade.scale.set(Math.max(1e-3, L - reach), P.w, 1); shade.position.set(P.x, P.y + dir.hinge[1] * P.h + dir.along[1] * (reach + (L - reach) / 2), 0.001); shade.rotation.z = dir.along[1] > 0 ? Math.PI / 2 : -Math.PI / 2; }
       // 다 넘긴 덮개는 잠깐 뒤 사라져요 (원래 쪽지와 같아요)
       const gone = state.openAt ? clamp((performance.now() - state.openAt - 450) / 300, 0, 1) : 0;
-      flapFront.material.opacity = flapBack.material.opacity = 1 - gone;
+      flapFront.material.opacity = flapBack.material.opacity = fade ?? 1 - gone;
       shadow.position.set(P.x + 0.015, P.y - 0.04, -0.05); shadow.scale.set(P.w * 1.18, P.h * 1.3, 1);
     },
     dispose() { texInner.dispose(); texFront.dispose(); texBack.dispose(); shadeTex.dispose(); },
@@ -513,11 +650,103 @@ export const jigsawPieces = ({ el, doc, state, bake = false, shapes = jigsawShap
   };
 };
 
+/* ───────── 장 넘기기: 한 장이 경첩(왼쪽 또는 위)에서 휘며 넘어가요 (사진첩·일지·매니저 노트) ───────── */
+/**
+ * DOM은 이미 새 장으로 바뀐 뒤에 불러요. 잠깐 동안 3D로 지난 장이 넘어가고, 끝나면 그냥 DOM이 보여요.
+ * reverse면 지난 장(after)이 왼쪽에서 거꾸로 넘어와 덮여요 (이전 장 보기).
+ * @param {{ el: Element, before: HTMLCanvasElement, after: HTMLCanvasElement, direction?: 'left'|'up', reverse?: boolean, ms?: number, clip?: Element|null, backColor?: string }} o
+ */
+export function turnLeaf({ el, before, after, direction = 'left', reverse = false, ms = 680, clip = null, backColor = '' }) {
+  const front = reverse ? after : before, under = reverse ? before : after;
+  const back = document.createElement('canvas');
+  back.width = front.width; back.height = front.height;
+  const g = back.getContext('2d');
+  g.fillStyle = backColor || cssVar('--color-paper-back');
+  g.fillRect(0, 0, back.width, back.height);
+  const r = el.getBoundingClientRect();
+  const state = { fold: reverse ? 1 : 0, dragging: false, openAt: 0, turn: { at: performance.now(), ms, reverse } };
+  const pad = direction === 'up' ? { l: 30, r: 30, t: r.height + 40, b: 40 } : { l: r.width + 40, r: 30, t: 40, b: 40 };
+  return playGl(foldedNote({ el, inner: under, front, back: showThrough(back, front, 0.07), direction, state }), ms + 60, frameOf(el, pad, clip));
+}
+
+/* ───────── 내려앉는 종이: 포스트잇·기록지가 살짝 떠 있다가 붙어요. 아래쪽은 살짝 말려 있어요 ───────── */
+/**
+ * @param {{ items: { el: HTMLElement, front: HTMLCanvasElement, tilt?: number, delay?: number, pin?: boolean, curl?: number }[], start?: number, bake?: boolean }} o
+ */
+export const landSheets = ({ items, start = performance.now(), bake = false }) => (THREE, tools) => {
+  const stage = paperStage(THREE, tools, 20, 0.42);
+  const SEG = 16;
+  const DUR = 1.15;
+  const sheets = items.map((it) => {
+    const geo = new THREE.PlaneGeometry(1, 1, SEG, SEG);
+    const flat = Float32Array.from(geo.attributes.position.array);
+    const tex = textureOf(THREE, it.front);
+    const mesh = new THREE.Mesh(geo, lambert(THREE, tex, { side: THREE.DoubleSide }));
+    const shadow = softShadow(THREE);
+    let pin = null;
+    if (it.pin && !bake) {
+      // 압정 머리: 반짝이는 플라스틱 구슬
+      pin = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshPhysicalMaterial({
+        color: colorOf(THREE, tools, '--color-postit-pin'), roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.18,
+      }));
+      stage.scene.add(pin);
+    }
+    stage.scene.add(shadow, mesh);
+    return { it, geo, flat, mesh, shadow, pin, tex, sign: Math.random() < 0.5 ? -1 : 1 };
+  });
+  const last = Math.max(0, ...items.map((i) => i.delay ?? 0)) / 1000 + DUR;
+  return {
+    scene: stage.scene, camera: stage.camera,
+    still: () => (performance.now() - start) / 1000 > last,
+    update(t, dt, w, h, k, view) {
+      const now = bake ? Infinity : (performance.now() - start) / 1000;
+      for (const S of sheets) {
+        const rect = bake ? { left: 0, top: 0, width: w, height: h } : layoutRect(S.it.el);
+        const P = stage.place(bake ? rect : view, rect);
+        const local = now - (S.it.delay ?? 0) / 1000;
+        const on = local >= 0;
+        S.mesh.visible = on; S.shadow.visible = on && !bake; if (S.pin) S.pin.visible = on;
+        if (!on) continue;
+        const fall = clamp(local / 0.5, 0, 1);
+        const e = 1 - Math.pow(1 - fall, 3);
+        const lift = (1 - e) * 0.5; // 카메라 쪽에 떠 있다가 내려와 붙어요
+        const after = Math.max(0, local - 0.5);
+        const flutter = bake ? 0 : (1 - e) * 0.2 + (fall >= 1 ? 0.09 * Math.exp(-after * 4.5) * Math.sin(after * 15) : 0);
+        const curl = (S.it.curl ?? 0.05) + flutter;
+        const twist = S.sign * 0.4 * curl;
+        const pos = S.geo.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          const fx = S.flat[i], fy = S.flat[i + 1];
+          const u = 0.5 - fy; // 붙은 위쪽 0 → 아래 1
+          pos[i] = fx * P.w; pos[i + 1] = fy * P.h;
+          pos[i + 2] = Math.pow(u, 2.4) * P.h * (curl + twist * fx * 2);
+        }
+        S.geo.attributes.position.needsUpdate = true;
+        S.geo.computeVertexNormals();
+        // CSS rotate(+)는 시계 방향 → three.js에서는 -z
+        const rz = bake ? 0 : -((S.it.tilt ?? 0) + (1 - e) * 7 * S.sign) * Math.PI / 180;
+        S.mesh.position.set(P.x, P.y + (1 - e) * 0.05, lift);
+        S.mesh.rotation.set(0, 0, rz);
+        S.shadow.position.set(P.x + 0.01 + lift * 0.08, P.y - 0.02 - lift * 0.12, -0.05);
+        S.shadow.scale.set(P.w * (1.1 + lift * 0.6), P.h * (1.2 + lift * 0.6), 1);
+        S.shadow.rotation.z = rz;
+        S.shadow.material.opacity = 0.6 - lift * 0.6;
+        if (S.pin) {
+          const r = 6 * P.s;
+          S.pin.scale.set(r, r, r * 0.7);
+          S.pin.position.set(S.mesh.position.x - Math.sin(rz) * P.h / 2, S.mesh.position.y + Math.cos(rz) * P.h / 2, lift + r * 0.5);
+        }
+      }
+    },
+    dispose() { for (const S of sheets) S.tex.dispose(); },
+  };
+};
+
 /* ───────── 끝난 모습의 그늘을 DOM 위에 곱하기 ───────── */
 /** make로 그린 흰 종이의 빛·그늘을 구워 target의 --p3-shade로 넣어요 */
 export function bakeShade(target, make) {
-  const rect = target.getBoundingClientRect();
-  const image = bakeGl(make, rect.width, rect.height);
+  const { width, height } = layoutRect(target);
+  const image = bakeGl(make, width, height);
   if (!image) return false;
   target.style.setProperty('--p3-shade', `url(${image.toDataURL('image/png')})`);
   return true;

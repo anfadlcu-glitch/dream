@@ -2,6 +2,7 @@
 // 사진은 작가가 직접 올린 것만 써요. 사진 ID 없이 쓴 장은 "글로 남긴 사진"으로 보여요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
+import { paper3dOk, paintDom, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3b';
 
 const TURN_MS = 420;
 const RASTER = /^data:image\/(?:png|jpeg|webp|avif);base64,/i;
@@ -99,6 +100,22 @@ export function drawAlbum(block, ctx) {
       return;
     }
     turning = true;
+    if (paper3dOk(ctx)) {
+      // 진짜 종이처럼: 표지·장이 왼쪽 경첩에서 휘며 넘어가요. 새 장 사진이 다 풀린 다음에 넘겨요
+      const before = paintDom(book, { grain: false });
+      const photos = [...sheet.querySelectorAll('img')].map((img) => img.decode?.().catch(() => {}));
+      Promise.race([Promise.all(photos), new Promise((ok) => { timer = setTimeout(ok, 400); })]).then(() => {
+        if (!book.isConnected) return;
+        book.replaceChildren(sheet);
+        say();
+        turnLeaf({ el: book, before, after: paintDom(book, { grain: false }), ms: 640, clip: clipOf(ctx), backColor: getComputedStyle(book).backgroundColor });
+        timer = setTimeout(() => {
+          turning = false;
+          if (at >= pages.length - 1) finish();
+        }, 640);
+      });
+      return;
+    }
     old.classList.add('is-leaving');
     sheet.classList.add('is-coming');
     book.append(sheet);

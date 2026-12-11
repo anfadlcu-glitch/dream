@@ -2311,12 +2311,11 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 /* ── 종이 3D (js/reader/gl/paper3d.js): three.js 종이가 위에 겹쳐 그려지는 동안 DOM 종이는 자리·손동작만 맡아요 ──
    .p3 = 3D가 그리는 중 (DOM 그림은 투명), .p3-done = 3D에서 DOM으로 넘겨받는 중 (살짝 겹쳐 사라짐),
    .p3-shade = 3D로 구운 그늘(--p3-shade)을 DOM 종이 위에 겹침 */
-.b-note.p3 :is(.note-inner, .note-flap) { opacity: 0; transition: opacity 0.22s ease; }
-.b-note.p3 .note-flap { transition: none; }
-.b-note.p3.p3-done .note-inner { opacity: 1; }
+.b-note.p3 :is(.note-inner, .note-flap) { opacity: 0; transition: none; }
+.b-note.p3.p3-done .note-inner { opacity: 1; transition: opacity 0.22s ease; }
 .b-crumple.p3 .crumple-stage { filter: none; }
-.b-crumple.p3 .crumple-sheet { clip-path: none; transform: none; transition: opacity 0.22s ease; opacity: 0; }
-.b-crumple.p3.p3-done .crumple-sheet { opacity: 1; }
+.b-crumple.p3 .crumple-sheet { clip-path: none; transform: none; transition: none; opacity: 0; }
+.b-crumple.p3.p3-done .crumple-sheet { opacity: 1; transition: opacity 0.22s ease; }
 .b-crumple.p3-shade :is(.crumple-creases, .crumple-facets, .crumple-corner) { display: none; }
 .b-crumple.p3-shade .crumple-sheet::after,
 .b-jigsaw.p3-shade .jg-full::after {
@@ -2413,6 +2412,11 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .pi-note:nth-child(2n) { --tilt: 2deg; }
 .pi-note:nth-child(3n) { --tilt: 1deg; }
 .pi-note:nth-child(5n) { --tilt: -3deg; }
+/* 종이 3D: 포스트잇이 한 장씩 내려앉는 동안 DOM 포스트잇은 자리만 잡아요. 끝나면 말린 그늘(--p3-shade)을 얹어요 */
+.b-postit.p3 .pi-note { opacity: 0; }
+.b-postit.p3.p3-done .pi-note { opacity: 1; transition: opacity 0.22s ease; }
+.pi-note.p3-shade::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--p3-shade) center / 100% 100% no-repeat; mix-blend-mode: hard-light; }
+.p3-flat { transform: none !important; }
 .pi-yellow { background: var(--color-postit-yellow); }
 .pi-pink { background: var(--color-postit-pink); }
 .pi-sky { background: var(--color-postit-sky); }
@@ -3128,8 +3132,9 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 }
 .b-jigsaw.solved .jg-board { gap: 0; opacity: 0; }
 .b-jigsaw.solved .jg-full { opacity: 1; }
-.b-jigsaw.p3 .jg-piece { opacity: 0; }
-.b-jigsaw.p3 .jg-full { transition: opacity 0.22s ease; filter: none; }
+.b-jigsaw.p3 .jg-piece { opacity: 0; transition: none; }
+.b-jigsaw.p3 .jg-full { transition: none; filter: none; }
+.b-jigsaw.p3.p3-done .jg-full { transition: opacity 0.22s ease; }
 .b-jigsaw.p3:not(.p3-done) .jg-full { opacity: 0; }
 .b-jigsaw.p3-shade .jg-full { filter: drop-shadow(0 2px 4px var(--color-jigsaw-shadow)); }
 

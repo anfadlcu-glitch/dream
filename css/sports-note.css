@@ -63,3 +63,7 @@
 .mvp-option:disabled { cursor: default; }
 .mvp-option.mvp-picked { background: var(--color-paper-back); border-color: var(--color-paper-ink-soft); }
 @media (prefers-reduced-motion: reduce) { .mvp-inking { animation: none; } }
+
+/* 종이 3D: 기록지가 책상 위에 내려앉는 동안 DOM 기록지는 자리와 단추만 맡아요 */
+.b-mvpnote.p3 { opacity: 0; }
+.b-mvpnote.p3.p3-done { opacity: 1; transition: opacity 0.22s ease; }

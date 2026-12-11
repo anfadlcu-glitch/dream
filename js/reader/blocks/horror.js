@@ -16,7 +16,7 @@
  */
 import { el } from '../dom.js';
 import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts } from '../gl/paper3d.js?v=p3a';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3b';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -843,8 +843,8 @@ export function drawJigsaw(block, ctx) {
   ctx.append(box);
   // 진짜 종이처럼: 찢어진 가장자리와 두께가 있는 three.js 조각 (안 되면 원래 CSS 조각)
   const shapes = jigsawShapes();
-  if (paper3dOk(ctx)) afterFonts(() => {
-    if (box.classList.contains('solved') || !box.isConnected || !paper3dOk(ctx)) return;
+  if (paper3dOk(ctx) && hold3d(box)) afterFonts(() => {
+    if (box.classList.contains('solved') || !box.isConnected || !paper3dOk(ctx)) return release3d(box);
     const page = full.firstElementChild;
     const edge = getComputedStyle(page).getPropertyValue('--color-jigsaw-tear');
     const doc = paintDom(page, { decorate: (g, w, h) => { // 줄 공책 무늬 (.jg-doc 배경과 같게)
@@ -856,7 +856,7 @@ export function drawJigsaw(block, ctx) {
     gl = play3d(jigsawPieces({ el: full, doc, state: glPieces, shapes }), frameOf(full, { l: 40, r: 40, t: 40, b: 50 }, clipOf(ctx)),
       () => { gl = null; box.classList.remove('p3', 'p3-done'); });
     if (!gl) box.classList.remove('p3');
-  });
+  }, box);
   return 1;
 }
 

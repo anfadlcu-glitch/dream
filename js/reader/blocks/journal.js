@@ -3,6 +3,7 @@
 // ~~지운 말~~ 은 쓰고 나서 줄이 그어지고, 눈물: 2 는 쓰는 도중 눈물이 떨어져 글씨가 번져요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
+import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3b';
 import { JOURNAL_HANDS, journalSegments, journalTearSpots, journalPlainText } from '../../engine/journal.js?v=album1';
 
 /** 낙서 글씨마다 필요한 글꼴 (사이트에 있는 OFL 글꼴만) */
@@ -137,6 +138,18 @@ function inkWriter(ink, text, tears) {
   return { caret, chars, step, rest, done: () => at >= chars.length };
 }
 
+/** 일지 한 장을 종이 그림으로: 여백 세로줄과 2rem 간격 가로줄까지 (CSS 배경과 같은 자리) */
+function journalPaper(sheet) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const cs = getComputedStyle(sheet);
+  return paintDom(sheet, {
+    decorate: (g, w, h, rect) => ruleLines(g, rect, sheet, {
+      period: 2 * rem, offset: 0.55 * rem, color: cs.getPropertyValue('--journal-rule').trim(),
+      margin: 1.75 * rem, marginColor: cs.getPropertyValue('--journal-margin').trim(),
+    }),
+  });
+}
+
 export function drawJournal(block, ctx) {
   const text = ctx.text(block.text ?? '');
   const date = ctx.text(block.date ?? '');
@@ -251,6 +264,14 @@ export function drawJournal(block, ctx) {
       return label();
     }
     ctx.thrillerSound?.('paper-unfurl');
+    if (older && paper3dOk(ctx)) {
+      // 진짜 종이처럼: 지난 장이 경첩에서 휘며 넘어가요 (DOM에서는 바로 빼고, 3D가 잠깐 넘겨 보여요)
+      const before = journalPaper(older), after = journalPaper(today);
+      older.remove();
+      older = null;
+      turnLeaf({ el: today, before, after, direction: card.dataset.flip === 'up' ? 'up' : 'left', ms: FLIP_MS, clip: clipOf(ctx),
+        backColor: getComputedStyle(today).backgroundColor });
+    }
     older?.classList.add('journal-turning');
     timer = setTimeout(() => {
       older?.remove();

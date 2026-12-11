@@ -73,3 +73,23 @@ test('runtime: 멈춘 소품은 다시 그리지 않고(still), 다 편 종이�
   assert.ok(src.includes('readRenderTargetPixels'));
   assert.ok(src.includes('act.box.clipRect?.()'));
 });
+
+test('2단계 소품: 포스트잇·MVP 수첩은 내려앉고, 매니저 노트·일지·사진첩은 3D로 장을 넘긴다', () => {
+  for (const type of ['postit', 'managerNote', 'journal', 'mvpnote', 'album']) assert.ok(isGlBlock({ type }), type);
+  const screens = read('js/reader/blocks/screens.js');
+  assert.ok(screens.includes('landSheets({ items })') && screens.includes("note.classList.add('p3-shade')"));
+  assert.ok(read('js/reader/blocks/sports-note.js').includes('landSheets('));
+  const court = read('js/reader/blocks/court.js');
+  assert.ok(court.includes("kind === 'note' && !all && paper3dOk(ctx)") && court.includes('reverse: delta < 0'));
+  assert.ok(read('js/reader/blocks/journal.js').includes('turnLeaf({ el: today'));
+  const album = read('js/reader/blocks/album.js');
+  assert.ok(album.includes('turnLeaf({ el: book') && album.includes('img.decode'));
+  // 처음부터 DOM 그림을 숨겨요 (원래 모습이 보였다 사라지지 않게), 3D를 못 틀면 되돌려요
+  for (const file of ['screens', 'sports-note', 'tactile', 'horror', 'paper']) {
+    const src = read(`js/reader/blocks/${file}.js`);
+    assert.ok(src.includes('hold3d(') && /release3d\(|unhold\(\)/.test(src), file);
+  }
+  // 숨길 때는 서서히 사라지지 않고, 넘겨받을 때만 서서히 나타나요
+  const css = read('css/reader.css') + read('css/tactile.css') + read('css/sports-note.css');
+  assert.ok(!/\.p3 [^{]*\{[^}]*opacity: 0;[^}]*transition: opacity/.test(css));
+});

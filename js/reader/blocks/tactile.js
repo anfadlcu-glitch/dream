@@ -1,6 +1,6 @@
 // 짧은 독자 제스처로 두 번째 층을 연 뒤 읽기 흐름에 돌아갑니다.
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, mirrored, frameOf, clipOf, play3d, flipCard, afterFonts } from '../gl/paper3d.js?v=p3a';
+import { paper3dOk, paintDom, mirrored, frameOf, clipOf, play3d, flipCard, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3b';
 
 /** 뒷면 줄무늬(.tc-flip .tc-veil)를 3D 종이 그림에도 똑같이: 안쪽 여백 8px 16px, 아래에서부터 27px마다 1px 줄 + 왼쪽 세로줄 */
 function veilLines(surface) {
@@ -172,9 +172,8 @@ export function drawTactile(block, ctx) {
 
   ctx.append(card);
   // 진짜 종이처럼: 손끝을 따라 휘며 기울다가 한 번에 뒤집히는 three.js 카드 (안 되면 원래 CSS 카드)
-  if (style === 'flip' && paper3dOk(ctx)) afterFonts(() => {
-    if (open || !card.isConnected || !paper3dOk(ctx)) return;
-    card.classList.add('p3');
+  if (style === 'flip' && paper3dOk(ctx) && hold3d(card)) afterFonts(() => {
+    if (open || !card.isConnected || !paper3dOk(ctx)) return release3d(card);
     const decorate = veilLines(surface);
     const frontInk = paintDom(surface, { decorate });
     // 뒷면 그림: 잠깐 뒷면 글로 바꿔 그린 뒤 되돌려요 (그 사이 화면은 안 그려져요)
@@ -185,6 +184,6 @@ export function drawTactile(block, ctx) {
       frameOf(surface, { l: 40, r: 40, t: 40, b: 50 }, clipOf(ctx)),
       () => { gl = null; card.classList.remove('p3', 'p3-done'); });
     if (!gl) card.classList.remove('p3');
-  });
+  }, card);
   return 1;
 }

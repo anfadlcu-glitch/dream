@@ -1,4 +1,5 @@
 import { el } from '../dom.js';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3b';
 
 const INK_MS = 360;
 
@@ -54,5 +55,18 @@ export function drawMvpnote(block, ctx) {
   }
   if (block.prompt) choices.prepend(el('p', { class: 'mvp-prompt', text: ctx.text(block.prompt) }));
   ctx.append(card);
+  // 진짜 종이처럼: 경기 기록지가 책상 위에 살짝 떨어져 내려앉아요 (단추는 내려앉는 동안에도 눌려요)
+  if (paper3dOk(ctx) && hold3d(card)) afterFonts(() => {
+    if (!card.isConnected || chosen || !paper3dOk(ctx)) return release3d(card);
+    let handle = null;
+    const timer = setTimeout(() => { card.classList.add('p3-done'); setTimeout(() => handle?.remove(), 240); }, 1200);
+    ctx.onDispose?.(() => clearTimeout(timer));
+    const front = paintDom(card);
+    card.classList.add('p3');
+    handle = play3d(landSheets({ items: [{ el: card, front, curl: 0.012 }] }), frameOf(card, { l: 40, r: 40, t: 50, b: 60 }, clipOf(ctx)), () => {
+      handle = null; clearTimeout(timer); card.classList.remove('p3', 'p3-done');
+    });
+    if (!handle) { clearTimeout(timer); card.classList.remove('p3'); }
+  }, card);
   return options.length;
 }
