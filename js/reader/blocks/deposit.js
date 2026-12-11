@@ -132,8 +132,8 @@ function drawBook(block, ctx) {
   const bank = ctx.text(block.bank);
   const rows = passbookRows(block);
   const head = block.currency === 'JPY'
-    ? ['거래일시', '적요', '출금(엔)', '입금(엔)', '잔액(엔)', '취급점']
-    : ['거래일자', '적요', '찾으신금액', '맡기신금액', '잔액', '취급점'];
+    ? ['거래일시', '이체', '출금(엔)', '입금(엔)', '잔액(엔)', '취급점']
+    : ['거래일자', '이체', '찾으신금액', '맡기신금액', '잔액', '취급점'];
   const table = el('div', { class: 'pb-table', role: 'table', 'aria-label': `${bank} 통장 거래 내역` },
     el('div', { class: 'pb-row pb-head', role: 'row' }, el('span', { class: 'pb-no', 'aria-hidden': 'true' }), head.map((h) => el('span', { role: 'columnheader', text: h }))));
   const freshCells = [];
