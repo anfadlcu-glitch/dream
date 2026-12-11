@@ -50,7 +50,7 @@
  *   [시계: 01:14 | 12월 5일 토요일 | 배터리 3%]   폰 화면을 켜고 끄는 시계
  *   [일지: 연습 노트 | 4월 12일 | 위]   아래 줄(빈 줄까지)이 그날 일지. 탭하면 연필로 써지고,
  *                           같은 이름의 일지를 또 쓰면 어제 장을 넘긴 뒤 써요 (방향: 왼쪽·위)
- *   [입금: 하늘뱅크] / [통장정리: 하늘은행]  아래 줄(빈 줄까지): 보낸 사람: · 금액: · 잔액: · 메모: · 시간: · 계좌: · 지점: · 기록: 날짜 | 내용 | -4,500 | 잔액
+ *   [입금: 하늘뱅크] / [통장정리: 하늘은행]  아래 줄(빈 줄까지): 보낸 사람: · 금액: · 잔액: · 통화: · 메모: · 시간: · 계좌: · 지점: · 기록: 날짜 | 내용 | -4,500 | 잔액
  *   [사진첩: 네코마 3학년]   아래 줄(빈 줄까지): 사진: img-abc | 메모 / 사진: 글로 남긴 장면 / 마지막: 빈 장의 글
  *   [폴더폰: 1205]  [폰]과 같은 줄로 쓰는 2000년대 폴더폰 (닫힌 채 올라와 탭하면 열림, 방향키·숫자키)
  *   [폰: 1205]              가상 휴대폰 (비밀번호 1205). [폰] 이면 잠금 없음
@@ -129,7 +129,7 @@ import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon } from '../engine/deposit.js?v=1';
+import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 import { hashAnswer } from '../engine/player.js';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
@@ -2278,6 +2278,11 @@ export function parseStory(source, options = {}) {
       if (key === '보낸사람' || key === '입금자' || key === '보낸분') {
         if (value.length > DEPOSIT_LIMITS.from) return fail(line, `보낸 사람은 ${DEPOSIT_LIMITS.from}자 이내로 써 주세요.`);
         block.from = value;
+      } else if (key === '통화') {
+        const currency = depositCurrency(value);
+        if (!currency) return fail(line, '통화는 원(KRW) 또는 엔(JPY)으로 써 주세요.');
+        if (currency === 'JPY') block.currency = currency;
+        else delete block.currency;
       } else if (key === '금액' || key === '잔액') {
         const n = readWon(value);
         if (!Number.isFinite(n) || n < 0) return fail(line, `${key}은 3,000,000처럼 숫자로 써 주세요.`);
@@ -2297,7 +2302,7 @@ export function parseStory(source, options = {}) {
         block.history ??= [];
         if (block.history.length >= DEPOSIT_LIMITS.history) return warn(line, `지난 기록은 ${DEPOSIT_LIMITS.history}줄까지예요.`);
         block.history.push({ when, label, amount: n, ...(Number.isFinite(left) ? { balance: left } : {}) });
-      } else return warn(line, '입금에는 보낸 사람: · 금액: · 잔액: · 메모: · 시간: · 계좌: · 지점: · 기록: 줄을 쓸 수 있어요.');
+      } else return warn(line, '입금에는 보낸 사람: · 금액: · 잔액: · 통화: · 메모: · 시간: · 계좌: · 지점: · 기록: 줄을 쓸 수 있어요.');
       chars += value.length;
       return;
     }

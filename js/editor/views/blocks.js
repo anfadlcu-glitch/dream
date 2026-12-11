@@ -2048,12 +2048,19 @@ function depositBlock(ctx, block, body) {
     })),
     field(block.style === 'book' ? '은행 이름 (가상)' : '앱 이름 (가상)', textInput(block.bank, (v) => { block.bank = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.name })),
     field('보낸 사람', textInput(block.from, (v) => { block.from = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.from })),
+    field('통화', selectBox([{ value: 'KRW', label: '원 (KRW)' }, { value: 'JPY', label: '엔 (JPY)' }], block.currency ?? 'KRW', (v) => {
+      if (v === 'JPY') block.currency = v;
+      else delete block.currency;
+      ctx.changed();
+    })),
     field('금액', money('amount', '금액')),
     field('입금 후 잔액 (선택)', money('balance', '잔액')),
     field(block.style === 'book' ? '거래일자' : '시간', textInput(block.when, (v) => { block.when = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.when, placeholder: block.style === 'book' ? '2026-12-05' : '12월 5일 오후 11:41' })),
+    field('계좌 이름 (선택)', textInput(block.account, (v) => { block.account = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.account })),
     block.style === 'book'
       ? field('취급점 (선택)', textInput(block.branch, (v) => { block.branch = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.branch }))
-      : field('받는 분에게 표시 (선택)', textInput(block.memo, (v) => { block.memo = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.memo })),
+      : null,
+    field(block.style === 'book' ? '거래 메모 (선택)' : '받는 분에게 표시 (선택)', textInput(block.memo, (v) => { block.memo = v; ctx.changed(); }, { maxlength: DEPOSIT_LIMITS.memo })),
     el('p', { class: 'hint', text: '실제 은행·앱 이름과 로고는 쓰지 말고 가상의 이름을 지어 주세요. 지난 기록은 글쓰기 원고에서 "기록:" 줄로 넣어요.' }),
   );
 }

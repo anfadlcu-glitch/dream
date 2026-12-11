@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { parseStory } from '../js/editor/parser.js';
 import { prepareStory } from '../js/engine/story.js';
 import { blockOptions, isPausing } from '../js/engine/player.js';
-import { readWon, formatWon } from '../js/engine/deposit.js';
+import { readWon, formatWon, depositUnit } from '../js/engine/deposit.js';
 import { passbookRows } from '../js/reader/blocks/deposit.js';
 
 const draft = `# 가
@@ -61,4 +61,19 @@ test('금액은 숫자만 받고, 정리할 때 정해진 값만 남긴다', () 
   assert.equal(b.from.length, 20);
   assert.equal(b.amount, 5);
   assert.equal('history' in b, false);
+});
+
+test('엔화 공금통장: 계좌·적요·단위 보존, 기존 원화는 그대로', () => {
+  const parsed = parseStory('# 가\n[통장정리: 나미모리 상공은행]\n통화: 엔\n계좌: 나미모리시 공금 수납계좌\n메모: 시설관리 제042호 · 복구비\n금액: 58,740엔\n날짜: 15:00\n보낸 사람: ㈜미나세 수입무역\n\n[엔딩: 끝]');
+  assert.deepEqual(parsed.issues, []);
+  const { story } = prepareStory(parsed.story);
+  const [book] = story.scenes[story.start].blocks;
+  assert.equal(book.currency, 'JPY');
+  assert.equal(book.account, '나미모리시 공금 수납계좌');
+  assert.equal(book.memo, '시설관리 제042호 · 복구비');
+  assert.ok(!('balance' in book));
+  assert.equal(passbookRows(book).at(-1).amount, 58740);
+  assert.equal(depositUnit(book.currency), '엔');
+  assert.equal(depositUnit(undefined), '원');
+  assert.ok(parseStory('# 가\n[입금]\n통화: 기타\n금액: 2\n\n[엔딩: 끝]').issues.some((item) => item.message.includes('통화')));
 });

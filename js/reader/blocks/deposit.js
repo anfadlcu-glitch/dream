@@ -2,11 +2,11 @@
 // [통장정리] 종이 통장: 통장을 넣으면 프린터가 새 줄을 한 글자씩 찍어요.
 // 은행·앱 이름은 작가가 지은 가상의 이름이고, 실제 회사의 로고·색을 쓰지 않아요.
 import { el } from '../dom.js';
-import { formatWon } from '../../engine/deposit.js?v=1';
+import { formatWon, depositUnit } from '../../engine/deposit.js?v=currency1';
 
 const PRINT_MS = 38;
 
-const won = (n) => `${formatWon(n)}원`;
+const money = (n, block) => `${formatWon(n)}${depositUnit(block.currency)}`;
 const signed = (n) => `${n < 0 ? '-' : '+'}${formatWon(n)}`;
 
 function stillMode(ctx) {
@@ -36,7 +36,7 @@ function appDetail(block, ctx) {
     ['거래 시각', ctx.text(block.when || '방금')],
     ['거래 구분', '입금'],
     ...(block.memo ? [['받는 분에게 표시', ctx.text(block.memo)]] : []),
-    ...(block.balance !== undefined ? [['입금 후 잔액', won(block.balance)]] : []),
+    ...(block.balance !== undefined ? [['입금 후 잔액', money(block.balance, block)]] : []),
   ];
   const history = Array.isArray(block.history) ? block.history : [];
   const recent = [{ when: block.when || '방금', label: from, amount: block.amount, fresh: true }, ...[...history].reverse()];
@@ -44,13 +44,13 @@ function appDetail(block, ctx) {
     el('div', { class: 'dp-appbar' }, el('span', { class: 'dp-back', 'aria-hidden': 'true', text: '‹' }), el('span', { text: '거래 상세' })),
     el('p', { class: 'dp-account', text: account }),
     el('p', { class: 'dp-who', text: `${from} → 내 통장` }),
-    el('p', { class: 'dp-amount', text: `+${won(block.amount)}` }),
+    el('p', { class: 'dp-amount', text: `+${money(block.amount, block)}` }),
     el('dl', { class: 'dp-rows' }, rows.map(([k, v]) => el('div', { class: 'dp-row' }, el('dt', { text: k }), el('dd', { text: v })))),
     el('p', { class: 'dp-recent-title', text: '최근 거래' }),
     el('ul', { class: 'dp-recent' }, recent.map((row) => el('li', { class: row.fresh ? 'is-fresh' : '' },
       el('span', { class: 'dp-recent-when', text: ctx.text(row.when || '') }),
       el('span', { class: 'dp-recent-label', text: ctx.text(row.label || '') }),
-      el('span', { class: `dp-recent-amount ${row.amount < 0 ? 'is-out' : 'is-in'}`, text: `${signed(row.amount)}원` })))),
+      el('span', { class: `dp-recent-amount ${row.amount < 0 ? 'is-out' : 'is-in'}`, text: `${signed(row.amount)}${depositUnit(block.currency)}` })))),
   );
 }
 
@@ -74,11 +74,11 @@ function drawApp(block, ctx) {
   card.append(hint, done);
   card.addEventListener('click', (event) => event.stopPropagation());
 
-  const banner = el('button', { class: `dp-banner${still ? '' : ' is-dropping'}`, type: 'button', 'aria-label': `${bank} 알림: 입금 ${won(block.amount)}, ${from}. 탭해서 열기` },
+  const banner = el('button', { class: `dp-banner${still ? '' : ' is-dropping'}`, type: 'button', 'aria-label': `${bank} 알림: 입금 ${money(block.amount, block)}, ${from}. 탭해서 열기` },
     el('span', { class: 'dp-icon', 'aria-hidden': 'true', text: bank.slice(0, 1) }),
     el('span', { class: 'dp-banner-body' },
       el('span', { class: 'dp-banner-top' }, el('b', { text: bank }), el('span', { text: '지금' })),
-      el('span', { class: 'dp-banner-title', text: `입금 ${won(block.amount)}` }),
+      el('span', { class: 'dp-banner-title', text: `입금 ${money(block.amount, block)}` }),
       el('span', { class: 'dp-banner-text', text: `${from} → 내 통장` })));
   const lock = el('div', { class: 'dp-lock' },
     el('p', { class: 'dp-lock-time', 'aria-hidden': 'true', text: ctx.text(block.when || '').match(/\d{1,2}:\d{2}/)?.[0] ?? '' }),
@@ -131,7 +131,9 @@ function bookCells(row, ctx, branch) {
 function drawBook(block, ctx) {
   const bank = ctx.text(block.bank);
   const rows = passbookRows(block);
-  const head = ['거래일자', '적요', '찾으신금액', '맡기신금액', '잔액', '취급점'];
+  const head = block.currency === 'JPY'
+    ? ['거래일시', '적요', '출금(엔)', '입금(엔)', '잔액(엔)', '취급점']
+    : ['거래일자', '적요', '찾으신금액', '맡기신금액', '잔액', '취급점'];
   const table = el('div', { class: 'pb-table', role: 'table', 'aria-label': `${bank} 통장 거래 내역` },
     el('div', { class: 'pb-row pb-head', role: 'row' }, el('span', { class: 'pb-no', 'aria-hidden': 'true' }), head.map((h) => el('span', { role: 'columnheader', text: h }))));
   const freshCells = [];
@@ -144,9 +146,11 @@ function drawBook(block, ctx) {
     table.append(el('div', { class: 'pb-row pb-empty', 'aria-hidden': 'true' }, el('span', { class: 'pb-no', text: String(i + 1) }), head.map(() => el('span'))));
   }
   const book = el('div', { class: 'pb-book' },
-    el('div', { class: 'pb-cover-strip' }, el('b', { text: bank }), el('span', { text: '보통예금 통장' })),
+    el('div', { class: 'pb-cover-strip' }, el('b', { text: bank }), el('span', { text: ctx.text(block.account || '보통예금 통장') })),
     el('div', { class: 'pb-page' }, table, el('span', { class: 'pb-head-line', 'aria-hidden': 'true' })));
-  const card = el('section', { class: 'b-deposit', 'data-style': 'book', 'aria-label': `${bank} 통장 정리` }, book);
+  const card = el('section', { class: 'b-deposit', 'data-style': 'book', 'data-currency': block.currency, 'aria-label': `${bank} 통장 정리` }, book);
+  const memo = block.memo ? el('p', { class: 'dp-hint', hidden: !ctx.instant, text: ctx.text(block.memo) }) : null;
+  if (memo) card.append(memo);
 
   if (ctx.instant) {
     ctx.append(card);
@@ -167,7 +171,8 @@ function drawBook(block, ctx) {
     for (const { cell, full } of freshCells) cell.textContent = full;
     card.classList.remove('is-printing');
     card.classList.add('is-printed');
-    hint.textContent = `${ctx.text(block.from)} ${won(block.amount)} 입금`;
+    if (memo) memo.hidden = false;
+    hint.textContent = `${ctx.text(block.from)} ${money(block.amount, block)} 입금`;
     done.hidden = false;
     if (!still) done.focus({ preventScroll: true });
     ctx.scroll?.();
