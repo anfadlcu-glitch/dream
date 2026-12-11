@@ -21,7 +21,7 @@ import { drawLetter } from './letter.js';
 import { drawEffect } from './effect.js?v=fxfree2';
 import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
-import { drawNote, drawCrumple, drawInk } from './paper.js';
+import { drawNote, drawCrumple, drawInk } from './paper.js?v=foldnote1';
 import { drawNotify } from './notify.js?v=typingtone1';
 import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';

@@ -1386,11 +1386,12 @@ export function parseStory(source, options = {}) {
       chars += front.length + back.length;
       if (kind === '접힌쪽지') {
         const word = opt.trim();
+        const gentle = word === '살짝';
         const direction = NOTE_DIRECTION_WORDS[word] ?? 'right';
-        if (word && !NOTE_DIRECTION_WORDS[word]) warn(line, '쪽지 방향은 위/아래/오른쪽/왼쪽 중에 써 주세요. (오른쪽으로 할게요)');
+        if (word && !gentle && !NOTE_DIRECTION_WORDS[word]) warn(line, '쪽지는 살짝/위/아래/오른쪽/왼쪽 중에 써 주세요. (오른쪽으로 할게요)');
         if (bar < 0) warn(line, '접힌 쪽지는 "겉면 제목 | 안쪽 내용"처럼 | 로 나눠 써 주세요.');
         if (!(bar < 0 ? front : back)) warn(line, '쪽지 안쪽 내용이 비어 있어요.');
-        push(bar < 0 ? { type: 'note', direction, title: '', text: front } : { type: 'note', direction, title: front, text: back }, cond);
+        push({ type: 'note', direction, ...(gentle ? { gesture: 'gentle' } : {}), title: bar < 0 ? '' : front, text: bar < 0 ? front : back }, cond);
       } else if (kind === '구겨진종이') {
         if (!rest.trim()) warn(line, '구겨진 종이에 펼쳐질 내용을 써 주세요.');
         push({ type: 'crumple', text: rest.trim() }, cond);

@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=flow1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=transfer1';
+import { createReader } from './renderer.js?v=foldnote1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=weather1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';

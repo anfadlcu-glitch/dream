@@ -1876,7 +1876,14 @@ function note(ctx, block, body) {
     selectBox(NOTE_DIRECTIONS.map((d) => ({ value: d, label: DIRECTION_NAMES[d] })), block.direction ?? 'right', (v) => { block.direction = v; ctx.changed(); }, { 'aria-label': '펼치는 방향' }),
     textInput(block.title, (v) => { block.title = v; ctx.changed(); }, { placeholder: '겉면 글 예: 책상 위 쪽지', 'aria-label': '겉면 글' }),
     textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '안쪽 내용 예: 오늘 밤 12시 옥상으로 와.', 'aria-label': '안쪽 내용' }),
-    el('p', { class: 'hint', text: '독자가 정한 방향으로 쪽지를 끌어야 펼쳐져요.' }),
+    field('펼치는 방식', selectBox([{ value: 'direction', label: '정한 방향으로 끌기' }, { value: 'gentle', label: '살짝 밀거나 누르기' }], block.gesture ?? 'direction', (v) => {
+      if (v === 'gentle') block.gesture = v;
+      else delete block.gesture;
+      ctx.changed(); ctx.refresh();
+    })),
+    block.gesture === 'gentle' ? field('펼친 뒤 버튼 (선택)', textInput(block.nextText, (v) => {
+      block.nextText = v || undefined; ctx.changed();
+    }, { maxlength: 40, placeholder: '계속 읽기' })) : null,
   );
 }
 
