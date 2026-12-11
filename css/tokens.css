@@ -1393,6 +1393,8 @@
   --color-gl-speck: rgb(30 20 12 / .55);         /* 필름 먼지 */
   --color-gl-rim: rgb(170 190 230 / .35);        /* 시야 가림: 윤곽에 걸린 빛 */
   --color-gl-glass: rgb(190 208 228 / .08);      /* 유리 조각 */
+  --color-gl-neutral: rgb(128 128 128 / 1);     /* 종이 3D: 그늘만 구울 때의 중간 회색 (겹치면 원래 색 그대로) */
+  --color-gl-seam: rgb(92 90 86 / 1);           /* 조각 퍼즐: 맞춘 뒤 남는 찢어진 틈 */
 }
 :root[data-mode='dark'] {
   --color-fx-blood: #A8141D;

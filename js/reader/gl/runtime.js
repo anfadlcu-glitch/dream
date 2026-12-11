@@ -54,7 +54,7 @@ export function tokenColor(name, fallback) {
 }
 
 /* ---------- 무대 ---------- */
-let renderer = null, canvas = null, frame = 0, last = 0;
+let renderer = null, canvas = null, frame = 0, last = 0, stillKey = '';
 const acts = new Set();
 
 function ensureStage() {
@@ -82,6 +82,16 @@ function tick(now) {
   if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
   const dt = Math.min(0.05, (now - (last || now)) / 1000);
   last = now;
+  // 종이 소품처럼 오래 떠 있는 연출: 모두 멈춰 있고 자리도 그대로면 다시 그리지 않아요 (배터리)
+  const key = `${w}x${h}|` + [...acts].map((act) => {
+    const r = act.box?.getBoundingClientRect();
+    return r ? `${r.left.toFixed(1)},${r.top.toFixed(1)},${r.width.toFixed(1)},${r.height.toFixed(1)}` : '-';
+  }).join('|');
+  if (key === stillKey && [...acts].every((act) => act.fx.still?.() && act.box?.isConnected)) {
+    frame = requestAnimationFrame(tick);
+    return;
+  }
+  stillKey = [...acts].every((act) => act.fx.still) ? key : '';
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, w, h);
   renderer.clear();
@@ -93,8 +103,14 @@ function tick(now) {
       const view = act.box ? act.box.getBoundingClientRect() : { left: 0, top: 0, width: w, height: h };
       if (view.width < 1 || view.height < 1) continue;
       if (act.box) {
+        // clipRect: 그림은 view 크기로 그리되, 보이는 곳은 이 칸(미리보기 칸 등) 안으로만
+        const clip = act.box.clipRect?.();
+        const x0 = Math.max(view.left, clip?.left ?? 0, 0), y0 = Math.max(view.top, clip?.top ?? 0, 0);
+        const x1 = Math.min(view.left + view.width, clip ? clip.left + clip.width : w, w);
+        const y1 = Math.min(view.top + view.height, clip ? clip.top + clip.height : h, h);
+        if (x1 - x0 < 1 || y1 - y0 < 1) continue;
         renderer.setViewport(view.left, h - view.top - view.height, view.width, view.height);
-        renderer.setScissor(view.left, h - view.top - view.height, view.width, view.height);
+        renderer.setScissor(x0, h - y1, x1 - x0, y1 - y0);
         renderer.setScissorTest(true);
       } else {
         renderer.setViewport(0, 0, w, h);
@@ -109,10 +125,12 @@ function tick(now) {
 }
 
 /**
- * 연출 하나를 틀어요. make(THREE, tools)는 { scene, camera, update(t, dt, w, h, k), dispose? }를 돌려줘요.
+ * 연출 하나를 틀어요. make(THREE, tools)는 { scene, camera, update(t, dt, w, h, k), dispose?, still? }를 돌려줘요.
+ * still()이 true면 '지금 멈춰 있음' → 모든 연출이 멈춰 있고 자리도 그대로면 그 프레임은 건너뛰어요.
  * k는 0→1 진행도. 돌려주는 값은 { remove() } — 예전 CSS 덮개처럼 지울 수 있어요.
  * box를 주면 그 요소(미리보기 칸)가 보이는 자리에만 그려요.
- * @param {Element|null} [box]
+ * box는 getBoundingClientRect()와 isConnected만 있으면 돼요. clipRect()가 있으면 그 안으로만 잘라 보여요.
+ * @param {{ getBoundingClientRect(): { left: number, top: number, width: number, height: number }, isConnected: boolean, clipRect?: () => ({ left: number, top: number, width: number, height: number } | null) }|null} [box]
  * @returns {{ remove(): void } | null}
  */
 export function playGl(make, ms, box = null) {
@@ -128,6 +146,7 @@ export function playGl(make, ms, box = null) {
     stop() {
       if (!acts.delete(act)) return;
       try { disposeScene(fx); } catch { /* 이미 정리됨 */ }
+      stillKey = '';
       if (!acts.size) { renderer?.clear(); canvas?.remove(); last = 0; }
     },
   };
@@ -164,4 +183,54 @@ export function storyWantsGl(story, isGlBlock) {
   };
   walk(story?.scenes);
   return found;
+}
+
+/**
+ * 장면 한 장을 그림으로 구워요 (화면에는 안 나와요). 다 펼친 종이의 주름 그늘처럼, 움직임이 끝난 모습을 남길 때 써요.
+ * @returns {HTMLCanvasElement|null}
+ */
+export function bakeGl(make, width, height, k = 1) {
+  if (!glReady()) return null;
+  const w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height));
+  const scale = Math.min(globalThis.devicePixelRatio || 1, 2);
+  const W = Math.round(w * scale), H = Math.round(h * scale);
+  let fx = null, target = null;
+  try {
+    ensureStage();
+    fx = make(THREE, { tokenColor, cssColor, textureFromCanvas });
+    fx.update(1, 0, w, h, k, { left: 0, top: 0, width: w, height: h });
+    target = new THREE.WebGLRenderTarget(W, H);
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, W, H);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(fx.scene, fx.camera);
+    const pixels = new Uint8Array(W * H * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, W, H, pixels);
+    renderer.setRenderTarget(before);
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const g = out.getContext('2d');
+    const image = g.createImageData(W, H);
+    // 렌더 타깃은 선형 색으로 그려져요 → 화면과 같은 sRGB로 바꾸고, 위아래를 뒤집어요
+    const lut = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) { const c = i / 255; lut[i] = Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)); }
+    for (let y = 0; y < H; y++) {
+      const from = (H - 1 - y) * W * 4, to = y * W * 4;
+      for (let i = 0; i < W * 4; i += 4) {
+        image.data[to + i] = lut[pixels[from + i]]; image.data[to + i + 1] = lut[pixels[from + i + 1]];
+        image.data[to + i + 2] = lut[pixels[from + i + 2]]; image.data[to + i + 3] = pixels[from + i + 3];
+      }
+    }
+    g.putImageData(image, 0, 0);
+    return out;
+  } catch {
+    return null;
+  } finally {
+    try { if (fx) disposeScene(fx); } catch { /* 이미 정리됨 */ }
+    target?.dispose();
+    if (!acts.size) canvas?.remove();
+  }
 }

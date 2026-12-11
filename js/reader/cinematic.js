@@ -1,8 +1,8 @@
 // Visual accents never capture taps or block progress. One active accent per reader.
 import { el } from './dom.js';
 import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
-import { playGl } from './gl/runtime.js?v=gl9';
-import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=gl9';
+import { playGl } from './gl/runtime.js?v=gl10';
+import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=gl10';
 
 // 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
 const TINT = {

@@ -16,6 +16,7 @@
  */
 import { el } from '../dom.js';
 import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts } from '../gl/paper3d.js?v=p3a';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -818,8 +819,19 @@ export function drawJigsaw(block, ctx) {
     return piece;
   });
 
+  let gl = null;
+  const glPieces = { turns, gapPx: 12, solvedAt: 0 };
   const solve = () => {
     box.classList.add('solved');
+    if (gl) { // 3D 조각이 딱 맞물린 뒤, 찢어진 틈 그늘을 구워 원래 종이에 얹고 넘겨요
+      glPieces.solvedAt = performance.now();
+      setTimeout(() => {
+        const rect = full.getBoundingClientRect();
+        if (bakeShade(full, jigsawPieces({ el: full, doc: plainPaper(rect.width, rect.height), state: { turns: [0, 0, 0, 0], gapPx: 0 }, bake: true, shapes }))) box.classList.add('p3-shade');
+        box.classList.add('p3-done');
+        setTimeout(() => gl?.remove(), 240);
+      }, 700);
+    }
     for (const p of pieces) p.disabled = true;
     full.removeAttribute('aria-hidden');
     status.textContent = `맞춰졌다. ${ctx.text(block.text ?? '')}`;
@@ -829,6 +841,22 @@ export function drawJigsaw(block, ctx) {
   };
 
   ctx.append(box);
+  // 진짜 종이처럼: 찢어진 가장자리와 두께가 있는 three.js 조각 (안 되면 원래 CSS 조각)
+  const shapes = jigsawShapes();
+  if (paper3dOk(ctx)) afterFonts(() => {
+    if (box.classList.contains('solved') || !box.isConnected || !paper3dOk(ctx)) return;
+    const page = full.firstElementChild;
+    const edge = getComputedStyle(page).getPropertyValue('--color-jigsaw-tear');
+    const doc = paintDom(page, { decorate: (g, w, h) => { // 줄 공책 무늬 (.jg-doc 배경과 같게)
+      g.fillStyle = edge;
+      g.fillRect(34, 0, 1, h);
+      for (let y = 31; y < h; y += 32) g.fillRect(0, y, w, 1);
+    } });
+    box.classList.add('p3');
+    gl = play3d(jigsawPieces({ el: full, doc, state: glPieces, shapes }), frameOf(full, { l: 40, r: 40, t: 40, b: 50 }, clipOf(ctx)),
+      () => { gl = null; box.classList.remove('p3', 'p3-done'); });
+    if (!gl) box.classList.remove('p3');
+  });
   return 1;
 }
 

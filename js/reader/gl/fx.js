@@ -27,7 +27,10 @@ export const GL_MS = Object.freeze({
 /** [효과: 비·눈·꽃잎…] 날리는 효과 (screen-fx.js의 id) */
 export const GL_PARTICLES = Object.freeze(Object.fromEntries(GL_PARTICLE_KINDS.map((kind) => [kind, (look) => particlesFx(kind, look)])));
 
+/** 종이 소품 (js/reader/gl/paper3d.js): 쪽지·구겨진 종이·조각 퍼즐·종이 뒤집기 */
+const PAPER_3D = new Set(['note', 'crumple', 'jigsaw']);
 export const isGlBlock = (block) => Boolean(block.fx === 'blood' ||
+  PAPER_3D.has(block.type) || (block.type === 'tactile' && block.style !== 'impress' && block.style !== 'glass') ||
   Object.hasOwn(GL_LAYERS, block.effect ?? '') || Object.hasOwn(GL_LAYERS, block.screenFx ?? '') ||
   Object.hasOwn(GL_PARTICLES, block.effect ?? '') || Object.hasOwn(GL_PARTICLES, block.screenFx ?? '') ||
   (block.type === 'cut' && GL_CUTS[block.style]) ||

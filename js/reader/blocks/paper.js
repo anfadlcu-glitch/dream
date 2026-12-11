@@ -11,6 +11,7 @@
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
+import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts } from '../gl/paper3d.js?v=p3a';
 
 /** 쪽지를 이만큼(px) 이상 끌면 펼쳐짐 */
 export const NOTE_OPEN_PX = 70;
@@ -101,10 +102,17 @@ export function drawNote(block, ctx) {
   let settleTimer;
   ctx.onDispose?.(() => clearTimeout(settleTimer));
 
-  const setFold = (v) => stage.style.setProperty('--fold', String(v));
+  const glNote = { fold: 0, dragging: false, openAt: 0 };
+  let gl = null;
+  const setFold = (v) => {
+    glNote.fold = v;
+    glNote.dragging = Boolean(stage.classList.contains?.('dragging'));
+    stage.style.setProperty('--fold', String(v));
+  };
   function open() {
     if (opened) return;
     opened = true;
+    glNote.openAt = performance.now();
     stage.classList.remove('dragging');
     box.classList.add('open');
     setFold(1);
@@ -116,6 +124,11 @@ export function drawNote(block, ctx) {
     if (gentle) stage.setAttribute('aria-expanded', 'true');
     const settle = () => {
       box.classList.add('settled');
+      if (gl) { // 3D 쪽지에서 원래 쪽지로 살짝 겹쳐 넘겨요
+        box.classList.add('p3-done');
+        const handle = gl;
+        settleTimer = setTimeout(() => handle.remove(), 240);
+      }
       if (gentle) {
         stage.removeAttribute('tabindex');
         stage.removeAttribute('role');
@@ -200,6 +213,18 @@ export function drawNote(block, ctx) {
   });
   inner.setAttribute('aria-hidden', 'true');
   ctx.append(box);
+  // 진짜 종이처럼: three.js 쪽지를 위에 겹쳐 그려요 (안 되면 원래 CSS 쪽지 그대로)
+  if (paper3dOk(ctx)) afterFonts(() => {
+    if (opened || !box.isConnected || !paper3dOk(ctx)) return;
+    const front = flap.querySelector('.flap-face.front');
+    const frontInk = paintDom(front);
+    const back = showThrough(paintDom(flap.querySelector('.flap-face.back'), { ink: false }), paintDom(front, { paper: 'transparent' }), 0.09);
+    box.classList.add('p3');
+    gl = play3d(foldedNote({ el: inner, inner: paintDom(inner), front: frontInk, back, direction, state: glNote }),
+      frameOf(inner, { l: 40, r: 40, t: 40, b: 50 }, clipOf(ctx)),
+      () => { gl = null; box.classList.remove('p3', 'p3-done'); });
+    if (!gl) box.classList.remove('p3');
+  });
   return 1;
 }
 
@@ -250,7 +275,10 @@ export function drawCrumple(block, ctx) {
   );
   const stage = el('div', { class: 'crumple-stage paper-zone', 'data-state': restored ? 'open' : 'closed' }, sheet);
   const box = el('section', { class: 'b-paper b-crumple', ...(motionOff ? { 'data-no-motion': true } : {}) }, stage);
-  const frame = (p, dx, dy) => {
+  const glSheet = { p: 0, dx: 0, dy: 0, moving: false };
+  let gl = null;
+  const frame = (p, dx = 0, dy = 0) => {
+    Object.assign(glSheet, { p, dx, dy, moving: Boolean(stage.classList.contains?.('pulling')) });
     for (const [key, value] of Object.entries(crumpleFrame(p, dx, dy))) stage.style.setProperty(key, value);
   };
 
@@ -295,7 +323,9 @@ export function drawCrumple(block, ctx) {
       if (typeof sounds?.paperUnfurl === 'function') sounds.paperUnfurl();
       else sounds?.rustle?.(210);
     }
+    if (gl) settle3d();
     // 긴 원고에서 다음 단추로 스크롤해 첫 줄을 건너뛰지 않도록, 펼친 글의 시작에 초점을 잡아요.
+    text.removeAttribute('aria-hidden');
     text.focus({ preventScroll: true });
     const rect = text.getBoundingClientRect();
     if (rect.top < 48 || rect.top > (globalThis.innerHeight ?? 0) - 100) text.scrollIntoView({ block: 'start' });
@@ -363,6 +393,37 @@ export function drawCrumple(block, ctx) {
   grip.addEventListener('pointercancel', cancel);
   grip.addEventListener('lostpointercapture', cancel);
   ctx.append(box);
+
+  // 진짜 종이처럼: 주름진 three.js 종이를 위에 겹쳐 그려요. 다 펴면 남은 주름 그늘을 원래 종이에 얹고 넘겨요.
+  const creases = creaseField();
+  let settleTimer = 0;
+  ctx.onDispose?.(() => clearTimeout(settleTimer));
+  function settle3d() {
+    settleTimer = setTimeout(() => {
+      const rect = sheet.getBoundingClientRect();
+      if (bakeShade(sheet, crumpleSheet({ el: sheet, paper: plainPaper(rect.width, rect.height), state: { p: 1, dx: 0, dy: 0 }, creases, bake: true }))) box.classList.add('p3-shade');
+      box.classList.add('p3-done');
+      const handle = gl;
+      settleTimer = setTimeout(() => handle?.remove(), 240);
+    }, 760);
+  }
+  if (paper3dOk(ctx)) afterFonts(() => {
+    if (opened || !box.isConnected || !paper3dOk(ctx)) return;
+    box.classList.add('p3'); // 종이를 다 편 크기로 자리를 잡고 (투명), 글씨는 3D 종이에만 보여요
+    text.hidden = false;
+    text.setAttribute('aria-hidden', 'true');
+    const paper = paintDom(sheet, { ink: false });
+    const ink = paintDom(sheet, { paper: 'transparent' });
+    gl = play3d(crumpleSheet({ el: sheet, paper, ink, state: glSheet, creases }),
+      frameOf(sheet, { l: 50, r: 50, t: 50, b: 60 }, clipOf(ctx)),
+      () => {
+        gl = null;
+        box.classList.remove('p3', 'p3-done');
+        if (!opened) text.hidden = true;
+        text.removeAttribute('aria-hidden');
+      });
+    if (!gl) { box.classList.remove('p3'); text.hidden = true; text.removeAttribute('aria-hidden'); }
+  });
   return 1;
 }
 

@@ -70,6 +70,9 @@
   animation: tc-flip 380ms cubic-bezier(.22,.72,.2,1) both;
   background-color: var(--color-paper-receipt-bg);
 }
+/* 종이 3D: three.js 카드가 위에 그려지는 동안 DOM 카드는 손동작만 받아요 */
+.tc-flip.p3 .tc-surface { transform: none; transition: opacity 0.22s ease; opacity: 0; animation: none; }
+.tc-flip.p3.p3-done .tc-surface { opacity: 1; }
 @keyframes tc-flip {
   from { transform: perspective(720px) rotateY(-87deg); }
   to { transform: perspective(720px) rotateY(0deg); }

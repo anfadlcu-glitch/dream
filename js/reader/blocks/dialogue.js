@@ -3,7 +3,7 @@
  * kind: say(보통) / thought(속마음: 점선 구름) / shout(외침: 크고 굵게) / whisper(속삭임: 작고 흐리게)
  */
 import { el, avatar, formatClass, writeText, styledTextParts } from '../dom.js?v=authorstyle1';
-import { drawNarration } from './narration.js?v=gl9';
+import { drawNarration } from './narration.js?v=gl10';
 import { DIALOGUE_KINDS } from '../../engine/story.js';
 
 const KIND_NAMES = { thought: '속마음', shout: '', whisper: '속삭임', phone: '📞 전화 너머', echo: '메아리', sing: '♪' };
