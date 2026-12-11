@@ -118,11 +118,12 @@ import { CUT_PRESETS } from '../engine/cut-presets.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=dep1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=scenedark1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
+import { sceneModeEffect } from '../engine/scene-mode.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -1012,6 +1013,14 @@ export function parseStory(source, options = {}) {
       else scene.blocks.splice(start, 0, { type: 'sound', ...cue, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
       narr = chat = null;
+      return;
+    }
+
+    const modeCue = t.match(/^\[(?:화면\s*[:：]\s*)?(장면\s*다크|원래\s*모드로)\]\s*(.*)$/);
+    if (modeCue) {
+      narr = chat = null;
+      push({ type: 'effect', effect: sceneModeEffect(modeCue[1]).id }, cond);
+      if (modeCue[2]) handle(modeCue[2], line, cond);
       return;
     }
 

@@ -25,6 +25,7 @@ import { resolveSoundEffect } from './sound-names.js?v=dep1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js';
+import { SCENE_MODE_EFFECTS } from './scene-mode.js';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount } from './effect-options.js';
 import { screenFx } from './screen-fx.js';
 
@@ -190,8 +191,9 @@ export const EFFECTS = [
   // 5버전
   'stars', 'bubbles', 'ash', 'flicker', 'quake', 'ripple', 'ink', 'rewind',
   ...CINEMATIC_EFFECTS.map(({ id }) => id),
+  ...SCENE_MODE_EFFECTS.map(({ id }) => id),
 ];
-export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate'].includes(effect));
+export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate', ...SCENE_MODE_EFFECTS.map(({ id }) => id)].includes(effect));
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
 export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep',
   // 장소 배경 (본문 뒤에 아주 연한 그림. 다음 장소 배경이 나올 때까지 장면이 바뀌어도 유지)

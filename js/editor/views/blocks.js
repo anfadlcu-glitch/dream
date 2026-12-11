@@ -16,6 +16,7 @@ import { openStylePicker } from '../write/text-styles.js?v=typingtone1';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
 import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js';
+import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon, formatWon } from '../../engine/deposit.js?v=1';
 import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=2';
@@ -48,6 +49,7 @@ const PHONE_APP_HINTS = {
 const WALLPAPER_NAMES = { night: '🌌 밤하늘', dusk: '🌇 노을', ocean: '🌊 바다', rose: '🌸 장밋빛', forest: '🌲 숲', mono: '⬛ 흑백' };
 const LETTER_NAMES = { letter: '✉ 편지', diary: '📔 일기', memo: '📝 쪽지' };
 const EFFECT_NAMES = {
+  ...Object.fromEntries(SCENE_MODE_EFFECTS.map(({ id, label }) => [id, label])),
   ...Object.fromEntries(CINEMATIC_EFFECTS.map(({ id, label, desc }) => [id, `${label} (${desc})`])),
   shake: '흔들림 (화면이 흔들려요)',
   flash: '번쩍임 (하얗게)',

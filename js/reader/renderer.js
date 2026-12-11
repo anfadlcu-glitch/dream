@@ -25,8 +25,9 @@ import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=dep1';
 import { knockBeats } from './blocks/narration.js?v=box1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=dep2';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=scenedark1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js';
+import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js';
 import { applyCutFocus, clearCuts } from './blocks/cut.js';
 
@@ -49,7 +50,7 @@ export function attachReaderTap(root, { awaken, consume, tap }) {
   });
 }
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, facts: extraFacts = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, onProgress = null, onSceneDark = null, facts: extraFacts = null }) {
   // onProgress(game): 진행이 바뀔 때마다 (자동 저장 → 새로고침해도 이어 읽기)
   // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
   const scrollBox = scroller ?? window;
@@ -541,7 +542,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     }
   }
 
+  let sceneDark = false;
+  function paintSceneDark() {
+    const active = showSceneDark(sceneDark, settings);
+    root.toggleAttribute('data-scene-dark', active);
+    onSceneDark?.(active);
+  }
+
   function drawSceneTitle(restoreAmbience = false) {
+    sceneDark = restoreAmbience && sceneDarkFromTrail(story.scenes[state.sceneId]?.blocks, state.trail);
+    paintSceneDark();
     if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
     crowd?.stop();
     stopYouTubeMusic(root);
@@ -585,6 +595,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function finish(message) {
     finished = true;
+    sceneDark = false;
+    paintSceneDark();
     matchClock.show(null);
     root.classList.remove('has-matchclock');
     setRain('cut');
@@ -690,6 +702,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           setRain(result.block.mode);
           continue;
         }
+        if (result.block.type === 'effect' && ['scene-dark', 'scene-mode-reset'].includes(result.block.effect)) {
+          sceneDark = result.block.effect === 'scene-dark';
+          paintSceneDark();
+          continue;
+        }
         const draw = drawerFor(result.block);
         if (!draw) continue; // 모르는 블록(미래 버전 기능)은 건너뜀
 
@@ -772,6 +789,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawerFor(block) {
+    if (block.type === 'effect' && ['scene-dark', 'scene-mode-reset'].includes(block.effect)) return null;
     if (soundOnlyNarration(block)) return DRAWERS.sound;
     const draw = DRAWERS[block.type];
     const cinematic = CINEMATIC_BLOCKS.includes(block.type) && cinematicEffect(block.screenFx);
@@ -934,7 +952,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     root,
     begin,
     getGame: () => state,
+    refreshSceneMode: paintSceneDark,
     refreshSound: () => {
+      paintSceneDark();
       if (settings.sfxMuted) stopYouTubeMusic(root);
       if (settings.sfxMuted || settings.reduceMotion || settings.readAll) { stopThriller(); radio?.stop(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
@@ -946,6 +966,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     destroy: () => {
       stopYouTubeMusic(root);
       destroyed = true;
+      sceneDark = false;
+      paintSceneDark();
       radio?.stop();
       crowd?.stop();
       for (const dispose of disposals) dispose();
