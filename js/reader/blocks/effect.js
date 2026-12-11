@@ -10,9 +10,9 @@
 import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
-import { drawCinematic } from '../cinematic.js?v=gl8';
-import { playGl } from '../gl/runtime.js?v=gl8';
-import { GL_PARTICLES, GL_LAYERS } from '../gl/fx.js?v=gl8';
+import { drawCinematic } from '../cinematic.js?v=gl9';
+import { playGl } from '../gl/runtime.js?v=gl9';
+import { GL_PARTICLES, GL_LAYERS } from '../gl/fx.js?v=gl9';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale } from '../../engine/effect-options.js';
 
 const PARTICLES = {

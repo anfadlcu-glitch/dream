@@ -2567,13 +2567,13 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .fx-blood .fx-ch.in { animation: fx-blood-soak 0.5s ease-out both; }
 @keyframes fx-blood-soak { from { opacity: 0; transform: scale(1.04); filter: blur(1.5px); } 40% { opacity: 0.85; } to { opacity: 1; transform: none; filter: none; } }
 .fx-blood .fx-ch.drip::after {
-  content: ''; position: absolute; left: var(--drip-x, 42%); top: 80%; width: var(--drip-w, 2.4px); height: 0;
+  content: ''; position: absolute; left: var(--drip-x, 42%); top: 50%; width: var(--drip-w, 2.4px); height: 0;
   transform: translateX(-50%); border-radius: 40% 40% 999px 999px / 2px 2px 999px 999px;
   background: linear-gradient(to bottom, var(--color-fx-blood) 0%, var(--color-fx-blood-dark) 90%);
   animation: fx-drip var(--drip-dur, 2.6s) cubic-bezier(.25,.6,.35,1) 0.3s forwards;
 }
 .fx-blood .fx-ch.drip::before {
-  content: ''; position: absolute; left: var(--drip-x, 42%); top: 86%; z-index: 1;
+  content: ''; position: absolute; left: var(--drip-x, 42%); top: 56%; z-index: 1;
   width: calc(var(--drip-w, 2.4px) * 1.7); height: calc(var(--drip-w, 2.4px) * 2.2);
   border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
   background: radial-gradient(circle at 36% 32%, var(--color-fx-blood-sheen) 0 12%, var(--color-fx-blood) 34%, var(--color-fx-blood-dark) 100%);

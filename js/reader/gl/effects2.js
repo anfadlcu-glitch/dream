@@ -102,7 +102,7 @@ void main(){
       if (look.born < 0) look.born = t;
       const grow = dripEase((t - look.born - 0.3) / look.dur) * look.len;
       seeds[i] = look.seed;
-      drips[i].set(box.left - view.left + box.width * look.x, height - (box.top - view.top + box.height * 0.8), look.w, grow + box.height * 0.06);
+      drips[i].set(box.left - view.left + box.width * look.x, height - (box.top - view.top + box.height * 0.5), look.w, grow + box.height * 0.06);
     });
   });
 };
