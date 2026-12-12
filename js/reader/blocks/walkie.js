@@ -1,0 +1,151 @@
+import { el } from '../dom.js';
+import { WALKIE_CHANNELS, WALKIE_HOLD, walkieChannel, walkieFragment } from '../../engine/walkie.js';
+
+const pad = n => String(n).padStart(2, '0');
+
+// Use only a local Korean voice, when installed. Captions never depend on audio.
+function localSpeech() {
+  let current = null;
+  const synth = globalThis.speechSynthesis;
+  const stop = () => {
+    if (current) synth?.cancel();
+    current = null;
+  };
+  return {
+    stop,
+    speak(text, volume) {
+      if (!text || !synth || !globalThis.SpeechSynthesisUtterance) return;
+      try {
+        const voice = synth.getVoices().find(v => v.localService && /^ko(?:-|$)/i.test(v.lang));
+        if (!voice) return;
+        stop();
+        const utterance = new SpeechSynthesisUtterance(text);
+        current = utterance;
+        utterance.voice = voice;
+        utterance.lang = 'ko-KR';
+        utterance.volume = volume;
+        utterance.rate = .9;
+        utterance.pitch = .83;
+        utterance.onend = utterance.onerror = () => { if (current === utterance) current = null; };
+        synth.speak(utterance);
+      } catch { current = null; }
+    },
+  };
+}
+
+export function drawWalkie(block, ctx) {
+  const target = walkieChannel(block.target) ?? 4;
+  const message = ctx.text(block.line || '……');
+  const fragment = walkieFragment(message);
+  const prior = ctx.instant || ctx.chosen !== undefined;
+  const digits = el('span', { class: 'walkie-channel', 'aria-hidden': 'true' });
+  const dial = el('span', { class: 'walkie-wheel', 'aria-hidden': 'true' });
+  const range = el('input', { class: 'walkie-range', type: 'range', min: '1', max: String(WALKIE_CHANNELS), step: '1',
+    value: '1', 'aria-label': '무전기 채널', disabled: prior });
+  const step = (label, dir) => el('button', { class: 'walkie-step', type: 'button', text: dir < 0 ? '−' : '+', 'aria-label': label, disabled: prior });
+  const prev = step('이전 채널', -1);
+  const nextChannel = step('다음 채널', 1);
+  const caption = el('p', { class: 'walkie-caption', role: 'status', 'aria-live': 'polite' });
+  const dialArea = el('div', { class: 'walkie-dial' }, dial, range);
+  const receiver = el('div', { class: 'walkie-body' },
+    el('div', { class: 'walkie-antenna', 'aria-hidden': 'true' }),
+    el('header', { class: 'walkie-top' }, el('span', { text: 'FIELD TRANSCEIVER' }), el('span', { text: '16 CH' })),
+    el('div', { class: 'walkie-face' },
+      el('div', { class: 'walkie-screen' }, el('span', { text: 'CH', 'aria-hidden': 'true' }), digits, el('i', { class: 'walkie-lamp', 'aria-label': '수신 표시등', role: 'img' })),
+      el('div', { class: 'walkie-grille', 'aria-hidden': 'true' })),
+    el('div', { class: 'walkie-controls' }, prev, dialArea, nextChannel));
+  const continueButton = el('button', { type: 'button', class: 'btn primary walkie-next', text: '계속 읽기', hidden: true });
+  const box = el('section', { class: 'b-walkie', 'aria-label': '휴대용 무전기' }, receiver, caption, continueButton);
+  let channel = prior ? target : 1;
+  let touched = false;
+  let locked = prior;
+  let signal = -1;
+  let lockTimer = 0, idleTimer = 0, fragmentTimer = 0, voiceTimer = 0;
+  let noise = null;
+  let audioAllowed = false;
+  const voice = prior ? null : localSpeech();
+
+  const stop = () => { noise?.stop(); voice?.stop(); audioAllowed = false; };
+  function paint() {
+    digits.textContent = pad(channel);
+    range.value = String(channel);
+    range.setAttribute('aria-valuetext', `채널 ${pad(channel)}`);
+    dial.style.setProperty('--walkie-angle', `${(channel - 1) * 24 - 28}deg`);
+    box.classList.toggle('walkie-locked', locked);
+    box.classList.toggle('walkie-near', !locked && signal > 0);
+    if (locked) caption.textContent = message;
+    else if (!touched) caption.textContent = '다이얼을 돌려 목소리가 들리는 채널을 찾으세요.';
+    else if (signal === 2) caption.textContent = '신호가 잡혔다. 잠시 그대로 두세요.';
+    else if (signal === 1 && fragment) caption.textContent = `… ${fragment} …`;
+    else caption.textContent = '치직…';
+  }
+
+  function lock() {
+    if (locked || !box.isConnected || channel !== target) return;
+    locked = true;
+    clearTimeout(fragmentTimer);
+    noise?.set(.09);
+    voice?.stop();
+    if (audioAllowed && ctx.sound?.() && !document.hidden) {
+      voice?.speak(message, .65);
+      voiceTimer = setTimeout(() => noise?.stop(), 420);
+    } else noise?.stop();
+    const moveFocus = receiver.contains(document.activeElement);
+    range.disabled = prev.disabled = nextChannel.disabled = true;
+    continueButton.hidden = false;
+    paint();
+    if (moveFocus) continueButton.focus({ preventScroll: true });
+    ctx.scroll?.();
+  }
+
+  function tune(v, event) {
+    if (locked) return;
+    channel = Math.min(WALKIE_CHANNELS, Math.max(1, v));
+    const fresh = !touched;
+    const previousSignal = signal;
+    touched = true;
+    const distance = Math.abs(channel - target);
+    signal = distance === 0 ? 2 : distance <= 2 ? 1 : 0;
+    if (event?.isTrusted) audioAllowed = Boolean(ctx.sound?.()) && !document.hidden;
+    if (audioAllowed && !noise?.active) noise = ctx.startRadio?.();
+    noise?.set(signal === 2 ? .23 : signal === 1 ? .45 : .7);
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => noise?.stop(), 1800);
+    if (previousSignal !== signal || fresh) {
+      clearTimeout(lockTimer);
+      clearTimeout(fragmentTimer);
+      voice?.stop();
+      if (signal === 2) lockTimer = setTimeout(lock, WALKIE_HOLD);
+      if (signal === 1 && fragment && audioAllowed) {
+        fragmentTimer = setTimeout(() => {
+          if (!locked && signal === 1 && !document.hidden && ctx.sound?.()) voice?.speak(fragment, .43);
+        }, 140);
+      }
+    }
+    paint();
+  }
+
+  if (!prior) {
+    prev.addEventListener('click', e => tune(channel - 1, e));
+    nextChannel.addEventListener('click', e => tune(channel + 1, e));
+    range.addEventListener('input', e => tune(Number(range.value), e));
+    range.addEventListener('pointerup', e => tune(Number(range.value), e));
+    continueButton.addEventListener('click', e => {
+      e.stopPropagation();
+      if (continueButton.hidden) return;
+      continueButton.remove();
+      stop();
+      ctx.onChoose(0);
+    });
+    const suspend = () => { if (document.hidden) stop(); };
+    document.addEventListener('visibilitychange', suspend);
+    ctx.onDispose?.(() => {
+      for (const timer of [lockTimer, idleTimer, fragmentTimer, voiceTimer]) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', suspend);
+      stop();
+    });
+  }
+  paint();
+  ctx.append(box);
+  return 1;
+}

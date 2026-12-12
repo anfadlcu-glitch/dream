@@ -4,14 +4,14 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=p3g';
-import { TOOL_GROUPS } from './groups.js?v=p3g';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=walkie1';
+import { TOOL_GROUPS } from './groups.js?v=walkie1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=p3g';
+import { cardArt } from './card-art.js?v=walkie1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -27,7 +27,7 @@ export const LIBRARY_SHELVES = [
   ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
 ];
 const specificShelves = {
-  'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
+  'device:walkie': 'conversation', 'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
   'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound', 'device:tapscore': 'visual',
   'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
 };
@@ -87,7 +87,7 @@ export const EFFECTS = [
   ...TOOL_GROUPS.flatMap(({ id, items }) => items
     .filter((item) => !['system', 'warning', 'sceneCut'].includes(item.id))
     .map((item) => ({ ...item, id: `${id === 'court' ? formerGroup[item.id] ?? 'device' : id}:${item.id}`,
-      category: id, shortcut: item.id === 'sound' }))),
+      category: id, ...(item.id === 'walkie' ? { fresh: true } : {}), shortcut: item.id === 'sound' }))),
 ];
 
 const SYNONYMS = {
@@ -105,6 +105,7 @@ const SYNONYMS = {
   'fx:link': '링크 단추 버튼 이동 다른 페이지 추리게임 게임',
   'paper:docFile': '메모장 공문 공문서 문서 파일 txt 컴퓨터 서류 직인 노트북 글꾸미기',
   'device:flipphone': '폴더폰 피처폰 2G 옛날 휴대폰 핸드폰 문자 키패드 방향키 앨범 2000년대 레트로',
+  'device:walkie': '무전 채널 교신 수신 주파수 소리 라디오',
   'device:deposit': '입금 통장 은행 송금 계좌 이체 돈 잔액 통장정리 알림 뱅킹 앱 ATM',
   'device:desktop': '컴퓨터 노트북 PC 바탕화면 파일 폴더 아이콘 윈도우 창 메모장 휴지통 로그인 해킹',
   'device:youtubeMusic': '유튜브 노래 음악 이어폰 같이 듣기 한 소절 배구 로맨스',
@@ -337,11 +338,11 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
       const demo = el('div', { class: 'w-library-demo', hidden: true });
       const dragControl = item.audio ? null : previewDragControl(demo);
-      const run = (event) => {
+      const run = (event, sound = false) => {
         if (item.audio) return;
         stopDemo?.();
         demo.hidden = false;
-        stopDemo = onPreview?.(item, demo, event, demoSettings) ?? null;
+        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound })) ?? null;
       };
       let demoSettings = () => ({});
       const seconds = acts.find((node) => node.querySelector?.('input[type=number]'))?.querySelector('input');
@@ -356,7 +357,9 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           item.fresh ? el('span', { class: 'w-library-new', text: '새 연출' }) : null,
           el('p', { text: item.desc })),
         !item.audio ? el('div', { class: 'w-preview-bar' },
-          el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: run }), dragControl) : null,
+          el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: (event) => run(event) }),
+          item.id === 'device:walkie' ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
+          dragControl) : null,
         demo,
         el('div', { class: 'w-library-actions' }, acts));
     };

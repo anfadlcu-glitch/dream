@@ -1901,3 +1901,60 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --dk-text: #232922; --dk-muted: #56635A; --dk-table: #E8ECDF; --dk-input-bg: #E6EADD; --dk-button-bg: #E4EBDD;
   --dk-chat-out: #EBDCC8; --dk-wave: #CDD3C4; --dk-wave-accent: #617A65;
 }
+
+/* Fixed prop materials for the vintage walkie-talkie. */
+:root {
+  --color-walkie-shell: #474944;
+  --color-walkie-edge: #252724;
+  --color-walkie-plate: #363934;
+  --color-walkie-stencil: #e2ddcb;
+  --color-walkie-lcd: #cad3ac;
+  --color-walkie-lcd-ink: #283222;
+  --color-walkie-shell-tip: #717369;
+  --color-walkie-shell-tip2: #85877b;
+  --color-walkie-shell-tip3: #73766a;
+  --color-walkie-shell-tip4: #777a70;
+  --color-walkie-shell-dark: #30322e;
+  --color-walkie-shell-dark2: #222420;
+  --color-walkie-shell-dark3: #282a26;
+  --color-walkie-shell-dark4: #262925;
+  --color-walkie-shell-dark5: #292a27;
+  --color-walkie-shell-dark6: #222421;
+  --color-walkie-shell-dark7: #262825;
+  --color-walkie-shell-dark8: #272a25;
+  --color-walkie-shell-dark9: #212421;
+  --color-walkie-shell-dark10: #2c2e28;
+  --color-walkie-shell-dark11: #242622;
+  --color-walkie-shell-dark12: #282b25;
+  --color-walkie-shell-dark13: #1d201d;
+  --color-walkie-shell-dark14: #242923;
+  --color-walkie-rubber-light: #666960;
+  --color-walkie-rubber-light2: #51534c;
+  --color-walkie-rubber-light3: #62655a;
+  --color-walkie-rubber-light4: #686b61;
+  --color-walkie-rubber-light5: #50554c;
+  --color-walkie-rubber-light6: #545b50;
+  --color-walkie-rubber-light7: #383e35;
+  --color-walkie-rubber-light8: #4b4e45;
+  --color-walkie-rubber-light9: #41453d;
+  --color-walkie-rubber-light10: #3e423b;
+  --color-walkie-recess: #272b26;
+  --color-walkie-recess2: #2e322e;
+  --color-walkie-recess3: #363a33;
+  --color-walkie-ridges: #6b6e6170;
+  --color-walkie-ridges2: #626454;
+  --color-walkie-shadow: #120f0c36;
+  --color-walkie-shadow2: #1b1e1bd0;
+  --color-walkie-shadow3: #1416138c;
+  --color-walkie-shadow4: #1c23142d;
+  --color-walkie-lcd-shade: #3e481887;
+  --color-walkie-led-off: #4a513d;
+  --color-walkie-led-off2: #0b1209a6;
+  --color-walkie-led-near: #805921;
+  --color-walkie-led-on: #2e681a;
+  --color-walkie-led-on2: #4263238c;
+  --color-walkie-focus: #dbe7b8;
+  --color-walkie-mark: #ded5b3;
+  --color-walkie-card-lcd: #c6cda7;
+  --color-walkie-card-ink: #222e22;
+}

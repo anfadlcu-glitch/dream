@@ -1,3 +1,4 @@
+import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';
 /**
  * 작품 불러오기 + 검사
  *
@@ -977,6 +978,15 @@ function normalizeHorror(b) {
     if (b.name !== undefined) b.name = str(b.name, 40);
   }
   if (b.type === 'tune') {
+    if (b.variant === 'walkie') {
+      b.min = 1;
+      b.max = WALKIE_CHANNELS;
+      b.target = walkieChannel(b.target) ?? WALKIE_DEFAULT;
+      b.tolerance = 0;
+      b.line = str(b.line, 300);
+      b.correct = branch(b.correct);
+      return;
+    }
     let min = num(b.min, ...TUNE_LIMITS.freq, 88);
     let max = num(b.max, ...TUNE_LIMITS.freq, 108);
     if (max - min < 1) { min = 88; max = 108; }

@@ -174,6 +174,11 @@ export const SCREEN_TEMPLATES = [
     ],
   },
   {
+    id: 'walkie', icon: '〰', label: '낡은 무전기',
+    help: '다이얼에서 채널을 찾고 잠깐 멈추면 교신이 들려요. 무음이어도 자막이 나와요.',
+    text: ['[무전기: 4]', '성공대사: 세 번째 문은 열지 마.'],
+  },
+  {
     id: 'flashlight', icon: '◐', label: '손전등',
     help: '어둠 속을 손가락 불빛으로 비춰 단서를 찾아요. 금기를 0.8초 비추면 금기이동 장면으로',
     text: [
