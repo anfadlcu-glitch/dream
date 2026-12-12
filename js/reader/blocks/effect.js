@@ -14,7 +14,7 @@ import { drawCinematic } from '../cinematic.js?v=meteor1';
 import { playGl } from '../gl/runtime.js?v=gl12';
 import { GL_PARTICLES, GL_LAYERS, GL_WARP, snapPage } from '../gl/fx.js?v=meteor1';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale } from '../../engine/effect-options.js';
-import { meteorFall } from './meteor.js?v=meteor2';
+import { meteorFall } from './meteor.js?v=meteor3';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },

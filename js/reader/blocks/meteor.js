@@ -6,7 +6,7 @@
  */
 import { el } from '../dom.js';
 import { playGl } from '../gl/runtime.js?v=gl12';
-import { meteorStrike } from '../gl/meteor3d.js?v=meteor2';
+import { meteorStrike } from '../gl/meteor3d.js?v=meteor3';
 import { cssVar } from '../gl/paper3d.js?v=p3i';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -146,29 +146,22 @@ function pickTarget(stage, r) {
   return () => ({ x: innerWidth * rand(0.35, 0.65), y: innerHeight * 0.5 });
 }
 
-/** 운석 한 번: 날아와 부딪히고 구멍을 남겨요. 글은 부딪힌 뒤 조금 있다 이어서 읽어요 */
-export async function meteorFall(ctx, scale = 1) {
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // 같이 나온 문장이 먼저 자리 잡게
-  const stage = ctx.stage;
-  if (!stage?.isConnected) return;
-  const r = Math.round(Math.min(METEOR_RADIUS * scale, innerWidth * 0.4));
-  const target = pickTarget(stage, r);
+/**
+ * 운석 한 발 (공통): target() 자리로 날아와 부딪히면 host에 구멍을 내요.
+ * 돌이 닿을 때(또는 기기가 느려 늦어지면 2초 뒤) 끝나는 약속과, 그림을 치우는 함수를 돌려줘요.
+ */
+function strike({ target, r, host, glBox = null, onHit = () => {} }) {
   let hit = false, landed = () => {};
   const landing = new Promise((done) => { landed = done; });
   const impact = () => {
-    if (hit || !stage.isConnected) return;
+    if (hit || !host.isConnected) return;
     hit = true;
     landed();
     const p = target();
-    punchHole(stage, p.x, p.y, r);
-    stage.classList.remove('fx-shake');
-    void stage.offsetWidth;
-    stage.classList.add('fx-shake');
-    setTimeout(() => stage.classList.remove('fx-shake'), 500);
-    ctx.vibrate?.([40, 30, 120]);
+    punchHole(host, p.x, p.y, r);
+    onHit();
   };
-  const glBox = ctx.cinematicScroller ?? (ctx.insideScroller ? stage.parentElement : null);
-  const gl = playGl(meteorStrike({ target, radius: r, state: { at: null, onImpact: impact } }), 5000, glBox);
+  const gl = playGl(meteorStrike({ target, radius: r, state: { at: null, onImpact: impact } }), 5200, glBox);
   let streak = null;
   if (!gl) {
     // three.js가 안 되면: 빛줄기가 비스듬히 내리꽂히고 번쩍
@@ -176,12 +169,48 @@ export async function meteorFall(ctx, scale = 1) {
     streak = el('div', { class: 'mt-streak', 'aria-hidden': 'true', vars: { '--mt-x': `${p.x}px`, '--mt-y': `${p.y}px`, '--mt-r': `${r}px` } });
     document.body.append(streak);
   }
-  const unregister = ctx.onDispose?.(() => { gl?.remove(); streak?.remove(); });
-  // three.js가 그리면 돌이 닿는 순간 구멍이 나요 (기기가 느려 늦어지면 2초 뒤엔 그냥 뚫어요)
-  // (탭으로 빨리 넘겨도 구멍은 돌이 닿을 때 나요: 독자 화면의 wait 말고 자체 시계)
-  await Promise.race([landing, new Promise((done) => setTimeout(done, gl ? FLY_MS + 2000 : FLY_MS))]);
-  impact();
+  // 탭으로 빨리 넘겨도 구멍은 돌이 닿을 때 나요 (독자 화면의 wait 말고 자체 시계)
+  const done = Promise.race([landing, new Promise((ok) => setTimeout(ok, gl ? FLY_MS + 2000 : FLY_MS))]).then(impact);
+  return { done, clear: () => { gl?.remove(); streak?.remove(); }, streak: () => streak };
+}
+
+const pointOf = (t) => {
+  if (typeof t === 'function') return t;
+  if (t instanceof Element) return () => { const b = t.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
+  return () => ({ x: t.x, y: t.y });
+};
+
+/**
+ * 어디서든 운석 한 발: spawnMeteor(목표) 만 부르면 돼요.
+ * target: 요소(가운데를 노려요) | { x, y } 화면 좌표 | () => { x, y }
+ * opts.scale: 크기 배수 (1 = 보통), opts.host: 구멍이 붙을 요소 (기본: 목표 요소의 부모 또는 body)
+ * 돌이 닿으면 끝나는 약속을 돌려줘요.
+ */
+export async function spawnMeteor(target, { scale = 1, host = null } = {}) {
+  const r = Math.round(Math.min(METEOR_RADIUS * scale, innerWidth * 0.4));
+  const box = host ?? (target instanceof Element ? target.parentElement : null) ?? document.body;
+  const s = strike({ target: pointOf(target), r, host: box });
+  await s.done;
+  setTimeout(() => s.streak()?.remove(), 600);
+}
+
+/** 운석 한 번 (작품 속 [효과: 운석]): 날아와 부딪히고 구멍을 남겨요. 글은 부딪힌 뒤 조금 있다 이어서 읽어요 */
+export async function meteorFall(ctx, scale = 1) {
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // 같이 나온 문장이 먼저 자리 잡게
+  const stage = ctx.stage;
+  if (!stage?.isConnected) return;
+  const r = Math.round(Math.min(METEOR_RADIUS * scale, innerWidth * 0.4));
+  const glBox = ctx.cinematicScroller ?? (ctx.insideScroller ? stage.parentElement : null);
+  const s = strike({ target: pickTarget(stage, r), r, host: stage, glBox, onHit: () => {
+    stage.classList.remove('fx-shake');
+    void stage.offsetWidth;
+    stage.classList.add('fx-shake');
+    setTimeout(() => stage.classList.remove('fx-shake'), 500);
+    ctx.vibrate?.([40, 30, 120]);
+  } });
+  const unregister = ctx.onDispose?.(s.clear);
+  await s.done;
   await ctx.wait(500);
-  streak?.remove();
+  s.streak()?.remove();
   unregister?.();
 }

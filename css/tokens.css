@@ -1210,6 +1210,14 @@
   /* 운석: 돌·불꽃·구멍 */
   --color-meteor-rock: #6a615a;
   --color-meteor-rock-dark: #171412;
+  --color-meteor-basalt: #252120;
+  --color-meteor-basalt-light: #4a423c;
+  --color-meteor-crater: #0c0a09;
+  --color-meteor-grain: #8a7f72;
+  --color-meteor-smoke-dark: #2e2a28;
+  --color-meteor-ash-red: #3d1a12;
+  --color-meteor-crater-hot: #ff3c0c;
+  --color-meteor-crater-cool: #6a1206;
   --color-meteor-plasma-core: #fff7e6;
   --color-meteor-plasma: #ffbe55;
   --color-meteor-plasma-edge: #ff4a14;
