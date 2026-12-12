@@ -100,3 +100,24 @@
   .b-walkie[data-interference] .walkie-caption-text,
   .walkie-received .walkie-caption-text { animation:none; }
 }
+
+/* Three.js only paints the outside. The same real buttons, touch target and
+   focus stay over the model. No WebGL means none of these overrides apply. */
+.b-walkie.walkie-in-3d { padding-top:0; }
+.walkie-body.walkie-body-3d { width:min(100%, 248px); padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+.walkie-3d-frame { width:100%; height:auto; aspect-ratio:248/396; display:block; pointer-events:none; }
+.walkie-body-3d .walkie-antenna,
+.walkie-body-3d .walkie-top,
+.walkie-body-3d .walkie-face { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none; }
+.walkie-body-3d .walkie-controls { position:absolute; inset:0; display:block; margin:0; pointer-events:none; }
+.walkie-body-3d .walkie-step,.walkie-body-3d .walkie-dial {
+  position:absolute; display:block; width:44px; height:44px; min-height:44px; padding:0;
+  transform:translate(-50%,-50%); background:transparent; border:0; color:transparent; box-shadow:none;
+  pointer-events:auto;
+}
+.walkie-body-3d .walkie-step:first-child { left:var(--walkie-prev-x); top:var(--walkie-prev-y); }
+.walkie-body-3d .walkie-dial { left:var(--walkie-dial-x); top:var(--walkie-dial-y); z-index:1; }
+.walkie-body-3d .walkie-step:last-child { left:var(--walkie-next-x); top:var(--walkie-next-y); }
+.walkie-body-3d .walkie-wheel { visibility:hidden; }
+.walkie-body-3d .walkie-step:active:not(:disabled) { background:transparent; }
+.walkie-body-3d .walkie-dial-help { margin-top:-3px; padding-top:1px; color:var(--color-text-muted); }
