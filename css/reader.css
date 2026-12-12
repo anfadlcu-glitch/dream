@@ -1011,7 +1011,23 @@ p.fmt-anim-tremble { display: block; }
 .b-notify .n-card { box-shadow: none; }
 .n-banner { position: fixed; z-index: 60; top: max(10px, env(safe-area-inset-top)); left: 50%; width: min(92vw, 420px); transform: translateX(-50%); animation: banner 2.6s ease both; pointer-events: none; }
 .n-banner .n-card { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-@keyframes banner { 0% { transform: translate(-50%, -140%); } 12%, 82% { transform: translate(-50%, 0); } 100% { transform: translate(-50%, -140%); } }
+/* 알림 배너: 위에서 툭 떨어져 통통 튀며 자리 잡고(살짝 기우뚱), 끝나면 한 번 움찔했다 위로 휙 */
+@keyframes banner {
+  0% { transform: translate(-50%, -150%) rotate(-2.5deg) scale(0.96); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  10% { transform: translate(-50%, 9%) rotate(1.2deg) scale(1.01); }
+  15% { transform: translate(-50%, -3%) rotate(-0.6deg) scale(1); }
+  20% { transform: translate(-50%, 1.5%) rotate(0.25deg); }
+  24%, 80% { transform: translate(-50%, 0) rotate(0); }
+  85% { transform: translate(-50%, 7%) rotate(0); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  100% { transform: translate(-50%, -170%) rotate(0); }
+}
+.n-banner .n-card { animation: banner-shadow 2.6s ease both; }
+@keyframes banner-shadow { 0%, 100% { box-shadow: 0 2px 6px var(--color-screen-notify-card-shadow); } 10% { box-shadow: 0 16px 34px var(--color-screen-notify-card-shadow); } 24%, 80% { box-shadow: 0 8px 22px var(--color-screen-notify-card-shadow); } }
+.n-banner .n-icon { display: inline-block; animation: n-ring 0.7s 0.28s ease both; transform-origin: 50% 20%; }
+@keyframes n-ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-16deg) scale(1.15); } 35% { transform: rotate(13deg) scale(1.15); } 55% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } }
+.b-notify.n-pop .n-card { animation: n-pop 0.5s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes n-pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .n-banner, .b-notify.n-pop .n-card, .n-banner .n-icon { animation: none; } }
 
 /* ---------- 장면 나눔 ---------- */
 .b-break { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 30px 0 !important; color: var(--color-text-muted); font-size: 0.88em; letter-spacing: 0.08em; }
@@ -1344,6 +1360,8 @@ p.fmt-anim-wave { display: block; }
 .b-random > .rd-card { margin: 0 auto; }
 .rd-card.not-chosen { opacity: 0.25; transform: scale(0.92); }
 .rd-face { font-weight: 800; font-size: 1.05em; line-height: 1.4; }
+/* 3D 카드가 그리는 동안 DOM 카드는 투명 (누르기·읽어 주기는 그대로) */
+.b-random.p3 .rd-card { opacity: 0; animation: none; transition: none; transform: none; }
 @keyframes flip { 0% { transform: rotateY(90deg) scale(0.9); } 100% { transform: none; } }
 
 /* ---------- 메일 ---------- */
@@ -1385,6 +1403,10 @@ p.fmt-anim-wave { display: block; }
 .b-music.playing .mu-fill { animation: progress 8s linear both; }
 .mu-lyrics p { margin: 4px 0; text-align: center; font-style: italic; color: var(--color-text-muted); }
 .mu-lyrics p:first-child { color: var(--color-text); font-weight: 700; font-style: normal; }
+/* 3D 턴테이블: 자리만 잡고(그림은 three.js), 작은 원판은 숨겨요 */
+.mu-deck { display: none; }
+.b-music.mu-3d .mu-deck { display: block; height: 150px; margin: -4px 0 10px; }
+.b-music.mu-3d .mu-disc { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes progress { from { width: 0; } to { width: 60%; } }
 

@@ -1183,6 +1183,16 @@
   --color-gl-lid-glow: rgba(120, 28, 28, 0.55);
   --color-gl-vein: rgba(150, 12, 22, 0.85);
   --color-gl-panic-dark: rgba(8, 3, 4, 0.94);
+  /* 3D 7단계: 운명 뽑기 카드 · 턴테이블 */
+  --color-fate-back-1: #1d1838;
+  --color-fate-back-2: #2e2457;
+  --color-fate-gold: #d9b45a;
+  --color-turntable-wood-1: #6b4a2f;
+  --color-turntable-wood-2: #4a321f;
+  --color-turntable-metal: #b9bcc2;
+  --color-turntable-vinyl: #111114;
+  --color-turntable-groove: #2a2a30;
+  --color-turntable-led: #ff4d4d;
 }
 
 /* =========================================================

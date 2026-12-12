@@ -4,6 +4,8 @@
  */
 import { el } from '../dom.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
+import { turntable } from '../gl/props3d-c.js?v=fate1';
 
 const playing = new WeakMap();
 const label = '▶ 한 소절 같이 듣기';
@@ -82,7 +84,10 @@ export function drawMusic(block, ctx) {
   const clip = youtubeClip(block.youtubeUrl, block.startSec, block.endSec);
   if (clip) return drawYouTubeMusic(block, ctx, clip);
   const lines = (Array.isArray(block.lines) ? block.lines : []).filter((l) => String(l ?? '').trim());
-  ctx.append(el('section', { class: `b-music${ctx.instant || ctx.reduceMotion ? '' : ' enter playing'}`, 'aria-label': '노래' },
+  // 3D 턴테이블 자리 (못 쓰면 숨겨지고 원래 빙글 도는 원판)
+  const deck = el('div', { class: 'mu-deck', 'aria-hidden': 'true' });
+  const box = el('section', { class: `b-music${ctx.instant || ctx.reduceMotion ? '' : ' enter playing'}`, 'aria-label': '노래' },
+    deck,
     el('div', { class: 'mu-top' },
       el('span', { class: 'mu-disc', 'aria-hidden': 'true', text: '♪' }),
       el('div', {},
@@ -92,5 +97,12 @@ export function drawMusic(block, ctx) {
     ),
     el('span', { class: 'mu-bar', 'aria-hidden': 'true' }, el('span', { class: 'mu-fill' })),
     lines.length ? el('div', { class: 'mu-lyrics' }, lines.map((l) => el('p', { text: ctx.text(l) }))) : null,
-  ));
+  );
+  ctx.append(box);
+  if (paper3dOk(ctx)) {
+    box.classList.add('mu-3d');
+    const gl = play3d(turntable({ deck, title: ctx.text(block.title || ''), state: { at: performance.now() } }),
+      frameOf(deck, { l: 20, r: 20, t: 20, b: 30 }, clipOf(ctx)), () => box.classList.remove('mu-3d'));
+    if (!gl) box.classList.remove('mu-3d');
+  }
 }

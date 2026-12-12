@@ -32,8 +32,9 @@ export function drawNotify(block, ctx) {
     title ? el('strong', { class: 'n-title', text: title }) : null,
     el('p', { class: 'n-text', text: ctx.text(block.text ?? '') }),
   );
-  ctx.append(el('section', { class: 'b-notify', 'aria-label': `${app} 알림` }, card()));
-  if (ctx.instant || ctx.reduceMotion) return;
+  const still = ctx.instant || ctx.reduceMotion;
+  ctx.append(el('section', { class: `b-notify${still ? '' : ' n-pop'}`, 'aria-label': `${app} 알림` }, card()));
+  if (still) return;
   const banner = el('div', { class: 'n-banner', 'aria-hidden': 'true' }, card());
   document.body.append(banner);
   const timeout = setTimeout(() => { banner.remove(); off?.(); }, 2600);

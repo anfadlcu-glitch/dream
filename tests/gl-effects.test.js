@@ -244,6 +244,24 @@ test('3D 6단계: 카운트다운 넘김 숫자판 · 젖은 시야 눈물막 ·
   for (const rule of ['.b-countdown.cd-3d .cd-digits', '.ty-veil.ty-gl', '.br-vignette.br-gl', '.vc-wave.vc-3d span']) assert.ok(css.includes(rule), rule);
 });
 
+test('3D 7단계: 운명 뽑기 카드 · 노래 턴테이블 · 알림 배너 통통. 못 쓰면 원래 CSS', () => {
+  for (const type of ['random', 'music']) assert.ok(isGlBlock({ type }), type);
+  const src = readFileSync(new URL('../js/reader/gl/props3d-c.js', import.meta.url), 'utf8');
+  for (const name of ['fateCards', 'turntable']) assert.match(src, new RegExp(`export const ${name} =`), name);
+  assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, '색은 토큰에서만');
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set([...src.matchAll(/'(--color-[a-z0-9-]+)'/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
+  const read = (f) => readFileSync(new URL(`../js/reader/blocks/${f}`, import.meta.url), 'utf8');
+  // 3D가 안 뜨면 원래 모습, 결과로 넘어가기 전에 3D를 지워요
+  assert.match(read('random.js'), /if \(!gl\) release3d\(box\);/);
+  assert.match(read('random.js'), /gl\?\.remove\(\); ctx\.onChoose\(index\);/);
+  assert.match(read('music.js'), /if \(!gl\) box\.classList\.remove\('mu-3d'\);/);
+  // 바로 보기·움직임 줄이기에선 알림이 튀지 않아요
+  assert.match(read('notify.js'), /const still = ctx\.instant \|\| ctx\.reduceMotion;/);
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  for (const rule of ['.b-random.p3 .rd-card', '.b-music.mu-3d .mu-deck', '.b-music.mu-3d .mu-disc', '@keyframes n-ring', '.b-notify.n-pop .n-card']) assert.ok(css.includes(rule), rule);
+});
+
 test('넘김 점수판: 쇠파이프 받침대 + 이름판 + 링에 걸린 숫자 카드 (자리마다 한 장, 바뀐 자리만 넘어감)', () => {
   const src = readFileSync(new URL('../js/reader/blocks/court.js', import.meta.url), 'utf8');
   assert.match(src, /function flipBoard\(names, values/);
