@@ -7,7 +7,7 @@
 import { el } from '../reader/dom.js';
 import { toast, formatDate } from '../editor/ui.js';
 import { createStorage } from '../engine/storage.js';
-import { openPublicationDraft, pausePublication, wasPausedHere } from '../editor/publication-management.js?v=plain1';
+import { openPublicationDraft, pausePublication, wasPausedHere } from '../editor/publication-management.js?v=look1';
 import { openSheet } from '../reader/screens.js';
 import { CATEGORIES } from './catalog.js';
 import { validateNickname, safeNext } from './validate.js';

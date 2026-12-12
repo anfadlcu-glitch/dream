@@ -144,3 +144,20 @@ test('게시판: 등록 전에 내댓글을 대상으로 쓰거나 없는 번호
   assert.match(r.issues[0].message, /대댓글 대상/);
   assert.match(r.issues[2].message, /두 번/);
 });
+
+test('익명게시판 모양: 더쿠·인스티즈·에타 (머리 줄 | 또는 들여쓴 모양: 줄), 다른 게시판엔 안 붙음', () => {
+  const look = (src) => first(src).block;
+  assert.equal(look('[익명게시판: 스퀘어 | 더쿠]\n  제목: a').look, 'qoo');
+  assert.equal(look('[익명게시판: 스퀘어 | 더쿠]\n  제목: a').name, '스퀘어');
+  assert.equal(look('[익명게시판: 이슈 | 모양: 인스티즈]\n  제목: a').look, 'instiz');
+  assert.equal(look('[익명게시판: 자유게시판]\n  모양: 에타\n  제목: a').look, 'everytime');
+  assert.equal(look('[익명게시판: 자유게시판 | 에타]\n  말머리: 잡담').category, '잡담');
+  assert.equal(look('[익명게시판: 3학년 | 기본]\n  제목: a').look, undefined);
+  const { r } = first('[익명게시판: 3학년 | 모양: 없는곳]\n  제목: a');
+  assert.ok(r.issues.some((i) => /게시판 모양/.test(i.message ?? i.text ?? String(i))));
+  // 저장된 작품에서도: 익명게시판이 아니거나 모르는 모양이면 지워요
+  const story = (b) => prepareStory({ ...first('[익명게시판: a]\n  제목: a').r.story, scenes: { s1: { title: '1', blocks: [b] } }, start: 's1' }).story.scenes.s1.blocks[0];
+  assert.equal(story({ type: 'board', style: 'anon', look: 'qoo', pages: [{ comments: [] }] }).look, 'qoo');
+  assert.equal(story({ type: 'board', style: 'school', look: 'qoo', pages: [{ comments: [] }] }).look, undefined);
+  assert.equal(story({ type: 'board', style: 'anon', look: 'evil', pages: [{ comments: [] }] }).look, undefined);
+});

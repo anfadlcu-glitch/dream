@@ -15,7 +15,7 @@
  */
 import { el, avatar, typeText } from '../dom.js';
 import { voicePitch } from '../sfx.js';
-import { visibleOptions } from '../../engine/player.js';
+import { visibleOptions } from '../../engine/player.js?v=look1';
 
 /** 지금 열려 있는(통화 중인) 통화 화면 */
 export function openCallCard(ctx) {

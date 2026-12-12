@@ -2,7 +2,7 @@
  * 장면 나눔: line(구분선) / dots(· · ·) / time(— 3시간 후 —) / chapter(큰 챕터 제목)
  */
 import { el } from '../dom.js';
-import { BREAK_STYLES } from '../../engine/story.js';
+import { BREAK_STYLES } from '../../engine/story.js?v=look1';
 
 export function drawBreak(block, ctx) {
   const style = BREAK_STYLES.includes(block.style) ? block.style : 'line';

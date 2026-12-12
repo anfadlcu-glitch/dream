@@ -1007,6 +1007,20 @@
   --color-app-shadow: rgb(0 0 0 / 0.10);
   /* 게시판 */
   --color-board-anon-head: #EFEFF1;
+  /* 익명게시판 모양: 커뮤니티 화면 느낌 (로고 없이 색·배치만) */
+  --color-look-qoo-accent: #2F5BB7;
+  --color-look-qoo-line: #E4E6EA;
+  --color-look-qoo-soft: #F6F7F9;
+  --color-look-qoo-heart: #E0475B;
+  --color-look-instiz-accent: #13A89E;
+  --color-look-instiz-soft: #F3F5F7;
+  --color-look-instiz-head: #FAFBFC;
+  --color-look-et-red: #C62917;
+  --color-look-et-cyan: #0CA5AF;
+  --color-look-et-yellow: #E5A800;
+  --color-look-et-avatar: #E3E3E3;
+  --color-look-et-avatar-ink: #FFFFFF;
+  --color-look-et-soft: #F8F8F8;
   --color-board-accent: #5141CF;
   --color-board-school-head: #1F3A5F;
   --color-board-school-head-text: #FFFFFF;

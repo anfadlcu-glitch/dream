@@ -5,7 +5,7 @@
  * 3D가 되면: 편지는 세 번 접힌 종이, 쪽지는 반 접힌 종이가 내려앉아 한 칸씩 펼쳐지고, 접힌 자국이 남아요. 일기는 접지 않고 내려앉아요.
  */
 import { el } from '../dom.js';
-import { LETTER_STYLES } from '../../engine/story.js';
+import { LETTER_STYLES } from '../../engine/story.js?v=look1';
 import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, ruleLines, bakeShade } from '../gl/paper3d.js?v=p3i';
 import { playTimed, foldSheet, FOLD_LINES, creaseMarks, paperBack, greyLike } from '../gl/paper3d-c.js?v=p3i';
 

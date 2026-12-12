@@ -1,6 +1,6 @@
 // 새 작품 만들 때 장르 고르기: 고른 장르에 맞는 블록이 '블록 추가' 메뉴에 먼저 떠요
 import { el } from '../../reader/dom.js';
-import { GENRE_INFO, BLOCK_LABELS } from '../model.js';
+import { GENRE_INFO, BLOCK_LABELS } from '../model.js?v=look1';
 
 export function genrePicker({ onPick, onBack }) {
   return el('div', { class: 'screen ed-genre' },

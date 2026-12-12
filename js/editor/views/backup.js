@@ -1,7 +1,7 @@
 // 백업: JSON 파일로 저장하기 / 복사하기
 import { el, confirmButton } from '../../reader/dom.js';
 import { fold, toast } from '../ui.js';
-import { previousWork } from '../works.js?v=paperfont1';
+import { previousWork } from '../works.js?v=look1';
 import { parseReplacement, publishedReplacement, readReplacementFile } from '../backup-restore.js';
 import * as api from '../../platform/api.js?v=feedback1';
 import { normalizeStoryImages } from '../../engine/image-assets.js';

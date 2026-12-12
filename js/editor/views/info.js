@@ -2,8 +2,8 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js';
-import { GENRE_INFO } from '../model.js';
+import { THEMES } from '../../engine/story.js?v=look1';
+import { GENRE_INFO } from '../model.js?v=look1';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js';
 

@@ -4,7 +4,7 @@
  * 엔진이 수첩(game.items)에 넣고 변수 바꾸기를 적용해요. 여기서는 카드만 그려요.
  */
 import { el } from '../dom.js';
-import { ITEM_KINDS } from '../../engine/story.js';
+import { ITEM_KINDS } from '../../engine/story.js?v=look1';
 
 export const ITEM_LABELS = {
   clue: { icon: '🔍', label: '단서 획득', group: '단서' },

@@ -19,45 +19,45 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=arrivals1';
+import { prepareStory } from '../../engine/story.js?v=look1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=handoff1';
+import { newGame } from '../../engine/player.js?v=look1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=fate1';
+import { createReader } from '../../reader/renderer.js?v=look1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=handoff1';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=look1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=arrivals1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=look1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=dep1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=p3g';
-import { studioEditKey } from '../studio.js?v=cinema1';
-import { infoView } from '../views/info.js?v=gl3';
+import { randomWorkId } from '../model.js?v=look1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=look1';
+import { studioEditKey } from '../studio.js?v=look1';
+import { infoView } from '../views/info.js?v=look1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=serialguide1';
+import { publishView } from '../views/publish.js?v=look1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=arrivals1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=scroll2';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=look1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=look1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
-import { lineRange, reviewDraft } from './draft-review.js?v=p3g';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=look1';
+import { lineRange, reviewDraft } from './draft-review.js?v=look1';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=look1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=plain1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=look1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=arrivals1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=look1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=arrivals1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=look1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
@@ -1755,6 +1755,7 @@ const SYNTAX = [
   ['[비밀잉크: uv] 겉글 | 비밀 글', 'UV 빛(uv)이나 시약으로 비춰야 보이는 글. 오래 본 독자는 기억의 조각'],
   ['[봤다면: 비밀 글] 글', '비밀 잉크를 본 독자에게만'],
   ['[익명게시판] / [학교게시판] / [커뮤게시판] / [팬게시판]', '게시판 화면. 아래 2칸 들여쓴 줄: 제목: · 본문: · 공감: · 익명1: 댓글 · ㄴ글쓴이: 대댓글. [새로고침] 아래 댓글은 독자가 새로고침을 누르면 올라와요 ([새로고침: 자동 5초]는 저절로)'],
+  ['[익명게시판: 스퀘어 | 더쿠] / | 인스티즈 / | 에타', '익명게시판을 커뮤니티 화면 모양으로 (로고 없이 배치·색만). 말머리: 도 쓸 수 있어요'],
   ['[댓글 쓰기] / [댓글 등록 후: 2초]', '게시판 안에 들여써요. 독자가 직접 쓰고, 등록 뒤 새 댓글이 올라와요. 익명1 #1: 내용 → ㄴ [1] 익명2: 답글. ㄴ [내댓글]은 독자가 쓴 댓글에 붙어요.'],
   ['[포스트잇: 이름]', '코르크판 포스트잇. 노랑: · 분홍: · 하늘: · 연두: · 보라: 메모 (색 없이 쓰면 노랑, [포스트잇: 분홍]이면 분홍). 한 장이면 크게 한 장'],
   ['노랑(글꼴=문예 명조, 잉크=연필, 기울기=왼쪽, 표지=2004년): 메모', '포스트잇 안에서 메모 한 장의 모양만 바꿔요. 정렬=왼쪽/가운데/오른쪽도 쓸 수 있어요.'],

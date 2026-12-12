@@ -5,7 +5,7 @@
  * 필름은 길이 방향으로 말려 있다가 펴져요.
  */
 import { el } from '../dom.js';
-import { PHOTO_STYLES } from '../../engine/story.js';
+import { PHOTO_STYLES } from '../../engine/story.js?v=look1';
 import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, cssVar } from '../gl/paper3d.js?v=p3i';
 import { playTimed, photoDrop, gradientLine, paperBack } from '../gl/paper3d-c.js?v=p3i';
 

@@ -4,7 +4,7 @@
  * 엔진에서는 선택지처럼 다뤄서 세이브·검사가 그대로 돼요 (검사기는 모든 결과를 따라가 봄)
  */
 import { el } from '../dom.js';
-import { drawRandom, visibleOptions } from '../../engine/player.js';
+import { drawRandom, visibleOptions } from '../../engine/player.js?v=look1';
 import { paper3dOk, frameOf, clipOf, play3d, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
 import { fateCards } from '../gl/props3d-c.js?v=fate1';
 

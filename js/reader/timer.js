@@ -7,7 +7,7 @@
  * - 독자가 '시간 제한 끄기'를 켰으면 시간이 흐르지 않고 '꺼짐'으로 보임 (원하는 만큼 생각할 수 있게)
  */
 import { el } from './dom.js';
-import { timerLeft } from '../engine/player.js';
+import { timerLeft } from '../engine/player.js?v=look1';
 
 const clock = (ms) => {
   const s = Math.ceil(ms / 1000);

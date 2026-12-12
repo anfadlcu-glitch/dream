@@ -1,5 +1,5 @@
 /** 작가용 원고 탐색과 점검. 원고나 발행용 Story는 바꾸지 않아요. */
-import { checkStory } from '../../engine/check.js?v=proseserial1';
+import { checkStory } from '../../engine/check.js?v=look1';
 
 const BRANCH_KINDS = new Set(['deadEnd', 'noChoice', 'broken', 'emptyChoice', 'unlinkedScene', 'unreachableScene', 'unreachableEnding', 'unusedEnding']);
 const TYPE_LABELS = {

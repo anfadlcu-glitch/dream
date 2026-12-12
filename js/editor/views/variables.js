@@ -1,7 +1,7 @@
 // 변수 (고급): 호감도 같은 숫자, "폰 봤음" 같은 예/아니오 기억
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, numberInput, selectBox, checkbox, field } from '../ui.js';
-import { addVariable, variableUsage } from '../model.js';
+import { addVariable, variableUsage } from '../model.js?v=look1';
 
 export function variablesView(ctx) {
   const story = ctx.story;

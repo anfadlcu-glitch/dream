@@ -9,14 +9,15 @@
  *   delivery { app, store, items: [{ name, qty, price }], fee, request, rider, eta, step }
  *            → [새로고침]을 누를 때마다 주문 접수 → 조리 중 → 배달 출발 → 도착
  *
- * 앱 이름·모양은 실제 서비스를 흉내 내지 않은 가상의 앱이에요 (상표·로고 없음).
+ * 앱 이름·모양은 가상의 앱이에요 (상표·로고 없음). 익명게시판의 look(더쿠·인스티즈·에브리타임)만
+ * 작가가 고르면 그 커뮤니티의 화면 배치·색 느낌을 따라가요 (로고·사이트 이름은 그리지 않고, 게시판 이름은 작가가 쓴 대로).
  * 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
 import { bakeLayer } from '../gl/paper3d-b.js?v=p3i';
-import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=gl1';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=look1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {
@@ -34,6 +35,15 @@ const icon = (paths, size = 18) => {
   return svg;
 };
 const REFRESH_ICON = ['M20 11a8 8 0 1 0-2.3 5.7', 'M20 4v7h-7'];
+const PERSON_ICON = ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'];
+const LOOK_ICONS = {
+  back: ['M15 5l-7 7 7 7'],
+  heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+  thumb: ['M7 11v9H4v-9z', 'M7 11l4-7c1.5 0 2.5 1 2 3l-1 3h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7'],
+  bubble: ['M4 5h16v11H9l-5 4z'],
+  star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'],
+  eye: ['M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+};
 
 // ─────────────────────────── 게시판 ───────────────────────────
 
@@ -41,9 +51,13 @@ export function drawBoard(block, ctx) {
   const style = Object.hasOwn(BOARD_STYLE_LABELS, block.style) ? block.style : 'anon';
   const school = style === 'school';
   const community = style === 'talk' || style === 'fan';
+  // 커뮤니티 모양 (익명게시판만): qoo 목록형 · instiz 익인 · everytime 앱
+  const look = style === 'anon' && Object.hasOwn(BOARD_LOOK_LABELS, block.look) ? block.look : '';
+  let topNo = 0;
+  const viewsLabel = () => (block.views !== undefined ? `${look === 'qoo' ? '조회 수' : '조회'} ${views.toLocaleString('ko-KR')}` : '');
   const compose = block.compose === true;
   const pages = Array.isArray(block.pages) && block.pages.length ? block.pages : [{ comments: [] }];
-  const threaded = community || compose || pages.some((p) => p.comments?.some((c) => c.id || c.parent));
+  const threaded = community || compose || Boolean(block.look && style === 'anon') || pages.some((p) => p.comments?.some((c) => c.id || c.parent));
   const me = ctx.character('me').name;
   const gated = pages.findIndex((p, i) => i > 0 && p.afterPost);
   let shown = ctx.instant ? (gated < 0 ? pages.length : gated) : 1;
@@ -71,7 +85,7 @@ export function drawBoard(block, ctx) {
 
   const commentName = (c) => {
     if (c.me) return school ? me : '익명(나)';
-    if (c.op) return school || community ? ctx.text(block.author || '글쓴이') : '익명(글쓴이)';
+    if (c.op) return school || community ? ctx.text(block.author || '글쓴이') : look === 'qoo' || look === 'instiz' ? '글쓴이' : '익명(글쓴이)';
     return ctx.text(c.name);
   };
   const target = (next) => {
@@ -86,7 +100,9 @@ export function drawBoard(block, ctx) {
     const name = commentName(c);
     const entry = el('li', { tabindex: fresh && threaded ? '-1' : undefined, class: `bd-c${nested || c.reply ? ' reply' : ''}${c.op ? ' op' : ''}${c.me ? ' me' : ''}${c.deleted ? ' deleted' : ''}${fresh && !ctx.reduceMotion ? ' new' : ''}` },
       el('div', { class: 'bd-c-head' },
-        el('span', { class: 'bd-c-name', text: `${nested || c.reply ? 'ㄴ ' : ''}${name}` }),
+        look === 'everytime' ? el('span', { class: 'bd-c-avatar', 'aria-hidden': 'true' }, icon(PERSON_ICON, 14)) : null,
+        look && look !== 'everytime' && !(nested || c.reply) ? el('span', { class: 'bd-c-no', text: `${++topNo}` }) : null,
+        el('span', { class: 'bd-c-name', text: `${(nested || c.reply) && !look ? 'ㄴ ' : ''}${name}` }),
         fresh ? el('span', { class: 'bd-c-time', text: '방금' }) : null),
       el('p', { class: 'bd-c-text', text: c.deleted ? '삭제된 댓글입니다.' : options.literal ? c.text : ctx.text(c.text) }),
     );
@@ -111,8 +127,8 @@ export function drawBoard(block, ctx) {
     return entry;
   };
   const refreshCounts = () => {
-    countText.textContent = `댓글 ${count}`;
-    viewText.textContent = school || block.views !== undefined ? `조회 ${views.toLocaleString('ko-KR')}` : '';
+    countText.textContent = look === 'everytime' ? `${count}` : `댓글 ${count}`;
+    viewText.textContent = look ? viewsLabel() : school || block.views !== undefined ? `조회 ${views.toLocaleString('ko-KR')}` : '';
   };
 
   for (const page of pages.slice(0, shown)) for (const c of page.comments ?? []) appendComment(c, false);
@@ -169,11 +185,14 @@ export function drawBoard(block, ctx) {
   const displayName = ctx.text(block.name || BOARD_STYLE_LABELS[style]);
   const head = school
     ? el('div', { class: 'bd-head' }, icon(['M3 10l9-6 9 6', 'M5 10v9h14v-9', 'M10 19v-5h4v5']), el('b', { text: displayName }))
-    : el('div', { class: 'bd-head' }, el('b', { text: displayName }), el('span', { text: BOARD_STYLE_LABELS[style] }));
-
-  const section = el('section', { class: `b-board bd-${style}${ctx.instant ? '' : ' enter'}`, 'aria-label': BOARD_STYLE_LABELS[style] },
-    head,
-    el('article', { class: 'bd-post' },
+    : look === 'everytime'
+      ? el('div', { class: 'bd-head' }, icon(LOOK_ICONS.back, 20), el('b', { text: displayName }), el('span', { class: 'bd-head-space', 'aria-hidden': 'true' }))
+      : look
+        ? el('div', { class: 'bd-head' }, el('b', { text: displayName }), el('span', { text: look === 'qoo' ? '전체 글' : '익명' }))
+        : el('div', { class: 'bd-head' }, el('b', { text: displayName }), el('span', { text: BOARD_STYLE_LABELS[style] }));
+  const titleText = block.title ? ctx.text(block.title) : '';
+  const category = (community || look) && block.category ? ctx.text(block.category) : '';
+  const post = !look ? el('article', { class: 'bd-post' },
       community && block.category ? el('span', { class: 'bd-category', text: ctx.text(block.category) }) : null,
       el('div', { class: 'bd-author' },
         style === 'anon' ? el('span', { class: 'bd-avatar', 'aria-hidden': 'true', text: '?' }) : null,
@@ -182,7 +201,31 @@ export function drawBoard(block, ctx) {
       block.title ? el('h3', { class: 'bd-title', text: ctx.text(block.title) }) : null,
       block.body ? el('p', { class: 'bd-body', text: ctx.text(block.body) }) : null,
       el('div', { class: 'bd-meta' }, block.likes !== undefined ? el('span', { text: `공감 ${block.likes}` }) : null, countText, viewText),
-    ),
+    )
+    : look === 'everytime' ? el('article', { class: 'bd-post' },
+      el('div', { class: 'bd-author' },
+        el('span', { class: 'bd-avatar', 'aria-hidden': 'true' }, icon(PERSON_ICON, 22)),
+        el('div', { class: 'bd-author-text' }, el('b', { text: '익명' }), el('small', { text: '방금' })),
+      ),
+      titleText ? el('h3', { class: 'bd-title', text: titleText }) : null,
+      block.body ? el('p', { class: 'bd-body', text: ctx.text(block.body) }) : null,
+      el('div', { class: 'bd-meta' },
+        el('span', { class: 'bd-m-like' }, icon(LOOK_ICONS.thumb, 14), `${block.likes ?? 0}`),
+        el('span', { class: 'bd-m-comment' }, icon(LOOK_ICONS.bubble, 14), countText),
+        el('span', { class: 'bd-m-scrap' }, icon(LOOK_ICONS.star, 14), '0')),
+      el('div', { class: 'bd-actions', 'aria-hidden': 'true' }, el('span', {}, icon(LOOK_ICONS.thumb, 14), '공감'), el('span', {}, icon(LOOK_ICONS.star, 14), '스크랩')),
+    )
+    : el('article', { class: 'bd-post' },
+      el('h3', { class: 'bd-title' }, category ? el('span', { class: 'bd-category', text: category }) : null, titleText),
+      el('div', { class: 'bd-meta' }, el('span', { class: 'bd-m-author', text: '익명' }), el('span', { text: '방금' }), viewText),
+      block.body ? el('p', { class: 'bd-body', text: ctx.text(block.body) }) : null,
+      block.likes !== undefined ? el('div', { class: 'bd-like' }, el('span', { class: 'bd-like-box' }, icon(look === 'qoo' ? LOOK_ICONS.heart : LOOK_ICONS.thumb, 16), el('b', { text: `${block.likes}` }))) : null,
+      el('div', { class: 'bd-c-count' }, icon(LOOK_ICONS.bubble, 14), countText),
+    );
+
+  const section = el('section', { class: `b-board bd-${style}${look ? ` bd-look bd-look-${look}` : ''}${ctx.instant ? '' : ' enter'}`, 'aria-label': look ? `${BOARD_LOOK_LABELS[look]} 모양 게시판` : BOARD_STYLE_LABELS[style] },
+    head,
+    post,
     list, form,
     refresh || compose ? el('div', { class: 'bd-foot' }, refresh, status, jump) : null,
   );

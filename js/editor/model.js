@@ -6,7 +6,7 @@
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=look1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 

@@ -60,7 +60,11 @@ export const TOOL_GROUPS = [
       { id: 'fictionForum', label: '실시간 게시판', desc: '커뮤 스타일 2종. 새로고침·대댓글·독자 댓글을 연출해요', forms: [
         tpl('communityTalk', '커뮤 토크'), tpl('fanLounge', '팬 라운지'),
       ] },
-      { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴', more: true, forms: [tpl('anon')] },
+      { id: 'anon', label: '익명게시판', desc: '대나무숲 글과 댓글, 새로고침하면 댓글이 올라옴. 모양: 더쿠·인스티즈·에타', more: true, forms: [tpl('anon'),
+        { label: '더쿠 모양', lines: ['[익명게시판: 스퀘어 | 더쿠]', '  말머리: 잡담', '  제목: 우리 반 반장 오늘 안 온 거 실화냐', '  공감: 41', '  익명1: 어제 학원 앞에서 봤는데', '  ㄴ글쓴이: 몇 시쯤?'] },
+        { label: '인스티즈 모양', lines: ['[익명게시판: 이슈 | 인스티즈]', '  제목: 방금 교무실 앞에 경찰 옴', '  익인1: 헐 진짜?', '  ㄴ글쓴이: ㅇㅇ 방금 지나가다 봄'] },
+        { label: '에타 모양', lines: ['[익명게시판: 자유게시판 | 에타]', '  제목: 3반 반장 연락 되는 사람', '  공감: 12', '  익명1: 단톡도 안 읽음', '  ㄴ글쓴이: 나만 그런 거 아니구나'] },
+      ] },
       { id: 'school', label: '학교게시판', desc: '학교 홈페이지 자유게시판', more: true, forms: [tpl('school')] },
       { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },
       { id: 'story', label: '스토리', desc: '넘겨 보는 사진 스토리와 투표', more: true, forms: [tpl('story')] },

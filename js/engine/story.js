@@ -99,6 +99,9 @@ export const TEARY_BLINKS = Object.freeze([1, 5]);
 /** 작품 안에서 쓰는 가상 커뮤니티 화면. */
 export const BOARD_STYLE_LABELS = { anon: '익명게시판', school: '학교게시판', talk: '커뮤 토크', fan: '팬 라운지' };
 export const BOARD_STYLES = Object.keys(BOARD_STYLE_LABELS);
+/** 익명게시판 모양: 실제 커뮤니티 화면 느낌 (로고·상표 그림은 없이 배치·색만) */
+export const BOARD_LOOK_LABELS = { qoo: '더쿠', instiz: '인스티즈', everytime: '에브리타임' };
+export const BOARD_LOOK_WORDS = { 더쿠: 'qoo', 인스티즈: 'instiz', 인티: 'instiz', 에브리타임: 'everytime', 에타: 'everytime', 익명게시판: '', 기본: '' };
 export const BOARD_COMMENT_LENGTH = 300;
 /** 포스트잇 색 */
 /** 스토리 배경 그림 (사진을 올리는 대신 정해진 그림) */
@@ -1094,6 +1097,7 @@ function normalizeScreen(b) {
     for (const k of ['name', 'title', 'author']) b[k] = str(b[k], 200);
     b.body = str(b.body);
     if (b.compose !== true) delete b.compose;
+    if (b.style !== 'anon' || !Object.hasOwn(BOARD_LOOK_LABELS, b.look)) delete b.look;
     if (!str(b.category, 32)) delete b.category;
     else b.category = str(b.category, 32);
     for (const k of ['likes', 'views']) if (b[k] !== undefined) b[k] = clampInt(b[k], 0, 9999999, 0);

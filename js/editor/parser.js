@@ -123,7 +123,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=p3g';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=look1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -138,7 +138,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js';
+import { hashAnswer } from '../engine/player.js?v=look1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1985,7 +1985,21 @@ export function parseStory(source, options = {}) {
       return { kind, block, line, loose: true };
     }
     if (Object.hasOwn(BOARD_STYLE_LABELS, kind)) {
-      block = { type: 'board', style: kind, name: arg || (kind === 'school' ? '자유게시판' : BOARD_STYLE_LABELS[kind]), title: '', body: '', pages: [{ comments: [] }] };
+      // [익명게시판: 스퀘어 | 더쿠] / [익명게시판: 자유게시판 | 모양: 에타] → 커뮤니티 화면 모양
+      let name = arg, look = '';
+      if (kind === 'anon' && arg.includes('|')) {
+        const parts = arg.split('|').map((x) => x.trim());
+        const rest = [];
+        for (const part of parts) {
+          const word = part.replace(/^모양\s*[:：]\s*/, '');
+          if (Object.hasOwn(BOARD_LOOK_WORDS, word)) look = BOARD_LOOK_WORDS[word];
+          else if (/^모양\s*[:：]/.test(part)) warn(line, `게시판 모양은 ${Object.keys(BOARD_LOOK_WORDS).filter((w) => BOARD_LOOK_WORDS[w]).join('·')} 중에서 골라 주세요.`);
+          else rest.push(part);
+        }
+        name = rest.filter(Boolean).join(' | ');
+      }
+      block = { type: 'board', style: kind, name: name || (kind === 'school' ? '자유게시판' : BOARD_STYLE_LABELS[kind]), title: '', body: '', pages: [{ comments: [] }] };
+      if (look) block.look = look;
     } else if (kind === 'market') block = { type: 'market', app: arg || '동네장터', item: { name: '', price: '', place: '', status: 'selling' }, messages: [] };
     else if (kind === 'dm') block = { type: 'dm', account: arg || 'unknown', messages: [] };
     else if (kind === 'story') {
@@ -2516,7 +2530,10 @@ export function parseStory(source, options = {}) {
       if (key === '제목') block.title = value;
       else if (key === '본문') block.body = block.body ? `${block.body}\n${value}` : value;
       else if (key === '작성자') block.author = value;
-      else if (key === '말머리' && (block.style === 'talk' || block.style === 'fan')) block.category = value;
+      else if (key === '말머리' && (block.style === 'talk' || block.style === 'fan' || block.look)) block.category = value;
+      else if (key === '모양' && block.style === 'anon' && Object.hasOwn(BOARD_LOOK_WORDS, value)) {
+        if (BOARD_LOOK_WORDS[value]) block.look = BOARD_LOOK_WORDS[value]; else delete block.look;
+      }
       else if (key === '공감') block.likes = won(value);
       else if (key === '조회') block.views = won(value);
       else {
