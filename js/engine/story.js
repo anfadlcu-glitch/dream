@@ -1,3 +1,4 @@
+import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';
 import { cleanTicketColors } from './ticket.js';
 import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';
 /**
@@ -627,6 +628,16 @@ export function prepareStory(raw) {
         if (b.wallpaper !== undefined && !PHONE_WALLPAPERS.includes(b.wallpaper)) delete b.wallpaper;
         // 모양: 'flip' = 폴더폰 (없으면 스마트폰)
         if (b.model !== undefined && b.model !== 'flip') delete b.model;
+        if (b.arrivals !== undefined) {
+          const arrivals=b.model === 'flip' ? [] : cleanPhoneArrivals(b.arrivals);
+          if (arrivals.length) b.arrivals=arrivals;
+          else delete b.arrivals;
+        }
+        if (b.chatRoom !== undefined) {
+          const name=b.model === 'flip' ? '' : str(b.chatRoom,PHONE_ARRIVAL_LIMITS.room).trim();
+          if(name)b.chatRoom=name;
+          else delete b.chatRoom;
+        }
         b.apps = (Array.isArray(b.apps) ? b.apps : []).filter((a) => isObject(a) && PHONE_APPS.includes(a.app)).slice(0, 8);
         for (const a of b.apps) if (a.badge !== undefined) a.badge = clampInt(a.badge, 0, 99, 0);
         if (b.lock !== undefined && !isObject(b.lock)) delete b.lock;

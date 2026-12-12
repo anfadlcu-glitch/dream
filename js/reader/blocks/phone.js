@@ -17,6 +17,7 @@
  *   sns:      "@아이디: 글"
  *   voice:    "제목 | 받아 적은 내용"
  */
+import { cleanPhoneArrivals } from '../../engine/phone-arrivals.js';
 import { el } from '../dom.js';
 import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js';
 import { phoneMemoryApps } from '../../engine/player.js?v=dep1';
@@ -47,6 +48,13 @@ function highlighted(text) {
 export function drawPhone(block, ctx) {
   const apps = (Array.isArray(block.apps) ? block.apps : []).filter((a) => PHONE_APPS.includes(a?.app));
   const memoryApps = new Set(phoneMemoryApps(block));
+  const arrivals = cleanPhoneArrivals(block.arrivals);
+  const staged = arrivals.length > 0;
+  if (staged && !apps.some(app => app.app === 'messages')) apps.push({ app: 'messages', title: '카톡', text: '' });
+  const chatIndex = staged ? apps.findIndex(app => app.app === 'messages') : -1;
+  const received = [];
+  const hasPin = Boolean(String(block.lock?.code ?? '').replace(/\D/g, ''));
+  let arrivalTimer = 0, started = false, arrivalList = null, activeChat = null, viewed = 0;
   const card = el('section', { class: 'b-phone-card' },
     el('span', { class: 'pc-icon', 'aria-hidden': 'true', text: '📱' }),
     el('p', { class: 'pc-text', text: ctx.text(block.intro || '휴대폰을 발견했다.') }),
@@ -74,7 +82,7 @@ export function drawPhone(block, ctx) {
     el('div', { class: 'vp-status', 'aria-hidden': 'true' },
       el('span', { class: 'vp-time', text: time }),
       el('span', { class: 'vp-icons' }, ['light', 'dark'].map((tone) =>
-        el('span', { class: `vp-status-${tone}` }, smartGlyph(`signal-${tone}`), smartGlyph(`battery-${tone}`)))),
+        el('span', { class: `vp-status-${tone}` }, el('i', { class: 'vp-wifi' }), smartGlyph(`signal-${tone}`), smartGlyph(`battery-${tone}`)))),
     ),
     screen,
     el('div', { class: 'vp-indicator', 'aria-hidden': 'true' }),
@@ -86,15 +94,96 @@ export function drawPhone(block, ctx) {
   function show(view) {
     sheet.dataset.view = view.classList.contains('vp-appview') ? 'app'
       : view.classList.contains('vp-home') ? 'home' : view.classList.contains('vp-pin-lock') ? 'pin' : 'lock';
+    if (!view.classList.contains('vp-alert-lock')) {
+      arrivalList?.remove();
+      arrivalList = null;
+    }
+    if (!view.classList.contains('vp-kakao-app')) activeChat = null;
     screen.replaceChildren(view);
     if (!ctx.reduceMotion) {
       view.classList.add('vp-in');
     }
   }
 
+  const focus = () => sheet.querySelector('button:not([hidden]):not([hidden] *)')?.focus({ preventScroll: true });
+  const openChat = () => {
+    if (chatIndex < 0) return;
+    show(appScreen(apps[chatIndex], chatIndex));
+    focus();
+  };
+  const enterFromAlert = () => {
+    if (hasPin) { show(lockScreen(true)); focus(); }
+    else openChat();
+  };
+  const notificationButton = (msg) => el('button', {
+      class: 'vp-live-alert', type: 'button', onclick: enterFromAlert,
+      'aria-label': `카톡 알림 · ${ctx.text(msg.from)}: ${ctx.text(msg.text)} · 대화 열기`,
+    },
+    el('span', { class: 'vp-kakao-glyph', 'aria-hidden': 'true' }, smartGlyph('messages')),
+    el('span', { class: 'vp-live-alert-copy' },
+      el('strong', { class: 'vp-live-alert-sender', text: ctx.text(msg.from) }),
+      el('span', { class: 'vp-live-alert-text', text: ctx.text(msg.text) })),
+    el('small', { class: 'vp-live-alert-time', text: '지금' }));
+  function mountAlerts() {
+    arrivalList = el('div', { class: ctx.reduceMotion ? 'vp-live-alerts vp-no-alert-motion' : 'vp-live-alerts',
+      'aria-label': '새 카톡 알림', 'aria-live': 'polite' }, ...received.map(notificationButton));
+    sheet.append(arrivalList);
+  }
+
+  function receive(msg, audible) {
+    received.push(msg);
+    if (arrivalList?.isConnected) {
+      arrivalList.append(notificationButton(msg));
+      arrivalList.scrollTop = arrivalList.scrollHeight;
+    }
+    if (activeChat?.chat.isConnected) {
+      const body = activeChat.body;
+      const follow = body.scrollHeight - body.scrollTop - body.clientHeight < 110;
+      activeChat.chat.append(kakaoMessage(ctx.text(msg.from), ctx.text(msg.text)));
+      if (follow) body.scrollTop = body.scrollHeight;
+      viewed = received.length;
+    }
+    if (audible && !document.hidden) ctx.sound?.()?.phoneMessagePing?.();
+  }
+
+  function startArrivals() {
+    if (started) return;
+    started = true;
+    if (ctx.reduceMotion || ctx.noTimer || ctx.readAll) {
+      for (const msg of arrivals) receive(msg, false);
+      return;
+    }
+    const queue = (i) => {
+      if (i >= arrivals.length || finishing || !backdrop.isConnected) return;
+      arrivalTimer = setTimeout(() => {
+        if (finishing || !backdrop.isConnected) return;
+        receive(arrivals[i], true);
+        queue(i + 1);
+      }, arrivals[i].delayMs);
+    };
+    queue(0);
+  }
+
+  function coverUntilWake() {
+    sheet.dataset.view = 'off';
+    screen.inert = true;
+    const mask = el('div', { class: 'vp-screen-off' },
+      el('button', { type: 'button', class: 'vp-wake', onclick: () => {
+        mask.remove();
+        sheet.dataset.view = 'lock';
+        screen.inert = false;
+        mountAlerts();
+        focus();
+        startArrivals();
+      } }, el('span', { class: 'vp-wake-dot', 'aria-hidden': 'true' }), el('span', { text: '화면 켜기' })),
+      el('button', { class: 'vp-off-exit', type: 'button', text: '스토리로 돌아가기', onclick: () => finish() }));
+    sheet.append(mask);
+    mask.querySelector('button').focus({ preventScroll: true });
+  }
+
   // ── 1. 잠금화면 ──
-  function lockScreen() {
-    const code = String(block.lock?.code ?? '').replace(/\D/g, '');
+  function lockScreen(toMessages = false, showArrivals = false) {
+    const code = showArrivals ? '' : String(block.lock?.code ?? '').replace(/\D/g, '');
     const view = el('div', { class: code ? 'vp-lock vp-pin-lock' : 'vp-lock' },
       code ? el('p', { class: 'vp-lock-title', text: '잠금 해제' }) : null,
       el('p', { class: 'vp-date', text: ctx.text(block.date || '') }),
@@ -107,7 +196,11 @@ export function drawPhone(block, ctx) {
       ));
     }
     if (!code) {
-      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '⌃ 눌러서 열기', onclick: () => show(homeScreen()) }));
+      if (showArrivals) view.classList.add('vp-alert-lock');
+      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '화면 열기', onclick: () => {
+        show(showArrivals && hasPin ? lockScreen() : homeScreen());
+        if (showArrivals) focus();
+      } }));
       return view;
     }
     let typed = '';
@@ -147,8 +240,8 @@ export function drawPhone(block, ctx) {
         hint.hidden = true;
         const unlock = () => {
           if (!backdrop.isConnected) return;
-          show(homeScreen());
-          sheet.querySelector('.vp-home button')?.focus({ preventScroll: true });
+          if (toMessages) openChat();
+          else { show(homeScreen()); focus(); }
         };
         if (ctx.reduceMotion) unlock(); else setTimeout(unlock, 250);
         return;
@@ -184,10 +277,11 @@ export function drawPhone(block, ctx) {
   function homeScreen() {
     const icon = (app, index) => {
       const info = APP_INFO[app.app];
-      const badge = !opened.has(index) && app.badge ? el('span', { class: 'vp-badge', text: String(app.badge) }) : null;
+      const count = index === chatIndex ? received.length - viewed : !opened.has(index) && app.badge ? app.badge : 0;
+      const badge = count ? el('span', { class: 'vp-badge', text: String(count) }) : null;
       return el('button', { class: `vp-app vp-app-${app.app}`, type: 'button', onclick: () => show(appScreen(app, index)) },
         el('span', { class: 'vp-app-icon', 'aria-hidden': 'true' }, smartGlyph(app.app), badge),
-        el('span', { class: 'vp-app-label', text: ctx.text(app.title || info.label) }),
+        el('span', { class: 'vp-app-label', text: ctx.text(index === chatIndex ? '카톡' : (app.title || info.label)) }),
       );
     };
     const dockKinds = ['call', 'messages'];
@@ -209,11 +303,15 @@ export function drawPhone(block, ctx) {
   // ── 3. 앱 안 ──
   function appScreen(app, index) {
     const info = APP_INFO[app.app];
-    const body = el('div', { class: `vp-app-body vp-body-${app.app}` }, appContent(app, ctx));
-    const view = el('div', { class: 'vp-appview' },
+    const kakao = index === chatIndex;
+    const title = kakao ? (block.chatRoom || arrivals[0].from || '카톡') : (app.title || info.label);
+    const body = el('div', { class: `vp-app-body vp-body-${app.app}` });
+    const chat = kakao ? kakaoThread(app, received, ctx) : null;
+    body.append(chat ?? appContent(app, ctx));
+    const view = el('div', { class: kakao ? 'vp-appview vp-kakao-app' : 'vp-appview' },
       el('header', { class: 'vp-nav' },
-        el('button', { class: 'vp-back', type: 'button', 'aria-label': `${ctx.text(app.title || info.label)} · 홈으로 돌아가기`, onclick: () => show(homeScreen()) },
-          smartGlyph('back'), el('span', { text: ctx.text(app.title || info.label) })),
+        el('button', { class: 'vp-back', type: 'button', 'aria-label': `${ctx.text(title)} · 홈으로 돌아가기`, onclick: () => { show(homeScreen()); focus(); } },
+          smartGlyph('back'), el('span', { text: ctx.text(title) })),
       ),
       body,
     );
@@ -228,6 +326,11 @@ export function drawPhone(block, ctx) {
       setTimeout(() => view.append(toast), ctx.reduceMotion ? 0 : 450);
     }
     opened.add(index);
+    if (kakao) {
+      activeChat = { chat, body };
+      viewed = received.length;
+      queueMicrotask(() => { if (body.isConnected) body.scrollTop = body.scrollHeight; });
+    }
     return view;
   }
 
@@ -236,6 +339,7 @@ export function drawPhone(block, ctx) {
   function finish(option = 0) {
     if (finishing) return;
     finishing = true;
+    clearTimeout(arrivalTimer);
     const done = () => {
       if (!backdrop.isConnected) return;
       backdrop.remove();
@@ -253,10 +357,12 @@ export function drawPhone(block, ctx) {
   function open() {
     document.body.classList.add('no-scroll');
     ctx.stage.append(backdrop);
-    show(lockScreen());
-    sheet.querySelector('button:not([hidden]):not([hidden] *)')?.focus({ preventScroll: true });
+    show(lockScreen(false, staged));
+    if (staged) coverUntilWake(); else focus();
   }
   ctx.onDispose?.(() => {
+    finishing = true;
+    clearTimeout(arrivalTimer);
     if (!backdrop.isConnected) return;
     backdrop.remove();
     document.body.classList.remove('no-scroll');
@@ -290,6 +396,23 @@ function callLog(rows, ctx) {
   });
   if (!mine.length && !written.length) return null;
   return el('ul', { class: 'vp-list' }, ...mine, ...written);
+}
+
+function kakaoMessage(who, text) {
+  const mine = who === '나';
+  return el('div', { class: `vp-kakao-row${mine ? ' mine' : ''}` },
+    who && !mine ? el('small', { class: 'vp-kakao-sender', text: who }) : null,
+    el('p', { class: `vp-bubble${mine ? ' mine' : ''}`, text }));
+}
+
+function kakaoThread(app, received, ctx) {
+  const previous = lines(ctx.text(app.text)).map(r => {
+    const m = r.match(/^([^:：]+)[:：]\s*(.*)$/);
+    return m ? { from: m[1].trim(), text: m[2] } : { from: '', text: r };
+  });
+  const live = received.map(r => ({ from:ctx.text(r.from), text:ctx.text(r.text) }));
+  return el('div', { class: 'vp-chat vp-kakao-chat', role: 'log', 'aria-label': '카톡 대화' },
+    ...[...previous,...live].map(r => kakaoMessage(r.from,r.text)));
 }
 
 /** 앱 종류별 내용 */

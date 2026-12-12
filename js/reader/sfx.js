@@ -1034,3 +1034,12 @@ export function startCheerCrowd({ allowed = () => true } = {}) {
   else return null;
   return { setLevel, stop };
 }
+
+/** A short, original two-tone cue for fictional incoming phone messages. */
+export function phoneMessagePing() {
+  const a = context();
+  if (!a || a.state !== 'running') return;
+  const t = a.currentTime;
+  tone(a,a.destination,t,.095,.028,680,'sine',.008);
+  tone(a,a.destination,t+.049,.135,.022,940,'sine',.009);
+}

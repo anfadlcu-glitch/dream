@@ -1,5 +1,5 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=ticket1';
+import { parseStory } from '../parser.js?v=arrivals1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',

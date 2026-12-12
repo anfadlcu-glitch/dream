@@ -1,3 +1,4 @@
+import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=1';
 import { el } from '../../reader/dom.js';
@@ -12,7 +13,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=ticket1';
+import { cardArt } from './card-art.js?v=arrivals1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -94,6 +95,7 @@ export const EFFECTS = [
 ];
 
 const SYNONYMS = {
+  'device:phone': '스마트폰 가상 휴대폰 핸드폰 꺼진 폰 잠금화면 팝업 카톡 알림 새 메시지',
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',
@@ -323,6 +325,10 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         close();
         openOfficialBuilder({ assets, mode: item.id === 'paper:docFile' ? 'body' : 'computer', onInsert: (lines) => onUse(item, 'form', lines) });
       }, true, '공문서 만들기'));
+      if (item.id === 'device:phone') acts.push(action('알림 팝업 설정', () => {
+        stopDemo?.(); preview?.stop(); close();
+        openPhoneArrivals(lines => onUse(item, 'form', lines));
+      }, true));
       if (item.id === 'paper:ticket') acts.push(action('문구·색 직접 고르기', () => {
         stopDemo?.();
         preview?.stop();
@@ -348,11 +354,11 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
       const demo = el('div', { class: 'w-library-demo', hidden: true });
       const dragControl = item.audio ? null : previewDragControl(demo);
-      const run = (event, sound = false) => {
+      const run = (event, sound = false, phonePopup = false) => {
         if (item.audio) return;
         stopDemo?.();
         demo.hidden = false;
-        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound })) ?? null;
+        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound, ...(phonePopup ? { rows: PHONE_ARRIVAL_EXAMPLE } : {}) })) ?? null;
       };
       let demoSettings = () => ({});
       const seconds = acts.find((node) => node.querySelector?.('input[type=number]'))?.querySelector('input');
@@ -369,6 +375,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         !item.audio ? el('div', { class: 'w-preview-bar' },
           el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: (event) => run(event) }),
           item.id === 'device:walkie' ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
+          item.id === 'device:phone' ? el('button', { class: 'btn ghost small', type: 'button', text: '알림 팝업 미리 보기', onclick: (event) => run(event, false, true) }) : null,
           dragControl) : null,
         demo,
         el('div', { class: 'w-library-actions' }, acts));

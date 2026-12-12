@@ -121,7 +121,7 @@ export const TOOL_GROUPS = [
           const {title, prompt, data} = vaultExample(id);
           return {label:VAULT_LABELS[id], lines:[`[금고퍼즐: ${VAULT_LABELS[id]}] ${JSON.stringify({title,prompt,data})}`]};
         }) },
-      { id: 'phone', label: '가상 휴대폰', desc: '잠금을 풀고 앱을 여는 휴대폰. 오답 횟수별 힌트와 최대 시도를 정할 수 있어요', forms: [
+      { id: 'phone', label: '가상 휴대폰', desc: '잠금 화면과 앱을 열어요. 알림 팝업은 필요한 블록에만 추가할 수 있어요.', forms: [
         { label: '양식1: 잠긴 폰', lines: ['[폰: 1205]', '  힌트: 내 생일', '  메모: 4층 사물함 0417', '  기억: 사물함 번호'] },
         { label: '양식2: 잠금 없는 폰', lines: ['[폰]', '  메모: 오늘 밤 12시, 구관 4층', '  사진: 복도 끝 거울에 비친 그림자'] },
         { label: '양식3: 오답 힌트와 최대 시도', lines: ['[폰: 1205]', '  오답 1회: 메모지에 적힌 날짜.', '  오답 2회: 월, 일 순서로 적어.', '  최대시도: 3', '  메모: 손전등은 서랍 안에 있다.'] },

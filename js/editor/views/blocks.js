@@ -1,3 +1,4 @@
+import { phoneArrivalSetting, cleanPhoneArrivals } from '../../engine/phone-arrivals.js';
 import { ticketColorControls } from '../write/ticket-editor.js';
 /**
  * 블록 하나를 고치는 카드
@@ -2024,6 +2025,24 @@ function phone(ctx, block, body) {
       ctx.changed();
     }, { 'aria-label': '공통 힌트' }), '아직 횟수별 힌트가 없을 때 대신 보여요.') : null,
   ), Boolean(block.lock.hints?.length || block.lock.maxTries));
+  const arrivalError=el('p',{class:'form-error',role:'status'});
+  const arrivalInput=textArea(cleanPhoneArrivals(block.arrivals).map(n=>`${n.delayMs/1000}초 | ${n.from} | ${n.text}`).join('\n'),v=>{
+    const lines=v.split(/\r?\n/).filter(line=>line.trim());
+    const list=lines.map(phoneArrivalSetting);
+    if(lines.length>10||list.some(x=>!x)){
+      arrivalError.textContent='알림은 10개까지. “0.8초 | 보낸 사람 | 내용” 형식을 확인해 주세요.';
+      return;
+    }
+    if(list.length)block.arrivals=list;else delete block.arrivals;
+    arrivalError.textContent='';ctx.changed();
+  },{rows:4,'aria-label':'순차 카톡 알림'});
+  const arrivalsSettings = fold('잠금화면 알림 팝업', el('div', { class: 'stack' },
+    field('카톡방 이름', textInput(block.chatRoom, (v) => { block.chatRoom = v.trim() || undefined; ctx.changed(); },
+      { maxlength: 48, 'aria-label': '카톡방 이름' })),
+    field('한 줄에 알림 하나', arrivalInput, '0.8초 | 보낸 사람 | 야 형식. 첫 메시지 앱의 내용은 이미 와 있던 대화로 보여요.'),
+    arrivalError,
+  ),Boolean(block.arrivals?.length));
+  arrivalsSettings.hidden = block.model === 'flip';
   body.append(
     textInput(block.intro, (v) => { block.intro = v || undefined; ctx.changed(); }, { placeholder: '글 사이에 보일 문장 예: 휴대폰을 발견했다.', 'aria-label': '소개 문장' }),
     el('div', { class: 'inline' },
@@ -2031,9 +2050,9 @@ function phone(ctx, block, body) {
       textInput(block.date, (v) => { block.date = v || undefined; ctx.changed(); }, { placeholder: '날짜 예: 12월 5일 금요일', 'aria-label': '휴대폰 날짜' }),
     ),
     selectBox(PHONE_WALLPAPERS.map((w) => ({ value: w, label: WALLPAPER_NAMES[w] })), block.wallpaper ?? 'night', (v) => { block.wallpaper = v; ctx.changed(); }, { 'aria-label': '배경화면' }),
-    selectBox([{ value: '', label: '📱 스마트폰' }, { value: 'flip', label: '📟 폴더폰 (닫힌 채 올라와 열고, 방향키로 다님)' }], block.model ?? '', (v) => { if (v) block.model = v; else delete block.model; ctx.changed(); }, { 'aria-label': '휴대폰 모양' }),
+    selectBox([{ value: '', label: '📱 스마트폰' }, { value: 'flip', label: '📟 폴더폰 (닫힌 채 올라와 열고, 방향키로 다님)' }], block.model ?? '', (v) => { if (v) block.model = v; else delete block.model; arrivalsSettings.hidden = v === 'flip'; ctx.changed(); }, { 'aria-label': '휴대폰 모양' }),
     field('잠금 비밀번호', codeInput, '비워 두면 잠금 없이 열려요.'),
-    lockSetup,
+    lockSetup, arrivalsSettings,
     el('div', { class: 'inline' },
       textInput(block.notification?.app, (v) => { block.notification = { ...block.notification, app: v || undefined }; ctx.changed(); }, { placeholder: 'MESSAGE', 'aria-label': '잠금화면 알림 앱 이름', class: 'short' }),
       textInput(block.notification?.text, (v) => { block.notification = { ...block.notification, text: v || undefined }; ctx.changed(); }, { placeholder: '잠금화면 알림 (비우면 없음)', 'aria-label': '잠금화면 알림 내용' }),
