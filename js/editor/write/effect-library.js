@@ -1,3 +1,4 @@
+import { previewDragControl } from './preview-scroll.js?v=1';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
@@ -335,6 +336,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         el('summary', { text: '다른 양식' }), el('div', { class: 'w-library-actions' },
           item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
       const demo = el('div', { class: 'w-library-demo', hidden: true });
+      const dragControl = item.audio ? null : previewDragControl(demo);
       const run = (event) => {
         if (item.audio) return;
         stopDemo?.();
@@ -353,7 +355,8 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         el('div', { class: 'w-library-description' }, el('strong', { text: item.label }),
           item.fresh ? el('span', { class: 'w-library-new', text: '새 연출' }) : null,
           el('p', { text: item.desc })),
-        !item.audio ? el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: run }) : null,
+        !item.audio ? el('div', { class: 'w-preview-bar' },
+          el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: run }), dragControl) : null,
         demo,
         el('div', { class: 'w-library-actions' }, acts));
     };

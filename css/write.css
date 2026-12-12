@@ -665,3 +665,15 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-official-pictures { display: grid; gap: 6px; }
 .w-official-picture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; }
 @media (max-width: 480px) { .w-official-picture { grid-template-columns: 1fr auto; } .w-official-picture input { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Preview cards are buttons, not drag surfaces. Keep native swipe scrolling. */
+.w-library-card-open { touch-action: pan-y pinch-zoom; user-select: none; }
+.w-library-card-art { pointer-events: none; }
+/* Let a swipe at the edge of the demo continue into the library sheet. */
+.w-library-demo.w-touch-preview:not(.w-preview-drag) :where(.reader, .reader *) {
+  overscroll-behavior-y: auto;
+}
+.w-touch-preview:not(.w-preview-drag) :where(.reader, .reader *) {
+  touch-action: manipulation !important;
+}
+.w-preview-gesture[hidden] { display: none !important; }
