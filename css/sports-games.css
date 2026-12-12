@@ -119,3 +119,53 @@
 @media (prefers-reduced-motion: reduce) {
   .reader.sg-collision .page, .sg-card *, .sg-card *::after, .sg-card *::before { animation: none !important; }
 }
+
+/* 수동 점수판: 테이블 위 받침, 펼쳐진 숫자 종이, 위쪽 제본 링. */
+.court-target.court-manual { max-width: 29rem; }
+.court-manual .court-head { margin-bottom: .75rem; }
+.court-manual-stand {
+  padding: .76rem .72rem .7rem;
+  border-radius: 10px 10px 5px 5px;
+  border-bottom: .33rem solid var(--color-hand-score-base);
+  background: linear-gradient(170deg, var(--color-hand-score-back), var(--color-hand-score-base));
+  box-shadow: 0 .3rem .7rem var(--color-hand-score-shadow);
+}
+.court-manual .court-score-pair { gap: clamp(.4rem, 2vw, .7rem); margin: 0; }
+.court-manual .court-team { display: grid; min-width: 0; align-content: start; gap: .65rem; }
+.court-manual .court-team-name {
+  color: var(--color-hand-score-label); min-width: 0; font-weight: 700;
+  overflow-wrap: anywhere; min-height: 1.5em;
+}
+.court-manual .court-leaves {
+  position: relative; display: grid; width: 100%; margin: 0; padding: 0;
+  border: 0; border-radius: 5px; background: transparent; color: inherit;
+  perspective: 18rem; min-width: 0; touch-action: none; user-select: none;
+  box-shadow: 0 2px 0 var(--color-hand-score-stack), 0 4px 0 var(--color-hand-score-stack-deep);
+}
+.court-manual .court-point:not(:disabled) { cursor: pointer; }
+.court-manual button.court-point:disabled { cursor: default; opacity: 1; }
+.court-manual .court-leaves::before, .court-manual .court-leaves::after {
+  content: ''; position: absolute; top: -.36rem; width: .38rem; height: .72rem; z-index: 2;
+  border: 1px solid var(--color-hand-score-ring-edge);
+  border-radius: 6px; background: linear-gradient(90deg,var(--color-hand-score-ring-edge),var(--color-hand-score-ring),var(--color-hand-score-ring-edge));
+  pointer-events: none;
+}
+.court-manual .court-leaves::before { left: 19%; }
+.court-manual .court-leaves::after { right: 19%; left: auto; bottom: auto; }
+.court-manual .court-leaf {
+  display: grid; place-items: center; grid-area: 1 / 1;
+  min-height: clamp(3.3rem, 19vw, 5.8rem); padding: .1em .08em;
+  border-radius: 5px; box-sizing: border-box;
+  background: linear-gradient(172deg,var(--color-hand-score-paper),var(--color-hand-score-paper-edge));
+  color: var(--color-hand-score-ink); font: 800 clamp(1.9rem, 10vw, 3.65rem)/1 var(--font-mono,monospace);
+  font-variant-numeric: tabular-nums; letter-spacing: -.05em; white-space: nowrap;
+  overflow: hidden;
+}
+.court-manual .court-manual-home .court-leaf { color: var(--color-hand-score-home); }
+.court-manual .court-leaf-turn { z-index: 1; transform-origin: 50% 0; pointer-events: none; animation: court-paper-up .28s ease-in both; }
+@keyframes court-paper-up {
+  0% { transform: rotateX(0); opacity: 1; }
+  71% { opacity: 1; }
+  100% { transform: rotateX(94deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .court-manual .court-leaf-turn { display: none; animation: none; } }

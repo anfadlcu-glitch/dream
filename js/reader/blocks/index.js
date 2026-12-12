@@ -53,7 +53,7 @@ import { drawPhone } from './phone.js?v=phone1';
 import { drawFlipPhone } from './flip-phone.js?v=1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=p3d';
 import { drawStory } from './story.js';
-import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=p3d';
+import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=scoreleaf1';
 import { drawJournal } from './journal.js?v=p3d';
 import { drawTeary } from './teary.js?v=album1';
 import { drawAlbum } from './album.js?v=p3d';
