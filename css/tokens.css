@@ -1774,3 +1774,28 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --cab-glimmer: rgba(226,187,116,.38);
   --cab-focus: #e3c28b;
 }
+
+/* 작전타임 벤치: 소품 위 라벨은 양쪽 테마에서 같은 종이색을 사용해요. */
+:root {
+  --color-bench-clock: #4e6a52;
+  --color-bench-clock-track: #dedfd3;
+  --color-bench-clock-urgent: #b7705b;
+  --color-bench-cue: #728770;
+  --color-bench-bench-edge: #ac855e;
+  --color-bench-court: #e3c7a1;
+  --color-bench-ink: #262e27;
+  --color-bench-focus: #304735;
+  --color-bench-label-ink: #354337;
+  --color-bench-label-paper: #fbf4e5;
+  --color-bench-active-paper: #2f4938;
+  --color-bench-active-ink: #fff9ed;
+  --color-bench-spot: #fff8e6;
+  --color-bench-current-edge: #788f76;
+  --color-bench-cue-paper: #e9eee4;
+}
+:root[data-mode="dark"], [data-mode="dark"] {
+  --color-bench-cue-paper: #28352c;
+  --color-bench-clock: #a3bc9e;
+  --color-bench-clock-track: #414b41;
+  --color-bench-clock-urgent: #ed9f86;
+}

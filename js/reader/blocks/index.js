@@ -60,7 +60,7 @@ import { drawAlbum } from './album.js?v=p3d';
 import { drawClock } from './clock.js';
 
 import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
-import { drawBench, drawCatchball } from './sports-games.js?v=fxfree2';
+import { drawBench, drawCatchball } from './sports-games.js?v=bench1';
 import { drawMvpnote } from './sports-note.js?v=p3d';
 
 import { drawReceive, drawCheer } from './sports-rally.js?v=fxfree2';
