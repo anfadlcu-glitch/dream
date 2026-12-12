@@ -3,7 +3,7 @@
 import { warmGl, playGl } from './gl/runtime.js?v=gl12';
 import { GL_PARTICLES } from './gl/fx.js?v=meteor1';
 import { screenFx } from '../engine/screen-fx.js?v=meteor1';
-import { particles as cssParticles } from './blocks/effect.js?v=meteor4';
+import { particles as cssParticles } from './blocks/effect.js?v=meteor5';
 
 /** @param {{ kind: string, size: number, amount: number }} ambient */
 export function createAmbient(ambient) {

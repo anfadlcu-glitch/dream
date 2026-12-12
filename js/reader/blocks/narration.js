@@ -6,7 +6,7 @@ import { playGl } from '../gl/runtime.js?v=gl12';
 import { bloodDrips } from '../gl/fx.js?v=meteor1';
 import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
-import { drawEffect } from './effect.js?v=meteor4';
+import { drawEffect } from './effect.js?v=meteor5';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { officialDoc } from './desktop.js?v=meteor1';
 

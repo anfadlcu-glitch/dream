@@ -170,8 +170,8 @@ function strike({ target, r, host, glBox = null, onHit = () => {} }) {
     document.body.append(streak);
   }
   // 탭으로 빨리 넘겨도 구멍은 돌이 닿을 때 나요 (독자 화면의 wait 말고 자체 시계)
-  const done = Promise.race([landing, new Promise((ok) => setTimeout(ok, gl ? FLY_MS + 2000 : FLY_MS))]).then(impact);
-  return { done, clear: () => { gl?.remove(); streak?.remove(); }, streak: () => streak };
+  const arrived = Promise.race([landing, new Promise((done) => setTimeout(done, gl ? FLY_MS + 2000 : FLY_MS))]).then(impact);
+  return { done: arrived, clear: () => { gl?.remove(); streak?.remove(); }, streak: () => streak };
 }
 
 const pointOf = (t) => {
