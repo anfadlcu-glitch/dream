@@ -1827,3 +1827,58 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-tapscore-digit: #f2c074;
   --color-tapscore-goal: #d4e8b0;
 }
+
+/* Figma DREAM 기기 시안 / 스마트폰. 폴더폰의 기존 토큰과 분리합니다. */
+:root {
+  --sp-shell: #222629;
+  --sp-shell-shadow: #20252045;
+  --sp-shell-edge: #141918;
+  --sp-shell-end: #595958;
+  --sp-glass: #171A1B;
+  --sp-glass-edge: #74716B;
+  --sp-side-key: #626461;
+  --sp-camera: #1C1C1D;
+  --sp-paper: #FAF5EF;
+  --sp-window: #F1E5DA;
+  --sp-paper-white: #FFFDF7;
+  --sp-text: #232922;
+  --sp-secondary: #596158;
+  --sp-rule: #DEDCD2;
+  --sp-home-start: #4A4140;
+  --sp-home-end: #302F39;
+  --sp-home-ink: #FFF9ED;
+  --sp-home-quiet: #E9DCCF;
+  --sp-dock: #514B4D;
+  --sp-bottom: #413B40;
+  --sp-bottom-ink: #6B6461;
+  --sp-alert: #FFF9EF;
+  --sp-alert-rule: #E7DBCF;
+  --sp-accent: #954638;
+  --sp-chat-mine: #EBDCC8;
+  --sp-note: #F6EDD8;
+  --sp-lines: #DFD2B4;
+  --sp-note-ink: #5C5549;
+  --sp-messages: #DEEBDF;
+  --sp-call: #DDE7E5;
+  --sp-notes: #F2E5CA;
+  --sp-gallery: #EBE3F1;
+  --sp-sns: #F3E0D8;
+  --sp-voice: #E4EAF2;
+  --sp-wave: #617A65;
+  --sp-wave-muted: #CDD3C4;
+  --sp-voice-background: #D5DDCD;
+  --sp-transcript: #F2E9DE;
+}
+
+/* Figma DREAM 기기 시안 / 무광 업무용 모니터. */
+:root {
+  --dk-matte-top: #2B3931; --dk-matte-bottom: #27332A; --dk-matte-border: #15241B; --dk-shell-shadow: #2025203B;
+  --dk-inner: #19251F; --dk-inner-border: #3C4A40; --dk-neck: #28392E; --dk-foot: #35443A; --dk-foot-highlight: #526055;
+  --dk-led: #B9C89C; --dk-vent: #151F18; --dk-chassis-label: #C0C7B7;
+  --dk-night-top: #304E40; --dk-night-bottom: #152B23; --dk-night-reflection: #2C483B;
+  --dk-desk-text: #F3EDDB; --dk-tile: #466553; --dk-tile-selected: #6B826D; --dk-tray: #1D3028; --dk-tray-text: #E4EAD7;
+  --dk-avatar-bg: #B8C7AA; --dk-avatar-ink: #2B4035; --dk-login-text: #F0F3DE; --dk-login-time: #C0CDB6;
+  --dk-box: #F9F6EE; --dk-paper: #FDFBF7; --dk-frame-line: #9DA89A; --dk-title-strip: #D9DFD2; --dk-rule: #DEDCD2;
+  --dk-text: #232922; --dk-muted: #56635A; --dk-table: #E8ECDF; --dk-input-bg: #E6EADD; --dk-button-bg: #E4EBDD;
+  --dk-chat-out: #EBDCC8; --dk-wave: #CDD3C4; --dk-wave-accent: #617A65;
+}

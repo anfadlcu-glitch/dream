@@ -30,6 +30,15 @@ function highlighted(text) {
 /** 폴더 안 파일 아이콘: 확장자, 없으면 폴더 */
 const iconForName = (name) => iconForFileName(name) ?? (/\.[a-z0-9]{1,5}$/i.test(name) ? '📄' : '📁');
 
+const DESK_GLYPHS = Object.freeze({ folder: 'folder', trash: 'folder', official: 'document', text: 'document',
+  mail: 'mail', web: 'web', audio: 'audio', image: 'image', chat: 'chat' });
+const deskAsset = (name) => new URL(`../../../assets/device-redesign/desktop-${name}.svg`, import.meta.url).href;
+const deskGlyph = (name) => el('img', { class: 'dk-glyph', src: deskAsset(name), alt: '', draggable: 'false' });
+const fileGlyph = (file) => file.icon ? desktopFileIcon(file) : deskGlyph(DESK_GLYPHS[file.kind] || 'document');
+const deskWave = () => el('div', { class: 'dk-waveform', 'aria-hidden': 'true' },
+  [20,37,28,56,64,39,77,92,42,65,81,100,58,31,71,52,29,41,20,37,28,56,64,39,77,92,42]
+    .map((height) => el('i', { vars: { '--dk-wave-height': `${height}%` } })));
+
 export function drawDesktop(block, ctx) {
   const files = (Array.isArray(block.files) ? block.files : []).filter((f) => DESKTOP_KINDS.includes(f?.kind));
   const memoryFiles = new Set(phoneMemoryApps(block));
@@ -56,7 +65,7 @@ export function drawDesktop(block, ctx) {
   const user = ctx.text(block.user || '사용자');
   const screen = el('div', { class: `dk-screen vp-wall-${wall}` });
   const monitor = el('section', { class: 'dk-monitor', role: 'dialog', 'aria-modal': 'true', 'aria-label': '컴퓨터 화면' },
-    el('div', { class: 'dk-bezel' }, screen),
+    el('div', { class: 'dk-bezel' }, screen, el('span', { class: 'dk-chassis-label', 'aria-hidden': 'true', text: 'WORKSTATION' })),
     el('div', { class: 'dk-stand', 'aria-hidden': 'true' }),
   );
   const backdrop = el('div', { class: 'dk-backdrop' }, monitor);
@@ -78,7 +87,7 @@ export function drawDesktop(block, ctx) {
     const input = el('input', { class: 'dk-pass', type: 'password', autocomplete: 'off', 'aria-label': label, placeholder: '비밀번호' });
     const msg = el('p', { class: 'dk-pass-msg', role: 'status' });
     const form = el('form', { class: 'dk-pass-form' },
-      el('div', { class: 'dk-pass-row' }, input, el('button', { class: 'dk-pass-go', type: 'submit', 'aria-label': '확인', text: '→' })), msg);
+      el('div', { class: 'dk-pass-row' }, input, el('button', { class: 'dk-pass-go', type: 'submit', 'aria-label': '확인' }, deskGlyph('next'))), msg);
     let wrong = 0;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -115,8 +124,8 @@ export function drawDesktop(block, ctx) {
   function desktopScreen() {
     const icons = files.map((file, index) => el('button', { class: `dk-icon${opened.has(index) ? ' seen' : ''}`, type: 'button', 'data-file': String(index),
       onclick: () => openFile(file, index) },
-    el('span', { class: 'dk-icon-img', 'aria-hidden': 'true', text: desktopFileIcon(file) },
-      file.lock && !unlockedFiles.has(index) ? el('span', { class: 'dk-icon-lock', text: '🔒' }) : null),
+    el('span', { class: 'dk-icon-img', 'aria-hidden': 'true', 'data-tile': !file.icon ? file.kind : null }, fileGlyph(file),
+      file.lock && !unlockedFiles.has(index) ? el('span', { class: 'dk-icon-lock' }, deskGlyph('lock')) : null),
     el('span', { class: 'dk-icon-name', text: ctx.text(file.name) })));
     windowHost = el('div', { class: 'dk-window-host' });
     taskTitle = el('span', { class: 'dk-task-title' });
@@ -124,7 +133,7 @@ export function drawDesktop(block, ctx) {
       el('div', { class: 'dk-icons' }, icons),
       windowHost,
       el('footer', { class: 'dk-taskbar' },
-        el('button', { class: 'dk-power', type: 'button', onclick: () => finish() }, el('span', { 'aria-hidden': 'true', text: '⏻' }), el('span', { text: ' 끄고 돌아가기' })),
+        el('button', { class: 'dk-power', type: 'button', onclick: () => finish() }, deskGlyph('power'), el('span', { text: '끄고 돌아가기' })),
         taskTitle,
         el('span', { class: 'dk-clock' }, el('b', { text: time }), block.date ? el('small', { text: ctx.text(block.date) }) : null)));
   }
@@ -141,7 +150,7 @@ export function drawDesktop(block, ctx) {
     const body = el('div', { class: `dk-win-body dk-body-${file.kind}` });
     const win = el('div', { class: `dk-window${file.kind === 'official' ? ' wide' : ''}`, role: 'dialog', 'aria-label': name },
       el('header', { class: 'dk-titlebar' },
-        el('span', { class: 'dk-title-icon', 'aria-hidden': 'true', text: desktopFileIcon(file) }),
+        el('span', { class: 'dk-title-icon', 'aria-hidden': 'true' }, fileGlyph(file)),
         el('span', { class: 'dk-title', text: `${name} - ${info.app}` }),
         el('button', { class: 'dk-close', type: 'button', 'aria-label': '창 닫기', text: '✕', onclick: close })),
       body);
@@ -162,12 +171,12 @@ export function drawDesktop(block, ctx) {
     };
     if (file.lock?.code && !unlockedFiles.has(index)) {
       const { form, input } = passwordForm(file.lock, reveal, `${name} 암호`);
-      body.append(el('div', { class: 'dk-locked' }, el('span', { class: 'dk-locked-icon', 'aria-hidden': 'true', text: '🔒' }),
+      body.append(el('div', { class: 'dk-locked' }, el('span', { class: 'dk-locked-icon', 'aria-hidden': 'true' }, deskGlyph('lock')),
         el('p', { text: '암호가 걸린 파일입니다.' }), form));
       setTimeout(() => input.focus({ preventScroll: true }), 50);
     } else reveal();
     windowHost.replaceChildren(win);
-    taskTitle.replaceChildren(el('span', { 'aria-hidden': 'true', text: `${desktopFileIcon(file)} ` }), name);
+    taskTitle.replaceChildren(el('span', { 'aria-hidden': 'true' }, fileGlyph(file)), name);
     if (!file.lock || unlockedFiles.has(index)) win.querySelector('.dk-close')?.focus({ preventScroll: true });
   }
 
@@ -221,7 +230,9 @@ export function drawDesktop(block, ctx) {
 function entryList(rows, ctx) {
   return el('ul', { class: 'dk-entries' }, rows.map((r) => {
     const [name, detail = ''] = r.split(/\s*\|\s*/);
-    const icon = el('span', { class: 'dk-entry-icon', 'aria-hidden': 'true', text: iconForName(name) });
+    const oldIcon = iconForName(name);
+    const icon = el('span', { class: 'dk-entry-icon', 'aria-hidden': 'true' },
+      oldIcon === '📁' ? deskGlyph('folder') : oldIcon === '📄' ? deskGlyph('entry') : oldIcon);
     if (!detail) return el('li', { class: 'dk-entry' }, icon, el('span', { class: 'dk-entry-name', text: name }));
     const more = el('p', { class: 'dk-entry-detail', hidden: true }, highlighted(ctx.text(detail)));
     const btn = el('button', { class: 'dk-entry-btn', type: 'button', 'aria-expanded': 'false' }, icon, el('span', { class: 'dk-entry-name', text: name }));
@@ -244,7 +255,7 @@ function fileContent(file, ctx) {
       return officialDoc(rows, ctx);
     case 'image':
       return el('div', { class: 'vp-gallery dk-gallery' }, rows.map((caption, i) => el('figure', { class: `vp-photo vp-tone-${i % 4}` },
-        el('span', { class: 'vp-photo-img', 'aria-hidden': 'true', text: '📷' }), el('figcaption', { text: caption }))));
+        el('img', { class: 'dk-example-photo', src: deskAsset('photo'), alt: '', draggable: 'false' }), el('figcaption', { text: caption }))));
     case 'folder':
     case 'trash':
       return entryList(rows, ctx);
@@ -252,9 +263,13 @@ function fileContent(file, ctx) {
       return el('ul', { class: 'vp-list' }, rows.map((r) => {
         const [title, script = ''] = r.split(/\s*\|\s*/);
         const detail = el('p', { class: 'vp-voice-text', hidden: true, text: script || '(소리만 녹음되어 있다)' });
-        const play = el('button', { class: 'vp-play', type: 'button', 'aria-label': `${title} 재생`, text: '▶' });
-        play.addEventListener('click', () => { detail.hidden = !detail.hidden; play.textContent = detail.hidden ? '▶' : '❚❚'; });
-        return el('li', { class: 'vp-voice' }, play, el('span', { class: 'vp-li-main', text: title }), detail);
+        const play = el('button', { class: 'vp-play', type: 'button', 'aria-label': `${title} 재생`, 'aria-expanded': 'false' }, deskGlyph('play'));
+        play.addEventListener('click', () => {
+          detail.hidden = !detail.hidden;
+          play.setAttribute('aria-expanded', String(!detail.hidden));
+          play.replaceChildren(detail.hidden ? deskGlyph('play') : el('span', { text: '❚❚', 'aria-hidden': 'true' }));
+        });
+        return el('li', { class: 'vp-voice' }, deskWave(), play, el('span', { class: 'vp-li-main', text: title }), detail);
       }));
     case 'mail': {
       const [head, ...rest] = rows;
@@ -273,7 +288,7 @@ function fileContent(file, ctx) {
     }
     case 'web':
       return el('div', { class: 'dk-web' },
-        el('div', { class: 'dk-web-bar' }, el('span', { 'aria-hidden': 'true', text: '🔍' }), el('span', { text: '방문 기록' })),
+        el('div', { class: 'dk-web-bar' }, deskGlyph('web-ink'), el('span', { text: '방문 기록' })),
         el('ul', { class: 'dk-web-list' }, rows.map((r) => el('li', {}, el('span', { class: 'dk-web-dot', 'aria-hidden': 'true' }), el('span', { text: r })))));
     default:
       return null;
