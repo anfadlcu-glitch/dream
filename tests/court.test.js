@@ -105,3 +105,32 @@ test('[점수판: 우리 | 상대 | 자동]은 점수가 저절로 넘어가는 
   assert.deepEqual(puzzleCopyLines('device:scoreboard', { home: '네코마', away: '카라스노', scores: '24:24\n24:25', auto: true }),
     ['[점수판: 네코마 | 카라스노 | 자동] 24:24 | 24:25']);
 });
+
+test('점수판 팀 색: 정해 둔 색 이름·#코드만, 못 읽으면 경고하고 원래 색, 저장할 때 다시 검사', async () => {
+  const { parseStory } = await import('../js/editor/parser.js');
+  const { prepareStory } = await import('../js/engine/story.js');
+  const { readCourtColors, courtColors } = await import('../js/engine/court.js');
+  const board = (line) => {
+    const r = parseStory(`# t\n${line}\n끝.`);
+    return { b: Object.values(r.story.scenes)[0].blocks.find((x) => x.type === 'scoreboard'), issues: r.issues };
+  };
+  assert.deepEqual(board('[점수판: 카라스노 | 네코마 | 색: 주황, 빨강] 24:24 -> 25').b.colors, ['#f28c38', '#e5484d']);
+  const auto = board('[점수판: A | B | 자동 | 색: 파랑] 1:2 | 2:2').b;
+  assert.equal(auto.auto, 1600);
+  assert.deepEqual(auto.colors, ['#3e7bfa', null]);
+  assert.deepEqual(board('[점수판: A | B | 색: 기본, #12ab34] 1:2').b.colors, [null, '#12ab34']);
+  const bad = board('[점수판: A | B | 색: 무지개] 1:2');
+  assert.equal(bad.b.colors, undefined);
+  assert.equal(bad.b.away, 'B', '색 칸이 팀 이름으로 들어가지 않아요');
+  assert.ok(bad.issues.some((i) => /점수판 색/.test(i.message ?? i)));
+  assert.ok(board('[점수판: A | B | 색: 하양, 남색] 1:2').issues.some((i) => /밝은 색/.test(i.message ?? i)));
+  assert.equal(readCourtColors('색: url(x), 빨강'), null);
+  assert.equal(courtColors(['red; background:url(x)', 'javascript:']), null, '저장된 값도 #rrggbb만');
+  assert.deepEqual(courtColors(['#aabbcc', 'nope']), ['#aabbcc', null]);
+  const story = parseStory('# t\n[점수판: A | B] 1:2\n끝.').story;
+  Object.values(story.scenes)[0].blocks[0].colors = ['expression(alert(1))', '#zzzzzz'];
+  const clean = prepareStory(story).story;
+  assert.equal(Object.values(clean.scenes)[0].blocks[0].colors, undefined);
+  const kept = parseStory('# t\n[점수판: A | B | 색: 주황, 남색] 1:2\n끝.').story;
+  assert.deepEqual(Object.values(prepareStory(kept).story.scenes)[0].blocks[0].colors, ['#f28c38', '#1f2a6b']);
+});

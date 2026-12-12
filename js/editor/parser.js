@@ -106,7 +106,7 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  */
 import { extractBoxPrefix, readBoxSpec } from '../engine/narration-box.js';
 import { parseBlackoutHold } from '../engine/blackout.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
@@ -850,6 +850,18 @@ export function parseStory(source, options = {}) {
       }
       if (court[1] === '점수판') {
         const teams = label.split('|').map((part) => part.trim());
+        // [점수판: 우리 | 상대 | 색: 주황, 남색] → 팀마다 숫자 색 (정해 둔 색 이름이나 #색 코드만)
+        let colors = null;
+        const colorAt = teams.findIndex((part) => COURT_COLOR_PART.test(part));
+        if (colorAt >= 2) {
+          colors = readCourtColors(teams[colorAt]);
+          if (!colors) warn(line, '점수판 색은 "색: 주황, 남색"처럼 두 팀 색을 쉼표로 적어 주세요. (빨강·주황·노랑·초록·하늘·파랑·보라·분홍·검정·남색… 또는 #색 코드, 원래 색은 "기본")');
+          teams.splice(colorAt, 1);
+          // 카드가 흰 종이라 너무 밝은 색은 안 보여요
+          const light = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 > 0.8; };
+          if (colors?.some((hex) => hex && light(hex))) warn(line, '점수판 카드는 흰 종이라 너무 밝은 색(하양·크림·노랑 등)은 잘 안 보여요.');
+        }
+        const look = colors ? { colors } : {};
         // [점수판: 우리 | 상대 | 자동] 또는 | 자동 2초 → 점수가 저절로 넘어가요
         const autoWord = teams.length === 3 ? teams[2].match(/^(?:자동|실시간)(?:\s+(.+))?$/) : null;
         let auto;
@@ -868,14 +880,14 @@ export function parseStory(source, options = {}) {
           const goal = readCourtGoal(pages[0]);
           if (auto) warn(line, '목표 점수판(-> 25)은 독자가 직접 올려서 자동으로 넘길 수 없어요.');
           if (!goal) return fail(line, '목표 점수는 시작 점수보다 크게 적어 주세요. 예: 24:24 -> 25 (0~99)');
-          push({ type:'scoreboard', homeName:teams[0] || '우리 팀', awayName:teams[1] || '상대 팀', ...goal }, cond);
+          push({ type:'scoreboard', homeName:teams[0] || '우리 팀', awayName:teams[1] || '상대 팀', ...goal, ...look }, cond);
           return;
         }
         const scores = pages.map(courtScoreFrame);
         if (scores.some((score) => score === null)) {
           return fail(line, '점수는 0~99를 써서 23:23 | 24:23처럼 적어 주세요.');
         }
-        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores, ...(auto ? { auto } : {}) }, cond);
+        push({ type:'scoreboard', home:teams[0] || '우리 팀', away:teams[1] || '상대 팀', scores, ...(auto ? { auto } : {}), ...look }, cond);
       } else {
         if (label.length > 60 || pages.some((page) => page.length > COURT_NOTE_LIMIT)) {
           return fail(line, `노트 제목은 60자, 한 장은 ${COURT_NOTE_LIMIT}자 이내로 써 주세요.`);

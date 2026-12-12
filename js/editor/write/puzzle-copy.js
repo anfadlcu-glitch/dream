@@ -20,7 +20,9 @@ const FORM = {
   'device:tapscore': [['scores', '시작 점수 → 목표 점수', 20, 'required', '17:24 -> 25'], ['title', '상단 표시 이름 (선택)', 24, '', '4세트']],
   'device:scoreboard': [['home', '왼쪽 팀 이름 (선택)', 24], ['away', '오른쪽 팀 이름 (선택)', 24],
     ['scores', '점수 순서 (한 줄에 하나) 또는 24:24 -> 25', COURT_PAGE_LIMIT * 15, 'required-multi'],
-    ['auto', '점수 순서가 저절로 넘어가게 (실시간 중계)', 0, 'check']],
+    ['auto', '점수 순서가 저절로 넘어가게 (실시간 중계)', 0, 'check'],
+    ['homeColor', '왼쪽 팀 숫자 색 (선택: 빨강·주황·파랑·남색… 또는 #e5484d)', 20, '', '주황'],
+    ['awayColor', '오른쪽 팀 숫자 색 (선택)', 20, '', '남색']],
 
   'device:flashlight': [
     ['text', '화면에 보일 설명', 500, 'multi'],
@@ -131,12 +133,16 @@ export function puzzleCopyLines(id, values) {
       const home = String(values.home ?? '').trim() || '우리 팀';
       const away = String(values.away ?? '').trim() || '상대 팀';
       if ([home, away].some((name) => /[\]|\r\n]/.test(name) || name.length > 24)) return null;
+      // 팀 색: 정해 둔 색 이름이나 #색 코드만 (못 읽으면 다시 쓰게)
+      const tint = [values.homeColor, values.awayColor].map((v) => String(v ?? '').trim());
+      if (tint.some((v) => v && !readFxColor(v))) return null;
+      const colorPart = tint.some(Boolean) ? ` | 색: ${tint.map((v) => v || '기본').join(', ')}` : '';
       const scoreLines = rows(values.scores);
       const goal = scoreLines.length === 1 && readCourtGoal(scoreLines[0]);
-      if (goal) return [`[점수판: ${home} | ${away}] ${goal.home}:${goal.away} -> ${goal.targetHome}`];
+      if (goal) return [`[점수판: ${home} | ${away}${colorPart}] ${goal.home}:${goal.away} -> ${goal.targetHome}`];
       const scores = scoreLines.map(courtScoreFrame);
       if (!scores.length || scores.length > COURT_PAGE_LIMIT || scores.some((score) => score === null)) return null;
-      return [`[점수판: ${home} | ${away}${values.auto ? ' | 자동' : ''}] ${scores.join(' | ')}`];
+      return [`[점수판: ${home} | ${away}${values.auto ? ' | 자동' : ''}${colorPart}] ${scores.join(' | ')}`];
     }
     case 'screen:cabinet-dark':
     case 'screen:cabinet-bright': {
@@ -300,7 +306,7 @@ export function openPuzzleCopy(item, onInsert) {
         : item.id === 'device:flashlight' ? '단서를 써 주세요. 크기는 작게·보통·크게·아주 크게(또는 24~140), 색은 노랑·달빛·남색 같은 이름이나 #ffcc00처럼 써 주세요.'
         : item.id === 'device:receive' || item.id === 'device:catchball' ? '안내 문구를 한 줄로 써 주세요. 시간은 초 단위 숫자(예: 1.8), 모양은 이모지 하나로 써 주세요.'
         : item.id === 'paper:managerNote' ? `내용을 한 줄에 한 장씩, 최대 ${COURT_PAGE_LIMIT}장 써 주세요. 제목에는 ], 내용에는 | 를 넣을 수 없어요.`
-        : item.id === 'device:scoreboard' ? `24:24 -> 25처럼 목표를 적거나, 23:23처럼 한 줄에 한 점수씩 최대 ${COURT_PAGE_LIMIT}개 써 주세요. 팀 이름에는 ]나 | 를 넣을 수 없어요.`
+        : item.id === 'device:scoreboard' ? `24:24 -> 25처럼 목표를 적거나, 23:23처럼 한 줄에 한 점수씩 최대 ${COURT_PAGE_LIMIT}개 써 주세요. 팀 이름에는 ]나 | 를 넣을 수 없고, 색은 주황·남색 같은 이름이나 #e5484d처럼 써 주세요.`
         : item.id === 'device:youtubeMusic' ? '유튜브 주소, 곡 제목과 초를 확인해 주세요. 끝초는 시작초보다 커야 해요.'
         : item.id === 'paper:postit' ? '포스트잇을 한 장 이상 써 주세요 (모두 12장까지). 게시판 이름에는 ] 와 , 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.'
         : item.id === 'paper:journal' ? `노트 이름과 내용을 써 주세요 (내용은 ${JOURNAL_LIMITS.text}자까지, 낙서는 ${JOURNAL_LIMITS.doodles}개·${JOURNAL_LIMITS.doodle}자까지). 이름·날짜에는 | 와 ] 를 넣을 수 없고, 줄 맨 앞에 # ? @ [ 는 쓸 수 없어요.`

@@ -18,7 +18,7 @@ import { normalizePostitNote } from './postit.js';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS } from './court.js';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS } from './cut-presets.js?v=gl1';
@@ -544,6 +544,10 @@ export function prepareStory(raw) {
         b.scores = (Array.isArray(b.scores) ? b.scores : []).slice(0, COURT_PAGE_LIMIT)
           .map(courtScoreFrame).filter(Boolean);
         if (b.auto !== undefined) b.auto = clampInt(b.auto, 600, 5000, 1600);
+      }
+      if (b.type === 'scoreboard') {
+        const colors = courtColors(b.colors);
+        if (colors) b.colors = colors; else delete b.colors;
       }
       if (b.type === 'receiptWait') {
         b.text = str(b.text, 260);

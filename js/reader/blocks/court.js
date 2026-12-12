@@ -1,5 +1,6 @@
 // Two tactile-looking cards with explicit, keyboard-friendly page controls.
 import { el } from '../dom.js';
+import { courtColors } from '../../engine/court.js';
 import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
 import { createTapingHand } from './taping-hand.js?v=tapefist2';
 import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3i';
@@ -110,13 +111,18 @@ function setSide(sideEl, value, animate) {
   });
 }
 /** home, away: 팀 이름. homeEl을 주면 우리 팀 카드 자리를 그 요소(누르는 단추)로 감싸요 */
-function flipBoard(names, values, { homeWrap = null } = {}) {
+function flipBoard(names, values, { homeWrap = null, colors = null } = {}) {
   const sides = [flipSide(values[0], 'home'), flipSide(values[1], 'away')];
   if (homeWrap) homeWrap.append(sides[0]);
+  const plates = names.map((name) => el('span', { class: 'fb-plate', text: name }));
+  // 작가가 고른 팀 색 (정해 둔 색만 저장돼요): 숫자와 이름판 아래 띠
+  (courtColors(colors) ?? []).forEach((color, i) => {
+    if (!color) return;
+    for (const node of [sides[i], plates[i]]) { node.style.setProperty('--fb-ink', color); node.classList.add('fb-colored'); }
+  });
   const spoken = el('span', { class: 'visually-hidden' });
   const root = el('div', { class: 'fb-board' },
-    el('div', { class: 'fb-head', 'aria-hidden': 'true' },
-      el('span', { class: 'fb-plate', text: names[0] }), el('span', { class: 'fb-grille' }), el('span', { class: 'fb-plate', text: names[1] })),
+    el('div', { class: 'fb-head', 'aria-hidden': 'true' }, plates[0], el('span', { class: 'fb-grille' }), plates[1]),
     el('div', { class: 'fb-rail', 'aria-hidden': 'true' }),
     el('div', { class: 'fb-row' }, homeWrap ?? sides[0], el('span', { class: 'fb-mid', 'aria-hidden': 'true' }, flipCard(':')), sides[1]),
     el('div', { class: 'fb-feet', 'aria-hidden': 'true' }),
@@ -141,7 +147,7 @@ function drawGoalScoreboard(block, ctx) {
   const homeTile = el(ctx.instant ? 'div' : 'button', {
     class: 'fb-point', type: ctx.instant ? null : 'button',
   });
-  const board = flipBoard([home, away], [score, block.away], { homeWrap: homeTile });
+  const board = flipBoard([home, away], [score, block.away], { homeWrap: homeTile, colors: block.colors });
   const hint = el('p', { class: 'court-goal-hint', 'aria-live': 'polite' });
   const card = el('section', { class: 'b-court court-target court-manual', 'aria-label': '경기 점수판' },
     el('header', { class: 'court-head' },
@@ -217,7 +223,7 @@ function drawLiveScoreboard(block, ctx) {
   let at = still ? last : 0;
   let timer = 0;
   let finished = false;
-  const board = flipBoard(names, scores[at].split(':'));
+  const board = flipBoard(names, scores[at].split(':'), { colors: block.colors });
   const spoken = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
   const hint = el('p', { class: 'court-goal-hint' });
   const card = el('section', { class: 'b-court court-scoreboard court-live', 'aria-label': '경기 점수판' },
@@ -271,7 +277,7 @@ export function drawScoreboard(block, ctx) {
   // 넘길 때마다 바로 앞 점수에서 바뀐 카드만 넘어가요 (한꺼번에 보기·움직임 줄이기면 그냥 바뀜)
   let prev = null;
   const render = (score) => {
-    const board = flipBoard(names, (prev ?? score).split(':'));
+    const board = flipBoard(names, (prev ?? score).split(':'), { colors: block.colors });
     board.set(score.split(':'), prev !== null && !ctx.readAll && !ctx.reduceMotion && !ctx.skipping?.());
     prev = score;
     return board.root;
