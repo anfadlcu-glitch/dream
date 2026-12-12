@@ -80,26 +80,36 @@ export function drawManagerNote(block, ctx) {
   });
 }
 
+const SCORE_FLIP_MS = 280;
+
+function scoreLeaf(value, skin = '') {
+  return el('strong', { class: `court-leaf${skin ? ` ${skin}` : ''}`, text: String(value), 'aria-hidden': skin ? 'true' : null });
+}
+
 function drawGoalScoreboard(block, ctx) {
   const home = ctx.text(block.homeName);
   const away = ctx.text(block.awayName);
   const completed = Boolean(ctx.instant && ctx.chosen !== undefined);
-  const still = Boolean(ctx.reduceMotion || ctx.readAll);
+  const still = Boolean(ctx.reduceMotion || ctx.readAll || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   let score = Math.min(block.targetHome, completed ? block.targetHome : block.home + (ctx.tries?.() ?? 0));
   let timer;
-  const figure = el('strong', { class: 'court-score-digit' });
+  let pointer;
+  let suppressUntil = 0;
+  let lastFlip;
+  const figure = scoreLeaf(score);
   const homeTile = el(ctx.instant ? 'div' : 'button', {
-    class: 'court-score court-point', type: ctx.instant ? null : 'button',
+    class: 'court-leaves court-point', type: ctx.instant ? null : 'button',
   }, figure);
   const hint = el('p', { class: 'court-goal-hint', 'aria-live': 'polite' });
-  const card = el('section', { class: 'b-court court-target', 'aria-label': '경기 점수판' },
+  const card = el('section', { class: 'b-court court-target court-manual', 'aria-label': '경기 점수판' },
     el('header', { class: 'court-head' },
-      el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: 'COURT / SCORE' }),
+      el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: '코트 옆 기록석' }),
       el('h3', { text: '경기 점수판' })),
-    el('div', { class: 'court-score-pair' },
-      el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: home }), homeTile),
-      el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: away }),
-        el('strong', { class: 'court-score', text: String(block.away) }))),
+    el('div', { class: 'court-manual-stand' },
+      el('div', { class: 'court-score-pair' },
+        el('div', { class: 'court-team court-manual-home' }, el('span', { class: 'court-team-name', text: home }), homeTile),
+        el('div', { class: 'court-team court-manual-away' }, el('span', { class: 'court-team-name', text: away }),
+          el('div', { class: 'court-leaves' }, scoreLeaf(block.away))))),
     ctx.instant ? null : hint);
   card.addEventListener('click', (event) => event.stopPropagation());
 
@@ -109,7 +119,7 @@ function drawGoalScoreboard(block, ctx) {
       homeTile.disabled = score >= block.targetHome;
       homeTile.setAttribute('aria-label', `${home} ${score}점. 눌러서 1점 올리기`);
       hint.textContent = score >= block.targetHome ? `${score}점. 목표 점수에 도달했어요.`
-        : `우리 팀 숫자를 눌러 ${block.targetHome}점까지 올리세요.`;
+        : `우리 팀 숫자판을 누르거나 위로 밀어 ${block.targetHome}점까지 올리세요.`;
     }
   }
   function advanceSoon(ms) {
@@ -120,19 +130,49 @@ function drawGoalScoreboard(block, ctx) {
     }, ms);
   }
   const unsubscribe = ctx.onDispose?.(() => clearTimeout(timer));
-  homeTile.addEventListener('click', () => {
+  function flip() {
     if (ctx.instant || score >= block.targetHome) return;
-    score++;
+    const before = score++;
     ctx.addTry?.();
-    if (!still) {
-      figure.classList.remove('court-digit-flip');
-      figure.getBoundingClientRect();
-      figure.classList.add('court-digit-flip');
-    }
     show();
-    if (!still) ctx.thrillerSound?.('court-timeout');
-    if (score >= block.targetHome) advanceSoon(still ? 0 : 300);
+    if (!still) {
+      lastFlip?.remove();
+      const leaf = scoreLeaf(before, 'court-leaf-turn');
+      lastFlip = leaf;
+      leaf.addEventListener('animationend', () => {
+        if (lastFlip === leaf) lastFlip = null;
+        leaf.remove();
+      }, { once: true });
+      homeTile.append(leaf);
+      ctx.thrillerSound?.('court-timeout');
+    }
+    if (score >= block.targetHome) advanceSoon(still ? 0 : SCORE_FLIP_MS + 35);
+  }
+  homeTile.addEventListener('click', (event) => {
+    if (event.detail > 0 && performance.now() < suppressUntil) { suppressUntil = 0; return; }
+    flip();
   });
+  if (!ctx.instant) {
+    homeTile.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || event.isPrimary === false) return;
+      suppressUntil = 0;
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      homeTile.setPointerCapture?.(event.pointerId);
+    });
+    homeTile.addEventListener('pointerup', (event) => {
+      if (pointer?.id !== event.pointerId) return;
+      const rise = pointer.y - event.clientY;
+      const sideways = Math.abs(event.clientX - pointer.x);
+      pointer = null;
+      if (rise >= 36 && sideways < rise * .8) {
+        suppressUntil = performance.now() + 500;
+        flip();
+      } else if (Math.hypot(rise, sideways) >= 16) suppressUntil = performance.now() + 500;
+    });
+    const cancel = () => { pointer = null; };
+    homeTile.addEventListener('pointercancel', cancel);
+    homeTile.addEventListener('lostpointercapture', cancel);
+  }
   show();
   ctx.append(card);
   if (!ctx.instant && score >= block.targetHome) advanceSoon(0);
