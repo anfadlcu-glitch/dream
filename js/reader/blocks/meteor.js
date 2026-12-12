@@ -6,7 +6,7 @@
  */
 import { el } from '../dom.js';
 import { playGl } from '../gl/runtime.js?v=gl12';
-import { meteorStrike } from '../gl/meteor3d.js?v=meteor1';
+import { meteorStrike } from '../gl/meteor3d.js?v=meteor2';
 import { cssVar } from '../gl/paper3d.js?v=p3i';
 
 const rand = (a, b) => a + Math.random() * (b - a);

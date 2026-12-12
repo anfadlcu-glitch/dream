@@ -58,7 +58,7 @@ function particlePool(THREE, n, { additive, hot, warm, cool, size }) {
   geo.setAttribute('aLife', new THREE.BufferAttribute(life, 1));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false,
+    transparent: true, depthWrite: false, depthTest: true,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     uniforms: { uSize: { value: 1 }, uHot: { value: hot }, uWarm: { value: warm }, uCool: { value: cool } },
     vertexShader: `attribute float aLife, aSeed; uniform float uSize; varying float vL;
@@ -103,25 +103,90 @@ void main(){ if (vL >= 1.) discard; float d = length(gl_PointCoord - .5) * 2.; f
 export const meteorStrike = ({ target, radius, state }) => (THREE, tools) => {
   const stage = paperStage(THREE, tools, 30, 0.55);
   const FLY = 0.85; // 하늘에서 글까지
-  const rockGeo = rockGeometry(THREE, 3);
-  const rock = new THREE.Mesh(rockGeo, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 6,
-    emissive: colorOf(THREE, tools, '--color-meteor-lava'), emissiveIntensity: 0.12 }));
-  // 앞쪽(날아가는 쪽)이 달아오른 껍질: 가장자리일수록, 앞쪽일수록 밝게
-  const heatU = { uDir: { value: new THREE.Vector3(-1, -1, -0.4).normalize() }, uHot: { value: colorOf(THREE, tools, '--color-meteor-ember-hot') },
-    uWarm: { value: colorOf(THREE, tools, '--color-meteor-ember') }, uOn: { value: 1 } };
+  const rockGeo = rockGeometry(THREE, 4);
+  // 돌 표면은 셰이더가 그려요: 숯처럼 그을린 현무암 + 잔 울퉁불퉁 + 갈라진 틈의 용암 + 앞면이 하얗게 타는 빛
+  const rockU = {
+    uDirO: { value: new THREE.Vector3(0, 0, 1) }, uLightO: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 },
+    uRock: { value: colorOf(THREE, tools, '--color-meteor-rock') }, uRockDark: { value: colorOf(THREE, tools, '--color-meteor-rock-dark') },
+    uLava: { value: colorOf(THREE, tools, '--color-meteor-lava') }, uHot: { value: colorOf(THREE, tools, '--color-meteor-ember-hot') },
+    uCore: { value: colorOf(THREE, tools, '--color-meteor-plasma-core') }, uSeed: { value: rand(0, 50) },
+  };
+  const NOISE3 = `float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm3(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p = p * 2.03 + 1.7; a *= .5; } return s; }`;
+  const rock = new THREE.Mesh(rockGeo, new THREE.ShaderMaterial({
+    uniforms: rockU,
+    vertexShader: `varying vec3 vP, vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform vec3 uDirO, uLightO, uRock, uRockDark, uLava, uHot, uCore; uniform float uTime, uSeed; varying vec3 vP, vN;
+${NOISE3}
+void main(){
+  vec3 p = vP * 2.6 + uSeed;
+  float h = fbm3(p);
+  // 잔 울퉁불퉁: 높이 무늬의 기울기로 면을 비틀어요
+  float e = .045;
+  vec3 g = vec3(fbm3(p + vec3(e,0,0)), fbm3(p + vec3(0,e,0)), fbm3(p + vec3(0,0,e))) - h;
+  vec3 N = normalize(normalize(vN) - g / e * .055);
+  // 숯빛 현무암 얼룩 + 작은 반점
+  float spots = smoothstep(.62, .7, n3(p * 5.1));
+  vec3 base = mix(uRockDark, uRock, smoothstep(.28, .78, h)) * (1. - spots * .45);
+  float diff = max(dot(N, uLightO), 0.);
+  vec3 col = base * (.16 + diff * 1.05);
+  // 날아가는 쪽 (앞면)
+  float front = clamp(dot(N, uDirO), 0., 1.);
+  // 갈라진 틈의 용암: 앞쪽일수록 밝게, 일렁이며
+  float v = fbm3(p * .9 + 7.3);
+  float vein = 1. - smoothstep(.0, .028 + front * .02, abs(v - .5));
+  float pulse = .75 + .25 * sin(uTime * 14. + h * 20.);
+  col += uLava * vein * (.45 + front * 1.4) * pulse;
+  // 앞면이 마찰열로 하얗게 (가장자리부터 녹아내리듯)
+  float melt = smoothstep(.6, 1., front) * (.5 + h * .6);
+  col = mix(col, mix(uLava, uHot, melt), melt * .85);
+  col += uCore * pow(front, 10.) * .9;
+  gl_FragColor = vec4(col, 1.);
+}`,
+  }));
+  // 앞쪽을 감싸는 열기 껍질 (얇은 빛)
+  const heatU = { uDir: { value: new THREE.Vector3(-1, -1, -0.4).normalize() }, uHot: { value: colorOf(THREE, tools, '--color-meteor-plasma-core') },
+    uWarm: { value: colorOf(THREE, tools, '--color-meteor-plasma') }, uOn: { value: 1 } };
   const heat = new THREE.Mesh(rockGeo, new THREE.ShaderMaterial({
     uniforms: heatU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `varying vec3 vN, vV; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position * 1.06, 1.);
+    vertexShader: `varying vec3 vN, vV, vO; void main(){ vO = normal; vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position * 1.1, 1.);
   vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-    fragmentShader: `uniform vec3 uDir, uHot, uWarm; uniform float uOn; varying vec3 vN, vV;
-void main(){ float front = clamp(dot(normalize(vN), uDir), 0., 1.); float rim = pow(1. - abs(dot(normalize(vN), vV)), 2.);
-  float a = (pow(front, 4.) * .7 + rim * .14) * uOn; gl_FragColor = vec4(mix(uWarm, uHot, front) * a, a); }`,
+    fragmentShader: `uniform vec3 uDir, uHot, uWarm; uniform float uOn; varying vec3 vN, vV, vO;
+void main(){ float front = clamp(dot(normalize(vO), uDir), 0., 1.); float rim = pow(1. - abs(dot(normalize(vN), vV)), 3.);
+  float a = rim * (.15 + pow(front, 2.) * .9) * uOn; gl_FragColor = vec4(mix(uWarm, uHot, front) * a, a); }`,
   }));
   const rockGroup = new THREE.Group();
   rockGroup.add(rock, heat);
+  // 플라스마 머리: 돌 앞에 눌린 하얀 불덩이
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture(THREE, cssVar('--color-meteor-ember-hot'), cssVar('--color-meteor-ember-glow')), transparent: true,
-    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0.6 }));
+    map: glowTexture(THREE, cssVar('--color-meteor-plasma-core'), cssVar('--color-meteor-ember-glow')), transparent: true,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
+  // 불꼬리: 머리에서 뒤로 길게 뻗는 원뿔꼴 화염 (하양 → 노랑 → 주황 → 붉은 끝), 일렁이며 흩어져요
+  const tailU = { uTime: { value: 0 }, uCore: { value: colorOf(THREE, tools, '--color-meteor-plasma-core') },
+    uMid: { value: colorOf(THREE, tools, '--color-meteor-plasma') }, uEdge: { value: colorOf(THREE, tools, '--color-meteor-plasma-edge') }, uOn: { value: 1 } };
+  const tail = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), new THREE.ShaderMaterial({
+    uniforms: tailU, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, // 돌 뒤로 가려져요
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform float uTime, uOn; uniform vec3 uCore, uMid, uEdge; varying vec2 vUv;
+${NOISE3}
+void main(){
+  float t = 1. - vUv.x;                 // 0 = 머리, 1 = 꼬리 끝
+  float y = (vUv.y - .5) * 2.;
+  float n = fbm3(vec3(t * 5. - uTime * 7., y * 2.2, uTime * 1.3));
+  float w = mix(.9, .12, pow(t, .55)) * (.85 + n * .4);
+  float body = 1. - smoothstep(w * .35, w, abs(y + (n - .5) * .35 * t));
+  float core = 1. - smoothstep(0., w * .35, abs(y));
+  float fade = (1. - smoothstep(.15, 1., t)) * smoothstep(0., .1, t);
+  vec3 col = mix(uMid, uEdge, smoothstep(.1, .7, t));
+  col = mix(col, uCore, core * (1. - smoothstep(.0, .35, t)));
+  float a = body * fade * (.55 + n * .6) * uOn;
+  gl_FragColor = vec4(col * a, a);
+}`,
+  }));
+  tail.frustumCulled = false;
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTexture(THREE, cssVar('--color-meteor-flash'), cssVar('--color-meteor-ember-glow')), transparent: true,
     depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0 }));
@@ -138,7 +203,7 @@ void main(){ float front = clamp(dot(normalize(vN), uDir), 0., 1.); float rim = 
     m.scale.setScalar(1e-4); // 처음부터 장면에 둬서 셰이더를 미리 준비 (부딪히는 순간 멈칫하지 않게)
     return { m, v: new THREE.Vector3(), spin: new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)), s: rand(0.1, 0.26) };
   });
-  stage.scene.add(smoke.points, ring, rockGroup, halo, fire.points, flash, ...chips.map((c) => c.m));
+  stage.scene.add(smoke.points, ring, tail, rockGroup, halo, fire.points, flash, ...chips.map((c) => c.m));
   const spinAxis = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
   let impacted = false, done = false, lastT = -1, emitAcc = 0, frames = 0;
   const prev = new THREE.Vector3();
@@ -167,18 +232,30 @@ void main(){ float front = clamp(dot(normalize(vN), uDir), 0., 1.); float rim = 
         rockGroup.visible = true;
         rockGroup.position.set(x, y, z);
         rockGroup.scale.setScalar(size * (1 + (1 - e) * 0.25));
-        rockGroup.quaternion.setFromAxisAngle(spinAxis, now * 7);
-        heatU.uDir.value.set(P.x - sx, P.y - sy, -sz).normalize().applyQuaternion(rockGroup.quaternion.clone().invert());
-        halo.position.set(x, y, z);
-        halo.scale.setScalar(size * (2.5 + Math.sin(now * 40) * 0.2));
+        rockGroup.quaternion.setFromAxisAngle(spinAxis, now * 2.6);
+        const inv = rockGroup.quaternion.clone().invert();
+        const dirW = new THREE.Vector3(P.x - sx, P.y - sy, -sz).normalize(); // 날아가는 쪽 (세계)
+        heatU.uDir.value.copy(dirW).applyQuaternion(inv);
+        rockU.uDirO.value.copy(dirW).applyQuaternion(inv);
+        rockU.uLightO.value.set(-0.45, 0.6, 0.75).normalize().applyQuaternion(inv);
+        rockU.uTime.value = now; tailU.uTime.value = now;
+        // 플라스마 머리는 돌 앞쪽에, 꼬리는 뒤로 길게
+        const flick = 1 + Math.sin(now * 53) * 0.06 + Math.sin(now * 31) * 0.05;
+        halo.position.set(x + dirW.x * size * 0.55, y + dirW.y * size * 0.55, z + size);
+        halo.scale.set(size * 2.3 * flick, size * 2.3 * flick, 1);
+        const L = size * (7 + e * 4), W = size * 2.6;
+        const ang = Math.atan2(dirW.y, dirW.x);
+        tail.position.set(x - Math.cos(ang) * L * 0.5 + dirW.x * size * 0.4, y - Math.sin(ang) * L * 0.5 + dirW.y * size * 0.4, z - size * 0.2);
+        tail.rotation.set(0, 0, ang);
+        tail.scale.set(L, W, 1);
         // 불꼬리: 지나온 길을 따라 불티를 뿌려요
         if (dt > 0) {
-          emitAcc += dt * 520;
+          emitAcc += dt * 300;
           const dir = new THREE.Vector3(x, y, z).sub(prev);
           while (emitAcc >= 1) {
             emitAcc -= 1;
             const f = Math.random();
-            fire.emit(x - dir.x * f + rand(-1, 1) * size * 0.5, y - dir.y * f + rand(-1, 1) * size * 0.5, z - dir.z * f,
+            fire.emit(x - dir.x * f - dirW.x * size * 0.7 + rand(-1, 1) * size * 0.4, y - dir.y * f - dirW.y * size * 0.7 + rand(-1, 1) * size * 0.4, z - dir.z * f - size * 0.3,
               rand(-0.15, 0.15) * size * 4, rand(-0.15, 0.15) * size * 4, 0, rand(0.25, 0.55));
             if (Math.random() < 0.12) smoke.emit(x - dir.x * f, y - dir.y * f, z, rand(-0.2, 0.2) * size, rand(0, 0.4) * size, 0, rand(0.8, 1.4));
           }
@@ -186,7 +263,7 @@ void main(){ float front = clamp(dot(normalize(vN), uDir), 0., 1.); float rim = 
         prev.set(x, y, z);
         if (u >= 1) {
           impacted = true;
-          rockGroup.visible = false; halo.visible = false;
+          rockGroup.visible = false; halo.visible = false; tail.visible = false;
           state.onImpact();
           // 터지는 불티와 연기
           for (let i = 0; i < 160; i++) {
