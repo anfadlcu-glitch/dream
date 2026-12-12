@@ -15,7 +15,7 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=cab1';
+import { DRAWERS } from './blocks/index.js?v=p3e';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
@@ -30,7 +30,7 @@ import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=gl12';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl12';
-import { isGlBlock } from './gl/fx.js?v=gl12';
+import { isGlBlock } from './gl/fx.js?v=gl13';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=3';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl12';

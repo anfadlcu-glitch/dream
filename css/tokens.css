@@ -1395,6 +1395,11 @@
   --color-gl-glass: rgb(190 208 228 / .08);      /* 유리 조각 */
   --color-gl-neutral: rgb(128 128 128 / 1);     /* 종이 3D: 그늘만 구울 때의 중간 회색 (겹치면 원래 색 그대로) */
   --color-gl-seam: rgb(92 90 86 / 1);           /* 조각 퍼즐: 맞춘 뒤 남는 찢어진 틈 */
+  --color-photo-develop: rgb(52 56 58 / 1);      /* 폴라로이드: 막 나와 아직 상이 안 떠오른 탁한 잿빛 */
+  --color-paper-folder: rgb(222 196 140 / 1);    /* 문서: 서류철 마닐라 표지 */
+  --color-paper-folder-in: rgb(232 212 166 / 1); /* 서류철 안쪽 면 */
+  --color-paper-folder-edge: rgb(150 118 66 / 1);/* 서류철 접는 금·결 */
+  --color-paper-folder-label: rgb(251 248 239 / 1); /* 서류철 이름표 */
 }
 :root[data-mode='dark'] {
   --color-fx-blood: #A8141D;

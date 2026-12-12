@@ -788,9 +788,9 @@ export const curlLeaf = ({ el, front, back, under, direction = 'left', state, ri
  * DOM은 이미 새 장으로 바뀐 뒤에 불러요. 잠깐 동안 3D로 지난 장이 말려 넘어가고, 끝나면 그냥 DOM이 보여요.
  * reverse면 지난 장(after)이 거꾸로 넘어와 덮여요 (이전 장 보기).
  * back: 종이 뒷면 그림 (없으면 backColor로 칠한 종이). 앞면 잉크가 옅게 비쳐요. rigid: 딱딱한 표지, stiff: 두꺼운 사진첩 장
- * @param {{ el: Element, before: HTMLCanvasElement, after: HTMLCanvasElement, direction?: 'left'|'up', reverse?: boolean, ms?: number, clip?: Element|null, backColor?: string, back?: HTMLCanvasElement|null, rigid?: boolean, stiff?: boolean, bound?: Element|null }} o
+ * @param {{ el: Element, before: HTMLCanvasElement, after: HTMLCanvasElement, direction?: 'left'|'up', reverse?: boolean, ms?: number, clip?: Element|null, backColor?: string, back?: HTMLCanvasElement|null, rigid?: boolean, stiff?: boolean, bound?: Element|null, delay?: number }} o
  */
-export function turnLeaf({ el, before, after, direction = 'left', reverse = false, ms = 680, clip = null, backColor = '', back = null, rigid = false, stiff = false, bound = null }) {
+export function turnLeaf({ el, before, after, direction = 'left', reverse = false, ms = 680, clip = null, backColor = '', back = null, rigid = false, stiff = false, bound = null, delay = 0 }) {
   const front = reverse ? after : before, under = reverse ? before : after;
   let sheet = back;
   if (!sheet) {
@@ -806,8 +806,9 @@ export function turnLeaf({ el, before, after, direction = 'left', reverse = fals
   const pad = direction === 'up'
     ? { l: 40 + lift, r: 40 + lift, t: r.height + 50, b: 50 }
     : { l: r.width + 50, r: 40, t: 40 + lift, b: 40 + lift };
-  const state = { at: performance.now(), ms, reverse };
-  return playGl(curlLeaf({ el, front, back: sheet, under, direction, state, rigid, stiff }), ms + 60, frameOf(el, pad, clip, bound));
+  // delay: 그동안은 넘기기 전 모습 그대로 (서류철이 닫힌 채 잠깐 보였다가 열려요)
+  const state = { at: performance.now() + delay, ms, reverse };
+  return playGl(curlLeaf({ el, front, back: sheet, under, direction, state, rigid, stiff }), ms + delay + 60, frameOf(el, pad, clip, bound));
 }
 
 /* ───────── 내려앉는 종이: 포스트잇은 손으로 꾹 눌러 붙이고 압정을 꽂아요. 기록지는 공기를 타고 내려앉아요 ───────── */

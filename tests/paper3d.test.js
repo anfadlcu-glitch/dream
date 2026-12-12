@@ -30,7 +30,7 @@ test('three.js가 없거나 움직임 줄이기·바로 보여 주기면 3D 종�
 });
 
 test('종이 소품 작품은 three.js를 미리 불러와요 (3단계 소품까지)', () => {
-  for (const type of ['note', 'crumple', 'jigsaw', 'ink', 'redact', 'poster', 'compare']) assert.ok(isGlBlock({ type }), type);
+  for (const type of ['note', 'crumple', 'jigsaw', 'ink', 'redact', 'poster', 'compare', 'letter', 'receipt', 'photo', 'calendar', 'document']) assert.ok(isGlBlock({ type }), type);
   for (const style of ['flip', 'glass', 'impress', undefined]) assert.ok(isGlBlock({ type: 'tactile', style }), String(style));
   assert.ok(isGlBlock({ type: 'deposit', style: 'book' }));
   assert.ok(!isGlBlock({ type: 'deposit', style: 'app' })); // 폰 은행 앱 알림은 종이가 아니에요
@@ -54,8 +54,9 @@ test('네 소품은 3D가 될 때만 겹쳐 그리고, 멈추면(onEnd) 원래 D
   assert.ok(!/innerHTML/.test(read('js/reader/gl/paper3d.js')));
 });
 
-test('3D 종이 색은 모두 토큰에서: paper3d.js·paper3d-b.js에는 색 글자가 없고, 새 토큰이 있다', () => {
-  const src = read('js/reader/gl/paper3d.js') + read('js/reader/gl/paper3d-b.js');
+test('3D 종이 색은 모두 토큰에서: paper3d.js·paper3d-b.js·paper3d-c.js에는 색 글자가 없고, 새 토큰이 있다', () => {
+  const src = read('js/reader/gl/paper3d.js') + read('js/reader/gl/paper3d-b.js') + read('js/reader/gl/paper3d-c.js')
+    + ['letter', 'receipt', 'photo', 'calendar', 'document'].map((n) => read(`js/reader/blocks/${n}.js`)).join('');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(src));
   const tokens = read('css/tokens.css');
   for (const name of src.match(/--color-[a-z0-9-]+/g)) assert.ok(tokens.includes(`${name}:`), name);
@@ -149,4 +150,51 @@ test('기록 비교 두루마리: 경계 앞은 평평하고, 뒤는 둥글게 �
   }
   // 반 바퀴 감기면 꼭대기 (높이 = 지름 쯤)
   assert.ok(rollPoint(Math.PI * 9, 9)[1] > 16);
+});
+
+test('4단계 소품: 편지·영수증·티켓·사진·달력·문서도 3D가 맡고, 안 되면 원래 DOM 그대로', () => {
+  const c = read('js/reader/gl/paper3d-c.js');
+  for (const fn of ['foldSheet', 'receiptPrint', 'ticketDrop', 'photoDrop', 'calendarTear', 'folderCover', 'playTimed']) assert.ok(c.includes(`export const ${fn}`) || c.includes(`export function ${fn}`), fn);
+  assert.ok(!/innerHTML/.test(c));
+  const uses = {
+    'js/reader/blocks/letter.js': ['foldSheet(', 'bakeShade(', "'p3-shade'"],
+    'js/reader/blocks/receipt.js': ['receiptPrint(', 'ticketDrop(', 'bakeShade('],
+    'js/reader/blocks/photo.js': ['photoDrop('],
+    'js/reader/blocks/calendar.js': ['calendarTear(', 'previousPage('],
+    'js/reader/blocks/document.js': ['turnLeaf(', 'folderCover('],
+  };
+  for (const [file, needles] of Object.entries(uses)) {
+    const src = read(file);
+    for (const n of needles) assert.ok(src.includes(n), `${file}: ${n}`);
+    assert.ok(src.includes('paper3dOk(ctx)') && src.includes('release3d('), file);
+  }
+  const css = read('css/reader.css');
+  for (const cls of ['.b-letter.p3 .l-paper', '.b-photo.p3 .ph-frame', '.b-receipt.p3', '.b-calendar.p3', '.b-document.p3', '.l-paper.p3-shade::after', '.rc-receipt.p3-shade::after']) assert.ok(css.includes(cls), cls);
+});
+
+test('달력 어제 장: 날짜·요일은 하루 앞, D-day는 하루 더, 모르는 모양은 빈칸', async () => {
+  const { previousPage } = await import('../js/reader/gl/paper3d-c.js');
+  assert.deepEqual(previousPage({ date: '6월 12일', weekday: '수', text: 'D-100' }), { date: '6월 11일', weekday: '화', text: 'D-101' });
+  assert.deepEqual(previousPage({ date: '6월 1일', weekday: '일' }), { date: '', weekday: '토', text: '' });
+  assert.deepEqual(previousPage({ date: '오늘' }), { date: '어제', weekday: '', text: '' });
+  assert.equal(previousPage({ date: '2026년 3월 9일' }).date, '2026년 3월 8일');
+  assert.equal(previousPage({ date: '개학 날', text: '비 옴' }).date, '');
+});
+
+test('접히는 종이: 접힌 칸은 접힌 선에서 반지름만큼 둥글게 꺾이고, 다 펴면 평평, 겉 칸부터 펴져요', async () => {
+  const { foldPoint, unfoldAngles, printProgress } = await import('../js/reader/gl/paper3d-c.js');
+  assert.deepEqual(foldPoint(30, 0, 2), [30, 0]);
+  // 완전히 접히면 접힌 선 뒤로 돌아가 지름(2r) 높이에 겹쳐 놓여요
+  const [along, up] = foldPoint(30, Math.PI, 2);
+  assert.ok(along < 0 && Math.abs(up - 4) < 1e-9);
+  const [a0, b0] = unfoldAngles([1 / 6, -1 / 6], 0, 0.1);
+  assert.ok(Math.abs(a0 - Math.PI) < 1e-9 && Math.abs(b0 - Math.PI) < 1e-9);
+  const [a1, b1] = unfoldAngles([1 / 6, -1 / 6], 0.3, 0.1);
+  assert.ok(a1 < b1); // 위 칸이 먼저
+  const [a2, b2] = unfoldAngles([1 / 6, -1 / 6], 5, 0.1);
+  assert.ok(Math.abs(a2 - 0.1) < 1e-9 && Math.abs(b2 - 0.1) < 1e-9);
+  // 영수증 출력은 0에서 1까지 줄어들지 않고 올라가요
+  let last = 0;
+  for (let t = 0; t <= 1.6; t += 0.01) { const p = printProgress(t, 1.5); assert.ok(p >= last - 1e-9 && p <= 1); last = p; }
+  assert.equal(printProgress(2, 1.5), 1);
 });

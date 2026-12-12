@@ -2432,6 +2432,17 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
   background: var(--p3-img) center / 100% 100% no-repeat;
 }
 .p3-img > .p3-layer, .p3-img .tc-surface > .p3-layer { display: block; }
+/* 4단계: 편지·영수증·티켓·사진·달력·문서 — 3D가 그리는 동안 DOM 종이는 투명, CSS 등장 움직임은 쉬어요 */
+.b-letter.p3 .l-paper, .b-photo.p3 .ph-frame { opacity: 0; animation: none; }
+.b-letter.p3.p3-done .l-paper, .b-photo.p3.p3-done .ph-frame { opacity: 1; transition: opacity 0.2s ease; }
+.b-receipt.p3, .b-calendar.p3, .b-document.p3 { opacity: 0; animation: none; }
+.b-receipt.p3.p3-done, .b-calendar.p3.p3-done { opacity: 1; transition: opacity 0.2s ease; }
+/* 접힌 자국·말린 영수증: 3D로 구운 빛·그늘을 종이 위에 겹쳐요 */
+.l-paper.p3-shade, .rc-receipt.p3-shade { position: relative; }
+.l-paper.p3-shade::after, .rc-receipt.p3-shade::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--p3-shade) center / 100% 100% no-repeat; mix-blend-mode: hard-light;
+}
 .pi-yellow { background: var(--color-postit-yellow); }
 .pi-pink { background: var(--color-postit-pink); }
 .pi-sky { background: var(--color-postit-sky); }
