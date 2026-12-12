@@ -1,0 +1,119 @@
+/* Paper props from the DREAM design board. Keep authored text in the DOM. */
+.b-postit {
+  background: transparent;
+  border: 0;
+  padding: clamp(1rem, 4vw, 1.6rem) clamp(.5rem, 2vw, 1.1rem) clamp(1.2rem, 5vw, 2rem);
+}
+.pi-name {
+  color: var(--color-text-muted);
+  margin: 0 0 .9rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pi-grid { gap: 1.2rem 1rem; }
+.pi-note {
+  background-color: var(--prop-sticky-paper, var(--color-postit-yellow));
+  background-image: linear-gradient(176deg, var(--prop-sticky-adhesive), transparent 31%),
+    linear-gradient(180deg, transparent 22px, var(--prop-sticky-crease) 22px 23px, transparent 23px);
+  border: 1px solid var(--prop-sticky-edge);
+  border-radius: 1px 1px 24px 2px / 1px 1px 13px 2px;
+  padding: 1.1rem .9rem 1.2rem;
+  font-family: 'Gowun Batang', var(--font-round), serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.55;
+  box-shadow: 1px 3px 1px var(--prop-paper-edge-shadow), 3px 12px 18px -11px var(--prop-paper-shadow);
+}
+.pi-grid.single .pi-note {
+  width: min(94%, 19rem);
+  min-height: 8.75rem;
+  padding: 1.35rem clamp(1rem, 5vw, 1.5rem) 1.45rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+.pi-note[data-note-font] { font-weight: 400; }
+.pi-note > .pi-label { margin-block-end: .7rem; letter-spacing: .09em; }
+.pi-yellow { --prop-sticky-paper: var(--prop-sticky-yellow); }
+.pi-pink { --prop-sticky-paper: var(--color-postit-pink); }
+.pi-sky { --prop-sticky-paper: var(--color-postit-sky); }
+.pi-green { --prop-sticky-paper: var(--color-postit-green); }
+.pi-purple { --prop-sticky-paper: var(--color-postit-purple); }
+.pi-note::before {
+  inset: auto -1px -1px auto;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  background: linear-gradient(139deg, transparent 47%, var(--prop-sticky-adhesive) 51%, var(--prop-sticky-edge) 100%);
+  clip-path: polygon(100% 23%,100% 70%,80% 86%,29% 100%,52% 76%,60% 37%);
+}
+.pi-yellow::before {
+  width: 35px;
+  height: 34px;
+  background: url('../assets/paper-props/postit-curl.svg') right bottom / contain no-repeat;
+  clip-path: none;
+}
+
+/* The cover stays put; existing journal pages still turn over it. */
+.b-journal { width: min(100%, 25rem); margin-block: 1.25rem 1.55rem; }
+.journal-stack {
+  position: relative;
+  padding: 0 .6rem .72rem .78rem;
+  border-radius: .45rem .62rem .58rem .46rem;
+  background: linear-gradient(180deg, transparent 7px, var(--prop-notebook-cover) 7px);
+  box-shadow: 0 16px 15px -13px var(--prop-paper-shadow);
+}
+.journal-stack::before {
+  content: '';
+  position: absolute; inset: 1.1rem auto .75rem .44rem;
+  width: 1px; background: var(--prop-notebook-spine);
+  pointer-events: none;
+}
+.journal-stack::after {
+  content: '';
+  position: absolute;
+  inset: auto .6rem .34rem .78rem;
+  height: .45rem;
+  background: repeating-linear-gradient(0deg, var(--prop-notebook-page-edge) 0 1px, var(--prop-notebook-page-stack) 1px 3px);
+  border-radius: 0 0 2px 2px;
+  pointer-events: none;
+}
+.journal-ribbon {
+  position: absolute; inset: auto 12% -.86rem auto;
+  z-index: 2; width: 18px; height: 43px; pointer-events: none;
+}
+.journal-page {
+  --prop-margin-at: clamp(1.4rem, 8vw, 2.7rem);
+  background:
+    linear-gradient(90deg, transparent var(--prop-margin-at), var(--journal-margin) var(--prop-margin-at) calc(var(--prop-margin-at) + 1px), transparent calc(var(--prop-margin-at) + 1px)),
+    repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--journal-rule) calc(2rem - 1px) 2rem),
+    linear-gradient(90deg, var(--prop-notebook-gutter), transparent 11%, transparent 96%, var(--prop-notebook-gutter));
+  background-color: var(--journal-paper);
+  background-position: 0 0, 0 .55rem, 0 0;
+  border-radius: .9rem .25rem .22rem .85rem;
+  padding: .75rem clamp(.8rem, 4vw, 1.45rem) 1.1rem calc(var(--prop-margin-at) + .75rem);
+  min-height: 13rem;
+}
+.b-journal[data-flip='up'] .journal-page { border-radius: .9rem .8rem .25rem .22rem; }
+.journal-head {
+  display: block;
+  margin: -.75rem calc(-1 * clamp(.8rem, 4vw, 1.45rem)) .3rem calc(-1 * (var(--prop-margin-at) + .35rem));
+  padding: .92rem 1rem .65rem;
+  border-radius: inherit;
+  background: var(--journal-paper);
+}
+.journal-head::after { content: ''; display: block; height: 1px; margin-block-start: .65rem; background-color: var(--prop-notebook-rule); }
+.journal-edition { display: block; color: var(--prop-notebook-kicker); font: 700 .59rem/1.35 var(--font-sans); letter-spacing: .18em; margin-block-end: .25rem; }
+.journal-book-name { display:block; font: 700 clamp(.98rem, 4.4vw, 1.33rem)/1.35 'Gowun Batang', var(--font-round), serif; color: var(--prop-notebook-title); letter-spacing: 0; overflow-wrap: anywhere; }
+.journal-date { text-align: right; font: 700 .76rem/1.7 var(--font-sans); color: var(--journal-date); }
+.journal-ink { font: 400 1rem/2rem 'Gowun Batang', var(--font-round), serif; }
+.journal-older .journal-ink { opacity: 1; }
+.journal-doodle { margin-block-start: .75rem; max-width: 100%; }
+.journal-cat { display: block; width: 47.4px; height: 32.71px; margin: .5rem .2rem 0 auto; pointer-events:none; }
+.journal-hint { margin-block-start: .95rem; }
+@media (max-width: 370px) {
+  .pi-grid:not(.single) { grid-template-columns: 1fr; }
+  .pi-grid:not(.single) .pi-note { width: min(95%, 19rem); justify-self: center; }
+}

@@ -3,7 +3,7 @@
 // ~~지운 말~~ 은 쓰고 나서 줄이 그어지고, 눈물: 2 는 쓰는 도중 눈물이 떨어져 글씨가 번져요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3c';
+import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=paperprops1';
 import { JOURNAL_HANDS, journalSegments, journalTearSpots, journalPlainText } from '../../engine/journal.js?v=album1';
 
 /** 낙서 글씨마다 필요한 글꼴 (사이트에 있는 OFL 글꼴만) */
@@ -27,8 +27,11 @@ function pencilIcon() {
   return svg;
 }
 
-function page(kind, date, ink) {
+function page(kind, date, ink, book, team) {
   return el('div', { class: `journal-page journal-${kind}` },
+    el('header', { class: 'journal-head' },
+      team ? el('span', { class: 'journal-edition', text: 'NEKOMA VOLLEYBALL' }) : null,
+      el('span', { class: 'journal-book-name', text: book })),
     el('p', { class: 'journal-date', text: date || ' ' }),
     ink);
 }
@@ -145,7 +148,7 @@ function journalPaper(sheet, ink = true) {
   return paintDom(sheet, {
     decorate: (g, w, h, rect) => ruleLines(g, rect, sheet, {
       period: 2 * rem, offset: 0.55 * rem, color: cs.getPropertyValue('--journal-rule').trim(),
-      margin: 1.75 * rem, marginColor: cs.getPropertyValue('--journal-margin').trim(),
+      margin: (parseFloat(cs.paddingLeft) || 2.4 * rem) - .75 * rem, marginColor: cs.getPropertyValue('--journal-margin').trim(),
     }),
     ink,
   });
@@ -157,14 +160,15 @@ export function drawJournal(block, ctx) {
   const book = ctx.text(block.book || '일지');
   const tears = Number(block.tears) || 0;
   const ink = el('p', { class: 'journal-ink' });
-  const today = page('today', date, ink);
+  const team = /네코마/.test(book);
+  const today = page('today', date, ink, book, team);
   const card = el('section', { class: 'b-journal', 'data-flip': block.flip === 'up' ? 'up' : 'left', 'aria-label': `${book} ${date}`.trim() });
-  const head = el('header', { class: 'journal-head' }, el('span', { class: 'journal-book-name', text: book }));
+  const ribbon = () => el('img', { class: 'journal-ribbon', src: 'assets/paper-props/journal-ribbon.svg', alt: '', width: 18, height: 43 });
   const writer = inkWriter(ink, text, tears);
 
   if (ctx.instant) {
     writer.rest();
-    card.append(head, el('div', { class: 'journal-stack' }, today));
+    card.append(el('div', { class: 'journal-stack' }, today, ribbon()));
     ctx.append(card);
     return 1;
   }
@@ -176,15 +180,16 @@ export function drawJournal(block, ctx) {
   ink.setAttribute('aria-hidden', 'true');
   today.append(pencil);
   const spoken = el('p', { class: 'visually-hidden journal-spoken', 'aria-live': 'polite' });
-  const stack = el('div', { class: 'journal-stack', role: 'button', tabindex: '0' }, today);
+  const stack = el('div', { class: 'journal-stack', role: 'button', tabindex: '0' }, today, ribbon());
   let older = null;
   if (prev && typeof prev.text === 'string') {
     const olderInk = el('p', { class: 'journal-ink' });
     inkWriter(olderInk, ctx.text(prev.text), Number(prev.tears) || 0).rest();
-    older = page('older', ctx.text(prev.date ?? ''), olderInk);
+    older = page('older', ctx.text(prev.date ?? ''), olderInk, book, team);
     stack.append(older);
     // 지난 장에 누가 몰래 남긴 낙서 (오늘 일지 블록에 적어 둔 것)
     const doodles = Array.isArray(block.doodles) ? block.doodles : [];
+    if (team && doodles.length) older.append(el('img', { class: 'journal-cat', src: 'assets/paper-props/journal-cat.svg', alt: '', width: 46, height: 32 }));
     for (const doodle of doodles) {
       const hand = JOURNAL_HANDS.includes(doodle.hand) ? doodle.hand : 'loose';
       if (HAND_FONTS[hand]) ensureReaderFont(HAND_FONTS[hand]);
@@ -194,7 +199,7 @@ export function drawJournal(block, ctx) {
   }
   const hint = el('p', { class: 'journal-hint', 'aria-live': 'polite' });
   const done = el('button', { class: 'journal-done', type: 'button', text: '계속 읽기', hidden: true });
-  card.append(head, stack, hint, spoken, done);
+  card.append(stack, hint, spoken, done);
   card.addEventListener('click', (event) => event.stopPropagation());
 
   let stage = older ? 'older' : 'blank';

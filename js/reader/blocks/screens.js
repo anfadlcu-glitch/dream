@@ -14,7 +14,7 @@
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3c';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=paperprops1';
 import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=gl1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
@@ -214,23 +214,35 @@ export function drawPostit(block, ctx) {
 }
 
 /**
- * 진짜 종이처럼: 포스트잇을 한 장씩 손으로 꾹 눌러 붙이고 압정을 꽂아요. 아래쪽은 말려 들려 있어요.
+ * 진짜 종이처럼: 포스트잇을 한 장씩 손으로 꾹 눌러 붙여요. 아래쪽은 말려 들려 있어요.
  * 다 붙으면 3D 모습 그대로 구워 DOM 자리에 둬요 (글자는 DOM에 그대로 있어 읽어 주기·복사가 돼요).
  * 화면 크기·밝기가 바뀌면 다시 구워요.
  */
 const PIN_PAD = 30;
+function postitTexture(note) {
+  const css = getComputedStyle(note);
+  return paintDom(note, { flat: true, decorate: (g, w, h) => {
+    const top = g.createLinearGradient(0, 0, 0, h * .31);
+    top.addColorStop(0, css.getPropertyValue('--prop-sticky-adhesive').trim() || 'transparent');
+    top.addColorStop(1, 'transparent');
+    g.fillStyle = top;
+    g.fillRect(1, 1, w - 2, h * .31);
+    g.fillStyle = css.getPropertyValue('--prop-sticky-crease').trim() || 'transparent';
+    g.fillRect(1, 22, w - 2, 1);
+  } });
+}
 function landPostits(section, grid, ctx) {
   if (!section.isConnected || !paper3dOk(ctx)) return release3d(section);
   const notes = [...grid.children];
   const STEP = 170;
-  const fronts = notes.map((note) => paintDom(note, { flat: true }));
-  const items = notes.map((note, i) => ({ el: note, tilt: tiltOf(note), front: fronts[i], delay: i * STEP, pin: true, sign: i % 2 ? -1 : 1 }));
+  const fronts = notes.map(postitTexture);
+  const items = notes.map((note, i) => ({ el: note, tilt: tiltOf(note), front: fronts[i], delay: i * STEP, pin: false, sign: i % 2 ? -1 : 1 }));
   let handle = null;
   const bakeAll = (repaint) => {
     let ok = true;
     notes.forEach((note, i) => {
-      if (repaint) { note.classList.remove('p3-img'); fronts[i] = paintDom(note, { flat: true }); }
-      if (bakeSheet(note, fronts[i], PIN_PAD, items[i].sign)) note.classList.add('p3-img');
+      if (repaint) { note.classList.remove('p3-img'); fronts[i] = postitTexture(note); }
+      if (bakeSheet(note, fronts[i], PIN_PAD, items[i].sign, false)) note.classList.add('p3-img');
       else { ok = false; note.classList.remove('p3-img'); }
     });
     return ok;

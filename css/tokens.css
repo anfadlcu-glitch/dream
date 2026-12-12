@@ -1500,17 +1500,31 @@
 
 /* [일지] 손글씨 노트: 종이·줄·연필심 (밝게 / 어둡게) */
 :root {
-  --journal-paper: #FBF8F1;
-  --journal-paper-edge: #E7E0D1;
-  --journal-rule: rgb(96 122 160 / 0.22);
+  --prop-sticky-yellow: #F4E6A8;
+  --prop-sticky-adhesive: rgb(149 109 39 / .18);
+  --prop-sticky-crease: rgb(118 88 35 / .15);
+  --prop-sticky-edge: rgb(150 115 45 / .32);
+  --prop-paper-edge-shadow: rgb(71 56 33 / .15);
+  --prop-paper-shadow: rgb(59 46 34 / .34);
+  --prop-notebook-cover: #354B3D;
+  --prop-notebook-spine: #657665;
+  --prop-notebook-page-edge: #BCAF97;
+  --prop-notebook-page-stack: #DDD0B9;
+  --prop-notebook-title: #2C382C;
+  --prop-notebook-kicker: #63715E;
+  --prop-notebook-rule: #AFA994;
+  --prop-notebook-gutter: rgb(128 106 80 / .13);
+  --journal-paper: #F8F3E7;
+  --journal-paper-edge: #D1C5AE;
+  --journal-rule: rgb(105 123 105 / .23);
   --journal-margin: rgb(196 92 92 / 0.32);
-  --journal-ink: #3D3F46;
+  --journal-ink: #332F29;
   --journal-date: #7A6F60;
   --journal-pencil: #8A6A2E;
   --journal-shadow: rgb(60 48 30 / 0.12);
-  --journal-doodle-blue: #2F5FA8;
+  --journal-doodle-blue: #455E7C;
   --journal-doodle-pink: #C2507E;
-  --journal-doodle-red: #C8372D;
+  --journal-doodle-red: #984B45;
   --journal-doodle-press: #26272B;
   --journal-tear: rgb(120 160 210 / 0.20);
   --journal-tear-edge: rgb(70 110 170 / 0.30);
@@ -1554,6 +1568,15 @@
   --teary-lid: #0B0B0E;
 }
 :root[data-mode='dark'], .reader[data-scene-dark] {
+  --prop-notebook-cover: #2B4035;
+  --prop-notebook-spine: #536757;
+  --prop-notebook-page-edge: #61594C;
+  --prop-notebook-page-stack: #938575;
+  --prop-notebook-title: #EBDFCC;
+  --prop-notebook-kicker: #A7B69F;
+  --prop-notebook-rule: #746A59;
+  --prop-notebook-gutter: rgb(0 0 0 / .19);
+  --prop-paper-shadow: rgb(0 0 0 / .48);
   --journal-paper: #211F1C;
   --journal-paper-edge: #3A3631;
   --journal-rule: rgb(170 182 205 / 0.14);

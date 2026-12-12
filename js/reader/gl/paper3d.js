@@ -967,9 +967,9 @@ export const landSheets = ({ items, start = performance.now(), bake = false, mar
 };
 
 /** 다 붙은 포스트잇 한 장을 3D 그대로 구워서 DOM 자리에 둬요 (말림·압정·그림자까지). margin은 둘레 여유(px) */
-export function bakeSheet(el, front, margin, sign = 1) {
+export function bakeSheet(el, front, margin, sign = 1, pin = true) {
   const width = (el.offsetWidth || 1) + margin * 2, height = (el.offsetHeight || 1) + margin * 2;
-  const image = bakeGl(landSheets({ items: [{ el, front, pin: true, sign }], bake: true, margin }), width, height);
+  const image = bakeGl(landSheets({ items: [{ el, front, pin, sign }], bake: true, margin }), width, height);
   if (!image) return false;
   el.style.setProperty('--p3-img', `url(${image.toDataURL('image/png')})`);
   el.style.setProperty('--p3-pad', `${margin}px`);
