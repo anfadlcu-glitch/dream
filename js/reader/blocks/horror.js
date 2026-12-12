@@ -1,3 +1,4 @@
+import { drawWalkie } from './walkie.js';
 import { drawCabinet } from './cabinet.js';
 /**
  * 호러·방탈출 기믹 (16버전) — 외부 라이브러리 없이 Canvas·CSS·포인터 이벤트만
@@ -318,6 +319,7 @@ function handwrite(target, text, { instant = false, done = () => {} } = {}) {
 }
 
 export function drawTune(block, ctx) {
+  if (block.variant === 'walkie') return drawWalkie(block, ctx);
   const { min, max, target } = block;
   const text = ctx.text(block.line || '……');
   const digits = el('strong', { class: 'tn-digits', text: fmt(min) });

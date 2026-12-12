@@ -1,4 +1,5 @@
 // @ts-check
+import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie.js';
 /**
  * 실시간 텍스트 파서: 작가가 쓴 글 → 엔진이 읽는 작품 데이터(Story)
  *
@@ -245,7 +246,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1396,7 +1397,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(주파수|라디오|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1824,6 +1825,13 @@ export function parseStory(source, options = {}) {
       return { kind, block, line, loose: true, hasTime: sec !== undefined };
     }
     if (kind === 'tune') {
+      if (word === '무전기') {
+        const channel = arg ? walkieChannel(arg) : WALKIE_DEFAULT;
+        if (channel === null) fail(line, '무전기 채널은 1~16 중 하나를 써 주세요. 예: [무전기: 4]');
+        block = { type: 'tune', variant: 'walkie', target: channel ?? WALKIE_DEFAULT, min: 1, max: WALKIE_CHANNELS, tolerance: 0, line: '', correct: { effects: [] } };
+        push(block, cond);
+        return { kind, block, line, loose: true };
+      }
       // [주파수: 98.5] → 라디오 다이얼을 그 주파수에 맞춰야 넘어감
       const target = Number(arg.replace(/[^\d.]/g, ''));
       if (!arg || !Number.isFinite(target) || target <= 0) fail(line, '맞출 주파수를 써 주세요. 예: [주파수: 98.5]');
@@ -2034,6 +2042,10 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (kind === 'tune') {
+      if (block.variant === 'walkie' && (key === '범위' || key === '오차')) {
+        warn(line, '무전기는 1~16번 채널 가운데 하나를 정확히 맞춰요.');
+        return;
+      }
       if (key === '범위') {
         const m = value.match(/^(\d+(?:\.\d+)?)\s*(?:~|-|–|부터)\s*(\d+(?:\.\d+)?)/);
         if (m && Number(m[2]) > Number(m[1])) { block.min = Number(m[1]); block.max = Number(m[2]); } else warn(line, '범위는 "88.0 ~ 108.0"처럼 써 주세요.');
@@ -2531,10 +2543,12 @@ export function parseStory(source, options = {}) {
     if (screen.kind === 'timer') return finishTimer();
     if (screen.kind === 'glitch') return;
     if (screen.kind === 'tune') {
-      if (!block.line) warn(line, '"성공대사:"를 쓰면 주파수를 맞췄을 때 들리는 목소리가 돼요.');
+      if (!block.line) warn(line, block.variant === 'walkie' ? '"성공대사:"를 쓰면 신호를 잡았을 때 들리는 목소리가 돼요.'
+        : '"성공대사:"를 쓰면 주파수를 맞췄을 때 들리는 목소리가 돼요.');
       if (block.target < block.min || block.target > block.max) fail(line, `주파수 ${block.target}이(가) 범위(${block.min} ~ ${block.max}) 밖이에요.`);
-      const flag = `주파수_${String(block.target).replace('.', '_')}`;
-      if (declareVar(flag, 'flag', line, `주파수 ${block.target} 맞춤`)) block.correct.effects.unshift({ set: flag, value: true });
+      const label = block.variant === 'walkie' ? '무전기' : '주파수';
+      const flag = `${label}_${String(block.target).replace('.', '_')}`;
+      if (declareVar(flag, 'flag', line, `${label} ${block.target} 맞춤`)) block.correct.effects.unshift({ set: flag, value: true });
       return;
     }
     if (screen.kind === 'flashlight') {

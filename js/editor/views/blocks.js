@@ -512,18 +512,19 @@ function jigsawBlock(ctx, block, body) {
 }
 
 function tuneBlock(ctx, block, body) {
-  const radioFields = [
+  const walkie = block.variant === 'walkie';
+  const radioFields = walkie ? [['target', '정답 채널', 1, 16, 1]] : [
     ['target', '정답 주파수 (MHz)', 1, 2000, 0.1], ['min', '주파수 범위 시작', 1, 2000, 0.1],
     ['max', '주파수 범위 끝', 1, 2000, 0.1], ['tolerance', '허용 오차 (MHz)', 0.05, 2, 0.05],
   ];
-  body.append(puzzleText(ctx, block, 'line', '주파수를 맞추면 나올 대사', 300),
-    fold('주파수 설정', el('div', { class: 'stack' }, radioFields.map(([key, label, min, max, step]) =>
+  body.append(puzzleText(ctx, block, 'line', walkie ? '수신할 대사' : '주파수를 맞추면 나올 대사', 300),
+    fold(walkie ? '무전기 설정' : '주파수 설정', el('div', { class: 'stack' }, radioFields.map(([key, label, min, max, step]) =>
       field(label, numberInput(block[key] ?? '', (value) => {
         if (value === '') delete block[key];
         else if (Number.isFinite(value)) block[key] = Math.min(max, Math.max(min, value));
         ctx.changed();
       }, { 'aria-label': label, min, max, step }))))),
-    puzzleBranches(ctx, block, [['correct', '주파수를 맞추면']]));
+    puzzleBranches(ctx, block, [['correct', walkie ? '무전이 잡히면' : '주파수를 맞추면']]));
 }
 
 function breathBlock(ctx, block, body) {

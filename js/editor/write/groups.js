@@ -12,7 +12,7 @@
  */
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample } from '../../engine/vault.js';
-import { SCREEN_TEMPLATES } from './screen-templates.js';
+import { SCREEN_TEMPLATES } from './screen-templates.js?v=walkie1';
 
 /** 「추가 도구」 예시를 그대로 가져오기 */
 const tpl = (id, label = '예시') => {
@@ -144,6 +144,7 @@ export const TOOL_GROUPS = [
         { label: '예시', lines: ['[잠금장치: 낡은 금고]', '  설명: 숫자 바퀴 네 개가 달린 금고.', '  모양: 다이얼', '  정답: 0417', '  최대시도: 3'] },
       ] },
       { id: 'tune', label: '라디오 주파수', desc: '다이얼을 맞추면 잡음이 걷히고 손글씨 대사', forms: [tpl('tune')] },
+      { id: 'walkie', label: '낡은 무전기', desc: '지직거리는 교신. 신호를 잡으면 끊기던 말이 이어져요.', forms: [tpl('walkie')] },
       { id: 'jigsaw', label: '조각 퍼즐', desc: '돌아간 종이 4조각을 탭해서 맞추기', forms: [tpl('jigsaw')] },
       { id: 'deduce', label: '추리 보드', desc: '증거를 실로 이어 진실을 찾기', forms: [tpl('deduce')] },
       { id: 'flashlight', label: '손전등', desc: '어둠 속을 비춰 단서 찾기 (금기는 비추면 안 됨)', more: true, forms: [tpl('flashlight')] },

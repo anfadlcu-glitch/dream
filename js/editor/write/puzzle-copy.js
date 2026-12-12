@@ -1,3 +1,4 @@
+import { walkieChannel } from '../../engine/walkie.js';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js';
@@ -42,6 +43,7 @@ const FORM = {
     ['success', '잡았을 때 (선택)', SPORT_LIMITS.prompt], ['fail', '놓쳤을 때 (선택)', SPORT_LIMITS.prompt],
   ],
   'device:jigsaw': [['title', '퍼즐 제목 (선택)', 60], ['text', '조각을 맞춘 뒤 보여 줄 문구', 600, 'required-multi']],
+  'device:walkie': [['target', '정답 채널 (1~16)', 2, 'required', '4'], ['line', '수신할 대사', 300, 'required']],
   'device:tune': [['target', '정답 주파수 (MHz)', 6, 'number'], ['line', '주파수를 맞추면 나올 대사', 300, 'required']],
   'fx:breath': [['text', '숨을 고르기 전에 보여 줄 문구', 1000, 'required']],
   'fx:teary': [['text', '흐려진 채 보일 문장', 300, 'required'], ['blinks', '깜빡일 횟수 (선택, 1~5)', 1, '', '2']],
@@ -169,6 +171,11 @@ export function puzzleCopyLines(id, values) {
     case 'device:jigsaw':
       if (!values.text?.trim() || /\]/.test(values.title ?? '')) return null;
       return [values.title?.trim() ? `[조각퍼즐: ${values.title}]` : '[조각퍼즐]', ...split('내용', values.text)];
+    case 'device:walkie': {
+      const line = oneLine(values.line, '');
+      const channel = walkieChannel(target);
+      return line && channel ? [`[무전기: ${channel}]`, `성공대사: ${line}`] : null;
+    }
     case 'device:tune':
       if (!values.line?.trim() || !/^\d+(?:\.\d+)?$/.test(target) || Number(target) < 88 || Number(target) > 108) return null;
       return [`[주파수: ${target}]`, ...split('성공대사', values.line)];
@@ -287,7 +294,8 @@ export function openPuzzleCopy(item, onInsert) {
     const lines = puzzleCopyLines(item.id, Object.fromEntries([...controls].map(([key, input]) =>
       [key, input.type === 'checkbox' ? input.checked : input.value])));
     if (!lines) {
-      error.textContent = item.id === 'device:tune' ? '대사를 쓰고, 주파수는 88~108 사이 숫자로 써 주세요.'
+      error.textContent = item.id === 'device:walkie' ? '채널은 1~16 사이 정수, 수신할 대사는 한 줄로 써 주세요.'
+        : item.id === 'device:tune' ? '대사를 쓰고, 주파수는 88~108 사이 숫자로 써 주세요.'
         : item.id === 'device:jigsaw' ? '내용을 써 주세요. 제목에는 ]를 넣을 수 없어요.'
         : item.id === 'device:flashlight' ? '단서를 써 주세요. 크기는 작게·보통·크게·아주 크게(또는 24~140), 색은 노랑·달빛·남색 같은 이름이나 #ffcc00처럼 써 주세요.'
         : item.id === 'device:receive' || item.id === 'device:catchball' ? '안내 문구를 한 줄로 써 주세요. 시간은 초 단위 숫자(예: 1.8), 모양은 이모지 하나로 써 주세요.'

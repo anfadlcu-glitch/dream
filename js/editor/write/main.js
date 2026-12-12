@@ -17,19 +17,19 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=p3g';
+import { prepareStory } from '../../engine/story.js?v=walkie1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=dep1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=fx3';
+import { createReader } from '../../reader/renderer.js?v=walkie1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=p3g';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=walkie1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=dep1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=p3g';
@@ -40,8 +40,8 @@ import { publishView } from '../views/publish.js?v=serialguide1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=p3g';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=touchscroll1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=walkie1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=walkie1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -1046,7 +1046,8 @@ function showLibraryPreview(item, screen, event, settings, line = '') {
     return null;
   }
   const saved = storage.get('settings', {});
-  const settingsForDemo = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches, true);
+  const settingsForDemo = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    !(item.id === 'device:walkie' && settings?.().sound));
   settingsForDemo.vibrateOff = true;
   const reader = createReader({ story: demo, names: resolveNames(demo, {}), game: newGame(demo),
     settings: settingsForDemo, onMenu: () => {}, onEnding: () => false,
