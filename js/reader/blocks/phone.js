@@ -82,7 +82,7 @@ export function drawPhone(block, ctx) {
     el('div', { class: 'vp-status', 'aria-hidden': 'true' },
       el('span', { class: 'vp-time', text: time }),
       el('span', { class: 'vp-icons' }, ['light', 'dark'].map((tone) =>
-        el('span', { class: `vp-status-${tone}` }, smartGlyph(`signal-${tone}`), smartGlyph(`battery-${tone}`)))),
+        el('span', { class: `vp-status-${tone}` }, el('i', { class: 'vp-wifi' }), smartGlyph(`signal-${tone}`), smartGlyph(`battery-${tone}`)))),
     ),
     screen,
     el('div', { class: 'vp-indicator', 'aria-hidden': 'true' }),
@@ -197,7 +197,7 @@ export function drawPhone(block, ctx) {
     }
     if (!code) {
       if (showArrivals) view.classList.add('vp-alert-lock');
-      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '⌃ 눌러서 열기', onclick: () => {
+      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '화면 열기', onclick: () => {
         show(showArrivals && hasPin ? lockScreen() : homeScreen());
         if (showArrivals) focus();
       } }));

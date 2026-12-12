@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#202748"/><stop offset=".58" stop-color="#121c39"/><stop offset="1" stop-color="#080f25"/></linearGradient>
+    <linearGradient id="ribbon" x1=".1" y1=".1" x2=".8" y2="1"><stop stop-color="#444976"/><stop offset=".38" stop-color="#827fb7"/><stop offset=".54" stop-color="#6663a0"/><stop offset=".78" stop-color="#313e78"/><stop offset="1" stop-color="#141e3c"/></linearGradient>
+    <linearGradient id="edge" x1="1" y1="0" x2=".1" y2="1"><stop stop-color="#101d37"/><stop offset=".44" stop-color="#283557"/><stop offset=".66" stop-color="#6574ad"/><stop offset=".75" stop-color="#7e8bbf"/><stop offset="1" stop-color="#293553"/></linearGradient>
+    <radialGradient id="glow" cx=".12" cy=".45" r=".88"><stop stop-color="#d0bded" stop-opacity=".34"/><stop offset=".72" stop-color="#716caf" stop-opacity=".15"/><stop offset="1" stop-color="#1c2854" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#080f22" stop-opacity=".36"/><stop offset=".46" stop-color="#081224" stop-opacity=".01"/><stop offset="1" stop-color="#090d1d" stop-opacity=".4"/></linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".78" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#base)" d="M0 0h360v760H0z"/>
+  <path fill="url(#ribbon)" d="M-70 508C89 492 96 296 207 232c58-34 116-40 168-77l31 131c-80 17-143 30-195 110C143 501 75 617-53 671z"/>
+  <path fill="url(#glow)" d="M-65 506C90 484 98 299 208 229c60-39 128-36 169-80l22 114c-80 13-154 42-197 117C140 491 40 632-71 654z"/>
+  <path fill="url(#edge)" d="M-58 698c110 3 202-108 258-210 54-99 125-154 201-159l14 125c-85-4-119 48-162 109C191 652 106 730 40 767H-58z"/>
+  <path d="M-55 704c103-2 193-94 254-204 51-91 113-150 199-161" fill="none" stroke="#c3c5ec" stroke-opacity=".16"/>
+  <path fill="url(#shade)" d="M0 0h360v760H0z"/>
+  <path opacity=".07" filter="url(#grain)" d="M0 0h360v760H0z"/>
+</svg>

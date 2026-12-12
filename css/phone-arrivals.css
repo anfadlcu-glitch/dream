@@ -13,14 +13,14 @@
 .vp-off-exit { flex:none; min-height:44px; border:0; color:var(--sp-home-quiet); background:transparent; font:inherit; font-size:.76rem; cursor:pointer; }
 /* Overlay only: the existing lock view does not move when notifications arrive. */
 .vp-device .vp-live-alerts {
-  position:absolute; z-index:2; inset-inline:clamp(11px,5%,20px); bottom:67px; max-height:47%;
+  position:absolute; z-index:2; inset-inline:clamp(11px,5%,20px); bottom:72px; max-height:47%;
   display:flex; flex-direction:column; gap:6px; padding:2px 0 4px;
   overflow:auto; scrollbar-width:none; overscroll-behavior:contain; pointer-events:none;
 }
 .vp-device .vp-live-alert {
   pointer-events:auto; flex:none; display:grid; grid-template-columns:28px minmax(0,1fr) auto;
-  align-items:center; column-gap:8px; width:100%; box-sizing:border-box; min-height:52px; padding:7px 9px;
-  color:var(--color-phone-live-ink); border:1px solid var(--color-phone-live-border); border-radius:15px;
+  align-items:center; column-gap:9px; width:100%; box-sizing:border-box; min-height:52px; padding:7px 9px;
+  color:var(--color-phone-live-ink); border:1px solid var(--color-phone-live-border); border-radius:18px;
   background:var(--color-phone-live-glass); -webkit-backdrop-filter:blur(18px) saturate(1.25); backdrop-filter:blur(18px) saturate(1.25);
   text-align:start; font:inherit; box-shadow:0 2px 8px var(--color-phone-live-shadow); cursor:pointer;
   animation:vp-new-alert .22s cubic-bezier(.2,.65,.34,1) both;

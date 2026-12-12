@@ -1,4 +1,4 @@
-/* The graphite handset is separate from the folding phone and desktop. */
+/* DREAM smartphone: flat brushed-metal rails and a centered punch-hole. */
 .phone-backdrop.vp-device-backdrop {
   align-items: center;
   padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom));
@@ -8,11 +8,11 @@
   position: relative;
   box-sizing: border-box;
   width: min(348px, 100%);
-  padding: 7px;
+  padding: 4px;
   border: 1px solid var(--sp-shell-edge);
-  border-radius: 37px;
+  border-radius: 27px;
   background: linear-gradient(164deg, var(--sp-shell), var(--sp-shell-end));
-  box-shadow: 0 10px 28px var(--sp-shell-shadow);
+  box-shadow: inset 0 1px 1px var(--sp-metal-shine), 0 14px 35px var(--sp-system-shadow);
   animation: ph-in .26s ease both;
 }
 .vp-device-frame::before, .vp-device-frame::after {
@@ -25,19 +25,19 @@
   background: var(--sp-side-key);
   pointer-events: none;
 }
-.vp-device-frame::before { left: -3px; }
-.vp-device-frame::after { right: -3px; top: 26%; }
+.vp-device-frame::before { right: -3px; top: 19%; height: 10%; }
+.vp-device-frame::after { right: -3px; top: 32%; height: 5.5%; }
 .phone-sheet.vp-device {
   width: 100%;
   height: min(640px, calc(100vh - 37px));
   height: min(640px, calc(100dvh - 37px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   border: 1px solid var(--sp-glass-edge);
-  border-radius: 29px;
+  border-radius: 23px;
   box-sizing: border-box;
   background: linear-gradient(162deg, var(--sp-home-start), var(--sp-home-end));
   color: var(--sp-home-ink);
   font-family: var(--font-sans);
-  box-shadow: 0 0 0 2px var(--sp-glass);
+  box-shadow: 0 0 0 1px var(--sp-glass);
   animation: none;
 }
 .vp-device.vp-wall-dusk { background: var(--phone-wall-dusk); }
@@ -48,38 +48,41 @@
 .vp-device[data-view='pin'], .vp-device[data-view='app'] { background: var(--sp-paper); color: var(--sp-text); }
 .vp-device::before { background: none; }
 .vp-device.vp-wall-night[data-view='home']::before, .vp-device.vp-wall-night[data-view='lock']::before {
-  background: url('../assets/smartphone/glow.svg') no-repeat right -4px top 12% / 84% auto;
+  background: url('../assets/smartphone/aurora.svg') center / cover no-repeat;
 }
 .vp-device:not(.vp-wall-night):is([data-view='home'],[data-view='lock'])::before { background: var(--color-phone-shade); }
 .vp-device .vp-camera {
   position: absolute;
   z-index: 1;
-  top: 12px;
+  top: 10px;
   left: 50%;
-  width: 54px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   margin: 0;
   transform: translateX(-50%);
   border-radius: var(--radius-pill);
-  background: var(--sp-camera);
+  background: radial-gradient(circle at 43% 35%, var(--sp-lens), var(--sp-camera) 47%);
+  box-shadow: 0 0 0 1px var(--sp-glass);
   pointer-events: none;
 }
-.vp-device .vp-status { flex: none; min-height: 42px; box-sizing: border-box; padding: 7px 19px 0; font-size: .75rem; }
+.vp-device .vp-status { flex: none; min-height: 34px; box-sizing: border-box; padding: 3px 16px 0; font-size: .71rem; }
 .vp-device .vp-icons { gap: 5px; }
 .vp-device img.vp-design-icon { display: block; object-fit: contain; flex-shrink: 0; pointer-events: none; }
 .vp-device .vp-status-light, .vp-device .vp-status-dark { display: flex; align-items: center; gap: 4px; }
 .vp-device .vp-status-dark,
 .vp-device:is([data-view='pin'], [data-view='app']) .vp-status-light { display: none; }
 .vp-device:is([data-view='pin'], [data-view='app']) .vp-status-dark { display: flex; }
-.vp-device .vp-status .vp-design-icon { width: 15px; height: 15px; }
+.vp-device .vp-status .vp-design-icon { width: 14px; height: 14px; }
+.vp-device .vp-status .vp-wifi { width: 12px; height: 12px; }
 .vp-device .vp-indicator { flex: none; height: 13px; display: grid; place-items: center; pointer-events: none; }
-.vp-device .vp-indicator::after { content: ''; width: 27%; height: 3px; border-radius: var(--radius-pill); background: currentColor; opacity: .86; }
+.vp-device .vp-indicator::after { content: ''; width: 28%; height: 3px; border-radius: var(--radius-pill); background: currentColor; opacity: .86; }
 .vp-device:is([data-view='app'],[data-view='pin']) .vp-indicator { color: var(--sp-bottom-ink); }
 
 /* Wallpaper, clock, and app dock */
 .vp-device .vp-home, .vp-device .vp-lock { padding: 10px clamp(11px, 5%, 20px) 0; overflow: auto; scrollbar-width: thin; }
 .vp-device .vp-home { color: var(--sp-home-ink); }
-.vp-device .vp-lock:not(.vp-pin-lock) { align-items: stretch; }
+.vp-device .vp-lock:not(.vp-pin-lock) { align-items: stretch; text-align: center; padding-top: clamp(24px,8vh,67px); }
+.vp-device .vp-lock:not(.vp-pin-lock) .vp-clock { font: 660 clamp(2.8rem,17.6vw,4.6rem)/.99 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -.075em; margin: 3px 0 18px; text-shadow:0 2px 18px var(--sp-system-shadow); }
 .vp-device .vp-home .vp-date, .vp-device .vp-lock:not(.vp-pin-lock) .vp-date {
   margin: 5px 0 4px; min-height: 0; color: var(--sp-home-quiet); font-size: .82rem;
 }
@@ -95,7 +98,7 @@
 .vp-device .vp-grid { flex: 1 0 auto; min-height: 0; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: center; gap: 10px 7px; }
 .vp-device .vp-grid:empty { flex: 1 1 auto; }
 .vp-device .vp-app { width: 100%; min-width: 0; min-height: 44px; gap: 4px; padding: 3px 2px; color: var(--sp-home-ink); }
-.vp-device .vp-app-icon { width: 48px; height: 48px; border-radius: 13px; box-shadow: none; }
+.vp-device .vp-app-icon { width: 47px; height: 47px; border-radius: 17px; box-shadow: inset 0 1px 0 var(--sp-metal-shine), 0 3px 8px var(--sp-shell-shadow); }
 .vp-device .vp-app-icon > img { width: 24px; height: 24px; }
 .vp-device .vp-app-messages .vp-app-icon { background: var(--sp-messages); }
 .vp-device .vp-app-call .vp-app-icon { background: var(--sp-call); }
@@ -111,7 +114,8 @@
   flex: none;
   padding: 9px 4px 5px;
   margin: 9px 0 0;
-  border-radius: 17px;
+  border-radius: 24px;
+  border: 1px solid var(--sp-system-glass-border);
   background: var(--sp-dock);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
@@ -125,7 +129,7 @@
   font-size: .85rem; font-weight: 600; box-shadow: none;
 }
 .vp-device .vp-return { background: transparent; }
-.vp-device .vp-unlock { margin-top: auto; margin-bottom: 4px; }
+.vp-device .vp-unlock { align-self:center; width:auto; min-width:132px; padding:0 18px; margin-top:auto; margin-bottom:7px; border:1px solid var(--sp-system-glass-border); border-radius:var(--radius-pill); }
 .vp-device .vp-banner {
   box-sizing: border-box;
   padding: 9px 12px;
@@ -133,13 +137,14 @@
   border-color: var(--sp-alert-rule);
   border-radius: 13px;
   background: var(--sp-alert);
-  color: var(--sp-text);
+  color: var(--sp-home-ink);
+  text-align:start;
   box-shadow: 0 5px 13px var(--sp-shell-shadow);
   overflow-wrap: anywhere;
 }
 .vp-device .vp-banner-app {
   display: flex; align-items: center; gap: 6px;
-  color: var(--sp-accent); font-size: .72rem;
+  color: var(--sp-home-ink); font-size: .72rem;
 }
 .vp-device .vp-banner-app img { width: 13px; height: 13px; }
 .vp-device .vp-banner-text { font-size: .88rem; }
@@ -151,7 +156,7 @@
 }
 .vp-device .vp-lock-title {
   flex: none; box-sizing: border-box; width: calc(100% + 2 * clamp(11px, 5%, 20px));
-  padding: 9px 8px; margin: -10px 0 7px; font-size: .9rem; font-weight: 700;
+  padding: 12px 8px; margin: -10px 0 8px; font-size: 1.1rem; font-weight: 700;
 }
 .vp-device .vp-pin-lock .vp-date { min-height: 0; margin: 4px 0; color: var(--sp-secondary); font-size: .75rem; }
 .vp-device .vp-pin-lock .vp-clock { font-size: 1.03rem; margin: 0 0 4px; }
@@ -161,7 +166,7 @@
 .vp-device .vp-dots {
   box-sizing: border-box; width: 100%; min-height: 33px; padding: 6px;
   align-items: center; justify-content: center; flex-wrap: wrap;
-  border-radius: 7px; gap: 9px; border: 1px solid var(--sp-rule); background: var(--sp-paper-white);
+  border-radius: var(--radius-pill); gap: 9px; border: 0; background: transparent;
   margin-bottom: 10px;
 }
 .vp-device .vp-dots i { width: 9px; height: 9px; border-color: var(--sp-secondary); }
@@ -171,8 +176,8 @@
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin-bottom: 10px;
 }
 .vp-device .vp-key {
-  width: auto; height: 44px; box-sizing: border-box;
-  border: 1px solid var(--sp-rule); border-radius: 6px;
+  width: auto; height: 52px; box-sizing: border-box;
+  border: 1px solid var(--sp-rule); border-radius: var(--radius-pill);
   background: var(--sp-paper-white); color: var(--sp-text);
   font: 700 .99rem/1 var(--font-sans);
   -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -184,16 +189,16 @@
 .vp-device .vp-appview { margin: 0; background: var(--sp-paper); color: var(--sp-text); border-radius: 0; }
 .vp-device .vp-nav { flex: none; padding: 0; box-sizing: border-box; }
 .vp-device .vp-back {
-  position: relative; width: 100%; min-height: 44px;
-  display: grid; place-items: center; padding: 5px 38px;
-  color: var(--sp-text); font-size: .94rem; overflow-wrap: anywhere;
+  position: relative; width: 100%; min-height: 52px;
+  display: grid; align-items:center; justify-items:start; padding: 5px 42px;
+  color: var(--sp-text); font-size: 1.03rem; font-weight: 700; text-align:start; overflow-wrap: anywhere;
 }
 .vp-device .vp-back img { position: absolute; left: 13px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); }
 .vp-device .vp-app-body { padding: 12px clamp(10px,5%,17px); min-height: 0; scrollbar-width: thin; font-size: .94rem; }
 .vp-device .vp-app-body :is(.vp-empty,.vp-chat-with,.vp-list small,figcaption,.vp-voice-text) { color: var(--sp-secondary); }
 .vp-device .vp-chat { gap: 10px; }
 .vp-device .vp-chat-with { color: var(--sp-text); margin: 2px 0 4px; }
-.vp-device .vp-bubble { max-width: 86%; line-height: 1.55; border: 1px solid var(--sp-rule); background: var(--sp-paper-white); color: var(--sp-text); border-radius: 11px; overflow-wrap: anywhere; }
+.vp-device .vp-bubble { max-width: 86%; line-height: 1.55; border: 1px solid var(--sp-rule); background: var(--sp-paper-white); color: var(--sp-text); border-radius: 16px; overflow-wrap: anywhere; }
 .vp-device .vp-bubble.mine { background: var(--sp-chat-mine); border-color: var(--sp-chat-mine); color: var(--sp-text); }
 .vp-device .vp-list li { border-bottom-color: var(--sp-rule); padding-block: 11px; }
 .vp-device .vp-body-call .vp-list li {
@@ -207,7 +212,7 @@
 .vp-device .vp-li-icon img { width: 16px; height: 16px; }
 .vp-device .vp-body-call .vp-li-main { overflow-wrap: anywhere; }
 .vp-device .vp-list li.missed .vp-li-main { color: var(--sp-accent); }
-.vp-device .vp-note { background: var(--sp-note); border-radius: 6px; padding: 10px; min-height: 155px; }
+.vp-device .vp-note { background: var(--sp-note); border-radius: 16px; padding: 15px; min-height: 155px; }
 .vp-device .vp-note h3 { font-size: 1.02rem; overflow-wrap: anywhere; }
 .vp-device .vp-note-text {
   color: var(--sp-note-ink); line-height: 1.8; overflow-wrap: anywhere;
@@ -216,7 +221,7 @@
 }
 .vp-device .vp-gallery { gap: 11px 8px; }
 .vp-device .vp-photo { min-width: 0; }
-.vp-device .vp-photo-img { width: 100%; height: auto; aspect-ratio: auto; display: block; border-radius: 5px; }
+.vp-device .vp-photo-img { width: 100%; height: auto; aspect-ratio: auto; display: block; border-radius: 11px; }
 .vp-device .vp-photo figcaption { margin-top: 3px; overflow-wrap: anywhere; }
 .vp-device .vp-feed { gap: 0; }
 .vp-device .vp-post { position: relative; padding: 8px 2px 10px 24px; background: transparent; border: 0; border-bottom: 1px solid var(--sp-rule); border-radius: 0; overflow-wrap: anywhere; }
@@ -239,7 +244,7 @@
 .vp-device .vp-play img { width: 15px; height: 15px; }
 .vp-device .vp-voice-text { grid-column: 1 / -1; margin: 2px 0 5px; padding: 8px; border-radius: 6px; background: var(--sp-transcript); overflow-wrap: anywhere; }
 .vp-device .vp-voice-text[hidden] { display: none; }
-.vp-device :is(.vp-app,.vp-back,.vp-key,.vp-play,.vp-unlock,.vp-return):focus-visible { outline: 2px solid var(--sp-accent); outline-offset: -2px; }
+.vp-device :is(.vp-app,.vp-back,.vp-key,.vp-play,.vp-unlock,.vp-return):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 @media (max-height: 530px) {
   .vp-device .vp-home .vp-clock { font-size: 2.2rem; }
   .vp-device .vp-grid { align-content: start; }
