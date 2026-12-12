@@ -2,7 +2,7 @@
 import { el } from '../dom.js';
 import { playGl } from '../gl/runtime.js?v=gl12';
 import { paper3dOk, clipOf } from '../gl/paper3d.js?v=p3i';
-import { snapPage } from '../gl/fx.js?v=fate1';
+import { snapPage } from '../gl/fx.js?v=meteor1';
 import { tearFilm } from '../gl/props3d-b.js?v=six3';
 
 const BLINK_MS = 260;

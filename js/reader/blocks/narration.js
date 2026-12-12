@@ -3,12 +3,12 @@
 // fx: 'type' | 'blood' | 'window' → [타자]·[피]·[창문] 글자 연출
 // 여러 줄 문단은 '한 줄씩' 읽기에서 탭할 때마다 한 줄씩 나타나요 (ctx.later)
 import { playGl } from '../gl/runtime.js?v=gl12';
-import { bloodDrips } from '../gl/fx.js?v=fate1';
+import { bloodDrips } from '../gl/fx.js?v=meteor1';
 import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
-import { drawEffect } from './effect.js?v=fate1';
+import { drawEffect } from './effect.js?v=meteor1';
 import { blackoutTiming } from '../../engine/blackout.js';
-import { officialDoc } from './desktop.js?v=look1';
+import { officialDoc } from './desktop.js?v=meteor1';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };

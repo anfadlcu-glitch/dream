@@ -1,6 +1,6 @@
 import { el } from '../../reader/dom.js';
 import { formatDate } from '../ui.js';
-import { importWork } from '../works.js?v=look1';
+import { importWork } from '../works.js?v=meteor1';
 
 export const MAX_WRITER_JSON = 5 * 1024 * 1024;
 const SIZE_ERROR = '5MB 이하의 작품 JSON을 불러올 수 있어요.';

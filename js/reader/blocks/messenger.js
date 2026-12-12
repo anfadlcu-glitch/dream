@@ -11,7 +11,7 @@
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
 import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
-import { MESSENGER_LOOK } from '../../engine/story.js?v=look1';
+import { MESSENGER_LOOK } from '../../engine/story.js?v=meteor1';
 
 export const HESITATE_MS = 1200;
 

@@ -4,7 +4,7 @@ import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
  * 세이브에 들어가지만 엔딩 도감이나 다른 저장점, 사진 데이터는 복제하지 않습니다.
  */
 import { evaluate, variablesInCondition } from './conditions.js';
-import { blockOptions, isPausing, visibleOptions } from './player.js?v=look1';
+import { blockOptions, isPausing, visibleOptions } from './player.js?v=meteor1';
 import { readTapScore } from './tapscore.js';
 import { linkMatchClock, readMatchClock } from './matchclock.js';
 import { applyEffects } from './state.js';

@@ -10,7 +10,7 @@
 /**
  * kind: particle(떨어지거나 떠오르는 입자) · layer(화면 위 덮개) · stage(화면 전체 움직임) · buzz(휴대폰 진동)
  * color: 색을 바꿀 수 있음 · ms: 기본 길이 (길이를 바꿀 수 있으면 숫자) · glyph: 기본 모양
- * @type {ReadonlyArray<{ id: string, words: string[], desc: string, kind: 'particle'|'layer'|'stage'|'buzz', color?: boolean, ms?: number, glyph?: string }>}
+ * @type {ReadonlyArray<{ id: string, words: string[], desc: string, kind: 'particle'|'layer'|'stage'|'buzz', color?: boolean, ms?: number, glyph?: string, scale?: boolean }>}
  */
 export const SCREEN_FX = Object.freeze([
   { id: 'rain', words: ['비', '빗줄기'], desc: '빗줄기가 비스듬히 내려요', kind: 'particle', color: true, ms: 3600 },
@@ -37,6 +37,7 @@ export const SCREEN_FX = Object.freeze([
   { id: 'static', words: ['노이즈', '지지직'], desc: 'TV처럼 지지직거려요', kind: 'layer' },
   { id: 'siren', words: ['사이렌'], desc: '빨강·파랑이 깜빡여요', kind: 'layer' },
   { id: 'crack', words: ['유리깨짐', '금감'], desc: '화면에 금이 가요', kind: 'layer' },
+  { id: 'meteor', words: ['운석', '운석낙하'], desc: '운석이 떨어져 글에 구멍을 뚫어요 (그 글이 끝날 때까지 남아요)', kind: 'layer', scale: true },
   { id: 'zoom', words: ['쿵', '확대'], desc: '화면이 쿵 다가와요', kind: 'stage' },
   { id: 'dizzy', words: ['어지러움'], desc: '흐려지고 기울어요', kind: 'stage' },
   { id: 'quake', words: ['지진'], desc: '크게 흔들려요', kind: 'stage' },
@@ -55,6 +56,6 @@ export const screenFx = (id) => byId.get(id) ?? null;
 export function screenFxOptions(fx) {
   if (!fx) return [];
   return /** @type {Array<'color'|'ms'|'glyph'|'amount'|'scale'>} */ ([
-    ...(fx.color ? ['color'] : []), ...(fx.ms ? ['ms'] : []), ...(fx.kind === 'particle' ? ['glyph', 'amount', 'scale'] : []),
+    ...(fx.color ? ['color'] : []), ...(fx.ms ? ['ms'] : []), ...(fx.kind === 'particle' ? ['glyph', 'amount', 'scale'] : fx.scale ? ['scale'] : []),
   ]);
 }

@@ -2,7 +2,7 @@
 import { el } from '../../reader/dom.js';
 import { smallButton } from '../ui.js';
 import { draftReadingStory, installmentMode } from '../../engine/series.js?v=proseserial1';
-import { checkStory } from '../../engine/check.js?v=look1';
+import { checkStory } from '../../engine/check.js?v=meteor1';
 
 export function checkView(ctx) {
   const story = draftReadingStory(ctx.story, ctx.storage);

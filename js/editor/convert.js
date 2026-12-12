@@ -10,7 +10,7 @@
  * 메신저 이름이 '나'이거나 드림주 이름표({이름} 등)면 독자 본인의 메시지가 돼요.
  * 캐릭터 시트에 없는 이름이 나오면 새 캐릭터를 만들어 줍니다.
  */
-import { uniqueId, PALETTE } from './model.js?v=look1';
+import { uniqueId, PALETTE } from './model.js?v=meteor1';
 
 const QUOTES = [
   ['"', '"'], ['“', '”'], ['「', '」'], ['『', '』'], ["'", "'"], ['‘', '’'],

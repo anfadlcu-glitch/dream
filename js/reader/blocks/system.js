@@ -1,8 +1,8 @@
 // 시스템창: 상태창(status) / 알림(alert) / 퀘스트(quest) / 경고(warning)
 // display: 'inline'(기본, 글 사이에 뜸) / 'popup'(화면 가운데 팝업 + 안쪽 버튼, 눌러야 넘어감)
 import { el } from '../dom.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js?v=look1';
-import { visibleOptions } from '../../engine/player.js?v=look1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js?v=meteor1';
+import { visibleOptions } from '../../engine/player.js?v=meteor1';
 
 const DEFAULT_TITLES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const ICONS = { status: '▣', alert: '🔔', quest: '❖', warning: '⚠' };

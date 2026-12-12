@@ -1207,6 +1207,22 @@
   --color-turntable-vinyl: #111114;
   --color-turntable-groove: #2a2a30;
   --color-turntable-led: #ff4d4d;
+  /* 운석: 돌·불꽃·구멍 */
+  --color-meteor-rock: #5a4f48;
+  --color-meteor-rock-dark: #1d1917;
+  --color-meteor-lava: #ff5a12;
+  --color-meteor-ember: #ff7a1a;
+  --color-meteor-ember-hot: #ffe3a1;
+  --color-meteor-ember-glow: rgba(255, 110, 30, 0.45);
+  --color-meteor-flash: rgba(255, 238, 200, 0.95);
+  --color-meteor-ash: #4a3a32;
+  --color-meteor-smoke: #5c5752;
+  --color-meteor-void: #050407;
+  --color-meteor-void-edge: #1a120c;
+  --color-meteor-rim: #2a1a10;
+  --color-meteor-char: rgba(28, 16, 8, 0.88);
+  --color-meteor-char-soft: rgba(60, 36, 18, 0.32);
+  --color-meteor-speck: #c9b8ff;
 }
 
 /* =========================================================

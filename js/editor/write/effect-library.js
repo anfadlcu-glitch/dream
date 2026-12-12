@@ -12,8 +12,8 @@ import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
-import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=arrivals1';
+import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
+import { cardArt } from './card-art.js?v=meteor1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -74,7 +74,10 @@ export const EFFECTS = [
   // [효과: 이름] 날씨 입자·덮개·흔들림 (진동은 글 없이)
   ...SCREEN_FX.map((fx) => ({
     id: `effect:${fx.id}`, label: fx.words[0], desc: fx.desc, category: 'screen', screenWord: fx.words[0],
-    forms: [{ label: '예시 넣기', lines: [fx.kind === 'buzz' ? `[효과: ${fx.words[0]}]` : `[효과: ${fx.words[0]}] ${SCREEN_FX_SAMPLE[fx.kind]}`] }],
+    forms: fx.id === 'meteor'
+      ? [{ label: '보통', lines: ['[효과: 운석] 하늘에서 무언가가 떨어졌다.'] }, { label: '작게', lines: ['[효과: 운석 | 작게] 작은 조각이 날아들었다.'] },
+        { label: '크게', lines: ['[효과: 운석 | 크게] 쾅.'] }, { label: '아주 크게', lines: ['[효과: 운석 | 아주 크게] 세상이 무너지는 소리가 났다.'] }]
+      : [{ label: '예시 넣기', lines: [fx.kind === 'buzz' ? `[효과: ${fx.words[0]}]` : `[효과: ${fx.words[0]}] ${SCREEN_FX_SAMPLE[fx.kind]}`] }],
   })),
   ...CUT_PRESETS.map(({ id, label, desc, example, fresh }) => ({
     id: `cut:${id}`, label, desc, fresh, category: 'screen', cut: id === 'date' ? null : label,

@@ -54,6 +54,7 @@ const ART = {
   'effect:static': ['w', 'n', '#3a3a40', '#d8d8de', ''],
   'effect:siren': ['w', 'r', '#ff3b3b', '#3e7bfa', ''],
   'effect:crack': ['w', 'x', '#dfe6ee', '#3a4250', ''],
+  'effect:meteor': ['s', '☄', NIGHT, '#ff7a1a'],
   // ── 흔들림 ──
   'effect:zoom': ['t', 'zoom', MIST, '#2b2733', '쿵!'],
   'effect:dizzy': ['t', 'dizzy', '#f1ecf7', '#4b3f66', '어지러워'],

@@ -17,7 +17,7 @@
  */
 import { el } from '../dom.js';
 import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=2';
-import { phoneMemoryApps } from '../../engine/player.js?v=look1';
+import { phoneMemoryApps } from '../../engine/player.js?v=meteor1';
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 

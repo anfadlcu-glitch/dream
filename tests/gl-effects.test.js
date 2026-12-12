@@ -275,3 +275,28 @@ test('넘김 점수판: 쇠파이프 받침대 + 이름판 + 링에 걸린 숫�
   const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
   for (const name of new Set([...css.matchAll(/var\((--color-flipboard-[a-z0-9-]+)\)/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
 });
+
+test('운석: [효과: 운석 | 크게] → 글에 구멍 (글이 끝날 때까지 남음), 크기 4단계, 못 쓰면 CSS 빛줄기', async () => {
+  const { parseStory } = await import('../js/editor/parser.js');
+  const { prepareStory } = await import('../js/engine/story.js');
+  const blocks = (src) => Object.values(prepareStory(parseStory(`# 1\n${src}`).story).story.scenes)[0].blocks;
+  const [a] = blocks('[효과: 운석 | 크게] 쾅.');
+  assert.equal(a.screenFx, 'meteor');
+  assert.equal(a.screenScale, 1.5);
+  assert.equal(blocks('[효과: 운석] 쾅.')[0].screenScale, undefined);
+  assert.equal(blocks('[효과: 운석 | 아주 크게]')[0].screenScale, 2);
+  assert.ok(isGlBlock({ type: 'narration', screenFx: 'meteor' }));
+  const src = readFileSync(new URL('../js/reader/gl/meteor3d.js', import.meta.url), 'utf8');
+  const dom = readFileSync(new URL('../js/reader/blocks/meteor.js', import.meta.url), 'utf8');
+  for (const s of [src, dom]) assert.doesNotMatch(s, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, '색은 토큰에서만');
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set([...`${src}${dom}`.matchAll(/'(--color-[a-z0-9-]+)'/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
+  // 구멍은 본문(stage)에 붙어서 같이 스크롤 · 누르기는 통과 · 단추는 구멍 위
+  assert.match(dom, /stage\.append\(hole\)/);
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  assert.match(css, /\.mt-hole \{[^}]*pointer-events: none/);
+  assert.ok(css.includes('.mt-host :is(button, a, input, textarea, select)'));
+  // three.js가 안 되면 CSS 빛줄기, 탭으로 넘겨도 구멍은 돌이 닿을 때
+  assert.match(dom, /if \(!gl\) \{/);
+  assert.match(dom, /setTimeout\(done, gl \? FLY_MS \+ 2000 : FLY_MS\)/);
+});

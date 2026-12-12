@@ -1407,6 +1407,22 @@ p.fmt-anim-wave { display: block; }
 .mu-deck { display: none; }
 .b-music.mu-3d .mu-deck { display: block; height: 150px; margin: -4px 0 10px; }
 .b-music.mu-3d .mu-disc { display: none; }
+/* 운석 구멍: 본문에 붙어 같이 스크롤, 글이 끝날 때까지 남아요. 누르기는 아래 글로 통과 */
+.mt-host { position: relative; }
+.mt-hole { position: absolute; left: var(--mt-x); top: var(--mt-y); width: var(--mt-size); height: var(--mt-size); z-index: 3; pointer-events: none; }
+.mt-hole canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mt-host :is(button, a, input, textarea, select) { position: relative; z-index: 4; } /* 단추는 구멍 위로 */
+.mt-hole .mt-base { animation: mt-punch 0.28s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.mt-hole .mt-ember { mix-blend-mode: screen; animation: mt-cool 4.5s ease-out both; }
+@keyframes mt-punch { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mt-cool { 0% { opacity: 1; filter: brightness(1.6); } 30% { opacity: 0.95; } 100% { opacity: 0.32; filter: brightness(0.75); } }
+/* three.js가 안 될 때: 빛줄기가 비스듬히 내리꽂혀요 */
+.mt-streak { position: fixed; z-index: 60; left: var(--mt-x); top: var(--mt-y); width: 6px; height: 60vh; margin-left: -3px; pointer-events: none;
+  transform-origin: 50% 100%; transform: translateY(-100%) rotate(35deg); border-radius: 999px;
+  background: linear-gradient(to bottom, transparent, var(--color-meteor-ember) 70%, var(--color-meteor-ember-hot));
+  box-shadow: 0 0 18px var(--color-meteor-ember-glow); animation: mt-streak 0.85s cubic-bezier(0.6, 0, 1, 0.6) both; }
+@keyframes mt-streak { from { clip-path: inset(0 0 100% 0); } 85% { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(100% 0 0 0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mt-hole .mt-base, .mt-hole .mt-ember { animation: none; } .mt-hole .mt-ember { opacity: 0.32; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes progress { from { width: 0; } to { width: 60%; } }
 

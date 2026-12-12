@@ -11,7 +11,7 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
-import { cleanAmbient } from './ambient.js';
+import { cleanAmbient } from './ambient.js?v=meteor1';
 import { cleanNarrationBox } from './narration-box.js?v=1';
 import { blackoutHold } from './blackout.js';
 import { normalizePostitNote } from './postit.js';
@@ -32,7 +32,7 @@ import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-e
 import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale } from './effect-options.js';
-import { screenFx } from './screen-fx.js';
+import { screenFx } from './screen-fx.js?v=meteor1';
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
@@ -198,6 +198,8 @@ export const EFFECTS = [
   'static', 'siren', 'spotlight', 'crack', 'blush', 'bloom',
   // 5버전
   'stars', 'bubbles', 'ash', 'flicker', 'quake', 'ripple', 'ink', 'rewind',
+  // 운석: 글에 구멍 (그 글이 끝날 때까지 남음)
+  'meteor',
   ...CINEMATIC_EFFECTS.map(({ id }) => id),
   ...SCENE_MODE_EFFECTS.map(({ id }) => id),
 ];
@@ -410,7 +412,7 @@ export function prepareStory(raw) {
       for (const [key, check, ok] of [
         ['screenColor', fxColor, (cinematicHere && cinematicHere.id !== 'cctv-skip') || fxHere?.color],
         ['screenMs', fxMs, cinematicHere || fxHere?.ms],
-        ['screenGlyph', fxGlyph, particleHere], ['screenAmount', fxAmount, particleHere], ['screenScale', fxScale, particleHere],
+        ['screenGlyph', fxGlyph, particleHere], ['screenAmount', fxAmount, particleHere], ['screenScale', fxScale, particleHere || fxHere?.scale],
         ['blackoutColor', fxColor, blackoutHere]]) {
         if (b[key] === undefined) continue;
         const value = ok ? check(b[key]) : null;

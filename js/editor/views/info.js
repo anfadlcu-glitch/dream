@@ -2,10 +2,10 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=look1';
-import { GENRE_INFO } from '../model.js?v=look1';
+import { THEMES } from '../../engine/story.js?v=meteor1';
+import { GENRE_INFO } from '../model.js?v=meteor1';
 import { fillText, resolveNames } from '../../engine/names.js';
-import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js';
+import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=meteor1';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },

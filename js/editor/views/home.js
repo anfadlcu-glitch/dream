@@ -1,7 +1,7 @@
 // 첫 화면: 내 작품 목록, 새 작품, 샘플로 연습, JSON 불러오기
 import { el, confirmButton } from '../../reader/dom.js';
 import { formatDate, fold, toast } from '../ui.js';
-import { listWorks, deleteWork } from '../works.js?v=look1';
+import { listWorks, deleteWork } from '../works.js?v=meteor1';
 
 export function homeView({ storage, onOpen, onNew, onSample, onImport, importOpen = false }) {
   const works = listWorks(storage);

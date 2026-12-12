@@ -7,7 +7,7 @@
  *   amount 밀도 배율 (조금 0.5 · 보통 1 · 많이 1.7 · 아주 많이 2.4 — [효과]의 '양'과 같은 이름)
  * 작품 정보 탭에서 켜고 끄며, 독자가 '연출 효과 끄기'를 켜면 나오지 않아요.
  */
-import { SCREEN_FX } from './screen-fx.js';
+import { SCREEN_FX } from './screen-fx.js?v=meteor1';
 import { FX_AMOUNTS } from './effect-options.js';
 
 export const AMBIENT_KINDS = Object.freeze(SCREEN_FX.filter(({ kind }) => kind === 'particle').map(({ id, words }) => ({ id, label: words[0] })));

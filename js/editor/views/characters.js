@@ -3,7 +3,7 @@ import { el, avatar, confirmButton } from '../../reader/dom.js?v=chatprofile1';
 import { usedImageIds } from '../../engine/image-assets.js?v=album1';
 import { encodeWriterImage, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 import { textInput, field, smallButton, toast } from '../ui.js';
-import { addCharacter, removeCharacter, characterUsage, addAffection } from '../model.js?v=look1';
+import { addCharacter, removeCharacter, characterUsage, addAffection } from '../model.js?v=meteor1';
 
 export function charactersView(ctx) {
   const story = ctx.story;

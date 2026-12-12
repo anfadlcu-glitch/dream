@@ -1,6 +1,6 @@
 // 엔딩 카드: 엔딩 제목·설명 + 도감 기록 + 다음 행동 버튼
 import { el } from '../dom.js';
-import { restoreReplayCheckpoint } from '../../engine/replay.js?v=look1';
+import { restoreReplayCheckpoint } from '../../engine/replay.js?v=meteor1';
 
 // 대문자 영어 대신 한국어 (독자가 바로 읽게)
 const KIND_LABELS = { true: '트루 엔딩', happy: '해피 엔딩', normal: '엔딩', bad: '배드 엔딩' };

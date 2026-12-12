@@ -5,9 +5,9 @@
  * 틀린 횟수는 잠금장치처럼 game.tries에 (새로고침해도 이어짐)
  */
 import { el } from '../dom.js';
-import { judgeDeduction } from '../../engine/player.js?v=look1';
-import { openBoard } from '../board.js?v=look1';
-import { evidenceList, earnedEvidenceNames } from '../../engine/story.js?v=look1';
+import { judgeDeduction } from '../../engine/player.js?v=meteor1';
+import { openBoard } from '../board.js?v=meteor1';
+import { evidenceList, earnedEvidenceNames } from '../../engine/story.js?v=meteor1';
 
 const PARTIAL = '방향은 맞아. 하지만 아직 이어야 할 증거가 더 있다.';
 const WRONG = '연결이 맞지 않는다. 다시 생각해 보자.';
