@@ -1234,6 +1234,40 @@
   --color-meteor-char: rgba(28, 16, 8, 0.88);
   --color-meteor-char-soft: rgba(60, 36, 18, 0.32);
   --color-meteor-speck: #c9b8ff;
+  /* 게임 방송 화면 + 실시간 채팅 (밝은·어두운 모드 모두 어두운 방송 앱 화면) */
+  --color-live-bg: #18181b;
+  --color-live-panel: #1f1f23;
+  --color-live-line: #2f2f35;
+  --color-live-text: #efeff1;
+  --color-live-dim: #adadb8;
+  --color-live-red: #eb0400;
+  --color-live-accent: #a970ff;
+  --color-live-accent-soft: rgba(169, 112, 255, 0.18);
+  --color-live-scene: #f4f1ea;
+  --color-live-scene-shadow: rgba(0, 0, 0, 0.75);
+  --color-live-sub-bg: rgba(0, 0, 0, 0.62);
+  --color-live-stream-fun-1: #2a1f4d;
+  --color-live-stream-fun-2: #4b2a6e;
+  --color-live-stream-scary-1: #050607;
+  --color-live-stream-scary-2: #1b2422;
+  --color-live-stream-hype-1: #3a0d12;
+  --color-live-stream-hype-2: #7a2a0c;
+  --color-live-stream-calm-1: #12304a;
+  --color-live-stream-calm-2: #2b5d6b;
+  --color-live-scanline: rgba(255, 255, 255, 0.035);
+  --color-live-donate-bg: rgba(20, 20, 24, 0.9);
+  --color-live-donate-ring: #ffd25a;
+  --color-live-donate-row: rgba(255, 210, 90, 0.12);
+  --color-live-coin: #ffd25a;
+  --color-live-mine-bg: rgba(169, 112, 255, 0.16);
+  --color-live-nick-0: #ff7f7f;
+  --color-live-nick-1: #ffb35c;
+  --color-live-nick-2: #f5e15b;
+  --color-live-nick-3: #7be07b;
+  --color-live-nick-4: #5ed6e6;
+  --color-live-nick-5: #7fa8ff;
+  --color-live-nick-6: #c08cff;
+  --color-live-nick-7: #ff8ad4;
 }
 
 /* =========================================================

@@ -1,7 +1,7 @@
 // 엔딩 목록 (엔딩 도감에 나오는 순서)
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, field, iconButton } from '../ui.js';
-import { addEnding, endingUsage, moveItem } from '../model.js?v=meteor1';
+import { addEnding, endingUsage, moveItem } from '../model.js?v=live1';
 
 const KINDS = [
   { value: 'true', label: 'TRUE (진엔딩)' },

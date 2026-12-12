@@ -54,6 +54,8 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'note', 'crumple', 'ink',
   // 10버전: 게시판·포스트잇·앱 화면 — 게시판(익명/학교), 포스트잇, 중고거래, DM, 스토리, 배달
   'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'memory',
+  // 게임 방송: 방송 화면 + 실시간 채팅 (후원·투표·독자 채팅)
+  'live',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
   'callend', 'deduce',
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
@@ -110,6 +112,10 @@ export const STORY_BACKDROPS = ['night', 'rain', 'dusk', 'sea', 'snow', 'cafe', 
 export const MARKET_STATUSES = ['selling', 'reserved', 'sold'];
 /** 배달 단계 (독자가 새로고침할 때마다 한 칸씩) */
 export const DELIVERY_STEPS = ['주문 접수', '조리 중', '배달 출발', '도착'];
+/** 게임 방송 채팅 분위기: 웃김 / 공포 / 흥분 / 평온 (자동 군중 채팅이 이 분위기로 섞여요) */
+export const LIVE_MOODS = ['fun', 'scary', 'hype', 'calm'];
+export const LIVE_MOOD_WORDS = { 웃김: 'fun', 웃음: 'fun', 공포: 'scary', 무서움: 'scary', 흥분: 'hype', 열광: 'hype', 평온: 'calm', 잔잔: 'calm' };
+export const LIVE_LIMITS = { items: 160, channel: 40, title: 100, game: 40, nick: 20, text: 200, scene: 300 };
 /** 화면 블록에 넣을 수 있는 개수 */
 /** 안내문·벽보 카드: 머리말 / 모양 (old = 바랜 종이) */
 export const POSTER_LABELS = ['안내문', '벽보', '공지'];
@@ -723,7 +729,7 @@ export function prepareStory(raw) {
       if (block.type === 'ending' && !story.endings[block.endingId]) {
         warnings.push(`${where}: 엔딩 "${block.endingId}"이(가) endings에 없어요.`);
       }
-      if (block.type === 'story' && block.poll) {
+      if ((block.type === 'story' || block.type === 'live') && block.poll) {
         for (const opt of block.poll.options) for (const eff of opt.effects ?? []) {
           const name = eff?.set ?? eff?.add;
           if (!story.variables[name]) warnings.push(`${where} 투표: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
@@ -847,7 +853,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -1164,6 +1170,34 @@ function normalizeScreen(b) {
     if (!POSTER_STYLES.includes(b.style)) b.style = 'clean';
     b.title = str(b.title, 100);
     b.lines = (Array.isArray(b.lines) ? b.lines : []).filter((s) => typeof s === 'string').slice(0, L.lines).map((s) => str(s, 300));
+  }
+  if (b.type === 'live') {
+    const LL = LIVE_LIMITS;
+    b.channel = str(b.channel, LL.channel);
+    b.title = str(b.title, LL.title);
+    b.game = str(b.game, LL.game);
+    b.viewers = clampInt(b.viewers, 0, 99999999, 0);
+    if (!LIVE_MOODS.includes(b.mood)) b.mood = 'fun';
+    if (b.input !== true) delete b.input;
+    b.items = list(b.items, LL.items).map((it) => {
+      if (it.screen !== undefined) return { screen: str(it.screen, LL.scene) };
+      if (it.streamer !== undefined) return { streamer: str(it.streamer, LL.scene) };
+      if (it.donate === true) return { donate: true, from: str(it.from, LL.nick), amount: clampInt(it.amount, 0, 100000000, 0), text: str(it.text, LL.text) };
+      if (it.poll === true) return { poll: true };
+      return { from: str(it.from, LL.nick), text: str(it.text, LL.text) };
+    });
+    if (b.poll !== undefined) {
+      const poll = isObject(b.poll) ? b.poll : {};
+      const options = list(poll.options, 4).map((o) => ({ ...o, text: str(o.text, 60) }));
+      if (options.length >= 2) b.poll = { question: str(poll.question, 120), options };
+      else delete b.poll;
+    }
+    if (!b.poll) b.items = b.items.filter((it) => !it.poll);
+    else {
+      const at = b.items.findIndex((it) => it.poll);
+      b.items = b.items.filter((it, i) => !it.poll || i === at);
+      if (at < 0) b.items.push({ poll: true });
+    }
   }
   if (b.type === 'delivery') {
     for (const k of ['app', 'store', 'request', 'rider', 'eta']) b[k] = str(b[k], 200);

@@ -14,7 +14,7 @@ const first = (src) => {
 test('스키마 10버전 이상', () => assert.ok(CURRENT_SCHEMA_VERSION >= 10));
 
 test('추가 도구 예시는 모두 경고 없이 화면 블록이 된다', () => {
-  const types = { anon: 'board', school: 'board', communityTalk: 'board', fanLounge: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', walkie: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
+  const types = { anon: 'board', school: 'board', communityTalk: 'board', fanLounge: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', live: 'live', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', walkie: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
   for (const t of SCREEN_TEMPLATES) {
     const { r, block } = first(t.text.join('\n'));
     assert.deepEqual(r.issues, [], t.label);
@@ -160,4 +160,42 @@ test('익명게시판 모양: 더쿠·인스티즈·에타 (머리 줄 | 또는 
   assert.equal(story({ type: 'board', style: 'anon', look: 'qoo', pages: [{ comments: [] }] }).look, 'qoo');
   assert.equal(story({ type: 'board', style: 'school', look: 'qoo', pages: [{ comments: [] }] }).look, undefined);
   assert.equal(story({ type: 'board', style: 'anon', look: 'evil', pages: [{ comments: [] }] }).look, undefined);
+});
+
+test('게임 방송: [방송] → 방송 화면 + 채팅 (분위기·후원·투표·채팅 입력), 투표는 선택지', async () => {
+  const { parseStory } = await import('../js/editor/parser.js');
+  const { prepareStory } = await import('../js/engine/story.js');
+  const { isPausing, blockOptions } = await import('../js/engine/player.js');
+  const src = '# 1화\n\n[방송: 겜잘알TV | 새벽 3시]\n  게임: 폐병원 탈출\n  시청자: 1,204\n  분위기: 공포\n  화면: 복도 끝\n  스트리머: 저 문 열렸어요?\n  냥냥펀치: ㄷㄷ\n  @화면: 닉네임이 화면\n  후원: 익명 | 5,000 | 뒤 보지 마\n  투표: 들어갈까? | 들어간다 | 도망간다\n  채팅 입력: 켜기\n\n[선택했다면: 들어간다] 문이 열렸다.\n';
+  const parsed = parseStory(src);
+  const { story, errors } = prepareStory(parsed.story);
+  assert.deepEqual(errors, []);
+  const live = Object.values(story.scenes)[0].blocks[0];
+  assert.equal(live.type, 'live');
+  assert.equal(live.channel, '겜잘알TV');
+  assert.equal(live.title, '새벽 3시');
+  assert.equal(live.viewers, 1204);
+  assert.equal(live.mood, 'scary');
+  assert.equal(live.input, true);
+  assert.deepEqual(live.items, [{ screen: '복도 끝' }, { streamer: '저 문 열렸어요?' }, { from: '냥냥펀치', text: 'ㄷㄷ' }, { from: '화면', text: '닉네임이 화면' },
+    { donate: true, from: '익명', amount: 5000, text: '뒤 보지 마' }, { poll: true }]);
+  assert.ok(isPausing(live));
+  assert.deepEqual(blockOptions(live).map((o) => o.text), ['들어간다', '도망간다']);
+  // 작가가 아무 값이나 넣어도 정해진 값만
+  const odd = prepareStory({ ...parsed.story, scenes: { s: { title: 's', blocks: [{ type: 'live', mood: '<b>', viewers: -5, input: 'yes', items: [{ from: 'a', text: 'b', style: 'x' }, 7], poll: { options: [{ text: 'x' }] } }] } }, start: 's' }).story;
+  const b = odd.scenes.s.blocks[0];
+  assert.equal(b.mood, 'fun');
+  assert.equal(b.viewers, 0);
+  assert.equal(b.input, undefined);
+  assert.equal(b.poll, undefined);
+  assert.deepEqual(b.items, [{ from: 'a', text: 'b' }]);
+  assert.ok(!isPausing(b));
+  // 색은 토큰에서만
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync(new URL('../js/reader/blocks/live.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+  const css = readFileSync(new URL('../css/live.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set(css.match(/--color-[\w-]+/g))) assert.ok(tokens.includes(`${name}:`), name);
 });

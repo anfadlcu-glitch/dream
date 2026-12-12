@@ -1,6 +1,6 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { draftScenes, sceneAtCaret, sceneCards } from './draft-review.js?v=meteor1';
+import { draftScenes, sceneAtCaret, sceneCards } from './draft-review.js?v=live1';
 
 const ISSUE_LABELS = { blocking: '발행 전 해결', syntax: '문법 오류', suggestion: '검토 권장' };
 

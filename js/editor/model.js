@@ -6,7 +6,7 @@
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=meteor1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=live1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 
@@ -58,6 +58,7 @@ export const BLOCK_LABELS = {
   dm: { icon: '✈', label: 'DM' },
   story: { icon: '⭕', label: '스토리' },
   delivery: { icon: '🛵', label: '배달' },
+  live: { icon: '▶', label: '게임 방송' },
   poster: { icon: '📄', label: '안내문·벽보' },
   memory: { icon: '🧠', label: '기억 저장' },
   callend: { icon: '📴', label: '통화 끝' },
@@ -277,6 +278,7 @@ export function newBlock(type, story) {
     case 'dm': return { type, account: '', messages: [{ from: firstChar || 'me', text: '' }] };
     case 'story': return { type, account: '', slides: [{ backdrop: 'night' }] };
     case 'delivery': return { type, store: '', items: [{ name: '', qty: 1, price: 0 }], fee: 0, step: 0 };
+    case 'live': return { type, channel: '', title: '', game: '', viewers: 0, mood: 'fun', items: [{ from: '시청자', text: '' }] };
     case 'memory': return { type, effects: [] };
     case 'callend': return { type };
     case 'rewrite': return { type, from: '', to: '' };

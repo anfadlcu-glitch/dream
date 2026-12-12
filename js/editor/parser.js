@@ -91,6 +91,11 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *   [스토리: eunwoo.s · 2시간]   사진: 설명 / 음악: / 위치: / 글: / 작은 글: / 태그: 나 / [다음 장]
  *     투표: 질문 | 보기1 | 보기2   ← 선택지처럼 [선택했다면: 보기1]로 이어 쓸 수 있음
  *   [배달: 한끼배달]   가게: / 메뉴: 이름 | 1 | 9,500원 / 배달팁: / 요청: / 라이더: / 도착: 오후 7:42
+ *   [방송: 채널 이름 | 방송 제목]   게임 방송 화면 + 실시간 채팅 ([라이브:] [인방:]도 같아요)
+ *     게임: 폐병원 탈출 / 시청자: 1,204 / 분위기: 웃김·공포·흥분·평온 (군중 채팅이 이 분위기로 섞임)
+ *     화면: 방송 화면에 보이는 장면 / 스트리머: 방송하는 사람의 말 (화면 아래 자막)
+ *     닉네임: 채팅 (@닉네임: 도 됨) / 후원: 보낸 사람 | 5,000 | 메시지
+ *     투표: 질문 | 보기1 | 보기2  ← 선택지처럼 [선택했다면: 보기1]로 이어 써요 / 채팅 입력: 켜기 (독자도 채팅을 쳐요)
  *   ? 선택지                선택지 (붙어 있는 ? 줄은 한 묶음)
  *     반응 글               ← 2칸 들여쓰기: 그걸 고른 독자에게만 보이는 짧은 반응 (본문으로 합류)
  *   ? 선택지 -> #장면       고르면 그 장면으로 이동
@@ -123,7 +128,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=meteor1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=live1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -138,7 +143,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=meteor1';
+import { hashAnswer } from '../engine/player.js?v=live1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -248,7 +253,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1411,7 +1416,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1851,6 +1856,13 @@ export function parseStory(source, options = {}) {
       block = { type: 'receipt', style: 'ticket', title: arg, rows: [] };
       push(block, cond);
       return { kind, block, line, loose: true };
+    }
+    if (kind === 'live') {
+      // [방송: 채널 | 제목]
+      const [channel = '', ...rest] = arg.split('|').map((x) => x.trim());
+      block = { type: 'live', channel: (channel || '게임 방송').slice(0, LIVE_LIMITS.channel), title: rest.join(' | ').slice(0, LIVE_LIMITS.title), game: '', viewers: 0, mood: 'fun', items: [] };
+      push(block, cond);
+      return { kind, block, line };
     }
     if (kind === 'timer') {
       // [타이머: 폭탄해제] → 아래 ? 선택지(또는 [잠금장치])에 제한 시간
@@ -2358,6 +2370,7 @@ export function parseStory(source, options = {}) {
     const { kind, block } = screen;
     chars += t.length;
     if (kind === 'sport') return addSportLine(t, line, screen);
+    if (kind === 'live') return addLiveLine(t, line);
     if (kind === 'ticket') {
       const parts = t.match(/^([^:：]{1,30})[:：]\s*(.*)$/);
       if (!parts) return warn(line, '티켓 항목은 “좌석: B 07”처럼 써 주세요. 다음 본문 전엔 한 줄을 비워 주세요.');
@@ -2603,6 +2616,58 @@ export function parseStory(source, options = {}) {
     } else warn(line, `"${key}:"는 이 화면에 쓸 수 없어요.`);
   };
 
+  /**
+   * 게임 방송 한 줄
+   *   게임: / 시청자: / 분위기: / 화면: / 스트리머: / 후원: 이름 | 금액 | 메시지 / 투표: 질문 | 보기… / 채팅 입력: 켜기
+   *   그 밖의 "닉네임: 채팅" (닉네임이 위 낱말과 같으면 @닉네임:)
+   */
+  const LIVE_KEYS = { 게임: 'game', 카테고리: 'game', 시청자: 'viewers', 분위기: 'mood', 화면: 'screen', 스트리머: 'streamer', 방장: 'streamer', 후원: 'donate', 투표: 'poll', 채팅입력: 'input' };
+  const addLiveLine = (t, line) => {
+    const { block } = screen;
+    const m = t.match(/^(@)?([^:：]{1,20})\s*[:：]\s*(.*)$/);
+    if (!m) return warn(line, '방송에는 "닉네임: 채팅", "화면: 장면", "스트리머: 말"처럼 써 주세요.');
+    const name = m[2].trim(), value = m[3].trim();
+    const key = m[1] ? null : LIVE_KEYS[/** @type {keyof typeof LIVE_KEYS} */ (name.replace(/\s/g, ''))];
+    const room = () => (block.items.length >= LIVE_LIMITS.items ? (warn(line, `방송 줄은 ${LIVE_LIMITS.items}줄까지예요.`), false) : true);
+    if (key === 'game') block.game = value.slice(0, LIVE_LIMITS.game);
+    else if (key === 'viewers') {
+      const n = won(value);
+      if (!n && !/\d/.test(value)) return warn(line, '시청자는 1,204처럼 숫자로 써 주세요.');
+      block.viewers = Math.min(99999999, n);
+    } else if (key === 'mood') {
+      const mood = LIVE_MOOD_WORDS[/** @type {keyof typeof LIVE_MOOD_WORDS} */ (value)];
+      if (!mood) return warn(line, `분위기는 ${Object.keys(LIVE_MOOD_WORDS).filter((w, i, a) => a.findIndex((x) => LIVE_MOOD_WORDS[x] === LIVE_MOOD_WORDS[w]) === i).join('·')} 중에서 골라 주세요.`);
+      block.mood = mood;
+    } else if (key === 'input') {
+      if (/^(켜기|켬|on|네|예)$/i.test(value)) block.input = true;
+      else if (/^(끄기|끔|off|아니요)$/i.test(value)) delete block.input;
+      else warn(line, '채팅 입력은 "켜기" 또는 "끄기"로 써 주세요.');
+    } else if (key === 'screen' || key === 'streamer') {
+      if (!value) return warn(line, key === 'screen' ? '화면: 다음에 방송 화면에 보일 장면을 써 주세요.' : '스트리머: 다음에 할 말을 써 주세요.');
+      if (room()) block.items.push({ [key]: value.slice(0, LIVE_LIMITS.scene) });
+    } else if (key === 'donate') {
+      const [from = '', amount = '', ...msg] = value.split('|').map((x) => x.trim());
+      if (!from || !won(amount)) return warn(line, '후원은 "보낸 사람 | 5,000 | 메시지"처럼 써 주세요.');
+      if (room()) block.items.push({ donate: true, from: from.slice(0, LIVE_LIMITS.nick), amount: won(amount), text: msg.join(' | ').slice(0, LIVE_LIMITS.text) });
+    } else if (key === 'poll') {
+      const [question, ...answers] = value.split('|').map((x) => x.trim());
+      const texts = answers.filter(Boolean);
+      if (texts.length < 2 || texts.length > 4) return fail(line, '투표는 "질문 | 보기1 | 보기2"처럼 보기를 2~4개 써 주세요.');
+      if (block.poll) return warn(line, '방송 투표는 하나만 넣을 수 있어요.');
+      block.poll = { question, options: texts.map((text) => {
+        const flag = `c${choices.length + 1}`;
+        variables[flag] = { type: 'flag', initial: false, label: text.slice(0, 40) };
+        choices.push({ text, flag, line });
+        return { text, effects: [{ set: flag, value: true }] };
+      }) };
+      block.items.push({ poll: true });
+    } else {
+      if (!value) return warn(line, `${name}의 채팅이 비어 있어요.`);
+      if (room()) block.items.push({ from: name.slice(0, LIVE_LIMITS.nick), text: value.slice(0, LIVE_LIMITS.text) });
+    }
+    chars += value.length;
+  };
+
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
@@ -2613,6 +2678,10 @@ export function parseStory(source, options = {}) {
     }
     if (screen.kind === 'compare') {
       if (!block.before || !block.after || !block.clue) fail(line, '[기록비교] 아래에 이전:, 이후:, 단서:를 한 줄씩 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'live') {
+      if (!block.items.some((it) => !it.poll)) warn(line, '[방송] 아래에 2칸 들여쓴 줄로 "닉네임: 채팅"이나 "화면: 장면"을 써 주세요.');
       return;
     }
     if (screen.kind === 'lock') return finishLock();

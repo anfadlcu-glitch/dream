@@ -6,8 +6,8 @@
  * 엔진에서는 선택지처럼: 0번 = 맞힘, 1번 = 틀림
  */
 import { el } from '../dom.js';
-import { isCorrectAnswer, timerIndex } from '../../engine/player.js?v=meteor1';
-import { mountTimer } from '../timer.js?v=meteor1';
+import { isCorrectAnswer, timerIndex } from '../../engine/player.js?v=live1';
+import { mountTimer } from '../timer.js?v=live1';
 import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
 import { dialLock } from '../gl/props3d.js?v=p3i';
 

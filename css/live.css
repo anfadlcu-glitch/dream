@@ -1,0 +1,194 @@
+/* 게임 방송 화면 + 실시간 채팅 (가상의 방송 앱: 실제 사이트 이름·로고 없음) */
+.b-live {
+  min-width: 0;
+  max-width: 100%;
+  margin: 1.2rem 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-live-bg);
+  color: var(--color-live-text);
+  border: 1px solid var(--color-live-line);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.b-live.enter { animation: lv-in 0.45s ease-out both; }
+@keyframes lv-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 방송 화면 */
+.lv-stream {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, var(--lv-2), var(--lv-1));
+}
+.lv-fun { --lv-1: var(--color-live-stream-fun-1); --lv-2: var(--color-live-stream-fun-2); }
+.lv-scary { --lv-1: var(--color-live-stream-scary-1); --lv-2: var(--color-live-stream-scary-2); }
+.lv-hype { --lv-1: var(--color-live-stream-hype-1); --lv-2: var(--color-live-stream-hype-2); }
+.lv-calm { --lv-1: var(--color-live-stream-calm-1); --lv-2: var(--color-live-stream-calm-2); }
+.lv-scanlines {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, var(--color-live-scanline) 0 2px, transparent 2px 4px);
+}
+.lv-scary .lv-stream::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 55% at 50% 50%, transparent 40%, var(--color-live-scene-shadow));
+  animation: lv-flicker 3.2s steps(1) infinite;
+}
+@keyframes lv-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.75; } 48% { opacity: 1; } 83% { opacity: 0.85; } }
+.lv-scene {
+  position: relative; z-index: 1;
+  max-width: 82%; margin: 0; text-align: center;
+  font-size: 1.02rem; font-weight: 600;
+  color: var(--color-live-scene);
+  text-shadow: 0 2px 10px var(--color-live-scene-shadow);
+  opacity: 0;
+}
+.lv-scene.show { animation: lv-scene 0.7s ease-out both; }
+@keyframes lv-scene { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+.lv-top {
+  position: absolute; top: 8px; left: 8px; right: 8px;
+  display: flex; gap: 6px; align-items: center; z-index: 2;
+}
+.lv-badge {
+  background: var(--color-live-red); color: white;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em;
+  padding: 1px 6px; border-radius: 4px;
+}
+.lv-eye {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--color-live-sub-bg); color: var(--color-live-text);
+  font-size: 0.7rem; padding: 1px 6px; border-radius: 4px;
+}
+.lv-ico { width: 13px; height: 13px; fill: currentColor; flex: none; }
+.lv-sub {
+  position: absolute; left: 50%; bottom: 10px; z-index: 2;
+  transform: translateX(-50%);
+  max-width: 88%; margin: 0;
+  padding: 3px 10px; border-radius: 6px;
+  background: var(--color-live-sub-bg); color: var(--color-live-text);
+  font-size: 0.82rem; text-align: center;
+  opacity: 0; transition: opacity 0.25s;
+}
+.lv-sub.show { opacity: 1; animation: lv-sub 0.3s ease-out; }
+@keyframes lv-sub { from { transform: translate(-50%, 6px); } to { transform: translate(-50%, 0); } }
+
+/* 후원 팝업 */
+.lv-donate-layer { position: absolute; inset: 0; display: grid; place-items: start center; padding-top: 14%; pointer-events: none; z-index: 3; }
+.lv-donate {
+  display: grid; justify-items: center; gap: 2px;
+  min-width: 60%; max-width: 86%;
+  padding: 8px 14px 9px; border-radius: 12px;
+  background: var(--color-live-donate-bg);
+  border: 2px solid var(--color-live-donate-ring);
+  text-align: center;
+  animation: lv-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.lv-donate b { color: var(--color-live-donate-ring); font-size: 0.92rem; }
+.lv-donate span { font-size: 0.8rem; color: var(--color-live-text); }
+.lv-donate .lv-coin { width: 26px; height: 26px; animation: lv-spin 1.2s ease-in-out; }
+.lv-donate.out { animation: lv-out 0.45s ease-in forwards; }
+@keyframes lv-pop { from { opacity: 0; transform: scale(0.6) translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes lv-out { to { opacity: 0; transform: translateY(-12px) scale(0.95); } }
+@keyframes lv-spin { from { transform: rotateY(0); } to { transform: rotateY(720deg); } }
+.lv-coin { color: var(--color-live-coin); }
+
+/* 채널 정보 */
+.lv-info { display: flex; gap: 9px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--color-live-line); background: var(--color-live-panel); }
+.lv-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--color-live-accent); color: white; font-weight: 800;
+  box-shadow: 0 0 0 2px var(--color-live-panel), 0 0 0 4px var(--color-live-red);
+}
+.lv-meta { display: grid; min-width: 0; }
+.lv-title { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-channel { font-size: 0.74rem; color: var(--color-live-accent); }
+
+/* 채팅 */
+.lv-chat-wrap { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--color-live-bg); }
+.lv-chat-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 6px 12px; font-size: 0.74rem; font-weight: 700;
+  color: var(--color-live-dim); border-bottom: 1px solid var(--color-live-line);
+}
+.lv-chat {
+  list-style: none; margin: 0; padding: 6px 12px 8px;
+  height: 230px; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 3px;
+  scrollbar-width: thin;
+}
+.lv-chat > :first-child { margin-top: auto; }
+.lv-row { word-break: break-word; font-size: 0.84rem; }
+.lv-row.in { animation: lv-row 0.22s ease-out; }
+@keyframes lv-row { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.lv-nick { margin-right: 6px; font-weight: 700; }
+.lv-nick::after { content: ':'; color: var(--color-live-dim); font-weight: 400; margin-left: 1px; }
+.lv-n0 { color: var(--color-live-nick-0); }
+.lv-n1 { color: var(--color-live-nick-1); }
+.lv-n2 { color: var(--color-live-nick-2); }
+.lv-n3 { color: var(--color-live-nick-3); }
+.lv-n4 { color: var(--color-live-nick-4); }
+.lv-n5 { color: var(--color-live-nick-5); }
+.lv-n6 { color: var(--color-live-nick-6); }
+.lv-n7 { color: var(--color-live-nick-7); }
+.lv-text { color: var(--color-live-text); }
+.lv-row.lv-host .lv-nick { color: var(--color-live-accent); }
+.lv-row.lv-host .lv-nick::before { content: '방장'; font-size: 0.62rem; padding: 0 3px; margin-right: 4px; border-radius: 3px; background: var(--color-live-accent); color: white; vertical-align: 1px; }
+.lv-row.mine { background: var(--color-live-mine-bg); border-radius: 6px; padding: 1px 6px; margin: 0 -6px; }
+.lv-me { color: var(--color-live-accent); }
+.lv-donated {
+  display: flex; gap: 6px; align-items: flex-start;
+  background: var(--color-live-donate-row); border-left: 3px solid var(--color-live-donate-ring);
+  border-radius: 6px; padding: 4px 8px; margin: 2px -6px;
+}
+.lv-donated .lv-text { display: grid; }
+.lv-donated b { color: var(--color-live-donate-ring); font-size: 0.8rem; }
+.lv-donated .lv-coin { margin-top: 2px; }
+
+/* 채팅 투표 */
+.lv-poll-box:empty { display: none; }
+.lv-poll { padding: 9px 12px; border-bottom: 1px solid var(--color-live-line); background: var(--color-live-panel); }
+.lv-poll-q { margin: 0 0 6px; display: grid; }
+.lv-poll-q small { color: var(--color-live-accent); font-size: 0.7rem; font-weight: 700; }
+.lv-poll-options { display: grid; gap: 5px; }
+.lv-poll-options button {
+  position: relative; overflow: hidden;
+  display: flex; justify-content: space-between; align-items: center;
+  min-height: 40px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--color-live-line);
+  background: var(--color-live-bg); color: var(--color-live-text);
+  font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer;
+}
+.lv-poll-options button:not(:disabled):active { transform: scale(0.98); }
+.lv-poll-options button::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 0;
+  background: var(--color-live-accent-soft); transition: width 0.9s ease-out;
+}
+.lv-poll.voted button::before { width: var(--share, 0%); }
+.lv-poll button.picked { border-color: var(--color-live-accent); }
+.lv-poll-text, .lv-pct { position: relative; }
+.lv-pct { font-weight: 700; font-size: 0.8rem; color: var(--color-live-dim); }
+.lv-poll-options button:disabled { cursor: default; }
+
+/* 독자 채팅 입력 */
+.lv-form { display: flex; gap: 6px; padding: 8px 10px 10px; border-top: 1px solid var(--color-live-line); }
+.lv-field {
+  flex: 1; min-width: 0; height: 38px; padding: 0 12px;
+  border-radius: 8px; border: 1px solid var(--color-live-line);
+  background: var(--color-live-panel); color: var(--color-live-text);
+  font: inherit; font-size: 16px;
+}
+.lv-field:focus { outline: 2px solid var(--color-live-accent); outline-offset: -1px; }
+.lv-send {
+  width: 40px; height: 38px; border-radius: 8px; border: 0;
+  display: grid; place-items: center;
+  background: var(--color-live-accent); color: white; cursor: pointer;
+}
+.lv-send .lv-ico { width: 18px; height: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .b-live *, .b-live.enter { animation: none !important; transition: none !important; }
+  .lv-scene, .lv-sub.show { opacity: 1; }
+}

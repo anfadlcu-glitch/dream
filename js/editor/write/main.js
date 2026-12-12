@@ -19,45 +19,45 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=meteor1';
+import { prepareStory } from '../../engine/story.js?v=live1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=meteor1';
+import { newGame } from '../../engine/player.js?v=live1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=meteor5';
+import { createReader } from '../../reader/renderer.js?v=live1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=meteor1';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=live1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=meteor1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=live1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=meteor1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=meteor1';
-import { studioEditKey } from '../studio.js?v=meteor1';
-import { infoView } from '../views/info.js?v=meteor1';
+import { randomWorkId } from '../model.js?v=live1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=live1';
+import { studioEditKey } from '../studio.js?v=live1';
+import { infoView } from '../views/info.js?v=live1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=meteor1';
+import { publishView } from '../views/publish.js?v=live1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=meteor1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=meteor1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=live1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=live1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=meteor1';
-import { lineRange, reviewDraft } from './draft-review.js?v=meteor1';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=meteor1';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=live1';
+import { lineRange, reviewDraft } from './draft-review.js?v=live1';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=live1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=meteor1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=live1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=meteor1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=live1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=meteor1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=live1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
@@ -1763,6 +1763,7 @@ const SYNTAX = [
   ['[DM: 계정]', 'DM 화면. @은우: 대화 · [사진: 설명] · 하트 · 읽음'],
   ['[스토리: 계정 · 2시간]', '화면 전체 스토리. 사진: · 배경: 비/밤/노을/바다/눈/카페/꽃 · 음악: · 위치: · 글: · 태그: 나 · [다음 장] · 투표: 질문 | 보기1 | 보기2 (투표는 선택지처럼 [선택했다면: 보기1])'],
   ['[배달: 앱 이름]', '배달 현황. 가게: · 메뉴: 이름 | 개수 | 가격 · 배달팁: · 요청: · 라이더: · 도착: (독자가 새로고침을 누르면 단계가 넘어가요)'],
+  ['[방송: 채널 | 방송 제목]', '게임 방송 화면 + 실시간 채팅. 게임: · 시청자: · 분위기: 웃김/공포/흥분/평온 · 화면: 장면 · 스트리머: 말(자막) · 닉네임: 채팅 · 후원: 이름 | 5,000 | 메시지 · 투표: 질문 | 보기1 | 보기2 ([선택했다면: 보기]로 이어 써요) · 채팅 입력: 켜기'],
   ['[타임아웃] / [시합 종료]', '서로 다른 휘슬과 경기 안내를 띄워요. 뒤에 보여 줄 글을 붙일 수 있어요.'],
   ['[유튜브노래: URL | 시작초 | 끝초 | 곡제목]', '이어폰 나눠 끼기 카드에서 독자가 누르면 재생해요.'],
   ['[테이핑: 검지] 끝난 뒤 보여 줄 문장', '손이 올라오면 탭으로 감아요. 손목·검지·중지·약지·새끼손가락을 고를 수 있어요.'],

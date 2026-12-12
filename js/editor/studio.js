@@ -1,8 +1,8 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
 import { matchClockBefore } from '../engine/matchclock.js';
-import { newGame } from '../engine/player.js?v=meteor1';
+import { newGame } from '../engine/player.js?v=live1';
 import { previewBeat } from './preview-effects.js?v=cinema1';
-import { BLOCK_LABELS, sceneLabel } from './model.js?v=meteor1';
+import { BLOCK_LABELS, sceneLabel } from './model.js?v=live1';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
 export const studioPositionKey = (id) => `editor:studio-position:${id}`;
@@ -54,6 +54,7 @@ export function blockSummary(block, story) {
   if (block.type === 'market') excerpt = [block.item?.name, block.item?.price].filter(Boolean).join(' · ');
   if (block.type === 'dm' || block.type === 'story') excerpt = block.account ? `@${block.account}` : '';
   if (block.type === 'delivery') excerpt = block.store || '';
+  if (block.type === 'live') excerpt = [block.channel, block.title].filter(Boolean).join(' · ');
   if ((block.type === 'market' || block.type === 'dm') && !excerpt) excerpt = block.messages?.find((m) => m.text)?.text ?? '';
   const details = [];
   if (block.type === 'choice' || block.type === 'random') details.push(`${block.options?.length ?? 0}갈래`);

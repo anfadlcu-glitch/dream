@@ -1,8 +1,8 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=meteor5';
+import { drawNarration } from './narration.js?v=live1';
 import { drawEcho } from './echo.js';
-import { drawLink } from './link.js?v=meteor1';
-import { drawDesktop } from './desktop.js?v=meteor1';
+import { drawLink } from './link.js?v=live1';
+import { drawDesktop } from './desktop.js?v=live1';
 import { drawDeposit } from './deposit.js?v=p3i';
 import { drawCompare } from './compare.js?v=p3i';
 import { drawCut } from './cut.js?v=meteor1';
@@ -10,48 +10,49 @@ import { drawTactile } from './tactile.js?v=p3i';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=six3';
-import { drawDialogue } from './dialogue.js?v=meteor5';
-import { drawChoice } from './choice.js?v=meteor1';
-import { drawMessenger } from './messenger.js?v=meteor1';
-import { drawSystem } from './system.js?v=meteor1';
-import { drawEnding } from './ending.js?v=meteor1';
+import { drawDialogue } from './dialogue.js?v=live1';
+import { drawChoice } from './choice.js?v=live1';
+import { drawMessenger } from './messenger.js?v=live1';
+import { drawSystem } from './system.js?v=live1';
+import { drawEnding } from './ending.js?v=live1';
 import { drawSns } from './sns.js';
-import { drawCall, drawCallEnd } from './call.js?v=meteor1';
-import { drawLetter } from './letter.js?v=meteor1';
+import { drawCall, drawCallEnd } from './call.js?v=live1';
+import { drawLetter } from './letter.js?v=live1';
 import { drawEffect } from './effect.js?v=meteor5';
-import { drawMood } from './mood.js?v=meteor1';
+import { drawMood } from './mood.js?v=live1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=p3i';
 import { drawNotify } from './notify.js?v=fate1';
 import { drawNotice } from './notice.js';
-import { drawBreak } from './break.js?v=meteor1';
-import { drawInput } from './input.js?v=meteor1';
-import { drawItem } from './item.js?v=meteor1';
-import { drawDeduce } from './deduce.js?v=meteor1';
+import { drawBreak } from './break.js?v=live1';
+import { drawInput } from './input.js?v=live1';
+import { drawItem } from './item.js?v=live1';
+import { drawDeduce } from './deduce.js?v=live1';
 import { drawRewrite, drawRename } from './trick.js';
 import { drawInvestigate } from './investigate.js';
-import { drawDocument } from './document.js?v=meteor1';
+import { drawDocument } from './document.js?v=live1';
 import { drawCctv } from './cctv.js';
 import { drawCountdown } from './countdown.js?v=six3';
 import { drawProfile } from './profile.js';
-import { drawGauge } from './gauge.js?v=meteor1';
+import { drawGauge } from './gauge.js?v=live1';
 import { drawCalendar } from './calendar.js?v=p3i';
 import { drawLocation } from './location.js';
 import { drawSearch } from './search.js';
-import { drawDice } from './dice.js?v=meteor1';
+import { drawDice } from './dice.js?v=live1';
 import { drawQte } from './qte.js?v=place1';
-import { drawRandomBlock } from './random.js?v=meteor1';
+import { drawRandomBlock } from './random.js?v=live1';
 import { drawEmail } from './email.js';
 import { drawVoice } from './voice.js?v=six3';
 import { drawMusic } from './music.js?v=fate1';
-import { drawPhoto } from './photo.js?v=meteor1';
-import { drawReceipt } from './receipt.js?v=meteor1';
+import { drawPhoto } from './photo.js?v=live1';
+import { drawReceipt } from './receipt.js?v=live1';
 import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
-import { drawPhone } from './phone.js?v=meteor1';
-import { drawFlipPhone } from './flip-phone.js?v=meteor1';
-import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=meteor1';
+import { drawPhone } from './phone.js?v=live1';
+import { drawFlipPhone } from './flip-phone.js?v=live1';
+import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=live1';
+import { drawLive } from './live.js?v=live1';
 import { drawStory } from './story.js?v=scroll2';
 import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=flip1';
 import { drawJournal } from './journal.js?v=p3i';
@@ -152,6 +153,7 @@ export const DRAWERS = {
   dm: drawDm,
   story: drawStory,
   delivery: drawDelivery,
+  live: drawLive,
   poster: drawPoster,
   phone: (block, ctx) => (block.model === 'flip' ? drawFlipPhone(block, ctx) : drawPhone(block, ctx)),
 };

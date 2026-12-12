@@ -25,7 +25,7 @@ import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=meteor1';
+import { PLACE_MOODS } from './story.js?v=live1';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
 
@@ -138,7 +138,7 @@ export function step(story, game) {
 export const PAUSING_BLOCKS = ['choice', 'call', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'desktop', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', 'deposit', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
-const storyPoll = (block) => (block?.type === 'story' && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
+const storyPoll = (block) => ((block?.type === 'story' || block?.type === 'live') && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
 
 /** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
 export function isPausing(block) {
@@ -191,7 +191,7 @@ function baseOptions(block) {
     return [...options, { text: '(침묵)', silent: true, effects: block.silence.effects, goto: block.silence.goto }];
   }
   if (block?.type === 'choice' || block?.type === 'random') return Array.isArray(block.options) ? block.options : [];
-  if (block?.type === 'story') return storyPoll(block) ?? [];
+  if (block?.type === 'story' || block?.type === 'live') return storyPoll(block) ?? [];
   if (block?.type === 'call') {
     const options = [{ text: '받기', effects: block.accept?.effects }];
     if (block.decline) options.push({ text: '거절', effects: block.decline.effects, goto: block.decline.goto, declined: true });

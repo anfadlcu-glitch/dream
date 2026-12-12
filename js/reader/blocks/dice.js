@@ -5,7 +5,7 @@
  * 3D가 되면: 상아색 주사위가 놓여 있다가, 굴리면 던져져 튀고 구르다 멈춰요 (성공 6 · 실패 1). 안 되면 예전 글자 주사위.
  */
 import { el } from '../dom.js';
-import { rollDice } from '../../engine/player.js?v=meteor1';
+import { rollDice } from '../../engine/player.js?v=live1';
 import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
 import { diceRoll, bakeDie } from '../gl/props3d.js?v=p3i';
 

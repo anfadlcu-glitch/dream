@@ -4,7 +4,7 @@
  * 최댓값: max → 변수의 max → 100
  */
 import { el } from '../dom.js';
-import { GAUGE_STYLES } from '../../engine/story.js?v=meteor1';
+import { GAUGE_STYLES } from '../../engine/story.js?v=live1';
 
 export function gaugeRatio(value, min, max) {
   if (!(max > min)) return 0;
