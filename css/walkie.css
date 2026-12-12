@@ -40,7 +40,7 @@
 .walkie-step { width:44px; height:44px; border:1px solid var(--color-walkie-shell-dark6); border-radius:7px; background:var(--color-walkie-rubber-light10); color:var(--walkie-type); box-shadow:inset 0 1px var(--color-walkie-shell-tip3), 0 2px var(--color-walkie-shell-dark7); font-size:1.08rem; cursor:pointer; }
 .walkie-step:disabled { opacity:.6; cursor:default; }
 .walkie-step:active:not(:disabled) { background:var(--color-walkie-shell-dark8); box-shadow:none; }
-.walkie-dial { position:relative; display:grid; place-items:center; min-height:60px; touch-action:none; }
+.walkie-dial { position:relative; display:grid; place-items:center; min-height:60px; touch-action:none; user-select:none; cursor:grab; }
 .walkie-wheel {
   box-sizing:border-box; width:min(100%, 46px); aspect-ratio:1; border-radius:50%; border:1px solid var(--color-walkie-shell-dark4); transform:rotate(var(--walkie-angle,0deg));
   background:radial-gradient(circle,var(--color-walkie-rubber-light3) 0 41%,var(--color-walkie-recess3) 42% 54%,transparent 55%),
@@ -48,9 +48,16 @@
   box-shadow:0 2px 6px var(--color-walkie-shadow3),inset 0 1px var(--color-walkie-shell-tip4);
 }
 .walkie-wheel::after { content:""; position:absolute; width:2px; height:9px; left:calc(50% - 1px); top:4px; border-radius:1px; background:var(--color-walkie-mark); }
-.walkie-range { position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; cursor:ew-resize; touch-action:none; }
+.walkie-range { position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; pointer-events:none; }
 .walkie-dial:focus-within,.walkie-step:focus-visible { outline:2px solid var(--color-walkie-focus); outline-offset:2px; }
 .walkie-caption { margin:13px 0 0; padding:.65em .8em; min-height:3em; box-sizing:border-box; border-inline-start:2px solid var(--color-border-strong); background:var(--color-bg); color:var(--color-text); font-size:.9rem; line-height:1.55; overflow-wrap:anywhere; }
 .walkie-locked .walkie-caption { font-weight:650; }
 .walkie-next { margin-top:8px; width:100%; }
 .walkie-next[hidden] { display:none !important; }
+
+.walkie-dragging { cursor:grabbing; }
+.walkie-dial-help { margin:8px 0 0; font-size:.62rem; line-height:1.3; text-align:center; color:var(--walkie-type); }
+.walkie-locked .walkie-dial-help { visibility:hidden; }
+/* Horizontal tuning is distinct from vertical scrolling in writer previews. */
+.w-touch-preview:not(.w-preview-drag) .walkie-dial,
+.w-touch-preview:not(.w-preview-drag) .walkie-dial * { touch-action:pan-y pinch-zoom !important; }
