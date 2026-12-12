@@ -26,6 +26,7 @@ import { resolveSoundEffect } from './sound-names.js?v=dep1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=album1';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=gl1';
+import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale } from './effect-options.js';
 import { screenFx } from './screen-fx.js';
@@ -985,6 +986,14 @@ function normalizeHorror(b) {
     for (const key of ['lightColor', 'darkColor']) if (b[key] !== undefined && !fxColor(b[key])) delete b[key];
     b.clue = str(b.clue, 200);
     b.correct = branch(b.correct);
+    if (b.cabinet && typeof b.cabinet === 'object') {
+      const clues = cabinetClues(b.cabinet);
+      if (Object.keys(clues).length) {
+        b.cabinet = { mode: cabinetMode(b.cabinet.mode), clues };
+        delete b.taboo;
+        delete b.tabooGo;
+      } else delete b.cabinet;
+    } else delete b.cabinet;
     if (b.taboo !== undefined && str(b.taboo, 200)) {
       b.taboo = str(b.taboo, 200);
       b.tabooGo = branch(b.tabooGo);

@@ -485,6 +485,16 @@ function mvpNoteBlock(ctx, block, body) {
 }
 
 function flashlightBlock(ctx, block, body) {
+  if (block.cabinet) {
+    const clues = block.cabinet.clues ??= {};
+    body.append(puzzleText(ctx, block, 'text', '보관함 안내', 500),
+      field('보관실 밝기', selectBox([{ value: 'dark', label: '어둠 · 손전등' }, { value: 'bright', label: '밝음 · 탭해서 열기' }],
+        block.cabinet.mode, value => { block.cabinet.mode = value; ctx.changed(); })),
+      puzzleText(ctx, clues, 7, '7번 단서', 300, false),
+      puzzleText(ctx, clues, 8, '8번 단서', 300, false),
+      puzzleBranches(ctx, block, [['correct', '두 단서를 찾으면']]));
+    return;
+  }
   body.append(
     puzzleText(ctx, block, 'text', '손전등 화면에 보일 설명', 500),
     puzzleText(ctx, block, 'clue', '비춰서 찾을 단서', 200),

@@ -3,14 +3,14 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxfree2';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=cab1';
 import { TOOL_GROUPS } from './groups.js?v=dep1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=gl1';
+import { cardArt } from './card-art.js?v=cab1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -48,6 +48,12 @@ const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' 
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
 export const EFFECTS = [
+  { id: 'screen:cabinet-dark', category: 'screen', label: '캐비닛 · 손전등',
+    desc: '어두운 철제 보관함을 비춰 7번과 8번의 단서를 하나씩 찾아요.',
+    forms: [{ label: '예시 넣기', lines: ['[캐비닛: 어둠]', '7번: 접힌 메모 한 장이 있다.', '8번: 흰 실이 묶인 열쇠가 있다.'] }] },
+  { id: 'screen:cabinet-bright', category: 'screen', label: '캐비닛 · 밝은 보관함',
+    desc: '밝은 보관실에서 문을 눌러 열고 7번과 8번의 단서를 찾아요.',
+    forms: [{ label: '예시 넣기', lines: ['[캐비닛: 밝음]', '7번: 접힌 메모 한 장이 있다.', '8번: 흰 실이 묶인 열쇠가 있다.'] }] },
   ...soundOptions(true).map(({ id, ...sound }) => ({ ...sound, id: `sound:${id}`, audio: id, category: 'sound' })),
   ...SCENE_MODE_EFFECTS.map(({ id, label, desc }) => ({
     id: `screen:${id}`, label, desc, fresh: true, category: 'screen', sceneMode: id,

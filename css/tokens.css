@@ -1757,3 +1757,15 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --fold-mic-background: #75695d;
   --fold-mic-box-shadow: -3.9em -.04em #827264, 3.9em -.04em #827264;
 }
+
+:root {
+  --cab-beam: rgba(240,211,152,.11);
+  --cab-near: rgba(12,16,14,.80);
+  --cab-far: rgba(8,11,10,.89);
+  --cab-inside: rgba(35,41,32,.93);
+  --cab-inside-edge: rgba(57,65,49,.90);
+  --cab-rim: rgba(180,175,144,.22);
+  --cab-glint: #dfc192;
+  --cab-glimmer: rgba(226,187,116,.38);
+  --cab-focus: #e3c28b;
+}

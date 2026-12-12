@@ -119,11 +119,12 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=gl1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=cab1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
+import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneModeEffect } from '../engine/scene-mode.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
@@ -243,7 +244,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1379,7 +1380,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(주파수|라디오|손전등|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(주파수|라디오|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1816,7 +1817,10 @@ export function parseStory(source, options = {}) {
     }
     if (kind === 'flashlight') {
       // [손전등] → 어둠 속을 손가락 불빛으로 비춰 단서 찾기 (금기 구역은 비추면 안 됨)
-      block = { type: 'flashlight', text: arg, clue: '', correct: { effects: [] } };
+      const cabinet = word === '캐비닛' || word === '보관함';
+      if (cabinet && arg && !['어둠', '밝음', 'dark', 'bright'].includes(arg)) warn(line, '캐비닛은 밝음 또는 어둠으로 설정해 주세요.');
+      block = { type: 'flashlight', text: cabinet ? '' : arg, clue: '', correct: { effects: [] } };
+      if (cabinet) block.cabinet = { mode: cabinetMode(arg), clues: {} };
       push(block, cond);
       return { kind, block, line, loose: true };
     }
@@ -2027,6 +2031,15 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (kind === 'flashlight') {
+      if (block.cabinet) {
+        const n = /^0*([78])번?$/.exec(key);
+        if (n) block.cabinet.clues[Number(n[1])] = value;
+        else if (key === '설명') block.text = block.text ? `${block.text}\n${value}` : value;
+        else if (key === '성공' || key === '발견') sceneRef(block.correct, 'goto', value, line, '성공');
+        else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
+        else warn(line, '캐비닛에는 설명, 7번, 8번, 성공, 기억을 쓸 수 있어요.');
+        return;
+      }
       if (key === '단서') block.clue = value;
       else if (key === '설명') block.text = block.text ? `${block.text}\n${value}` : value;
       else if (key === '금기') block.taboo = value.replace(/\s*\([^)]*\)\s*$/, ''); // 뒤의 (괄호 설명)은 작가용 메모
@@ -2509,6 +2522,10 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (screen.kind === 'flashlight') {
+      if (block.cabinet) {
+        if (CABINET_DOORS.some(n => !block.cabinet.clues[n]?.trim())) fail(line, '캐비닛 아래에 7번: 과 8번: 단서를 모두 써 주세요.');
+        return;
+      }
       if (!block.clue) fail(line, '[손전등] 아래에 "단서: 어둠 속에서 찾을 것"을 써 주세요.');
       else {
         const flag = `단서_${safeName(block.clue).slice(0, 16)}`;
