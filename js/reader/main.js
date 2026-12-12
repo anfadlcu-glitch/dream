@@ -12,14 +12,14 @@
  */
 import { createStorage } from '../engine/storage.js';
 import { prepareStory, evidenceList } from '../engine/story.js?v=arrivals1';
-import { newGame } from '../engine/player.js?v=dep1';
-import { restoreReplayCheckpoint } from '../engine/replay.js?v=p3g';
+import { newGame } from '../engine/player.js?v=handoff1';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=handoff1';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js';
 import { openBoard } from './board.js?v=felt2';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=arrivals1';
+import { createReader } from './renderer.js?v=handoff1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=entry1';
 import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=1';

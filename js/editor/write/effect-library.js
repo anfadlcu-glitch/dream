@@ -1,4 +1,4 @@
-import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js';
+import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=handoff1';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=1';
 import { el } from '../../reader/dom.js';
@@ -48,6 +48,9 @@ const legacyNotice = Object.fromEntries(TOOL_GROUPS.find(({ id }) => id === 'fx'
   .filter(({ id }) => id === 'system' || id === 'warning').map((item) => [item.id, item]));
 const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' };
 
+const PHONE_HANDOFF_EXAMPLE = [...PHONE_ARRIVAL_EXAMPLE, '', '[카톡: 이준]',
+  '@나: 안 자. 무슨 일이야?', '@이준: 아까 네가 우산 없다고 했잖아.', '@이준: 현관 앞에 두고 갈게.'];
+
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
 export const EFFECTS = [
@@ -91,7 +94,8 @@ export const EFFECTS = [
   ...TOOL_GROUPS.flatMap(({ id, items }) => items
     .filter((item) => !['system', 'warning', 'sceneCut'].includes(item.id))
     .map((item) => ({ ...item, id: `${id === 'court' ? formerGroup[item.id] ?? 'device' : id}:${item.id}`,
-      category: id, ...(item.id === 'walkie' ? { fresh: true } : {}), shortcut: item.id === 'sound' }))),
+      category: id, ...(item.id === 'walkie' ? { fresh: true } : {}),
+      ...(item.id === 'phone' ? { forms: [...item.forms, { label:'알림에서 카톡 이어가기 예시', lines:PHONE_HANDOFF_EXAMPLE }] } : {}), shortcut: item.id === 'sound' }))),
 ];
 
 const SYNONYMS = {
@@ -358,7 +362,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         if (item.audio) return;
         stopDemo?.();
         demo.hidden = false;
-        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound, ...(phonePopup ? { rows: PHONE_ARRIVAL_EXAMPLE } : {}) })) ?? null;
+        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound, ...(phonePopup ? { rows: PHONE_HANDOFF_EXAMPLE } : {}) })) ?? null;
       };
       let demoSettings = () => ({});
       const seconds = acts.find((node) => node.querySelector?.('input[type=number]'))?.querySelector('input');

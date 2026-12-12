@@ -63,7 +63,7 @@ export function drawPhone(block, ctx) {
   // 불러오기: 기록만 (몇 개의 기억을 얻었는지)
   if (ctx.chosen !== undefined) {
     const got = Array.isArray(ctx.opened) ? ctx.opened.length : 0;
-    card.append(el('small', { class: 'pc-done', text: ctx.chosen === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
+    card.append(el('small', { class: 'pc-done', text: ctx.chosen === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : ctx.phoneArrived ? '카톡을 열었다' : '휴대폰을 내려놓았다' }));
     ctx.append(card);
     return 1;
   }
@@ -111,9 +111,14 @@ export function drawPhone(block, ctx) {
     show(appScreen(apps[chatIndex], chatIndex));
     focus();
   };
+  const openFromAlert = () => {
+    if (!ctx.phoneNext) return openChat();
+    opened.add(chatIndex);
+    finish(0, received.length, true);
+  };
   const enterFromAlert = () => {
     if (hasPin) { show(lockScreen(true)); focus(); }
-    else openChat();
+    else openFromAlert();
   };
   const notificationButton = (msg) => el('button', {
       class: 'vp-live-alert', type: 'button', onclick: enterFromAlert,
@@ -240,7 +245,7 @@ export function drawPhone(block, ctx) {
         hint.hidden = true;
         const unlock = () => {
           if (!backdrop.isConnected) return;
-          if (toMessages) openChat();
+          if (toMessages) openFromAlert();
           else { show(homeScreen()); focus(); }
         };
         if (ctx.reduceMotion) unlock(); else setTimeout(unlock, 250);
@@ -336,7 +341,7 @@ export function drawPhone(block, ctx) {
 
   // ── 돌아가기 ──
   let finishing = false;
-  function finish(option = 0) {
+  function finish(option = 0, phoneArrived, immediate = false) {
     if (finishing) return;
     finishing = true;
     clearTimeout(arrivalTimer);
@@ -346,10 +351,10 @@ export function drawPhone(block, ctx) {
       document.body.classList.remove('no-scroll');
       const got = [...opened].filter((i) => memoryApps.has(i)).length;
       openButton.remove();
-      card.append(el('small', { class: 'pc-done', text: option === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : '휴대폰을 내려놓았다' }));
-      ctx.onChoose(option, { opened: option === 0 ? [...opened] : [] });
+      card.append(el('small', { class: 'pc-done', text: option === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : phoneArrived ? '카톡을 열었다' : '휴대폰을 내려놓았다' }));
+      ctx.onChoose(option, { opened: option === 0 ? [...opened] : [], phoneArrived });
     };
-    if (ctx.reduceMotion) return done();
+    if (ctx.reduceMotion || immediate) return done();
     backdrop.classList.add('leaving');
     setTimeout(done, 280);
   }

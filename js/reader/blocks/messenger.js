@@ -86,7 +86,7 @@ export async function drawMessenger(block, ctx) {
   const cut = makeMessageCut(room, list, older, ctx);
   ctx.append(room);
 
-  const messages = Array.isArray(block.messages) ? block.messages : [];
+  const messages = [...(ctx.phonePrelude ?? []), ...(Array.isArray(block.messages) ? block.messages : [])];
   const explicitRead = messages.some((msg) => msg?.readAll === true);
   let lastFrom = null;
   let bundled = false;
@@ -111,6 +111,7 @@ export async function drawMessenger(block, ctx) {
       bundled = false;
       continue;
     }
+    const ready = ctx.instant || msg.preloaded || (msg.phoneArrival && (ctx.noTimer || ctx.readAll));
     const sameBeat = bundled && msg.withPrevious === true;
     bundled = messages[index + 1]?.withPrevious === true && typeof messages[index + 1]?.text === 'string';
     const group = sameBeat || bundled;
@@ -128,8 +129,11 @@ export async function drawMessenger(block, ctx) {
       await ctx.wait(400);
     }
 
-    if (!ctx.instant && !sameBeat) {
-      if (mine) {
+    if (!ready && !sameBeat) {
+      if (msg.phoneArrival) {
+        await ctx.wait(delay);
+        if (!ctx.skipping?.()) ctx.sound?.()?.phoneMessagePing?.();
+      } else if (mine) {
         await ctx.wait(delay);
       } else {
         const typing = el('div', { class: 'm-row typing' }, el('span', { class: 'm-bubble' }, '입력 중', el('span', { class: 'dots', 'aria-hidden': 'true' })));
@@ -148,12 +152,12 @@ export async function drawMessenger(block, ctx) {
     lastFrom = msg.from;
 
     const bubble = el('span', { class: 'm-bubble', text: block.typing ? '' : text });
-    if (block.typing && group) setMarkedText(bubble, text);
+    if (block.typing && (group || ready || msg.phoneArrival)) setMarkedText(bubble, text);
     // 안 읽음 '1': 방에서 숨겼으면 없음. (3초 뒤 읽음)이면 그 시간 뒤 사라짐 (불러오기·빨리감기에서는 이미 읽은 것으로)
     const readAfter = !explicitRead && mine && typeof msg.readAfter === 'number' ? msg.readAfter : null;
     const unread = mine && look.read !== false && !(readAfter !== null && ctx.instant)
       ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null;
-    const popping = block.typing && !ctx.instant && !ctx.reduceMotion;
+    const popping = block.typing && !ready && !ctx.reduceMotion;
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
     cut.message(
       el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined, 'data-same-beat': sameBeat ? 'true' : null },
@@ -171,8 +175,8 @@ export async function drawMessenger(block, ctx) {
       ),
     );
     if (!bundled) ctx.scroll();
-    if (group && !sameBeat && block.typing && block.sfx) ctx.typingTick?.();
-    if (block.typing && !group) {
+    if (group && !sameBeat && !ready && !msg.phoneArrival && block.typing && block.sfx) ctx.typingTick?.();
+    if (block.typing && !group && !ready && !msg.phoneArrival) {
       const sound = block.sfx ? ctx.sound?.() : null;
       await typeText(bubble, text, ctx, { onChar: sound ? () => sound.tick() : null, speed: 42 });
     }

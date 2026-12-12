@@ -45,7 +45,7 @@ export function openPhoneArrivals(onInsert) {
       field('보낸 사람',sender),field('카톡방 이름 (선택)',room),
       field('이미 와 있던 대화 (이름: 내용)',history),field('새 알림 (한 줄에 하나)',messages),
       field('알림 사이 간격 (초)',interval),
-      el('p',{class:'hint',text:'폰 화면을 켠 뒤 새 알림이 순서대로 떠요. 알림을 먼저 눌러도 나머지는 대화방에서 이어서 도착해요.'}),
+      el('p',{class:'hint',text:'폰 화면을 켠 뒤 새 알림이 순서대로 떠요. 바로 다음에 같은 이름의 카톡 블록을 놓으면 기존 카톡방에서 이야기가 이어져요.'}),
       error,el('button',{class:'btn primary',type:'submit',text:'스마트폰에 적용'}));
     form.addEventListener('submit',e=>{
       e.preventDefault();
@@ -84,7 +84,7 @@ export function editPhonePopup({ source, block, onSave }) {
     const error = el('p', { class:'form-error', role:'status' });
     const form = el('form', { class:'stack' }, field('카톡방 이름 (선택)', room),
       field('간격 | 보낸 사람 | 메시지', rows),
-      el('p', { class:'hint', text:'한 줄에 알림 하나. 기존 메시지 앱의 대화는 그대로 보여요. 알림을 끄려면 이 칸을 비워 주세요.' }),
+      el('p', { class:'hint', text:'한 줄에 알림 하나. 바로 다음에 같은 이름의 카톡 블록을 놓으면 그 방으로 이어져요. 알림을 끄려면 이 칸을 비워 주세요.' }),
       error, el('button', { type:'submit', class:'btn primary', text:'저장' }));
     form.addEventListener('submit', e => {
       e.preventDefault();

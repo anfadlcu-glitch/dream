@@ -1,3 +1,4 @@
+import { linkedPopupRoom, phonePopupMessages } from '../engine/phone-arrivals.js?v=handoff1';
 /**
  * 렌더러: 엔진(player.js)이 알려 주는 블록을 화면에 하나씩 그립니다.
  *
@@ -13,14 +14,14 @@ import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=handoff1';
 import { ITEM_LABELS } from './blocks/item.js';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
-import { DRAWERS } from './blocks/index.js?v=arrivals1';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=handoff1';
+import { DRAWERS } from './blocks/index.js?v=handoff1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=p3g';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=handoff1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
@@ -803,6 +804,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           const count = draw(result.block, makeContext({
             matchClock: linkedClock ? (ms) => { if (choiceView === turn) paintMatchClock(false, ms); } : null,
             layerSound,
+            phoneNext: linkedPopupRoom(result.block, next) && evaluate(next.if, state.vars),
             onChoose: (optionIndex, extra) => {
               if (choiceView === turn) pick(blockIndex, optionIndex, extra);
             },
@@ -830,7 +832,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         }
 
         countBeat(result.block);
-        await draw(result.block, makeContext({ layerSound }, result.block, unit));
+        await draw(result.block, makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index) }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music' && !result.block.youtubeUrl) setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
@@ -854,6 +856,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       onProgress?.(state);
       flushPair?.();
     }
+  }
+
+  function popupPrelude(blocks, index) {
+    if (!blocks || index < 1 || !linkedPopupRoom(blocks[index - 1], blocks[index])) return [];
+    const entry = state.trail.find(item => item.index === index - 1);
+    return phonePopupMessages(blocks[index - 1], entry?.phoneArrived, story.characters);
   }
 
   function drawerFor(block) {
@@ -1007,7 +1015,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (!draw || (episodes.length && block.type === 'ending')) continue;
       const shared = lastEntry?.index === entry.index - 1 && pairedWithPrevious(scene.blocks, entry.index);
       if (!shared) lastUnit = cutLog.newUnit();
-      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, revealed: entry.revealed, onEnding: () => false }, block, lastUnit));
+      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, phoneArrived: entry.phoneArrived, phonePrelude: popupPrelude(scene.blocks, entry.index), revealed: entry.revealed, onEnding: () => false }, block, lastUnit));
       lastEntry = entry;
       if (block.type === 'music' && !block.youtubeUrl) setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
     }

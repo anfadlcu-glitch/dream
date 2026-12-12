@@ -1,3 +1,4 @@
+import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 /**
  * 끝난 이야기를 마지막 의미 있는 갈림길 직전으로 되감기 위한 작은 저장점.
  * 세이브에 들어가지만 엔딩 도감이나 다른 저장점, 사진 데이터는 복제하지 않습니다.
@@ -125,6 +126,10 @@ function cleanGame(story, original, index) {
     if (typeof entry.opened === 'boolean') clean.opened = entry.opened;
     else if (Array.isArray(entry.opened) && entry.opened.length <= 64 && entry.opened.every((i) => Number.isSafeInteger(i) && i >= 0 && i < (previous.apps?.length ?? 0))) clean.opened = [...entry.opened];
     if (typeof entry.revealed === 'boolean') clean.revealed = entry.revealed;
+    if (entry.option === 0 && linkedPopupRoom(previous, blocks[entry.index + 1]) &&
+      Number.isSafeInteger(entry.phoneArrived) && entry.phoneArrived >= 1 && entry.phoneArrived <= previous.arrivals.length) {
+      clean.phoneArrived = entry.phoneArrived;
+    }
     trail.push(clean);
   }
 
