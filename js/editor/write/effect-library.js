@@ -3,14 +3,14 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=cab1';
-import { TOOL_GROUPS } from './groups.js?v=dep1';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=tapscore1';
+import { TOOL_GROUPS } from './groups.js?v=tapscore1';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=cab1';
+import { cardArt } from './card-art.js?v=tapscore1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -27,7 +27,7 @@ export const LIBRARY_SHELVES = [
 ];
 const specificShelves = {
   'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
-  'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound',
+  'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound', 'device:tapscore': 'visual',
   'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
 };
 export const shelfFor = (item) => specificShelves[item.id] ?? ({
@@ -110,6 +110,7 @@ const SYNONYMS = {
   'device:courtCall': '삑 심판 휘슬 배구 경기 종료',
   'device:courtTaping': '손 손가락 손목 배구 스포츠 테이프',
   'device:scoreboard': '득점 경기 스코어 배구',
+  'device:tapscore': '고정 상단 알림 전자 점수 득점 문단 탭 스코어 배구 경기',
   'device:receive': '배구 리시브 타이밍 맞추기 완벽 좋음 놓침 이모지 공 모양',
   'device:catchball': '배구공 스포츠 캐치 반응 공잡기 이모지 공 모양',
   'device:flashlight': '손전등 어둠 불빛 원 크기 빛 색 단서 금기',

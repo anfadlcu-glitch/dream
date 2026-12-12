@@ -1815,3 +1815,12 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-hand-score-ink: #27322c;
   --color-hand-score-home: #8e3d32;
 }
+
+/* 색은 전광판 자체의 화면이라 독자의 종이 테마와 별개예요. */
+:root {
+  --color-tapscore-board: #202621;
+  --color-tapscore-rule: #505a4e;
+  --color-tapscore-title: #e3e3d5;
+  --color-tapscore-digit: #f2c074;
+  --color-tapscore-goal: #d4e8b0;
+}

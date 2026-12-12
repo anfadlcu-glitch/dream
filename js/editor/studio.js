@@ -46,6 +46,7 @@ export function blockSummary(block, story) {
   let excerpt = block.text || block.title || block.summary || block.name || block.label || '';
   if (block.type === 'messenger') excerpt = block.messages?.find((entry) => entry.text)?.text || block.room || '';
   if (block.type === 'choice' || block.type === 'random') excerpt = (block.options ?? []).map((option) => option.text).filter(Boolean).slice(0, 2).join(' / ');
+  if (block.type === 'tapscore') excerpt = block.action === 'end' ? '숨기기' : `${block.home}:${block.away} → ${block.target}`;
   if (block.type === 'matchclock') excerpt = block.action === 'end' ? '숨기기' : [block.label, block.time].filter(Boolean).join(' · ');
   if (block.type === 'goto') excerpt = target(block.scene);
   if (block.type === 'ending') excerpt = story.endings[block.endingId]?.title ?? '';

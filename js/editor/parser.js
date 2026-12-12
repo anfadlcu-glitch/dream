@@ -104,6 +104,7 @@
 import { extractBoxPrefix, readBoxSpec } from '../engine/narration-box.js';
 import { parseBlackoutHold } from '../engine/blackout.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
 import { youtubeClip } from '../engine/youtube-music.js';
@@ -119,7 +120,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=cab1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=tapscore1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -1085,6 +1086,21 @@ export function parseStory(source, options = {}) {
       scene.blocks.splice(start, 0, { type: 'effect', effect: fx.id, ...look, ...(cond ? { if: cond } : {}) });
       if (screenTag[2] && fx.kind === 'buzz') handle(screenTag[2], line, cond);
       narr = chat = null;
+      return;
+    }
+
+    const tapScore = t.match(/^\[상단\s*점수판\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (tapScore) {
+      narr = chat = null;
+      const raw = tapScore[1].trim();
+      const end = /^(종료|숨김)$/.test(raw);
+      const cue = end ? null : parseTapScore(raw);
+      if (!end && !cue) fail(line, '상단 점수판은 [상단 점수판: 17:24 -> 25 | 4세트] 또는 [상단 점수판: 종료]로 써 주세요.');
+      else {
+        flushDivider(line, cond);
+        push({ type: 'tapscore', action: end ? 'end' : 'start', ...cue }, cond);
+      }
+      if (tapScore[2].trim()) handle(tapScore[2].trim(), line, cond);
       return;
     }
 

@@ -169,3 +169,31 @@
   100% { transform: rotateX(94deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .court-manual .court-leaf-turn { display: none; animation: none; } }
+
+/* Inline in the sticky header: no floating banner covers the text. */
+.reader.bars-hidden.has-tapscore .topbar { transform: none; opacity: 1; pointer-events: auto; }
+.tap-score {
+  display: grid; place-items: center; min-height: 34px;
+  background: var(--color-tapscore-board);
+  border-bottom: 1px solid var(--color-tapscore-rule); color: var(--color-tapscore-title);
+  cursor: default;
+}
+.tap-score[hidden] { display: none; }
+.tap-score-inner {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  max-width: calc(100% - 24px); min-width: 0;
+}
+.tap-score-label {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 .7rem/1.2 var(--font-sans, sans-serif); letter-spacing: .07em;
+}
+.tap-score-digits {
+  padding-inline-start: 12px; border-inline-start: 1px solid var(--color-tapscore-rule);
+  color: var(--color-tapscore-digit); opacity: 1; white-space: nowrap;
+  font: 700 1rem/1.1 var(--font-mono, monospace); font-variant-numeric: tabular-nums;
+  letter-spacing: .07em;
+}
+.tap-score-goal .tap-score-digits { color: var(--color-tapscore-goal); }
+.tap-score-step .tap-score-digits { animation: tapscore-tick .18s ease-out; }
+@keyframes tapscore-tick { from { transform: translateY(2px); opacity: .65; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tap-score-step .tap-score-digits { animation: none; } }

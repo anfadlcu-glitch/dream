@@ -10,7 +10,7 @@ const TYPE_LABELS = {
   poster: '안내문', redact: '가린 글씨', call: '전화', callquery: '통화 중 선택지', evidence: '증거', item: '단서',
   dm: 'DM', story: '스토리', board: '게시판', flashlight: '손전등', tune: '라디오 주파수',
   courtCall: '경기 안내', courtTaping: '테이핑', teary: '젖은 시야', album: '사진첩', link: '링크 단추', desktop: '가상 컴퓨터', deposit: '입금 확인',
-  managerNote: '매니저 노트', journal: '손글씨 일지', scoreboard: '점수판',
+  managerNote: '매니저 노트', journal: '손글씨 일지', scoreboard: '점수판', tapscore: '상단 전자점수판',
   receive: '타이밍 맞추기', highfive: '하이파이브', cheer: '응원 게이지',
   eyecontact: '눈맞춤', windowdraw: '창문에 이어 그리기', bench: '작전타임 보급',
   catchball: '날아오는 공 잡기', mvpnote: 'MVP 수첩',

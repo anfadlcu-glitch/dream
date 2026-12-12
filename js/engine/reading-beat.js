@@ -3,7 +3,7 @@ export const soundOnlyNarration = (block) =>
   block?.type === 'narration' && !String(block.text ?? '').trim() &&
   typeof block.sfx === 'string' && !block.spoiler && !block.fx && !block.screenFx;
 
-const cues = new Set(['ambient', 'sound', 'mood', 'pause', 'callend', 'memory', 'rename']);
+const cues = new Set(['ambient', 'tapscore', 'sound', 'mood', 'pause', 'callend', 'memory', 'rename']);
 export function needsReadingBeat(block) {
   if (cues.has(block.type) || soundOnlyNarration(block)) return false;
   if (block.type === 'effect') return block.effect === 'bigtext';

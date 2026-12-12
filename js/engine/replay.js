@@ -4,6 +4,7 @@
  */
 import { evaluate, variablesInCondition } from './conditions.js';
 import { blockOptions, isPausing, visibleOptions } from './player.js';
+import { readTapScore } from './tapscore.js';
 import { linkMatchClock, readMatchClock } from './matchclock.js';
 import { applyEffects } from './state.js';
 
@@ -178,6 +179,8 @@ function cleanGame(story, original, index) {
   const game = { sceneId: original.sceneId, index, vars, trail, items, endingId: null };
   const display = readMatchClock(original.matchClock);
   if (display) game.matchClock = display;
+  const tapScore = readTapScore(original.tapScore);
+  if (tapScore) game.tapScore = tapScore;
   if (tryPairs.length) game.tries = tries;
   if (timerPairs.length) game.timers = timers;
   if (list.length) game.calls = calls;

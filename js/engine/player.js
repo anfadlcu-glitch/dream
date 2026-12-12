@@ -21,6 +21,7 @@
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
 import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
+import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { phoneAttemptLimit } from './phone-lock.js';
 import { PLACE_MOODS } from './story.js?v=album1';
@@ -32,7 +33,8 @@ export function newGame(story) {
 }
 
 function enterScene(game, sceneId) {
-  return { ...game, sceneId, index: 0, trail: [] };
+  const { tapScore, ...prior } = game;
+  return { ...prior, sceneId, index: 0, trail: [] };
 }
 
 function endEpisode(story, game, scene) {
@@ -87,10 +89,15 @@ export function step(story, game) {
       return { kind: 'block', block, index: i, game: { ...game, index: i } };
     }
     const next = { ...game, index: i + 1, trail: [...game.trail, { index: i }] };
+    if (block.type === 'tapscore') {
+      const cue = block.action === 'start' ? readTapScore(block) : null;
+      if (cue) next.tapScore = cue; else delete next.tapScore;
+    }
     if (block.type === 'matchclock') next.matchClock = applyMatchClock(readMatchClock(game.matchClock), block);
     if (block.type === 'ending') {
       next.endingId = block.endingId ?? null;
       if ('matchClock' in next) delete next.matchClock;
+      delete next.tapScore;
     }
     if (block.type === 'mood' && (PLACE_MOODS.includes(block.mood) || block.mood === 'none')) {
       // 장소 배경은 세이브에 남겨서, 장면을 넘기거나 불러와도 그대로 깔려 있게
