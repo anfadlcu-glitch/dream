@@ -4491,3 +4491,9 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .bd-tape.t2 { background: var(--color-board-tape-2); }
 .bd-tape.t3 { background: var(--color-board-tape-3); }
 .bd-tape.loose { top: var(--y); width: var(--w); height: var(--h); box-shadow: 0 1px 2px var(--color-board-frame); }
+
+/* 3D 6단계 (gl/props3d-b.js): 3D가 그리는 동안 원래 그림은 숨기고 자리·단추·읽어 주기는 그대로 */
+.b-countdown.cd-3d .cd-digits { color: transparent; text-shadow: none; animation: none !important; padding: 10px 8px 12px; }
+.ty-veil.ty-gl { opacity: 0 !important; }
+.br-vignette.br-gl { opacity: 0 !important; animation: none; }
+.vc-wave.vc-3d span { visibility: hidden; }

@@ -1176,6 +1176,13 @@
   --color-board-tape-1: rgba(226, 206, 160, 0.82);
   --color-board-tape-2: rgba(130, 196, 172, 0.78);
   --color-board-tape-3: rgba(232, 140, 128, 0.78);
+  /* 3D 6단계: 넘김 숫자판 · 젖은 시야 눈꺼풀 · 과호흡 시야 */
+  --color-flip-flap: #17171b;
+  --color-flip-flap-top: #24242a;
+  --color-flip-housing: #0a0a0c;
+  --color-gl-lid-glow: rgba(120, 28, 28, 0.55);
+  --color-gl-vein: rgba(150, 12, 22, 0.85);
+  --color-gl-panic-dark: rgba(8, 3, 4, 0.94);
 }
 
 /* =========================================================

@@ -223,3 +223,23 @@ test('추리 보드 배경: 어두운 펠트 보드 + 흐릿한 종이 조각. �
   const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
   for (const name of new Set([...css.slice(css.indexOf('/* 추리 보드 배경')).matchAll(/var\((--color-[a-z0-9-]+)\)/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
 });
+
+test('3D 6단계: 카운트다운 넘김 숫자판 · 젖은 시야 눈물막 · 과호흡 시야 · 음성 막대. 못 쓰면 원래 CSS', () => {
+  for (const type of ['countdown', 'teary', 'breath', 'voice']) assert.ok(isGlBlock({ type }), type);
+  const src = readFileSync(new URL('../js/reader/gl/props3d-b.js', import.meta.url), 'utf8');
+  for (const name of ['flipClock', 'tearFilm', 'panicTunnel', 'voiceBars']) assert.match(src, new RegExp(`export const ${name} =`), name);
+  assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, '색은 토큰에서만');
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set([...src.matchAll(/'(--(?:color|teary)-[a-z0-9-]+)'/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
+  const read = (f) => readFileSync(new URL(`../js/reader/blocks/${f}`, import.meta.url), 'utf8');
+  // 3D가 안 뜨면 원래 모습으로 되돌려요
+  assert.match(read('countdown.js'), /if \(!play3d\(flipClock\(.*\), release\)\) release\(\);/);
+  assert.match(read('teary.js'), /if \(gl\) veil\.classList\.add\('ty-gl'\);/);
+  assert.match(read('horror.js'), /if \(gl\) vignette\.classList\.add\('br-gl'\);/);
+  assert.match(read('voice.js'), /if \(!gl\) bars\.classList\.remove\('vc-3d'\);/);
+  // 3D가 끝나면(지울 때) 같이 정리
+  assert.match(read('teary.js'), /gl\?\.remove\(\);/);
+  assert.match(read('horror.js'), /gl\?\.remove\(\);\n    vignette\.remove\(\);/);
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  for (const rule of ['.b-countdown.cd-3d .cd-digits', '.ty-veil.ty-gl', '.br-vignette.br-gl', '.vc-wave.vc-3d span']) assert.ok(css.includes(rule), rule);
+});

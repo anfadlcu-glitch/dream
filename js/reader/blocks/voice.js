@@ -3,6 +3,8 @@
  * { type: 'voice', from, length?: '0:12', text }
  */
 import { el, avatar } from '../dom.js';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
+import { voiceBars } from '../gl/props3d-b.js?v=six3';
 
 export function drawVoice(block, ctx) {
   const who = ctx.character(block.from);
@@ -24,7 +26,16 @@ export function drawVoice(block, ctx) {
     play.addEventListener('click', () => {
       play.disabled = true;
       box.classList.add('playing');
+      // 3D 막대 (못 쓰면 원래 CSS 막대)
+      let gl = null;
+      if (paper3dOk(ctx)) {
+        bars.classList.add('vc-3d');
+        gl = play3d(voiceBars({ wave: bars, bars: [...bars.children], state: { at: performance.now(), ms: 1600 } }),
+          frameOf(bars, { l: 12, r: 12, t: 18, b: 18 }, clipOf(ctx)), () => bars.classList.remove('vc-3d'));
+        if (!gl) bars.classList.remove('vc-3d');
+      }
       const done = () => {
+        gl?.remove();
         box.classList.remove('playing');
         box.classList.add('played');
         transcript.hidden = false;

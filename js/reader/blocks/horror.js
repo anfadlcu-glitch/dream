@@ -21,6 +21,8 @@ import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
 import { redactSheet } from '../gl/paper3d-b.js?v=p3i';
 import { flashWall } from '../gl/props3d.js?v=p3i';
+import { panicTunnel } from '../gl/props3d-b.js?v=six3';
+import { playGl } from '../gl/runtime.js?v=gl12';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -935,7 +937,12 @@ export function drawBreath(block, ctx) {
   const stage = ctx.stage ?? document.body;
   const vignette = el('div', { class: `br-vignette${strong ? ' strong' : ''}`, 'aria-hidden': 'true' });
   document.body.append(vignette);
+  // 3D: 좁아지는 시야 + 박동마다 번지는 핏줄 (못 쓰면 원래 CSS 가장자리 어둠)
+  const glState = { period: BREATH_PERIODS[0], pressing: false, calmAt: 0, strong };
+  const gl = paper3dOk(ctx) ? playGl(panicTunnel(glState), Infinity, clipOf(ctx)) : null;
+  if (gl) vignette.classList.add('br-gl');
   const setPeriod = (s) => {
+    glState.period = s;
     vignette.style.setProperty('--br-period', `${s}s`);
     stage.style?.setProperty?.('--br-period', `${s}s`);
   };
@@ -964,6 +971,7 @@ export function drawBreath(block, ctx) {
   const cleanup = () => {
     clearInterval(speedUp);
     cancelAnimationFrame(frame);
+    gl?.remove();
     vignette.remove();
     stage.classList?.remove('breathing', 'breathing-strong', 'calming');
     stage.style?.removeProperty?.('--br-period');
@@ -984,6 +992,8 @@ export function drawBreath(block, ctx) {
   const calm = () => {
     calming = true;
     pressing = false;
+    glState.pressing = false;
+    glState.calmAt = performance.now();
     hold.disabled = true;
     setPeriod(4);
     stage.classList?.add('calming');
@@ -1000,10 +1010,12 @@ export function drawBreath(block, ctx) {
     if (calming) return;
     e?.preventDefault?.();
     pressing = true;
+    glState.pressing = true;
     hold.classList.add('pressing');
   };
   const release = () => {
     pressing = false;
+    glState.pressing = false;
     hold.classList.remove('pressing');
   };
   hold.addEventListener('pointerdown', (e) => {

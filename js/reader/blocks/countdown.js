@@ -5,6 +5,8 @@
  * '연출 효과 끄기'를 켜면 멈춰 있어요.
  */
 import { el } from '../dom.js';
+import { paper3dOk, frameOf, clipOf, play3d, afterFonts } from '../gl/paper3d.js?v=p3i';
+import { flipClock } from '../gl/props3d-b.js?v=six3';
 
 /** "01:02:03" → 3723초, "02:03" → 123초. 다른 모양이면 null */
 export function parseClock(text) {
@@ -29,6 +31,17 @@ export function drawCountdown(block, ctx) {
   );
   ctx.append(box);
 
+  // 3D 넘김 숫자판 (못 쓰면 원래 빨간 숫자)
+  const glState = { urgent: false, zero: 0, beat: 0 };
+  if ([...(raw || '00:00')].length <= 12 && paper3dOk(ctx)) {
+    box.classList.add('cd-3d');
+    const release = () => box.classList.remove('cd-3d');
+    afterFonts(() => {
+      if (!box.isConnected || !paper3dOk(ctx)) return release();
+      if (!play3d(flipClock({ el: digits, box, state: glState }), frameOf(digits, { l: 30, r: 30, t: 30, b: 34 }, clipOf(ctx)), release)) release();
+    }, box);
+  }
+
   let left = parseClock(raw);
   if (!block.ticking || left === null || ctx.instant || ctx.reduceMotion) return;
   const withHours = raw.split(':').length === 3;
@@ -37,10 +50,11 @@ export function drawCountdown(block, ctx) {
     if (!box.isConnected || left <= 0) {
       clearInterval(tick);
       box.classList.remove('ticking');
-      if (left <= 0) box.classList.add('zero');
+      if (left <= 0) { box.classList.add('zero'); glState.zero = performance.now(); }
       return;
     }
     left -= 1;
     digits.textContent = formatClock(left, withHours);
+    if (left <= 10) { glState.urgent = true; glState.beat = performance.now(); }
   }, 1000);
 }

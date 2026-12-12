@@ -33,7 +33,7 @@ export const GL_MS = Object.freeze({
 export const GL_PARTICLES = Object.freeze(Object.fromEntries(GL_PARTICLE_KINDS.map((kind) => [kind, (look) => particlesFx(kind, look)])));
 
 /** 종이 소품 (js/reader/gl/paper3d*.js): 쪽지·구겨진 종이·조각 퍼즐·종이 뒤집기·포스트잇·매니저 노트·일지·MVP 수첩·사진첩·편지·영수증·사진·달력·문서 … */
-const PAPER_3D = new Set(['note', 'crumple', 'jigsaw', 'postit', 'managerNote', 'journal', 'mvpnote', 'album', 'tactile', 'ink', 'redact', 'poster', 'compare', 'letter', 'receipt', 'photo', 'calendar', 'document', 'dice', 'flashlight']);
+const PAPER_3D = new Set(['note', 'crumple', 'jigsaw', 'postit', 'managerNote', 'journal', 'mvpnote', 'album', 'tactile', 'ink', 'redact', 'poster', 'compare', 'letter', 'receipt', 'photo', 'calendar', 'document', 'dice', 'flashlight', 'countdown', 'teary', 'breath', 'voice']);
 export const isGlBlock = (block) => Boolean(block.fx === 'blood' || block.type === 'deduce' ||
   PAPER_3D.has(block.type) || (block.type === 'deposit' && block.style === 'book') || (block.type === 'input' && block.style === 'lock' && Boolean(block.dial)) ||
   Object.hasOwn(GL_LAYERS, block.effect ?? '') || Object.hasOwn(GL_LAYERS, block.screenFx ?? '') ||
