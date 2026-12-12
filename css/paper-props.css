@@ -18,7 +18,7 @@
   border: 1px solid var(--prop-sticky-edge);
   border-radius: 1px 1px 24px 2px / 1px 1px 13px 2px;
   padding: 1.1rem .9rem 1.2rem;
-  font-family: 'Gowun Batang', var(--font-round), serif;
+  font-family: 'Dream Linen', 'Gowun Batang', var(--font-round), serif;
   font-size: 1.02rem;
   font-weight: 700;
   line-height: 1.55;
@@ -106,9 +106,9 @@
 }
 .journal-head::after { content: ''; display: block; height: 1px; margin-block-start: .65rem; background-color: var(--prop-notebook-rule); }
 .journal-edition { display: block; color: var(--prop-notebook-kicker); font: 700 .59rem/1.35 var(--font-sans); letter-spacing: .18em; margin-block-end: .25rem; }
-.journal-book-name { display:block; font: 700 clamp(.98rem, 4.4vw, 1.33rem)/1.35 'Gowun Batang', var(--font-round), serif; color: var(--prop-notebook-title); letter-spacing: 0; overflow-wrap: anywhere; }
+.journal-book-name { display:block; font: 700 clamp(.98rem, 4.4vw, 1.33rem)/1.35 'Dream Linen', 'Gowun Batang', var(--font-round), serif; color: var(--prop-notebook-title); letter-spacing: 0; overflow-wrap: anywhere; }
 .journal-date { text-align: right; font: 700 .76rem/1.7 var(--font-sans); color: var(--journal-date); }
-.journal-ink { font: 400 1rem/2rem 'Gowun Batang', var(--font-round), serif; }
+.journal-ink { font: 400 1rem/2rem 'Dream Linen', 'Gowun Batang', var(--font-round), serif; }
 .journal-older .journal-ink { opacity: 1; }
 .journal-doodle { margin-block-start: .75rem; max-width: 100%; }
 .journal-cat { display: block; width: 47.4px; height: 32.71px; margin: .5rem .2rem 0 auto; pointer-events:none; }
