@@ -13,6 +13,7 @@ import { openSheet } from './screens.js';
 import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=gl1';
 import { glSupported, warmGl } from './gl/runtime.js?v=gl12';
 import { yarnBoard } from './gl/yarn3d.js?v=yarn2';
+import { boardDecor } from './board-decor.js?v=felt2';
 
 export const EVIDENCE_ICONS = { photo: '📷', document: '📄', object: '🔑', record: '🗂', testimony: '🗣' };
 const CATEGORY_LABELS = { photo: '사진', document: '문서', object: '물건', record: '기록', testimony: '증언' };
@@ -96,7 +97,7 @@ export function openBoard({ story, items, text, connect = null }) {
       cards.set(ev.name, card);
       grid.append(card);
     }
-    wall.append(strings, grid);
+    wall.append(boardDecor(all.map((ev) => ev.name).join('|'), Math.ceil(all.length / 2)), strings, grid);
 
     const syncCards = () => {
       for (const [name, card] of cards) {

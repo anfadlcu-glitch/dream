@@ -27,7 +27,7 @@ import { drawNotice } from './notice.js';
 import { drawBreak } from './break.js';
 import { drawInput } from './input.js?v=p3i';
 import { drawItem } from './item.js';
-import { drawDeduce } from './deduce.js?v=yarn2';
+import { drawDeduce } from './deduce.js?v=felt2';
 import { drawRewrite, drawRename } from './trick.js';
 import { drawInvestigate } from './investigate.js';
 import { drawDocument } from './document.js?v=p3i';

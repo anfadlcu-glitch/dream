@@ -4419,3 +4419,75 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .bd-card.bd-tug { animation: bd-tug 0.38s ease-out; }
 @keyframes bd-tug { 30% { translate: 0 3px; } 60% { translate: 0 -1px; } }
 @media (prefers-reduced-motion: reduce) { .bd-card.bd-tug { animation: none; } }
+
+/* 추리 보드 배경 (board-decor.js): 어두운 펠트 보드, 위에서 비추는 따뜻한 불빛, 카드 뒤 흐릿한 종이 조각 */
+.bd-wall {
+  margin: 0 -8px; padding: 22px 14px 24px; border-radius: 6px; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(ellipse 75% 55% at 50% 30%, var(--color-board-lamp), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(170deg, var(--color-board-felt), var(--color-board-felt-2));
+  box-shadow: inset 0 0 0 3px var(--color-board-frame), inset 0 0 40px var(--color-board-frame);
+}
+.bd-wall::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 85% 70% at 50% 32%, transparent 45%, var(--color-board-vignette) 100%);
+}
+.bd-wall .bd-grid { position: relative; z-index: 1; }
+.bd-wall .bd-strings, .bd-wall .bd-yarn { z-index: 2; }
+.bd-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: brightness(0.62) saturate(0.8) blur(0.3px); }
+.bd-scrap {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); transform: rotate(var(--r));
+  background-color: var(--color-board-scrap); box-shadow: 0 3px 8px var(--color-board-frame);
+}
+.bd-s-note {
+  background-color: var(--color-board-scrap-white);
+  background-image: linear-gradient(90deg, transparent 12px, var(--color-board-scrap-red) 12px 13px, transparent 13px),
+    repeating-linear-gradient(transparent 0 8px, var(--color-board-scrap-rule) 8px 9px);
+}
+.bd-s-memo {
+  background-color: var(--color-board-scrap-yellow);
+  background-image:
+    linear-gradient(var(--color-board-scrap-pen), var(--color-board-scrap-pen)),
+    linear-gradient(var(--color-board-scrap-pen), var(--color-board-scrap-pen)),
+    linear-gradient(var(--color-board-scrap-pen), var(--color-board-scrap-pen)),
+    linear-gradient(var(--color-board-scrap-red), var(--color-board-scrap-red));
+  background-size: 62% 2px, 78% 2px, 45% 2px, 30% 2px;
+  background-position: 8px 10px, 8px 20px, 8px 30px, 8px 42px;
+  background-repeat: no-repeat;
+}
+.bd-s-news {
+  background-image:
+    linear-gradient(var(--color-board-scrap-ink), var(--color-board-scrap-ink)),
+    repeating-linear-gradient(transparent 0 4px, var(--color-board-scrap-ink) 4px 5px),
+    repeating-linear-gradient(transparent 0 4px, var(--color-board-scrap-ink) 4px 5px);
+  background-size: 80% 5px, 40% calc(100% - 26px), 40% calc(100% - 26px);
+  background-position: 7px 7px, 7px 20px, calc(100% - 7px) 20px;
+  background-repeat: no-repeat;
+}
+.bd-s-photo {
+  border: 5px solid var(--color-board-scrap-white); border-bottom-width: 14px;
+  background: radial-gradient(circle at 50% 38%, var(--color-board-scrap-photo-2) 0 16%, transparent 17%),
+    radial-gradient(ellipse 34% 40% at 50% 92%, var(--color-board-scrap-photo-2) 0 98%, transparent 100%),
+    var(--color-board-scrap-photo);
+}
+.bd-s-receipt {
+  background-color: var(--color-board-scrap-white);
+  background-image: repeating-linear-gradient(90deg, var(--color-board-scrap-ink) 0 2px, transparent 2px 3px, var(--color-board-scrap-ink) 3px 4px, transparent 4px 7px),
+    repeating-linear-gradient(transparent 0 6px, var(--color-board-scrap-ink) 6px 7px);
+  background-size: 70% 16px, 80% calc(100% - 40px);
+  background-position: 50% calc(100% - 8px), 50% 8px;
+  background-repeat: no-repeat;
+}
+.bd-s-card { background-color: var(--color-board-scrap-white); border-top: 8px solid var(--color-board-scrap-pen); }
+.bd-s-timeline {
+  background-color: var(--color-board-scrap-white);
+  background-image: linear-gradient(var(--color-board-scrap-ink), var(--color-board-scrap-ink)),
+    repeating-linear-gradient(90deg, var(--color-board-scrap-red) 0 2px, transparent 2px 28px);
+  background-size: 90% 1px, 90% 7px; background-position: 50% 34px, 50% 31px; background-repeat: no-repeat;
+}
+.bd-s-timeline span { position: absolute; left: 8px; top: 2px; font: 1.3rem/1 'Nanum Pen Script', cursive; color: var(--color-board-scrap-ink); }
+.bd-tape { position: absolute; top: -6px; left: var(--x); width: 26px; height: 10px; transform: rotate(var(--r)); background: var(--color-board-tape-1); }
+.bd-tape.t2 { background: var(--color-board-tape-2); }
+.bd-tape.t3 { background: var(--color-board-tape-3); }
+.bd-tape.loose { top: var(--y); width: var(--w); height: var(--h); box-shadow: 0 1px 2px var(--color-board-frame); }

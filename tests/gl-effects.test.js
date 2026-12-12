@@ -210,3 +210,16 @@ test('추리 보드 실은 three.js 털실: 카드를 끌면 실이 따라오고
   const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
   assert.match(css, /\.bd-wall\.yarn3d \.bd-strings \{ ?display: ?none/);
 });
+
+test('추리 보드 배경: 어두운 펠트 보드 + 흐릿한 종이 조각. 누를 수 없고, 같은 작품은 같은 배치', () => {
+  const src = readFileSync(new URL('../js/reader/board-decor.js', import.meta.url), 'utf8');
+  assert.match(src, /'aria-hidden': 'true'/);
+  assert.doesNotMatch(src, /Math\.random/, '열 때마다 바뀌지 않게 씨앗으로');
+  assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+  const board = readFileSync(new URL('../js/reader/board.js', import.meta.url), 'utf8');
+  assert.match(board, /wall\.append\(boardDecor\(/);
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  assert.match(css, /\.bd-decor \{ position: absolute; inset: 0; z-index: 0; pointer-events: none;/);
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set([...css.slice(css.indexOf('/* 추리 보드 배경')).matchAll(/var\((--color-[a-z0-9-]+)\)/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
+});

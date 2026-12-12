@@ -1157,6 +1157,24 @@
   --color-board-wrong: #ff8a80;
   --color-board-shadow: rgba(0, 0, 0, 0.38);
   --color-board-panel: rgba(255, 255, 255, 0.06);
+  /* 보드 배경: 어두운 펠트 + 따뜻한 스탠드 불빛 + 흐릿한 종이 조각들 */
+  --color-board-felt: #2a2622;
+  --color-board-felt-2: #141210;
+  --color-board-lamp: rgba(255, 190, 110, 0.2);
+  --color-board-vignette: rgba(8, 6, 4, 0.78);
+  --color-board-frame: rgba(0, 0, 0, 0.7);
+  --color-board-scrap: #e6dbc6;
+  --color-board-scrap-white: #f1ece2;
+  --color-board-scrap-yellow: #eed98a;
+  --color-board-scrap-ink: rgba(45, 38, 30, 0.6);
+  --color-board-scrap-pen: rgba(40, 60, 120, 0.55);
+  --color-board-scrap-red: rgba(190, 40, 40, 0.65);
+  --color-board-scrap-rule: rgba(90, 120, 170, 0.3);
+  --color-board-scrap-photo: #2e2b28;
+  --color-board-scrap-photo-2: #8a8178;
+  --color-board-tape-1: rgba(226, 206, 160, 0.82);
+  --color-board-tape-2: rgba(130, 196, 172, 0.78);
+  --color-board-tape-3: rgba(232, 140, 128, 0.78);
 }
 
 /* =========================================================
