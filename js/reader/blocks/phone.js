@@ -30,6 +30,10 @@ export const APP_INFO = {
   sns: { icon: '#', label: 'SNS' },
   voice: { icon: '🎙', label: '음성 메모' },
 };
+const smartAsset = (name) => new URL(`../../../assets/smartphone/${name}.svg`, import.meta.url).href;
+const smartGlyph = (name) => el('img', { class: 'vp-design-icon', src: smartAsset(name), alt: '', draggable: 'false' });
+const VOICE_BARS = [.2,.37,.28,.56,.64,.39,.77,.92,.42,.65,.81,1,.58,.31,.71,.52,.29,.41];
+
 const KEY_LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
@@ -65,22 +69,23 @@ export function drawPhone(block, ctx) {
   const wall = PHONE_WALLPAPERS.includes(block.wallpaper) ? block.wallpaper : 'night';
   const time = ctx.text(block.time || '01:02');
   const screen = el('div', { class: 'vp-screen' });
-  const sheet = el('section', { class: `phone-sheet vp-wall-${wall}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': '휴대폰 화면' },
-    el('span', { class: 'vp-handle', 'aria-hidden': 'true' }),
+  const sheet = el('section', { class: `phone-sheet vp-device vp-wall-${wall}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': '휴대폰 화면' },
+    el('span', { class: 'vp-camera', 'aria-hidden': 'true' }),
     el('div', { class: 'vp-status', 'aria-hidden': 'true' },
       el('span', { class: 'vp-time', text: time }),
-      el('span', { class: 'vp-icons' },
-        el('span', { class: 'vp-signal' }, el('i'), el('i'), el('i'), el('i')),
-        el('span', { class: 'vp-wifi' }),
-        el('span', { class: 'vp-battery' }, el('i')),
-      ),
+      el('span', { class: 'vp-icons' }, ['light', 'dark'].map((tone) =>
+        el('span', { class: `vp-status-${tone}` }, smartGlyph(`signal-${tone}`), smartGlyph(`battery-${tone}`)))),
     ),
     screen,
+    el('div', { class: 'vp-indicator', 'aria-hidden': 'true' }),
   );
-  const backdrop = el('div', { class: 'phone-backdrop' }, sheet);
+  const backdrop = el('div', { class: 'phone-backdrop vp-device-backdrop' },
+    el('div', { class: 'vp-device-frame' }, sheet));
   backdrop.addEventListener('click', (e) => e.stopPropagation()); // 휴대폰을 만지는 동안 본문은 넘어가지 않음
 
   function show(view) {
+    sheet.dataset.view = view.classList.contains('vp-appview') ? 'app'
+      : view.classList.contains('vp-home') ? 'home' : view.classList.contains('vp-pin-lock') ? 'pin' : 'lock';
     screen.replaceChildren(view);
     if (!ctx.reduceMotion) {
       view.classList.add('vp-in');
@@ -90,13 +95,14 @@ export function drawPhone(block, ctx) {
   // ── 1. 잠금화면 ──
   function lockScreen() {
     const code = String(block.lock?.code ?? '').replace(/\D/g, '');
-    const view = el('div', { class: 'vp-lock' },
+    const view = el('div', { class: code ? 'vp-lock vp-pin-lock' : 'vp-lock' },
+      code ? el('p', { class: 'vp-lock-title', text: '잠금 해제' }) : null,
       el('p', { class: 'vp-date', text: ctx.text(block.date || '') }),
       el('p', { class: 'vp-clock', text: time }),
     );
     if (block.notification?.text) {
       view.append(el('div', { class: 'vp-banner' },
-        el('span', { class: 'vp-banner-app', text: `💬 ${ctx.text(block.notification.app || 'MESSAGE')}` }),
+        el('span', { class: 'vp-banner-app' }, smartGlyph('messages'), ctx.text(block.notification.app || 'MESSAGE')),
         el('p', { class: 'vp-banner-text', text: ctx.text(block.notification.text) }),
       ));
     }
@@ -180,7 +186,7 @@ export function drawPhone(block, ctx) {
       const info = APP_INFO[app.app];
       const badge = !opened.has(index) && app.badge ? el('span', { class: 'vp-badge', text: String(app.badge) }) : null;
       return el('button', { class: `vp-app vp-app-${app.app}`, type: 'button', onclick: () => show(appScreen(app, index)) },
-        el('span', { class: 'vp-app-icon', 'aria-hidden': 'true', text: info.icon }, badge),
+        el('span', { class: 'vp-app-icon', 'aria-hidden': 'true' }, smartGlyph(app.app), badge),
         el('span', { class: 'vp-app-label', text: ctx.text(app.title || info.label) }),
       );
     };
@@ -189,6 +195,9 @@ export function drawPhone(block, ctx) {
     const dock = items.filter(({ app }) => dockKinds.includes(app.app)).slice(0, 4);
     const grid = items.filter((it) => !dock.includes(it));
     return el('div', { class: 'vp-home' },
+      el('div', { class: 'vp-home-clock', 'aria-hidden': 'true' },
+        el('p', { class: 'vp-date', text: ctx.text(block.date || '') }),
+        el('p', { class: 'vp-clock', text: time })),
       el('div', { class: 'vp-grid' }, grid.map(({ app, index }) => icon(app, index))),
       dock.length ? el('div', { class: 'vp-dock' }, dock.map(({ app, index }) => icon(app, index))) : null,
       el('div', { class: 'vp-bottom' },
@@ -203,8 +212,8 @@ export function drawPhone(block, ctx) {
     const body = el('div', { class: `vp-app-body vp-body-${app.app}` }, appContent(app, ctx));
     const view = el('div', { class: 'vp-appview' },
       el('header', { class: 'vp-nav' },
-        el('button', { class: 'vp-back', type: 'button', text: `‹ ${ctx.text(app.title || info.label)}`, onclick: () => show(homeScreen()) }),
-        el('span', { class: 'vp-share', 'aria-hidden': 'true', text: '⇪' }),
+        el('button', { class: 'vp-back', type: 'button', 'aria-label': `${ctx.text(app.title || info.label)} · 홈으로 돌아가기`, onclick: () => show(homeScreen()) },
+          smartGlyph('back'), el('span', { text: ctx.text(app.title || info.label) })),
       ),
       body,
     );
@@ -267,7 +276,7 @@ function callLog(rows, ctx) {
     const declined = c.result === 'declined';
     const label = c.dir === 'out' ? '발신' : declined ? '거절함' : '수신';
     return el('li', { class: `vp-mine${declined ? ' missed' : ''}` },
-      el('span', { class: 'vp-li-icon', 'aria-hidden': 'true', text: c.dir === 'out' ? '↗' : declined ? '✕' : '↙' }),
+      el('span', { class: 'vp-li-icon', 'aria-hidden': 'true' }, smartGlyph('call-row')),
       el('span', { class: 'vp-li-main', text: who }),
       el('small', { text: [c.number ? ctx.text(c.number) : '', label, '방금'].filter(Boolean).join(' · ') }));
   });
@@ -275,7 +284,7 @@ function callLog(rows, ctx) {
     const [name, when = '', note = ''] = r.split(/\s*[·|]\s*/);
     const missed = /부재/.test(note);
     return el('li', { class: missed ? 'missed' : '' },
-      el('span', { class: 'vp-li-icon', 'aria-hidden': 'true', text: missed ? '↙' : '↗' }),
+      el('span', { class: 'vp-li-icon', 'aria-hidden': 'true' }, smartGlyph('call-row')),
       el('span', { class: 'vp-li-main', text: name }),
       el('small', { text: [when, note].filter(Boolean).join(' · ') }));
   });
@@ -305,20 +314,26 @@ function appContent(app, ctx) {
     }
     case 'gallery':
       return el('div', { class: 'vp-gallery' }, rows.map((caption, i) => el('figure', { class: `vp-photo vp-tone-${i % 4}` },
-        el('span', { class: 'vp-photo-img', 'aria-hidden': 'true', text: '📷' }),
+        el('img', { class: 'vp-photo-img', src: smartAsset(`photo-${i % 6}`), alt: '', draggable: 'false' }),
         el('figcaption', { text: caption }))));
     case 'sns':
       return el('div', { class: 'vp-feed' }, rows.map((r) => {
         const m = r.match(/^(@[^:：]+)[:：]\s*(.*)$/);
-        return el('article', { class: 'vp-post' }, el('strong', { text: m ? m[1] : '@unknown' }), el('p', { text: m ? m[2] : r }));
+        return el('article', { class: 'vp-post' }, smartGlyph('feed-row'), el('strong', { text: m ? m[1] : '@unknown' }), el('p', { text: m ? m[2] : r }));
       }));
     case 'voice':
       return el('ul', { class: 'vp-list' }, rows.map((r) => {
         const [title, script = ''] = r.split(/\s*\|\s*/);
         const detail = el('p', { class: 'vp-voice-text', hidden: true, text: script || '(소리만 녹음되어 있다)' });
-        const play = el('button', { class: 'vp-play', type: 'button', 'aria-label': `${title} 재생`, text: '▶' });
-        play.addEventListener('click', () => { detail.hidden = !detail.hidden; play.textContent = detail.hidden ? '▶' : '❚❚'; });
-        return el('li', { class: 'vp-voice' }, play, el('span', { class: 'vp-li-main', text: title }), detail);
+        const play = el('button', { class: 'vp-play', type: 'button', 'aria-label': `${title} 재생`, 'aria-expanded': 'false' }, smartGlyph('play'));
+        play.addEventListener('click', () => {
+          detail.hidden = !detail.hidden;
+          play.setAttribute('aria-expanded', String(!detail.hidden));
+          play.replaceChildren(detail.hidden ? smartGlyph('play') : el('span', { 'aria-hidden': 'true', text: '❚❚' }));
+        });
+        const wave = el('span', { class: 'vp-voice-wave', 'aria-hidden': 'true' },
+          Array.from({ length: 27 }, (_, i) => el('i', { vars: { '--sp-wave-h': `${VOICE_BARS[i % VOICE_BARS.length] * 100}%` } })));
+        return el('li', { class: 'vp-voice' }, play, el('span', { class: 'vp-li-main', text: title }), wave, detail);
       }));
     default:
       return empty;

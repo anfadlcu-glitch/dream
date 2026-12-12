@@ -2,7 +2,7 @@
 import { drawNarration } from './narration.js?v=gl12';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
-import { drawDesktop } from './desktop.js?v=click1';
+import { drawDesktop } from './desktop.js?v=devices1';
 import { drawDeposit } from './deposit.js?v=p3d';
 import { drawCompare } from './compare.js?v=p3d';
 import { drawCut } from './cut.js?v=gl12';
@@ -49,7 +49,7 @@ import { drawReceipt } from './receipt.js?v=p3e';
 import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
-import { drawPhone } from './phone.js?v=phone1';
+import { drawPhone } from './phone.js?v=devices1';
 import { drawFlipPhone } from './flip-phone.js?v=1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=p3d';
 import { drawStory } from './story.js';
