@@ -1,6 +1,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js';
+import { parseTapScore } from '../../engine/tapscore.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
 import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=album1';
@@ -15,6 +16,7 @@ const FORM = {
     ['url', '유튜브 주소', 2048], ['startSec', '시작초', 5], ['endSec', '끝초', 5], ['title', '곡 제목', 120],
   ],
   'paper:managerNote': [['title', '노트 제목 (선택)', 60], ['pages', '노트 내용 (한 줄에 한 장)', COURT_PAGE_LIMIT * (COURT_NOTE_LIMIT + 1), 'required-multi']],
+  'device:tapscore': [['scores', '시작 점수 → 목표 점수', 20, 'required', '17:24 -> 25'], ['title', '상단 표시 이름 (선택)', 24, '', '4세트']],
   'device:scoreboard': [['home', '왼쪽 팀 이름 (선택)', 24], ['away', '오른쪽 팀 이름 (선택)', 24],
     ['scores', '점수 순서 (한 줄에 하나) 또는 24:24 -> 25', COURT_PAGE_LIMIT * 15, 'required-multi'],
     ['auto', '점수 순서가 저절로 넘어가게 (실시간 중계)', 0, 'check']],
@@ -116,6 +118,12 @@ export function puzzleCopyLines(id, values) {
       if (/[\]\r\n]/.test(title) || title.length > 60 || !pages.length || pages.length > COURT_PAGE_LIMIT ||
           pages.some((line) => line.includes('|') || line.length > COURT_NOTE_LIMIT)) return null;
       return [`[매니저 노트${title ? ': ' + title : ''}] ${pages.join(' | ')}`];
+    }
+    case 'device:tapscore': {
+      const label = String(values.title ?? '').trim();
+      const cue = !/[\]|\r\n]/.test(label) && parseTapScore(`${values.scores ?? ''} | ${label}`);
+      if (!cue) return null;
+      return [`[상단 점수판: ${cue.home}:${cue.away} -> ${cue.target}${label ? ` | ${label}` : ''}]`];
     }
     case 'device:scoreboard': {
       const home = String(values.home ?? '').trim() || '우리 팀';

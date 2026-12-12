@@ -8,24 +8,25 @@
  * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
  */
 import { el } from './dom.js';
+import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=chatbeat1';
 import { ITEM_LABELS } from './blocks/item.js';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=place1';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=tapscore1';
 import { DRAWERS } from './blocks/index.js?v=scoreleaf1';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=tapscore1';
 import { stopYouTubeMusic } from './blocks/music.js?v=clip1';
 import { closeCallCard } from './blocks/call.js';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=dep1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=tapscore1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=dep1';
 import { knockBeats } from './blocks/narration.js?v=gl12';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=gl1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=tapscore1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=gl12';
@@ -38,7 +39,7 @@ import { applyCutFocus, clearCuts } from './blocks/cut.js?v=gl12';
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .paper-zone, .onecut-history';
+const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .tap-score, .paper-zone, .onecut-history';
 
 export function attachReaderTap(root, { awaken, consume, tap }) {
   const controlClicks = new WeakMap();
@@ -143,7 +144,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
   const matchClock = createMatchClock(() => settings.reduceMotion || settings.readAll || fast || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const head = el('div', { class: 'reader-head' }, header, matchClock.node);
+  const tapScoreLabel = el('span', { class: 'tap-score-label' });
+  const tapScoreDigits = el('strong', { class: 'tap-score-digits', role: 'status', 'aria-atomic': 'true' });
+  const tapScoreBar = el('div', { class: 'tap-score', hidden: true },
+    el('div', { class: 'tap-score-inner' }, tapScoreLabel, tapScoreDigits));
+  const head = el('div', { class: 'reader-head' }, header, matchClock.node, tapScoreBar);
   const root = el('div', { class: 'reader', tabindex: '-1' }, head, toasts, page, bgm);
 
   function paintMatchClock(animate = false, liveMs = null) {
@@ -151,6 +156,36 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     root.classList.toggle('has-matchclock', Boolean(cue));
     if (cue && Number.isFinite(liveMs)) cue.ms = liveMs;
     matchClock.show(cue, { animate, live: liveMs !== null });
+  }
+
+  let tapScoreHide = 0;
+  function paintTapScore(cue = readTapScore(state.tapScore), changed = false) {
+    clearTimeout(tapScoreHide);
+    tapScoreHide = 0;
+    const shown = Boolean(cue && !settings.readAll && !destroyed);
+    root.classList.toggle('has-tapscore', shown);
+    tapScoreBar.hidden = !shown;
+    tapScoreBar.classList.remove('tap-score-step', 'tap-score-goal');
+    if (!shown) return;
+    tapScoreLabel.textContent = fillText(cue.label, { names, vars: state.vars });
+    tapScoreDigits.textContent = `${cue.home} : ${cue.away}`;
+    const goal = cue.home === cue.target;
+    tapScoreBar.classList.toggle('tap-score-goal', goal);
+    if (changed && !settings.reduceMotion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      tapScoreDigits.getBoundingClientRect();
+      tapScoreBar.classList.add('tap-score-step');
+    }
+    if (goal) tapScoreHide = setTimeout(() => paintTapScore(null), 720);
+  }
+
+  function bumpTapScore() {
+    if (settings.readAll || destroyed || finished) return;
+    const next = advanceTapScore(state.tapScore);
+    if (!next) return;
+    state = { ...state };
+    if (next.home >= next.target) delete state.tapScore;
+    else state.tapScore = next;
+    paintTapScore(next, true);
   }
 
   function refreshOneCut() {
@@ -240,8 +275,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       stopThriller();
       fastForward();
     }
-    else if (pending.length) showPending();
-    else advance();
+    else if (pending.length) showPending(true);
+    else advance(true);
   }
 
   function dismissAsides() {
@@ -252,9 +287,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   /** 남겨 둔 다음 줄 하나 보여 주기 */
-  function showPending() {
+  function showPending(fromTap = false) {
     dismissAsides();
     const next = pending.shift();
+    if (next && fromTap === true && state.tapScore) {
+      bumpTapScore();
+      onProgress?.(state);
+    }
     try {
       next?.();
     } finally {
@@ -561,6 +600,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle(restoreAmbience = false) {
+    if (!restoreAmbience) paintTapScore(null);
     sceneDark = restoreAmbience && sceneDarkFromTrail(story.scenes[state.sceneId]?.blocks, state.trail);
     paintSceneDark();
     if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
@@ -611,6 +651,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     paintSceneDark();
     matchClock.show(null);
     root.classList.remove('has-matchclock');
+    paintTapScore(null);
     setRain('cut');
     updateHint();
     if (message) {
@@ -668,9 +709,16 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   // ── 진행 ──
-  async function advance() {
+  async function advance(fromTap = false) {
     if (busy || finished || waitingChoice !== null) return;
-    if (pending.length) return showPending();
+    if (pending.length) return showPending(fromTap);
+    // The tap that first reveals the display isn't a point, nor are automatic advances.
+    let countTap = fromTap === true && Boolean(state.tapScore);
+    const countBeat = (...blocks) => {
+      if (!countTap || !blocks.some((b) => b.type !== 'ending' && !isPausing(b) && needsReadingBeat(b))) return;
+      countTap = false;
+      bumpTapScore();
+    };
     dismissAsides();
     busy = true;
     fast = false;
@@ -698,6 +746,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
         if (result.kind === 'scene') {
+          countTap = false;
           if (++sceneJumps > 100) {
             finish('장면이 끝없이 돌고 있어요. 작품 연결을 확인해 주세요.');
             break;
@@ -706,6 +755,11 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           continue;
         }
 
+        if (result.block.type === 'tapscore') {
+          countTap = false;
+          paintTapScore();
+          continue;
+        }
         if (result.block.type === 'matchclock') {
           paintMatchClock(result.block.action === 'set');
           continue; // an author cue, not an extra reading tap
@@ -725,6 +779,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         const next = story.scenes[state.sceneId]?.blocks[result.index + 1];
         const blocks = story.scenes[state.sceneId]?.blocks;
         if (pairedWithPrevious(blocks, result.index + 1) && DRAWERS[next.type] && evaluate(next.if, state.vars)) {
+          countBeat(result.block, next);
           const held = await drawPair(result, next, layerSound);
           if (held || destroyed) break;
           if (!needsReadingBeat(result.block) && !needsReadingBeat(next)) {
@@ -774,6 +829,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
 
+        countBeat(result.block);
         await draw(result.block, makeContext({ layerSound }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
@@ -940,6 +996,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     syncAmbient();
     drawSceneTitle(true);
     paintMatchClock();
+    paintTapScore();
     setPlace(state.place); // 앞 장면에서 깔린 장소 배경 (세이브에 남아 있음)
     const scene = story.scenes[state.sceneId];
     let lastEntry = null;
@@ -968,6 +1025,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     refreshSceneMode: paintSceneDark,
     refreshSound: () => {
       paintSceneDark();
+      if (settings.readAll || (tapScoreBar.hidden && state.tapScore)) paintTapScore();
       if (settings.sfxMuted) stopYouTubeMusic(root);
       if (settings.sfxMuted || settings.reduceMotion || settings.readAll) { stopThriller(); radio?.stop(); crowd?.silence(); }
       if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
@@ -981,6 +1039,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       stopYouTubeMusic(root);
       destroyed = true;
       ambientFx?.stop();
+      clearTimeout(tapScoreHide);
       sceneDark = false;
       paintSceneDark();
       radio?.stop();

@@ -40,7 +40,7 @@ export const CURRENT_SCHEMA_VERSION = 20;
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
   // 4버전: 장르별 블록
-  'item', 'investigate', 'document', 'cctv', 'countdown', 'matchclock', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
+  'item', 'investigate', 'document', 'cctv', 'countdown', 'matchclock', 'tapscore', 'profile', 'gauge', 'calendar', 'location', 'search', 'dice', 'qte',
   // 5버전
   'random', 'email', 'voice', 'music', 'photo', 'receipt', 'timeline', 'poll', 'quote',
   // 6버전: 가상 휴대폰
@@ -296,6 +296,7 @@ const MIGRATIONS = {
   19: (story) => story,
 };
 
+import { readTapScore } from './tapscore.js';
 import { MATCH_CLOCK_ACTIONS, MATCH_FINAL_SECONDS, matchClockMs, formatMatchClock, linkMatchClock } from './matchclock.js';
 
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
@@ -416,6 +417,12 @@ export function prepareStory(raw) {
       }
       // 숫자 칸은 정해진 범위로 맞춤
       if (b.type === 'dice') b.chance = clampInt(b.chance, 1, 99, 50);
+      if (b.type === 'tapscore') {
+        const points = readTapScore(b);
+        if (b.action === 'start' && points) Object.assign(b, points);
+        else if (b.action === 'end') for (const key of ['home', 'away', 'target', 'label']) delete b[key];
+        else errors.push(`장면 "${id}"의 상단 점수판은 0~99 사이의 시작 점수와 더 높은 목표 점수가 필요해요.`);
+      }
       if (b.type === 'matchclock') {
         if (!MATCH_CLOCK_ACTIONS.includes(b.action)) {
           errors.push(`장면 "${id}"의 경기시계 동작은 start, set, end 중 하나여야 해요.`);

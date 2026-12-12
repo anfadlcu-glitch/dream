@@ -1,5 +1,5 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=gl1';
+import { parseStory } from '../parser.js?v=tapscore1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
@@ -7,10 +7,10 @@ export const BOARD_NAMES = {
   board: '게시판', market: '중고거래', dm: 'DM', story: '스토리', delivery: '배달 현황',
   postit: '포스트잇', poster: '안내문', note: '편지 · 쪽지', redact: '검열 문서',
   blackout: '암전', phone: '폰 화면 훔쳐보기', clock: '폰 시계', image: '사진',
-  flashlight: '손전등', scoreboard: '점수판', ending: '엔딩', break: '전환',
+  tapscore: '상단 전자점수판', flashlight: '손전등', scoreboard: '점수판', ending: '엔딩', break: '전환',
   music: '음악', sound: '효과음', ambient: '배경음', cut: '화면 전환',
 };
-const lockType = new Set(['goto', 'memory', 'pause', 'rename', 'mood', 'timer', 'ending', 'call', 'callend', 'silence', 'matchclock']);
+const lockType = new Set(['goto', 'memory', 'pause', 'rename', 'mood', 'timer', 'ending', 'call', 'callend', 'silence', 'matchclock', 'tapscore']);
 const modifier = /^\[(?:느림|빠름|망설임)\]$/;
 const conditional = /^\[(?:조건\s*:|아니면|그\s?외|침묵했다면)/;
 const newline = (text) => text.match(/\r\n|\n|\r/)?.[0] ?? '\n';

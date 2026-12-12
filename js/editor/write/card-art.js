@@ -124,6 +124,7 @@ const ART = {
   // ── 분기·게임 ──
   'flow:choice': ['o', ''], 'flow:timer': ['i', '⏳', '#fff3e6'], 'flow:silence': ['t', 'plain', '#f2f2f6', '#8a8a94', '……'],
   'flow:memory': ['i', '🧠', '#f4eefb'], 'flow:ending': ['i', '🎬', '#ece9f2'], 'device:scoreboard': ['i', '🔢', COURT],
+  'device:tapscore': ['t', 'plain', '#202621', '#f2c074', '17 : 24'],
   'device:receive': ['i', '🎯', '#eef5ff'], 'device:highfive': ['i', '🙌', '#fff1e6'], 'device:cheer': ['i', '📣', '#fff0ee'],
   'device:courtTaping': ['i', '🩹', COURT], 'device:courtCall': ['i', '⏱', COURT], 'flow:courtLook': ['i', '👀', COURT],
   'device:eyecontact': ['i', '👁', '#f3eefb'], 'device:windowdraw': ['i', '🖍', '#e8f0f6'], 'device:bench': ['i', '🧃', COURT],

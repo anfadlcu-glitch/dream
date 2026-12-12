@@ -16,21 +16,22 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=cab1';
+import { prepareStory } from '../../engine/story.js?v=tapscore1';
+import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=dep1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=scoreleaf1';
+import { createReader } from '../../reader/renderer.js?v=tapscore1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=cab1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=tapscore1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=dep1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=chatbeat1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=tapscore1';
 import { studioEditKey } from '../studio.js?v=cinema1';
 import { infoView } from '../views/info.js?v=gl3';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
@@ -38,13 +39,13 @@ import { publishView } from '../views/publish.js?v=serialguide1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=cab1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=cab1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=tapscore1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=tapscore1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
 import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=authorstyle1';
-import { lineRange, reviewDraft } from './draft-review.js?v=dep1';
+import { lineRange, reviewDraft } from './draft-review.js?v=tapscore1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=preview2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
@@ -53,7 +54,7 @@ import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } f
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=box1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=cab1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=tapscore1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
@@ -1017,6 +1018,7 @@ function chatBlockFields(unit, field, button) {
 function showLibraryPreview(item, screen, event, settings, line = '') {
   const plain = line.replace(/^(?:\s*\[[^\]]+\]\s*)+/, '').trim();
   let rows = item.forms?.[0]?.lines ?? [];
+  if (item.id === 'device:tapscore') rows = item.forms?.[1]?.lines ?? rows;
   if (item.id === 'fx:blackout') {
     const { hold, timing, color } = settings?.() ?? {};
     const tag = blackoutTagFor(hold ?? 420, color);
@@ -1475,6 +1477,8 @@ function previewPane(activation) {
     if (game.index > 0) {
       const clock = matchClockBefore(ready.scenes[game.sceneId]?.blocks, game.index, game.vars);
       if (clock) game.matchClock = clock;
+      const score = tapScoreBefore(ready.scenes[game.sceneId]?.blocks, game.index, game.vars);
+      if (score) game.tapScore = score;
     }
     contextHint.hidden = from.value !== 'selected';
     screen.dataset.theme = ready.meta.theme ?? 'default';
