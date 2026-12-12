@@ -399,5 +399,86 @@ void main(){
   });
 };
 
+/* ───────── 3묶음: 장면 전환 ───────── */
+
+/* ───────── [전환: 시야] — 어둠 속에서 눈이 적응하듯, 흐릿하고 색 없던 화면이 가운데부터 밝아지며 초점이 맞아요 ───────── */
+export const adaptEyes = (snap) => (THREE, tools) => overlay(THREE, {
+  ...pageUniforms(THREE, tools, snap),
+  uDark: { value: 1 }, uBlur: { value: 1 }, uOpen: { value: 0 }, uProg: { value: 0 },
+  uOff: vec4u(THREE, tools.tokenColor('--color-gl-off', [0.01, 0.01, 0.02, 1])),
+  uSpot1: vec4u(THREE, tools.tokenColor('--color-gl-ghost-2', [0.6, 0.6, 1, 0.16])),
+  uSpot2: vec4u(THREE, tools.tokenColor('--color-gl-ghost-1', [0.5, 1, 0.75, 0.16])),
+}, `${PAGE}
+uniform float uDark, uBlur, uOpen, uProg; uniform vec4 uOff, uSpot1, uSpot2;
+void main(){
+  vec2 px = vUv * uRes;
+  // 초점이 안 맞은 흐림: 둥글게 9곳을 모아 평균
+  vec2 r = vec2(14. / uRes.x, 14. / uRes.y) * uBlur;
+  vec3 col = pageAt(vUv) * .2;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * .785398;
+    col += pageAt(vUv + vec2(cos(a), sin(a)) * r) * .1;
+  }
+  // 어두울 땐 색이 빠져요 (밤눈)
+  float grey = dot(col, vec3(.299, .587, .114));
+  col = mix(col, vec3(grey), .8 * uDark);
+  // 동공이 열리듯 가운데부터 밝아져요
+  vec2 c = (vUv - .5) * vec2(uAsp, 1.);
+  float open = smoothstep(uOpen, uOpen - .45, length(c) / max(uAsp, 1.) * 1.3);
+  // 처음엔 온통 깜깜, 어둠이 걷히는 동안 가장자리가 더 오래 어두워요
+  float shade = clamp(uDark * mix(1., .55, open) + (1. - open) * .45 * (1. - uProg), 0., 1.);
+  col = mix(col, uOff.rgb, shade);
+  // 어둠 속 자글자글한 점과, 눈앞에 떠도는 옅은 빛 얼룩
+  col += (h21(floor(px / 2.) + floor(uT * 24.) * 7.) - .5) * .12 * shade;
+  float blob1 = smoothstep(.62, .82, fbm(vUv * vec2(uAsp, 1.) * 2.2 + vec2(uT * .15, 0.)));
+  float blob2 = smoothstep(.64, .84, fbm(vUv * vec2(uAsp, 1.) * 2.6 - vec2(0., uT * .12) + 7.));
+  col += (uSpot1.rgb * blob1 * uSpot1.a + uSpot2.rgb * blob2 * uSpot2.a * .5) * .7 * shade;
+  float a = uEnv;
+  gl_FragColor = vec4(col * a, a);
+}`, (u, k) => {
+  u.uEnv.value = Math.min(1, (1 - k) / 0.12);
+  const e = (a, b) => { const x = Math.min(1, Math.max(0, (k - a) / (b - a))); return x * x * (3 - 2 * x); };
+  u.uDark.value = 1 - e(0.05, 0.8);
+  u.uBlur.value = 1 - e(0.25, 0.92);
+  u.uOpen.value = e(0.05, 0.8) * 1.6;
+  u.uProg.value = e(0.3, 0.95);
+});
+
+/* ───────── [전환: 잔상] — 방금 본 글이 옆으로 비껴 겹쳐 남고, 옅은 막이 군데군데 녹듯 걷혀요 ───────── */
+export const dissolveFilm = (snap) => (THREE, tools) => {
+  const drift = [(Math.random() - 0.5) * 0.03, 0.012 + Math.random() * 0.01];
+  return overlay(THREE, {
+    ...pageUniforms(THREE, tools, snap),
+    uDrift: { value: new THREE.Vector2(drift[0], drift[1]) }, uGo: { value: 0 },
+    uFilm: vec4u(THREE, tools.tokenColor('--color-gl-film', [1, 0.96, 0.88, 0.3])),
+  }, `${PAGE}
+uniform vec2 uDrift; uniform float uGo; uniform vec4 uFilm;
+void main(){
+  // 잔상: 글자(바탕과 다른 곳)만 골라, 비껴 난 자리에 옅게
+  vec2 g = vUv + uDrift * (.4 + uGo);
+  vec3 pg = pageAt(g);
+  float ink = clamp(length(pg - uBg.rgb) * 1.6, 0., 1.);
+  float ga = ink * .5 * (1. - uGo * uGo) * edgeMask(g, .01);
+  vec4 o = vec4(pg * ga, ga);
+  // 옅은 막: 바탕색에 따뜻한 빛이 섞인 안개. 잡음이 낮은 곳부터 녹아 구멍이 나요
+  vec3 film = mix(uBg.rgb, uFilm.rgb, uFilm.a * .45);
+  float n = fbm(vUv * vec2(uAsp, 1.) * 3. + vec2(0., uT * .25));
+  float th = uGo * 1.25 - .15;
+  float fa = smoothstep(th, th + .22, n) * .94;
+  // 녹는 가장자리는 살짝 밝게
+  float rim = exp(-pow((n - th - .02) * 18., 2.)) * .25 * step(.01, uGo);
+  vec3 fc = film + uFilm.rgb * rim;
+  o = o * (1. - fa) + vec4(fc * fa, fa);
+  gl_FragColor = o * uEnv;
+}`, (u, k) => {
+    u.uEnv.value = Math.min(1, (1 - k) / 0.1);
+    const x = Math.min(1, k / 0.95);
+    u.uGo.value = Math.pow(x, 1.25);
+  });
+};
+
+/** 본문을 떠서 그리는 장면 전환 (cut-presets.js의 id) */
+export const GL_CUT_SNAP = Object.freeze({ adapt: adaptEyes, dissolve: dissolveFilm });
+
 /** 본문을 떠서 휘는 효과 (effect.js의 화면 효과 id) */
 export const GL_WARP = Object.freeze({ ripple: waterRipple, static: tvStatic, rewind: tapeRewind, dizzy: dizzySway });

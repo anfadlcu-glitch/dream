@@ -3,7 +3,7 @@ import { el } from '../dom.js';
 
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { playGl } from '../gl/runtime.js?v=gl12';
-import { GL_CUTS, GL_MS } from '../gl/fx.js?v=fx2';
+import { GL_CUTS, GL_MS, GL_CUT_SNAP, snapPage } from '../gl/fx.js?v=fx3';
 
 const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();
@@ -64,7 +64,10 @@ export function drawCut(block, ctx) {
 
   const scroller = ctx.cutScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
   const glMs = GL_MS[style] ?? DURATION[style];
-  const gl = !text && GL_CUTS[style] ? playGl(GL_CUTS[style](), glMs, scroller) : null;
+  // 시야·잔상: 지금 보이는 본문을 그림으로 떠서 그려요 (못 뜨면 아래 CSS)
+  const snap = !text && GL_CUT_SNAP[style] ? snapPage(ctx.stage, scroller) : null;
+  const gl = !text && GL_CUTS[style] ? playGl(GL_CUTS[style](), glMs, scroller)
+    : snap ? playGl(GL_CUT_SNAP[style](snap), glMs, snap.box) : null;
   if (gl) {
     track(ctx.stage, { layer: gl }, glMs);
     ctx.playOnce?.();

@@ -178,3 +178,18 @@ test('화면 효과 2묶음: 사이렌·깜빡임·눈부심은 빛 덮개로, �
   // 사이렌은 번쩍이지 않고 부드럽게 훑어요 (빠른 깜빡임 없음)
   assert.doesNotMatch(src.slice(src.indexOf('export const sirenSweep'), src.indexOf('export const tubeFlicker')), /(?<!smooth)step\(|floor\(uT/);
 });
+
+test('장면 전환 [전환: 시야]·[전환: 잔상]도 보이는 본문을 떠서 three.js로, 못 뜨면 원래 CSS', async () => {
+  const { GL_CUT_SNAP, GL_MS } = await import('../js/reader/gl/fx.js');
+  assert.deepEqual(Object.keys(GL_CUT_SNAP).sort(), ['adapt', 'dissolve']);
+  for (const id of Object.keys(GL_CUT_SNAP)) {
+    assert.ok(CUT_PRESETS.some((cut) => cut.id === id), id);
+    assert.ok(isGlBlock({ type: 'cut', style: id }), id);
+    assert.ok(GL_MS[id] > 1000 && GL_MS[id] <= 2600, id);
+  }
+  assert.ok(!isGlBlock({ type: 'cut', style: 'quiet' }), '정적은 그대로 CSS');
+  const cut = readFileSync(new URL('../js/reader/blocks/cut.js', import.meta.url), 'utf8');
+  assert.match(cut, /const snap = !text && GL_CUT_SNAP\[style\] \? snapPage\(ctx\.stage, scroller\) : null;/);
+  assert.match(cut, /snap \? playGl\(GL_CUT_SNAP\[style\]\(snap\), glMs, snap\.box\) : null;/);
+  assert.ok(cut.indexOf('if (gl) {') < cut.indexOf('const layer = layerFor(style, ctx);'), '안 되면 CSS 막으로');
+});

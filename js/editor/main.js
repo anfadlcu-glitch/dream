@@ -8,7 +8,7 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=p3g';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=fx2';
+import { createReader } from '../reader/renderer.js?v=fx3';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';

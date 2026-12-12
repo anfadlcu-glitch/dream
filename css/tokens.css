@@ -1395,6 +1395,7 @@
   --color-gl-bloom-warm: rgb(255 200 120 / .5);  /* 눈부심: 렌즈 고리 */
   --color-gl-ghost-1: rgb(90 220 160 / .2);     /* 눈부심: 잔빛(초록) */
   --color-gl-ghost-2: rgb(120 120 255 / .2);     /* 눈부심: 잔빛(보라) */
+  --color-gl-film: rgb(255 244 224 / .3);         /* 잔상: 걷히는 옅은 막의 따뜻한 빛 */
   --color-gl-scan: rgb(170 214 194 / .12);       /* CCTV 주사선 */
   --color-gl-skin: rgb(122 54 44 / 1);           /* 눈뜨기: 얇은 눈꺼풀 가장자리 */
   --color-gl-lash: rgb(12 8 8 / .92);            /* 속눈썹 */

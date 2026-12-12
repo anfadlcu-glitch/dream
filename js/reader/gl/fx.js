@@ -3,7 +3,7 @@ import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=2';
 import { bloodDrips } from './effects2.js?v=6';
 import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight } from './effects3.js?v=3';
 import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
-import { GL_WARP, inkBloom, sirenSweep, tubeFlicker, lensBloom, snapPage } from './effects4.js?v=fx2';
+import { GL_WARP, GL_CUT_SNAP, inkBloom, sirenSweep, tubeFlicker, lensBloom, snapPage } from './effects4.js?v=fx3';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */
 export const GL_SCREEN = Object.freeze({
@@ -16,6 +16,8 @@ export const GL_WITH_CSS = Object.freeze(new Set(['cctv-skip']));
 export const GL_LAYERS = Object.freeze({ crack: glassCrack, spotlight, ink: inkBloom, siren: sirenSweep, flicker: tubeFlicker, bloom: lensBloom });
 /** [효과: 물결·노이즈·되감기] 지금 보이는 본문을 그림으로 떠서 휘어요 (못 뜨면 원래 CSS) */
 export { GL_WARP, snapPage };
+/** [전환: 시야] [전환: 잔상] 보이는 본문을 떠서 그려요 (못 뜨면 원래 CSS) */
+export { GL_CUT_SNAP };
 /** [피] 글씨에서 흘러내리는 피 */
 export { bloodDrips };
 /** [전환: …] (cut-presets.js의 id) */
@@ -23,7 +25,7 @@ export const GL_CUTS = Object.freeze({ burn: burnCut, page: pageCut, eyelids: ey
 
 /** three.js로 그릴 때는 3D 장면이 충분히 보이도록 조금 더 길게 (작가가 길이를 정하면 그 길이) */
 export const GL_MS = Object.freeze({
-  eyelids: 2000, door: 2000,
+  eyelids: 2000, door: 2000, adapt: 1300, dissolve: 1600,
   'door-gap': 2600, 'emergency-sweep': 2600, 'lamp-afterglow': 2600, 'film-leak': 2600, 'passing-shadow': 1700,
 });
 
@@ -37,5 +39,5 @@ export const isGlBlock = (block) => Boolean(block.fx === 'blood' ||
   Object.hasOwn(GL_LAYERS, block.effect ?? '') || Object.hasOwn(GL_LAYERS, block.screenFx ?? '') ||
   Object.hasOwn(GL_WARP, block.effect ?? '') || Object.hasOwn(GL_WARP, block.screenFx ?? '') ||
   Object.hasOwn(GL_PARTICLES, block.effect ?? '') || Object.hasOwn(GL_PARTICLES, block.screenFx ?? '') ||
-  (block.type === 'cut' && GL_CUTS[block.style]) ||
+  (block.type === 'cut' && (GL_CUTS[block.style] || GL_CUT_SNAP[block.style])) ||
   GL_SCREEN[block.screenFx] || (block.type === 'effect' && GL_SCREEN[block.effect]));
