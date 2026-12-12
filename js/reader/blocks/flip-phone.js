@@ -407,7 +407,7 @@ export function drawFlipPhone(block, ctx) {
     const done = () => {
       if (!backdrop.isConnected) return;
       backdrop.remove();
-      document.body.classList.remove('no-scroll');
+      if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
       document.removeEventListener('keydown', onKey);
       const got = [...opened].filter((i) => memoryApps.has(i)).length;
       openButton.remove();
@@ -428,7 +428,7 @@ export function drawFlipPhone(block, ctx) {
     device.classList.add('closed');
     tapHint.hidden = false;
     backdrop.classList.remove('leaving');
-    document.body.classList.add('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.add('no-scroll');
     ctx.stage.append(backdrop);
     document.addEventListener('keydown', onKey);
     device.setAttribute('tabindex', '0');
@@ -440,7 +440,7 @@ export function drawFlipPhone(block, ctx) {
     document.removeEventListener('keydown', onKey);
     if (!backdrop.isConnected) return;
     backdrop.remove();
-    document.body.classList.remove('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
   });
   openButton.addEventListener('click', () => { if (!backdrop.isConnected) open(); });
   open();

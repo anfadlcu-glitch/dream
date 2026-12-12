@@ -188,7 +188,7 @@ export function drawDesktop(block, ctx) {
     const done = () => {
       if (!backdrop.isConnected) return;
       backdrop.remove();
-      document.body.classList.remove('no-scroll');
+      if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
       document.removeEventListener('keydown', onKey);
       const got = [...opened].filter((i) => memoryFiles.has(i)).length;
       openButton.remove();
@@ -207,7 +207,7 @@ export function drawDesktop(block, ctx) {
   };
 
   function open() {
-    document.body.classList.add('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.add('no-scroll');
     ctx.stage.append(backdrop);
     document.addEventListener('keydown', onKey);
     show(loginScreen());
@@ -217,7 +217,7 @@ export function drawDesktop(block, ctx) {
     document.removeEventListener('keydown', onKey);
     if (!backdrop.isConnected) return;
     backdrop.remove();
-    document.body.classList.remove('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
   });
   openButton.addEventListener('click', (event) => {
     if (!backdrop.isConnected) { ctx.playDesktopClick?.(event); finishing = false; open(); }

@@ -1,6 +1,6 @@
 import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=handoff1';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
-import { previewDragControl } from './preview-scroll.js?v=1';
+import { enablePreviewScroll, previewDragControl } from './preview-scroll.js?v=2';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
@@ -357,7 +357,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         el('summary', { text: '다른 양식' }), el('div', { class: 'w-library-actions' },
           item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
       const demo = el('div', { class: 'w-library-demo', hidden: true });
-      const dragControl = item.audio ? null : previewDragControl(demo);
+      const dragControl = item.audio ? null : previewDragControl(demo, { library: true });
       const run = (event, sound = false, phonePopup = false) => {
         if (item.audio) return;
         stopDemo?.();
@@ -416,14 +416,14 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     stopDemo = null;
     preview?.stop();
     selected = item;
-    results.scrollTop = 0;
+    if (panel) panel.scrollTop = 0;
     draw();
     if (!item && previous) [...results.querySelectorAll('[data-effect]')].find((node) => node.dataset.effect === previous.id)?.querySelector('button')?.focus();
   }
   for (const [id, label] of LIBRARY_SHELVES) filters.append(el('button', {
     type: 'button', text: label, 'data-category': id, onclick: () => { search.value = ''; category = id; show(null); },
   }));
-  search.addEventListener('input', () => { results.scrollTop = 0; draw(); });
+  search.addEventListener('input', () => { if (panel) panel.scrollTop = 0; draw(); });
   const close = openSheet('연출 보관함', () => [
     el('p', { class: 'w-library-hint', text: targetLine ? `넣을 자리: ${targetLine.slice(0, 48)}`
       : picked ? '고른 글에 바로 효과를 붙일 수 있어요.' : '미리 보고 원고에 넣어 보세요.' }),
@@ -431,6 +431,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   ]);
   const panel = results.closest('.sheet');
   panel?.classList.add('w-library-sheet');
+  if (panel) enablePreviewScroll(panel);
   panel?.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
     const controls = [...panel.querySelectorAll('button:not([disabled]), input, select, summary')].filter((node) => node.getClientRects().length);

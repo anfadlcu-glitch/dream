@@ -85,7 +85,7 @@ function drawPopup(block, ctx) {
       for (const b of actions.querySelectorAll('button')) b.disabled = true;
       const done = () => {
         overlay.remove();
-        document.body.classList.remove('no-scroll');
+        if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
         ctx.append(record(block, ctx, ctx.text(option.text || '확인')));
         ctx.onChoose(index);
       };
@@ -96,7 +96,7 @@ function drawPopup(block, ctx) {
     actions.append(button);
   });
 
-  document.body.classList.add('no-scroll'); // 본문 스크롤 멈춤
+  if (!ctx.authorPreview) document.body.classList.add('no-scroll'); // 본문 스크롤 멈춤
   ctx.stage.append(overlay);
   ctx.playOnce?.();
   actions.querySelector('button')?.focus({ preventScroll: true });
