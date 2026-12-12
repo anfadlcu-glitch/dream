@@ -1,3 +1,4 @@
+import { previewDragControl } from './preview-scroll.js?v=1';
 import { draftFromPlain, plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { proseArticle } from '../../reader/plain-prose.js?v=proseserial1';
 import { openBoxPicker } from './box-picker.js?v=1';
@@ -40,7 +41,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=p3g';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=p3g';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=touchscroll1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -1425,6 +1426,7 @@ function previewPane(activation) {
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
   if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
+  const dragControl = previewDragControl(screen);
   const contextHint = el('p', { class: 'hint', hidden: true, text: pickedAt?.fromPanel?.route
     ? `「${pickedAt.fromPanel.name}」 갈래를 고른 직후부터 보여요. 그 선택의 결과만 적용하고 이전 기억·선택 조건은 재현하지 않아요.`
     : '선택한 위치부터 시작해요. 앞에서 한 선택과 기억은 재현하지 않아요.' });
@@ -1512,7 +1514,7 @@ function previewPane(activation) {
   const bar = el('div', { class: 'w-preview-bar' },
     from,
     el('button', { class: 'btn small primary', type: 'button', text: '↻ 지금 글로 다시 보기', onclick: start }),
-    soundButton,
+    soundButton, dragControl,
     state.returnToEdit ? el('button', { class: 'btn small ghost', type: 'button', text: '편집 위치로 돌아가기', onclick: () => go('write') }) : null,
   );
   from.addEventListener('change', start);
