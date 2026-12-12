@@ -1,6 +1,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { ticketNode } from '../../reader/blocks/ticket.js';
+import { ticketNode } from '../../reader/blocks/ticket.js?v=2';
+import { mountTicketStock } from '../../reader/gl/ticket-stock.js?v=1';
 import { TICKET_LIMITS, TICKET_COLORS, ticketColors, ticketColor, ticketColorKey, setTicketSourceColors } from '../../engine/ticket.js';
 
 export const TICKET_EXAMPLE = Object.freeze([
@@ -66,13 +67,17 @@ export function openTicketComposer({ onInsert, ticket = null, source = '', onCol
   const footer = el('input', { type: 'text', 'aria-label': '티켓 아래 안내', maxlength: TICKET_LIMITS.footer, value: example.footer });
   const field = (name, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: name }), input);
   const preview = el('div', { class: 'ticket-composer-preview', 'aria-label': '배색 미리보기' });
+  let stopStock = null;
   const error = el('p', { class: 'form-error', role: 'status' });
   const colors = ticketColorControls(ticket?.ticketColors, paint);
   const read = () => editing ? { ...ticket, ticketColors: colors.read() } :
     { title: title.value.trim(), rows: ticketRowsFromEditor(rows.input.value), footer: footer.value.trim(), ticketColors: colors.read() };
   function paint() {
     const block = read();
-    preview.replaceChildren(ticketNode(block));
+    stopStock?.();
+    const face = ticketNode(block);
+    preview.replaceChildren(face);
+    queueMicrotask(() => { if (face.isConnected && preview.firstElementChild === face) stopStock = mountTicketStock(face); });
   }
   for (const input of [rows.input, footer, title]) input.addEventListener('input', paint);
   paint();
@@ -86,6 +91,12 @@ export function openTicketComposer({ onInsert, ticket = null, source = '', onCol
       !editing ? field('아래 안내 (선택)', footer) : null,
       error,
       el('button', { type: 'submit', class: 'btn primary', text: editing ? '배색 적용' : '티켓 넣기' }));
+    const watcher = new MutationObserver(() => {
+      if (form.isConnected) return;
+      stopStock?.();
+      watcher.disconnect();
+    });
+    watcher.observe(document.body, { childList: true });
     form.addEventListener('submit', e => {
       e.preventDefault();
       const draft = read();

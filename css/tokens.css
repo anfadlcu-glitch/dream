@@ -1984,3 +1984,10 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-ticket-art-right: #b9c7b6;
   --color-ticket-art-ink: #28251e;
 }
+:root {
+  --color-ticket-fiber-low: #46311f9c;
+  --color-ticket-fiber-high: #fff5d8b3;
+  --color-ticket-fiber-grain: #40342b0d;
+  --color-ticket-fiber-edge: #53341834;
+  --color-ticket-perf: #302c254b;
+}

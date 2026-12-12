@@ -308,11 +308,11 @@ export function ticketStub(width, height, scale) {
   return c;
 }
 /**
- * @param {{ el: HTMLElement, front: HTMLCanvasElement, back: HTMLCanvasElement, stub: HTMLCanvasElement, stubHeight: number, stubSide?: 'right', state: { at: number } }} o
+ * @param {{ el: HTMLElement, front: HTMLCanvasElement, back: HTMLCanvasElement, stub: HTMLCanvasElement, stubHeight: number, stubSide?: 'right', frontOnly?: boolean, state: { at: number } }} o
  */
-export const ticketDrop = ({ el, front, back, stub, stubHeight, stubSide, state }) => (THREE, tools) => {
+export const ticketDrop = ({ el, front, back, stub, stubHeight, stubSide, frontOnly, state }) => (THREE, tools) => {
   const stage = paperStage(THREE, tools, 20, 0.45);
-  const glossy = (map, side) => new THREE.MeshPhongMaterial({ map, side, transparent: true, alphaTest: 0.5, shininess: 70, specular: new THREE.Color(0.32, 0.32, 0.32) });
+  const glossy = (map, side) => new THREE.MeshPhongMaterial({ map, side, transparent: true, alphaTest: 0.5, shininess: frontOnly ? 19 : 70, specular: frontOnly ? new THREE.Color(.07,.07,.07) : new THREE.Color(.32,.32,.32) });
   const SEG = 16;
   const geo = new THREE.PlaneGeometry(1, 1, SEG, 4);
   const flat = Float32Array.from(geo.attributes.position.array);
@@ -339,7 +339,7 @@ export const ticketDrop = ({ el, front, back, stub, stubHeight, stubSide, state 
       const e = 1 - Math.pow(1 - clamp(tau / LAND, 0, 1), 2.4);
       const bounce = tau > LAND ? Math.exp(-(tau - LAND) * 9) * Math.sin((tau - LAND) * 30) * 0.012 : 0;
       // 빳빳해서 떨어지는 동안만 아주 살짝 휘어요
-      const arch = (1 - e) * 0.05 + bounce;
+      const arch = frontOnly ? 0 : (1 - e) * 0.05 + bounce;
       const pos = geo.attributes.position.array;
       for (let i = 0; i < pos.length; i += 3) {
         const fx = flat[i];
@@ -349,7 +349,8 @@ export const ticketDrop = ({ el, front, back, stub, stubHeight, stubSide, state 
       geo.computeVertexNormals();
       const lift = (1 - e) * 0.45 * P.h;
       card.position.set(P.x - (1 - e) * 0.08 * P.w, P.y + (1 - e) * 0.12 * P.h, lift);
-      card.rotation.set((1 - e) * 0.35, (1 - e) * -0.25, (1 - e) * 9 * Math.PI / 180);
+      if (frontOnly) card.rotation.set(0,0,0);
+      else card.rotation.set((1 - e) * 0.35, (1 - e) * -0.25, (1 - e) * 9 * Math.PI / 180);
       // 꼬리표: 오른쪽부터 찢어져 왼쪽 끝을 축으로 돌며 떨어지고, 사라져요
       const SH = stubHeight * P.s;
       const q = clamp((tau - TEAR) / (GONE - TEAR), 0, 1);

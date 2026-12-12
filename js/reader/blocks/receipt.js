@@ -4,11 +4,12 @@
  * 3D가 되면: 영수증은 출력구에서 한 줄씩 밀려 올라와 뜯긴 뒤 끝이 살짝 말린 채 남고,
  * 티켓은 두 색 종이가 내려앉고 오른쪽의 좁은 인쇄 여백만 떨어져요.
  */
-import { ticketNode } from './ticket.js';
+import { ticketNode } from './ticket.js?v=2';
+import { mountTicketStock } from '../gl/ticket-stock.js?v=1';
 import { el } from '../dom.js';
 import { RECEIPT_STYLES } from '../../engine/story.js';
 import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=p3i';
-import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, paperBack, greyLike } from '../gl/paper3d-c.js?v=ticket1';
+import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, paperBack, greyLike } from '../gl/paper3d-c.js?v=ticket2';
 
 function receipt3d(box, ctx) {
   const w = box.offsetWidth, h = box.offsetHeight;
@@ -34,6 +35,8 @@ function ticket3d(box, ctx) {
   const stubColor = getComputedStyle(right).backgroundColor;
   const seamX = left.offsetWidth;
   const decorate = (g) => {
+    const stock = box.querySelector('.ticket-stock canvas');
+    if (stock) g.drawImage(stock, 0, 0, w, h);
     g.save();
     g.lineWidth = 1;
     g.globalAlpha = .26;
@@ -48,11 +51,20 @@ function ticket3d(box, ctx) {
     g.beginPath();
     g.arc(x, y, 13, 0, Math.PI * 2);
     g.stroke();
-    g.beginPath(); g.moveTo(x-6,y-5); g.lineTo(x+6,y+5); g.moveTo(x-6,y+5); g.lineTo(x+6,y-5); g.stroke();
+    for (let i=-1; i<=1; i++) { g.beginPath(); g.moveTo(x-5,y+i*3+1); g.lineTo(x+5,y+i*3-1); g.stroke(); }
     g.restore();
   };
   // The regular DOM paints both paper colors and all the authored text.
   const front = paintDom(box, { grain: false, decorate });
+  const cut = front.getContext('2d');
+  if (cut) {
+    const scale = front.width / w;
+    cut.save(); cut.setTransform(1,0,0,1,0,0); cut.globalCompositeOperation = 'destination-out';
+    for (const edge of [0,front.width]) {
+      cut.beginPath(); cut.arc(edge, front.height*.5, 7*scale,0,Math.PI*2); cut.fill();
+    }
+    cut.restore();
+  }
   const back = paperBack(front, getComputedStyle(left).backgroundColor, 0.05);
   const stubHeight = Math.max(9, Math.min(16, Math.round(w * .038)));
   const scale = front.width / w;
@@ -64,7 +76,7 @@ function ticket3d(box, ctx) {
   g.globalCompositeOperation = 'destination-out';
   for (let y = 5 * scale; y < stub.height; y += 8 * scale) { g.beginPath(); g.arc(0, y, scale * 1.3, 0, Math.PI * 2); g.fill(); }
   const state = { at: performance.now() };
-  playTimed(box, ticketDrop({ el: box, front, back, stub, stubHeight, stubSide: 'right', state }),
+  playTimed(box, ticketDrop({ el: box, front, back, stub, stubHeight, stubSide: 'right', frontOnly: true, state }),
     frameOf(box, { l: 38, r: 56, t: 55, b: 58 }, clipOf(ctx)), 1650, { quiet: [[box, ['enter']]] });
 }
 
@@ -77,6 +89,7 @@ export function drawReceipt(block, ctx) {
     block.footer ? el('p', { class: 'rc-footer', text: ctx.text(block.footer) }) : null,
   );
   ctx.append(box);
+  if (style === 'ticket') { const stop = mountTicketStock(box); ctx.onDispose?.(stop); }
   if (paper3dOk(ctx) && hold3d(box)) afterFonts(() => {
     if (!box.isConnected || !paper3dOk(ctx)) return release3d(box);
     if (style === 'ticket') ticket3d(box, ctx); else receipt3d(box, ctx);

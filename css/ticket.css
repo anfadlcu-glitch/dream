@@ -68,3 +68,38 @@
 .art-admission b { background:var(--color-ticket-art-left); letter-spacing:.1em; }
 .art-admission i { border-inline-start:1px dashed currentColor; background:var(--color-ticket-art-right); }
 .ticket-color-editor[hidden] { display:none !important; }
+
+/* Print finish, not a gesture. The paper, ink, and texture are separate layers. */
+.rc-ticket.ticket-archive {
+  --ticket-hole:7px;
+  -webkit-mask:radial-gradient(circle at 0 50%,transparent var(--ticket-hole),var(--mask-solid) calc(var(--ticket-hole) + .5px)),
+    radial-gradient(circle at 100% 50%,transparent var(--ticket-hole),var(--mask-solid) calc(var(--ticket-hole) + .5px));
+  -webkit-mask-composite:source-in;
+  mask:radial-gradient(circle at 0 50%,transparent var(--ticket-hole),var(--mask-solid) calc(var(--ticket-hole) + .5px)),
+    radial-gradient(circle at 100% 50%,transparent var(--ticket-hole),var(--mask-solid) calc(var(--ticket-hole) + .5px));
+  mask-composite:intersect;
+}
+.ticket-main,.ticket-stub { isolation:auto; }
+.ticket-main::before,.ticket-stub::before { z-index:1; border-top-width:3px; border-bottom-width:2px; opacity:.31; }
+.ticket-main::after { z-index:1; opacity:.11; }
+.ticket-main > *, .ticket-stub > * { position:relative; z-index:3; }
+.ticket-stock {
+  position:absolute; inset:0; pointer-events:none; z-index:2;
+  background:
+   repeating-linear-gradient(108deg, transparent 0 3px,var(--color-ticket-fiber-grain) 3.4px 3.8px,transparent 4.1px 7px),
+   linear-gradient(180deg,var(--color-ticket-fiber-edge),transparent 9%,transparent 92%,var(--color-ticket-fiber-edge));
+  opacity:.48;
+}
+.ticket-stock-ready .ticket-stock { background:none; opacity:1; }
+.ticket-stock canvas { width:100%; height:100%; display:block; }
+.ticket-rubric { font-size:.56rem; line-height:1.5; letter-spacing:.135em; }
+.ticket-stub-label { padding:2px 5px; margin-top:2px; border:1px solid currentColor; font-size:.55rem; letter-spacing:.095em; }
+.ticket-mark { display:grid; grid-auto-rows:1px; align-content:center; justify-content:center; gap:2px; width:30px; height:30px; outline:1px solid currentColor; outline-offset:-4px; transform:rotate(-11deg); }
+.ticket-mark::before,.ticket-mark::after { content:none; }
+.ticket-mark i { display:block; width:11px; height:1px; transform:rotate(-11deg); background:currentColor; }
+.ticket-mark i:nth-child(2) { width:8px; margin-inline:auto; }
+.ticket-seam-punches {
+  position:absolute; inset-block:0; inset-inline-start:calc(100% - max(73px,var(--ticket-stub-width)));
+  z-index:4; width:5px; margin-inline-start:-2px; pointer-events:none;
+  background:radial-gradient(circle at 50% 4px,var(--color-ticket-perf) 0 1px,transparent 1.35px) top center/5px 9px repeat-y;
+}
