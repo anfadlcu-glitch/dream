@@ -91,7 +91,7 @@ test('[효과: 꽃잎 | 크게] — 한 번만 나오는 입자도 크기를 정
 test('3단계: 눈뜨기·문틈·화면 효과 6종·유리깨짐·스포트라이트·[피]도 three.js로 그린다', () => {
   assert.deepEqual(Object.keys(GL_CUTS).sort(), ['burn', 'door', 'eyelids', 'page']);
   for (const { id } of CINEMATIC_EFFECTS) assert.ok(GL_SCREEN[id], id);
-  assert.deepEqual(Object.keys(GL_LAYERS).sort(), ['crack', 'ink', 'spotlight']);
+  assert.deepEqual(Object.keys(GL_LAYERS).sort(), ['bloom', 'crack', 'flicker', 'ink', 'siren', 'spotlight']);
   assert.ok(isGlBlock({ type: 'narration', fx: 'blood', text: '도망쳐' }));
   assert.ok(isGlBlock({ type: 'effect', effect: 'crack' }));
   // CCTV는 테두리·시각 글자를 CSS로 같이 보여 줘요
@@ -140,7 +140,7 @@ test('[피] 핏물은 글자마다 정해진 모양이라, three.js 피가 사�
 
 test('화면 효과 1묶음: 먹물은 덮개로, 물결·노이즈·되감기는 보이는 본문을 그림으로 떠서 휘고, 못 뜨면 원래 CSS', async () => {
   const { GL_WARP } = await import('../js/reader/gl/fx.js');
-  assert.deepEqual(Object.keys(GL_WARP).sort(), ['rewind', 'ripple', 'static']);
+  assert.deepEqual(Object.keys(GL_WARP).sort(), ['dizzy', 'rewind', 'ripple', 'static']);
   for (const effect of ['ink', 'ripple', 'static', 'rewind']) {
     assert.ok(SCREEN_FX.some((fx) => fx.id === effect), effect);
     assert.ok(isGlBlock({ type: 'effect', effect }), effect);
@@ -162,4 +162,19 @@ test('화면 효과 1묶음: 먹물은 덮개로, 물결·노이즈·되감기�
   const paper = read('js/reader/gl/paper3d.js');
   assert.match(paper, /const view = opts\.view \?\? null;/);
   assert.match(paper, /if \(opts\.pseudo\) paintPseudo\(g, root, rect, out\);/);
+});
+
+test('화면 효과 2묶음: 사이렌·깜빡임·눈부심은 빛 덮개로, 어지러움은 본문을 떠서 겹쳐 보이게. 깜빡임 박자는 원래 CSS와 같다', async () => {
+  for (const effect of ['siren', 'flicker', 'bloom', 'dizzy']) assert.ok(isGlBlock({ type: 'effect', effect }), effect);
+  const { flickerDark } = await import('../js/reader/gl/effects4.js');
+  assert.equal(flickerDark(0.05), 0);
+  assert.equal(flickerDark(0.12), 0.85);
+  assert.equal(flickerDark(0.56), 0.9);
+  assert.equal(flickerDark(0.7), 0.95);
+  assert.equal(flickerDark(0.9), 0);
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  assert.match(css, /@keyframes flicker \{ 0% \{ opacity: 0; \} 10% \{ opacity: 0\.85; \} 14% \{ opacity: 0; \}/, 'CSS 박자와 맞춰 둬요');
+  const src = readFileSync(new URL('../js/reader/gl/effects4.js', import.meta.url), 'utf8');
+  // 사이렌은 번쩍이지 않고 부드럽게 훑어요 (빠른 깜빡임 없음)
+  assert.doesNotMatch(src.slice(src.indexOf('export const sirenSweep'), src.indexOf('export const tubeFlicker')), /(?<!smooth)step\(|floor\(uT/);
 });

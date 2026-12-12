@@ -1385,6 +1385,16 @@
   --color-gl-osd: rgb(255 255 255 / .9);          /* 되감기: 화면 구석 되감기 표시 */
   --color-gl-ink: rgb(8 8 16 / .97);            /* 먹물: 진한 먹 */
   --color-gl-ink-2: rgb(34 32 52);                /* 먹물: 옅은 먹 결 */
+  --color-gl-siren-red: rgb(255 30 42 / .55);     /* 사이렌: 빨간 빛줄기 */
+  --color-gl-siren-blue: rgb(40 90 255 / .55);    /* 사이렌: 파란 빛줄기 */
+  --color-gl-night: rgb(4 6 20 / .28);            /* 사이렌: 살짝 어두워진 밤 */
+  --color-gl-off: rgb(2 2 5);                     /* 깜빡임: 불 꺼진 어둠 */
+  --color-gl-tube: rgb(220 240 255 / .1);         /* 깜빡임: 형광등 빛 */
+  --color-gl-tube-end: rgb(255 140 64 / .8);      /* 깜빡임: 꺼진 사이 달아오른 관 끝 */
+  --color-gl-bloom: rgb(255 238 204 / .9);        /* 눈부심: 빛 한가운데 */
+  --color-gl-bloom-warm: rgb(255 200 120 / .5);  /* 눈부심: 렌즈 고리 */
+  --color-gl-ghost-1: rgb(90 220 160 / .2);     /* 눈부심: 잔빛(초록) */
+  --color-gl-ghost-2: rgb(120 120 255 / .2);     /* 눈부심: 잔빛(보라) */
   --color-gl-scan: rgb(170 214 194 / .12);       /* CCTV 주사선 */
   --color-gl-skin: rgb(122 54 44 / 1);           /* 눈뜨기: 얇은 눈꺼풀 가장자리 */
   --color-gl-lash: rgb(12 8 8 / .92);            /* 속눈썹 */

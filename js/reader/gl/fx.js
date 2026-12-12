@@ -3,7 +3,7 @@ import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=2';
 import { bloodDrips } from './effects2.js?v=6';
 import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight } from './effects3.js?v=3';
 import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
-import { GL_WARP, inkBloom, snapPage } from './effects4.js?v=p3i';
+import { GL_WARP, inkBloom, sirenSweep, tubeFlicker, lensBloom, snapPage } from './effects4.js?v=fx2';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */
 export const GL_SCREEN = Object.freeze({
@@ -13,7 +13,7 @@ export const GL_SCREEN = Object.freeze({
 /** three.js 그림 위에 CSS도 같이 두는 연출 (CCTV: 테두리·REC·시각 글자는 CSS) */
 export const GL_WITH_CSS = Object.freeze(new Set(['cctv-skip']));
 /** [효과: 유리깨짐] [효과: 스포트라이트] (screen-fx.js의 덮개) */
-export const GL_LAYERS = Object.freeze({ crack: glassCrack, spotlight, ink: inkBloom });
+export const GL_LAYERS = Object.freeze({ crack: glassCrack, spotlight, ink: inkBloom, siren: sirenSweep, flicker: tubeFlicker, bloom: lensBloom });
 /** [효과: 물결·노이즈·되감기] 지금 보이는 본문을 그림으로 떠서 휘어요 (못 뜨면 원래 CSS) */
 export { GL_WARP, snapPage };
 /** [피] 글씨에서 흘러내리는 피 */

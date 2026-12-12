@@ -241,5 +241,163 @@ void main(){
   });
 };
 
+/* ───────── 2묶음 ───────── */
+
+/* ───────── 어지러움 — 본문이 겹쳐 보이며 빙글 기울고, 가장자리가 어두워져요 ───────── */
+export const dizzySway = (snap) => (THREE, tools) => overlay(THREE, {
+  ...pageUniforms(THREE, tools, snap),
+  uAmp: { value: 0 },
+  uVig: vec4u(THREE, tools.tokenColor('--color-gl-dark', [0.02, 0.02, 0.04, 0.8])),
+}, `${PAGE}
+uniform float uAmp; uniform vec4 uVig;
+vec2 spin(vec2 uv, float a){
+  vec2 p = (uv - .5) * vec2(uAsp, 1.);
+  float r = length(p);
+  a *= 1. + r * 1.6; // 바깥일수록 더 돌아 소용돌이처럼
+  p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
+  return p / vec2(uAsp, 1.) + .5;
+}
+void main(){
+  float a = sin(uT * 2.3) * .035 * uAmp;
+  vec2 uv = spin(vUv, a);
+  uv += vec2(sin(vUv.y * 7. + uT * 3.1), cos(vUv.x * 6. + uT * 2.7)) * .004 * uAmp * edgeMask(vUv, .08);
+  // 겹쳐 보임: 옆으로 비껴 난 두 번째 상이 흔들리며 다가왔다 멀어져요
+  vec2 d = vec2(cos(uT * 1.7), sin(uT * 1.3)) * vec2(.022, .008) * uAmp;
+  vec3 col = vec3(0.);
+  for (int i = 0; i < 5; i++) {
+    float f = float(i) / 4. - .5;
+    col += pageAt(uv + d * f * .35) * .2; // 살짝 흐리게
+  }
+  vec3 ghost = vec3(pageAt(spin(vUv + d, -a * .6) + vec2(.003, 0.)).r, pageAt(spin(vUv + d, -a * .6)).g, pageAt(spin(vUv + d, -a * .6) - vec2(.003, 0.)).b);
+  col = mix(col, ghost, .38 * uAmp);
+  // 시야 가장자리가 어두워지며 좁아져요
+  vec2 c = (vUv - .5) * vec2(uAsp, 1.);
+  float vig = smoothstep(.35, .95, length(c) / max(uAsp, 1.) * 1.4) * uVig.a * .75 * uAmp;
+  col = mix(col, uVig.rgb, vig);
+  float al = uEnv;
+  gl_FragColor = vec4(col * al, al);
+}`, (u, k) => {
+  u.uEnv.value = envelope(k, 0.06, 0.94);
+  u.uAmp.value = Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.03) / 0.94)));
+});
+
+/* ───────── 사이렌 — 위에서 도는 경광등의 빨강·파랑 빛줄기가 화면을 번갈아 훑어요 (번쩍이지 않고 부드럽게) ───────── */
+export const sirenSweep = (look = {}) => (THREE, tools) => overlay(THREE, {
+  uRed: vec4u(THREE, pick(tools, '--color-gl-siren-red', look.color, [1, 0.12, 0.16, 0.55])),
+  uBlue: vec4u(THREE, tools.tokenColor('--color-gl-siren-blue', [0.15, 0.35, 1, 0.55])),
+  uNight: vec4u(THREE, tools.tokenColor('--color-gl-night', [0.02, 0.03, 0.08, 0.35])),
+}, `uniform vec4 uRed, uBlue, uNight;
+// 위쪽 경광등에서 나온 빛기둥: dir 방향(라디안, 0 = 바로 아래)으로, 퍼짐 w
+float beam(vec2 p, vec2 src, float dir, float w){
+  vec2 v = p - src;
+  float ang = atan(v.x, -v.y);
+  float d = ang - dir;
+  float cone = exp(-d * d / (w * w));
+  float rays = .75 + .25 * vnoise(vec2(ang * 40., uT * .6));
+  return cone * rays * smoothstep(1.9, .2, length(v));
+}
+void main(){
+  vec2 p = (vUv - .5) * vec2(uAsp, 1.);
+  vec2 src = vec2(0., .62);
+  float w = uT * 4.2; // 한 바퀴 약 1.5초
+  // 빨강·파랑 반사판이 반 바퀴 어긋나 돌아요. 앞(우리 쪽)을 볼 때만 화면에 빛이 닿아요
+  float fr = max(0., cos(w)), fb = max(0., cos(w + 3.14159));
+  float r = beam(p, src, sin(w) * .95, .4) * fr;
+  float b = beam(p, src, sin(w + 3.14159) * .95, .4) * fb;
+  // 빛이 우리 쪽을 지날 때 경광등 자리가 환하게 번져요
+  float glowR = exp(-length(p - src) * 5.) * pow(fr, 6.);
+  float glowB = exp(-length(p - src) * 5.) * pow(fb, 6.);
+  // 벽에 은은하게 남는 빛 (왼쪽 빨강, 오른쪽 파랑)
+  float washR = (.35 + .25 * fr) * smoothstep(.9, -.6, p.x / uAsp);
+  float washB = (.35 + .25 * fb) * smoothstep(-.9, .6, p.x / uAsp);
+  // 겹쳐 칠하기: 어두운 밤 → 빨강 → 파랑 (밝은 화면에서도 색이 보여요) → 경광등 자리의 하얀 번짐은 더하기
+  vec4 o = vec4(uNight.rgb * uNight.a, uNight.a);
+  float ar = clamp((r * 1.3 + glowR + washR * .3) * uRed.a, 0., .85);
+  o = o * (1. - ar) + vec4(uRed.rgb * ar, ar);
+  float ab = clamp((b * 1.3 + glowB + washB * .3) * uBlue.a, 0., .85);
+  o = o * (1. - ab) + vec4(uBlue.rgb * ab, ab);
+  o.rgb += (uRed.rgb * glowR + uBlue.rgb * glowB) * .5;
+  gl_FragColor = o * uEnv;
+}`, (u, k) => { u.uEnv.value = envelope(k, 0.08, 0.86); });
+
+/* ───────── 깜빡임 — 형광등이 지직거리며 꺼졌다 켜져요. 꺼진 사이에도 관 끝이 주황빛으로 남아요 ───────── */
+// 원래 CSS와 같은 박자 (진행도, 어둠)
+const FLICKER = [[0, 0], [0.1, 0.85], [0.14, 0], [0.3, 0.6], [0.33, 0], [0.55, 0.9], [0.6, 0.2], [0.64, 0.95], [0.8, 0], [1, 0]];
+export const flickerDark = (k) => { let v = 0; for (const [at, dark] of FLICKER) if (k >= at) v = dark; return v; };
+export const tubeFlicker = (look = {}) => (THREE, tools) => overlay(THREE, {
+  uDark: { value: 0 }, uBuzz: { value: 0 },
+  uShade: vec4u(THREE, pick(tools, '--color-gl-off', look.color, [0.01, 0.01, 0.02, 1])),
+  uTube: vec4u(THREE, tools.tokenColor('--color-gl-tube', [0.86, 0.94, 1, 0.1])),
+  uEnd: vec4u(THREE, tools.tokenColor('--color-gl-tube-end', [1, 0.55, 0.25, 0.8])),
+}, `uniform float uDark, uBuzz; uniform vec4 uShade, uTube, uEnd;
+void main(){
+  vec2 p = (vUv - .5) * vec2(uAsp, 1.);
+  // 꺼진 어둠: 천장 쪽이 아주 조금 덜 어두워요
+  float dark = uDark * (1. - .08 * smoothstep(0., .5, p.y));
+  vec3 col = uShade.rgb * dark;
+  float a = dark;
+  // 형광등 관 (화면 위 가운데): 꺼진 사이에 양 끝 필라멘트가 주황으로 달아올라요
+  float halfLen = .32 * uAsp;
+  float ty = .5 - .06;
+  float along = smoothstep(halfLen + .02, halfLen - .02, abs(p.x));
+  float across = exp(-pow((p.y - ty) * 90., 2.));
+  float ends = exp(-pow((abs(p.x) - halfLen + .015) * 70., 2.)) * across;
+  vec3 tube = uEnd.rgb * uEnd.a * ends * uDark * 1.4 + uTube.rgb * along * across * (1. - uDark) * .6;
+  // 켜졌을 때: 차가운 형광빛이 방을 살짝 덮고, 웅 하고 떨려요
+  float lit = (1. - uDark) * uTube.a * (1. + uBuzz * .8);
+  col += uTube.rgb * lit;
+  col += tube + uEnd.rgb * exp(-length(vec2(abs(p.x) - halfLen, p.y - ty)) * 14.) * uDark * .25;
+  gl_FragColor = vec4(col, a) * uEnv;
+}`, (u, k, t) => {
+  u.uEnv.value = envelope(k, 0.02, 0.95);
+  u.uDark.value = flickerDark(k);
+  u.uBuzz.value = Math.sin(t * 50) * 0.5 + 0.5;
+});
+
+/* ───────── 눈부심 — 강한 빛을 정면으로 본 듯 화면이 하얗게 번지고, 렌즈에 빛살·고리·잔빛이 떠요 ───────── */
+export const lensBloom = (look = {}) => (THREE, tools) => {
+  const sx = (Math.random() - 0.5) * 0.5;
+  return overlay(THREE, {
+    uCore: vec4u(THREE, pick(tools, '--color-gl-bloom', look.color, [1, 0.98, 0.94, 0.9])),
+    uWarm: vec4u(THREE, tools.tokenColor('--color-gl-bloom-warm', [1, 0.85, 0.6, 0.35])),
+    uGhost1: vec4u(THREE, tools.tokenColor('--color-gl-ghost-1', [0.5, 1, 0.75, 0.16])),
+    uGhost2: vec4u(THREE, tools.tokenColor('--color-gl-ghost-2', [0.6, 0.6, 1, 0.16])),
+    uSrc: { value: new THREE.Vector2(sx, 0.18) }, uPow: { value: 0 },
+  }, `uniform vec4 uCore, uWarm, uGhost1, uGhost2; uniform vec2 uSrc; uniform float uPow;
+float disc(vec2 p, vec2 c, float r, float soft){ return smoothstep(r, r - soft, length(p - c)); }
+void main(){
+  vec2 p = (vUv - .5) * vec2(uAsp, 1.);
+  vec2 src = uSrc * vec2(uAsp, 1.);
+  vec2 v = p - src;
+  float r = length(v);
+  float ang = atan(v.y, v.x);
+  // 빛 한가운데와 넓게 번지는 빛
+  float core = exp(-r * 9.) + exp(-r * 2.6) * .55;
+  // 빛살 (천천히 돌아요)과 가로로 길게 뻗는 줄
+  float star = pow(abs(cos(ang * 6. + uT * .25)), 30.) * exp(-r * 2.8) * .5 + pow(vnoise(vec2(ang * 18., uT * .3)), 4.) * exp(-r * 3.5) * .5;
+  float streak = exp(-abs(v.y) * 120.) * exp(-abs(v.x) * 1.3) * .8;
+  // 렌즈 고리와, 화면 가운데를 지나 반대편에 뜨는 잔빛들
+  float halo = exp(-pow((r - .42) * 22., 2.)) * .25;
+  vec2 axis = -src;
+  float g = disc(p, src + axis * 1.5, .07, .03) * .9 + disc(p, src + axis * 2.1, .14, .1) * .6;
+  float g2 = disc(p, src + axis * .6, .04, .02) + disc(p, src + axis * 2.6, .05, .04) * .8;
+  // 겹쳐 칠하기: 하얗게 뜬 화면 → 따뜻한 고리 → 색 잔빛 → 빛 한가운데 (밝은 화면에서도 렌즈 무늬가 보여요)
+  float wash = uPow * .42 * uCore.a;
+  vec4 o = vec4(uCore.rgb * wash, wash);
+  float aw = clamp((halo * 2.2 + core * .45 + streak * .4) * uWarm.a * uPow, 0., .8);
+  o = o * (1. - aw) + vec4(uWarm.rgb * aw, aw);
+  float a1 = clamp(g * uGhost1.a * 2.2 * uPow, 0., .6);
+  o = o * (1. - a1) + vec4(uGhost1.rgb * a1, a1);
+  float a2 = clamp(g2 * uGhost2.a * 3. * uPow, 0., .6);
+  o = o * (1. - a2) + vec4(uGhost2.rgb * a2, a2);
+  float ac = clamp((core + star + streak) * uCore.a * uPow, 0., .97);
+  o = o * (1. - ac) + vec4(uCore.rgb * ac, ac);
+  gl_FragColor = o * uEnv;
+}`, (u, k) => {
+    u.uEnv.value = envelope(k, 0.08, 0.7);
+    u.uPow.value = Math.min(1, k / 0.18) * (0.75 + 0.25 * Math.cos(k * 9));
+  });
+};
+
 /** 본문을 떠서 휘는 효과 (effect.js의 화면 효과 id) */
-export const GL_WARP = Object.freeze({ ripple: waterRipple, static: tvStatic, rewind: tapeRewind });
+export const GL_WARP = Object.freeze({ ripple: waterRipple, static: tvStatic, rewind: tapeRewind, dizzy: dizzySway });

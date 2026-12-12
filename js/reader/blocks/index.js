@@ -1,16 +1,16 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=p3i';
+import { drawNarration } from './narration.js?v=fx2';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js';
 import { drawDesktop } from './desktop.js?v=click1';
 import { drawDeposit } from './deposit.js?v=p3i';
 import { drawCompare } from './compare.js?v=p3i';
-import { drawCut } from './cut.js?v=p3i';
+import { drawCut } from './cut.js?v=fx2';
 import { drawTactile } from './tactile.js?v=p3i';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=p3i';
-import { drawDialogue } from './dialogue.js?v=p3i';
+import { drawDialogue } from './dialogue.js?v=fx2';
 import { drawChoice } from './choice.js?v=place1';
 import { drawMessenger } from './messenger.js?v=chatbeat1';
 import { drawSystem } from './system.js';
@@ -18,7 +18,7 @@ import { drawEnding } from './ending.js';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js';
 import { drawLetter } from './letter.js?v=p3i';
-import { drawEffect } from './effect.js?v=p3i';
+import { drawEffect } from './effect.js?v=fx2';
 import { drawMood } from './mood.js?v=place1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=p3i';

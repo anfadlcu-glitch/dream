@@ -2,7 +2,7 @@
 import { el } from './dom.js';
 import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
 import { playGl } from './gl/runtime.js?v=gl12';
-import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=p3i';
+import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=fx2';
 
 // 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
 const TINT = {
