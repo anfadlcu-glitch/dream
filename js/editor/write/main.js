@@ -1,3 +1,4 @@
+import { openTicketComposer } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=1';
 import { draftFromPlain, plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { proseArticle } from '../../reader/plain-prose.js?v=proseserial1';
@@ -17,19 +18,19 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=walkie1';
+import { prepareStory } from '../../engine/story.js?v=ticket1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=dep1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=felt2';
+import { createReader } from '../../reader/renderer.js?v=ticket1';
 import { previewSettings } from '../preview-effects.js?v=cinema1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=chatbeat1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=walkie1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=ticket1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=dep1';
 import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=p3g';
@@ -40,8 +41,8 @@ import { publishView } from '../views/publish.js?v=serialguide1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=walkie1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=walkie1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=ticket1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=ticket1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -53,9 +54,9 @@ import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor 
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=plain1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=box1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=ticket1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=p3g';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=ticket1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
@@ -900,6 +901,18 @@ function openBoardDetail(unit) {
             const next = changeBoardBox(state.parsed, base, updated, box);
             if (!next) return toast('이 지문에는 글박스를 적용하지 않았어요.');
             if (next.text !== base) applyBoardEdit({ ...next, begin: updated.start }, box ? '글박스를 적용했어요.' : '글박스를 지웠어요.');
+          } });
+        }) : null,
+        unit.type === 'receipt' && unit.block?.style === 'ticket' && !unit.blocked ? button('티켓 색 바꾸기', () => {
+          const updated = apply(true);
+          if (!updated) return;
+          const original = refs.text.value;
+          openTicketComposer({ ticket: updated.block, source: updated.raw, onColors(nextRaw) {
+            if (state.id !== draftId || refs.text.value !== original) return false;
+            const next = changeBoardSource(state.parsed, original, updated, nextRaw, 0);
+            if (!next) return false;
+            applyBoardEdit({ ...next, begin: updated.start }, '티켓 배색을 바꿨어요.');
+            return true;
           } });
         }) : null,
         button('연출 붙이기', () => append('home')), button('소리 붙이기', () => append('sound'))),

@@ -1,3 +1,4 @@
+import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=1';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
@@ -11,7 +12,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=walkie1';
+import { cardArt } from './card-art.js?v=ticket1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -49,6 +50,8 @@ const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' 
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
 export const EFFECTS = [
+  { id: 'paper:ticket', category: 'paper', label: '티켓', desc: '종이 승차권이나 입장권. 왼쪽과 오른쪽의 색을 따로 골라요.',
+    forms: [{ label: '예시 넣기', lines: TICKET_EXAMPLE }] },
   { id: 'screen:cabinet-dark', category: 'screen', label: '캐비닛 · 손전등',
     desc: '어두운 철제 보관함을 비춰 7번과 8번의 단서를 하나씩 찾아요.',
     forms: [{ label: '예시 넣기', lines: ['[캐비닛: 어둠]', '7번: 접힌 메모 한 장이 있다.', '8번: 흰 실이 묶인 열쇠가 있다.'] }] },
@@ -91,6 +94,7 @@ export const EFFECTS = [
 ];
 
 const SYNONYMS = {
+  'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',
   'paper:wipeFog': '창문 안쪽 단서 김 닦기 유리',
@@ -319,6 +323,12 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         close();
         openOfficialBuilder({ assets, mode: item.id === 'paper:docFile' ? 'body' : 'computer', onInsert: (lines) => onUse(item, 'form', lines) });
       }, true, '공문서 만들기'));
+      if (item.id === 'paper:ticket') acts.push(action('문구·색 직접 고르기', () => {
+        stopDemo?.();
+        preview?.stop();
+        close();
+        openTicketComposer({ onInsert: (lines) => onUse(item, 'form', lines) });
+      }, true));
       if (hasPuzzleCopy(item.id)) acts.push(action('문구 직접 쓰기', () => {
         preview?.stop();
         close();

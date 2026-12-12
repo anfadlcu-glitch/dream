@@ -1,5 +1,5 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=p3g';
+import { parseStory } from '../parser.js?v=ticket1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
@@ -86,7 +86,7 @@ export function boardUnits(parsed, text) {
   for (const u of units) if (u.owner) counts.set(u.owner, (counts.get(u.owner) ?? 0) + 1);
   return units.map((u) => ({ ...u, blocked: u.blocked || counts.get(u.owner) > 1,
     raw: text.slice(u.start, u.end),
-    label: u.type === 'scene' ? '장면' : u.block?.cabinet ? '캐비닛' : BOARD_NAMES[u.type] ?? (text.slice(u.start, u.end).match(/^\s*\[([^\]:|]+)/)?.[1] || '원고 설정'),
+    label: u.type === 'scene' ? '장면' : u.block?.cabinet ? '캐비닛' : u.type === 'receipt' && u.block?.style === 'ticket' ? '티켓' : BOARD_NAMES[u.type] ?? (text.slice(u.start, u.end).match(/^\s*\[([^\]:|]+)/)?.[1] || '원고 설정'),
   }));
 }
 

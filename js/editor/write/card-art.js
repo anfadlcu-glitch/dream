@@ -13,6 +13,7 @@ const KAKAO = '#fee500', COURT = '#f3e7d3';
 
 /** @type {Record<string, [string, string, string?, string?, string?]>} */
 const ART = {
+  'paper:ticket': ['d', '', PAPER],
   'device:walkie': ['d', '', '#e7e7dc'],
   // ── 화면 효과 (빛) ──
   'screen:scene-dark': ['t', 'plain', NIGHT, '#e9e0d5', '불이 꺼졌다.'],
@@ -146,7 +147,10 @@ export function cardArt(item, shelf, sample) {
   const vars = { ...(bg ? { '--art-bg': bg } : {}), ...(ink ? { '--art-ink': ink } : {}) };
   const root = el('span', { class: `w-library-card-art art art-${kind}${kind === 'w' || kind === 'c' || kind === 't' ? ` art-${kind}-${value}` : ''}`,
     'aria-hidden': 'true', ...(Object.keys(vars).length ? { vars } : {}) });
-  if (item.id === 'device:walkie') {
+  if (item.id === 'paper:ticket') {
+    root.append(el('span', { class: 'art-admission' },
+      el('b', { text:'TICKET' }), el('i', { text:'07' })));
+  } else if (item.id === 'device:walkie') {
     root.classList.add('art-walkie');
     root.append(el('span', { class: 'art-walkie-case' }, el('i', { text: 'CH 04' }), el('b')));
   } else if (kind === 's') {

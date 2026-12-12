@@ -1,4 +1,5 @@
 // @ts-check
+import { ticketColor, ticketColorKey, TICKET_LIMITS } from "../engine/ticket.js";
 import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie.js';
 /**
  * 실시간 텍스트 파서: 작가가 쓴 글 → 엔진이 읽는 작품 데이터(Story)
@@ -246,7 +247,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1397,7 +1398,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1812,6 +1813,12 @@ export function parseStory(source, options = {}) {
   const startScreen = (kind, arg, line, cond, word = '') => {
     /** @type {any} */
     let block;
+    if (kind === 'ticket') {
+      if (arg.length > TICKET_LIMITS.title) fail(line, '티켓 제목은 90자까지예요.');
+      block = { type: 'receipt', style: 'ticket', title: arg, rows: [] };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
     if (kind === 'timer') {
       // [타이머: 폭탄해제] → 아래 ? 선택지(또는 [잠금장치])에 제한 시간
       const parts = arg.split(/\s*[,，]\s*/).filter(Boolean);
@@ -2177,6 +2184,7 @@ export function parseStory(source, options = {}) {
   /** 타이머 마무리: 자동 기억 타이머_이름_성공 / _초과 */
   const finishTimer = () => {
     const { block, line } = screen;
+    if (screen.kind === "ticket") return;
     const tm = block.timer;
     if (block.matchClock && !screen.hasTime) tm.ms = 5000;
     if (block.matchClock && (tm.ms < 3000 || tm.ms > 10000)) fail(line, '경기시계와 연결하는 타이머는 3~10초로 써 주세요.');
@@ -2189,6 +2197,7 @@ export function parseStory(source, options = {}) {
   /** 증거 마무리: 자동 기억 증거_이름(예/아니오), 증거수(+1) */
   const finishEvidence = () => {
     const { block, line } = screen;
+    if (screen.kind === "ticket") return;
     if (!block.name) return;
     const flag = `증거_${safeName(block.name)}`;
     const auto = [];
@@ -2199,6 +2208,7 @@ export function parseStory(source, options = {}) {
   /** 추리 마무리: 증거 2개 이상, 자동 기억 추리_이름 */
   const finishDeduce = () => {
     const { block, line } = screen;
+    if (screen.kind === "ticket") return;
     if (block.need.length < 2) fail(line, '추리 조합에는 "필요한증거: 증거1, 증거2"처럼 증거를 2개 이상 써 주세요.');
     if (!block.conclusion) warn(line, '"결론:"을 쓰면 추리에 성공했을 때 보이고, 추리 보드에 남아요.');
     if (block.wrong && !block.maxTries) block.maxTries = 3;
@@ -2301,6 +2311,23 @@ export function parseStory(source, options = {}) {
     const { kind, block } = screen;
     chars += t.length;
     if (kind === 'sport') return addSportLine(t, line, screen);
+    if (kind === 'ticket') {
+      const parts = t.match(/^([^:：]{1,30})[:：]\s*(.*)$/);
+      if (!parts) return warn(line, '티켓 항목은 “좌석: B 07”처럼 써 주세요. 다음 본문 전엔 한 줄을 비워 주세요.');
+      const label = parts[1].trim(), value = parts[2].trim(), side = ticketColorKey(label);
+      if (side) {
+        const color = ticketColor(value);
+        if (!color) return fail(line, '티켓 색은 #efe3c7처럼 여섯 자리 색상 코드로 써 주세요.');
+        block.ticketColors ??= {};
+        block.ticketColors[side] = color;
+      } else if (label === '안내') {
+        if (value.length > TICKET_LIMITS.footer) return fail(line, '티켓 아래 안내는 260자까지예요.');
+        block.footer = value;
+      } else if (!label || !value || value.length > TICKET_LIMITS.value || block.rows.length >= TICKET_LIMITS.rows) {
+        return fail(line, '티켓은 이름과 값을 한 줄씩, 최대 14줄 넣을 수 있어요. 값은 160자까지예요.');
+      } else block.rows.push({ label, value });
+      return;
+    }
     if (kind === 'compare') {
       const part = t.match(/^(이전사진|이후사진|이전|이후|단서)\s*[:：]\s*(.*)$/);
       if (!part) return warn(line, '기록비교에는 이전:, 이후:, 단서: (선택: 이전사진:, 이후사진:)을 써 주세요.');
@@ -2529,6 +2556,7 @@ export function parseStory(source, options = {}) {
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
+    if (screen.kind === "ticket") return;
     if (screen.kind === 'sport') {
       if (block.type === 'mvpnote' && !block.options.length) fail(line, 'MVP수첩 아래에 “후보:”를 한 줄 이상 써 주세요.');
       return;

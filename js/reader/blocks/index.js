@@ -45,7 +45,7 @@ import { drawEmail } from './email.js';
 import { drawVoice } from './voice.js';
 import { drawMusic } from './music.js?v=clip1';
 import { drawPhoto } from './photo.js?v=p3i';
-import { drawReceipt } from './receipt.js?v=p3i';
+import { drawReceipt } from './receipt.js?v=ticket1';
 import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
