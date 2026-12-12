@@ -16,6 +16,8 @@ const ART = {
   // ── 화면 효과 (빛) ──
   'screen:scene-dark': ['t', 'plain', NIGHT, '#e9e0d5', '불이 꺼졌다.'],
   'screen:scene-mode-reset': ['t', 'plain', PAPER, '#2f2931', '밖은 밝았다.'],
+  'screen:cabinet-dark': ['c', 'torch', NIGHT, '#e3c28b'],
+  'screen:cabinet-bright': ['t', 'plain', '#a4af95', '#18231b', '07   08'],
   'screen:door-gap': ['c', 'slit', NIGHT, '#ffd98a'],
   'screen:cctv-skip': ['c', 'rec', '#1a1f1c', '#ff4d4d'],
   'screen:emergency-sweep': ['c', 'beam', NIGHT, '#ff3b3b'],

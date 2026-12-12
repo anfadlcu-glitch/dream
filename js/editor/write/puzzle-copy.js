@@ -7,7 +7,10 @@ import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=al
 import { SPORT_LIMITS } from '../../engine/sports.js';
 import { readFxColor, readFxSize, readFxGlyph } from '../../engine/effect-options.js';
 
+const CABINET_FIELDS = [['text', '보관실 안내 (선택)', 250], ['seven', '7번에 넣을 단서', 300, 'required'], ['eight', '8번에 넣을 단서', 300, 'required']];
 const FORM = {
+  'screen:cabinet-dark': CABINET_FIELDS,
+  'screen:cabinet-bright': CABINET_FIELDS,
   'device:youtubeMusic': [
     ['url', '유튜브 주소', 2048], ['startSec', '시작초', 5], ['endSec', '끝초', 5], ['title', '곡 제목', 120],
   ],
@@ -124,6 +127,13 @@ export function puzzleCopyLines(id, values) {
       const scores = scoreLines.map(courtScoreFrame);
       if (!scores.length || scores.length > COURT_PAGE_LIMIT || scores.some((score) => score === null)) return null;
       return [`[점수판: ${home} | ${away}${values.auto ? ' | 자동' : ''}] ${scores.join(' | ')}`];
+    }
+    case 'screen:cabinet-dark':
+    case 'screen:cabinet-bright': {
+      const seven = oneLine(values.seven, ''), eight = oneLine(values.eight, ''), caption = oneLine(values.text, '');
+      if (!seven || !eight || caption === null) return null;
+      return [id.endsWith('bright') ? '[캐비닛: 밝음]' : '[캐비닛: 어둠]',
+        ...split('설명', caption), `7번: ${seven}`, `8번: ${eight}`];
     }
     case 'device:flashlight': {
       if (!values.clue?.trim()) return null;

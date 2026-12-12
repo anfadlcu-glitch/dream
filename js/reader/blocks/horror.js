@@ -1,3 +1,4 @@
+import { drawCabinet } from './cabinet.js';
 /**
  * 호러·방탈출 기믹 (16버전) — 외부 라이브러리 없이 Canvas·CSS·포인터 이벤트만
  *
@@ -636,6 +637,7 @@ function drawLockerFlashlight(block, ctx, clues) {
 }
 
 export function drawFlashlight(block, ctx) {
+  if (block.cabinet) return drawCabinet(block, ctx);
   const lockers = lockerClues(block);
   if (lockers) return drawLockerFlashlight(block, ctx, lockers);
   const spots = flashSpots(block);
