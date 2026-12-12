@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="56 336 113 88"><defs><linearGradient id="towel" x2="40%" y2="100%"><stop stop-color="#fcf5e6" /><stop offset=".72" stop-color="#e9dfcb" /><stop offset="1" stop-color="#bdb29f" /></linearGradient>
+  <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1H2 M2 3H4" stroke="#837768" stroke-width=".65" opacity=".24" /></pattern>
+  <filter id="blur"><feGaussianBlur stdDeviation="5" /></filter>
+  </defs><ellipse cx="106" cy="413" rx="50" ry="14" fill="#543722" opacity=".32" filter="url(#blur)" />
+  <g transform="translate(63 361) rotate(-8 45 26)">
+    <path d="M1 17Q0 11 10 8L61 1Q77 0 84 10L94 31Q99 40 85 45L32 57Q23 59 14 48Z" fill="url(#towel)" stroke="#aea18d" />
+    <path d="M1 17Q0 11 10 8L61 1Q77 0 84 10L94 31Q99 40 85 45L32 57Q23 59 14 48Z" fill="url(#weave)" />
+    <path d="M8 24Q20 20 30 29L43 50 M16 46Q22 54 31 51L84 40Q95 38 93 32 M33 35L86 24 M36 39L89 28" stroke="#8b7560" stroke-width="1.2" fill="none" opacity=".56" />
+    <path d="M39 37L90 26 M41 41L92 30" stroke="#587563" stroke-width="1.65" opacity=".65" />
+  </g>
+  </svg>

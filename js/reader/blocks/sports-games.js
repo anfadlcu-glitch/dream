@@ -107,55 +107,104 @@ function secondsValue(timer, left) {
   if (timer.textContent !== value) timer.textContent = value;
 }
 
+const BENCH_ART = Object.freeze({
+  '수건': ['towel', '매니저, 수건 좀!'],
+  '물병': ['bottle', '매니저, 물 좀!'],
+  '얼음팩': ['ice', '매니저, 얼음팩 좀!'],
+});
+
 export function drawBench(block, ctx) {
   if (ctx.instant) return replay('작전 타임', block, ctx);
   const items = Array.isArray(block.items) && block.items.length ? block.items : ['수건', '물병', '얼음팩'];
+  const names = items.map((item) => ctx.text(item));
   const moving = block.mode === 'moving' && !ctx.reduceMotion && !ctx.noTimer && !ctx.timerOff;
   const limited = !ctx.noTimer && !ctx.timerOff && !ctx.reduceMotion;
   const duration = (Number(block.time) || 15) * 1000;
-  const instructions = moving ? '움직이는 물품을 모두 챙기세요.' : `이 순서로 챙기세요: ${items.map((item) => ctx.text(item)).join(' → ')}`;
-  const timer = el('span', { class: 'sg-timer', role: 'timer', text: limited ? `${Math.ceil(duration / 1000)}초` : '시간 제한 없음' });
-  const status = el('p', { class: 'sg-status', role: 'status', text: `0 / ${items.length}개` });
-  const start = el('button', { class: 'btn sg-start', type: 'button', text: '물품 챙기기 시작' });
-  const court = el('div', { class: 'sg-bench-items', hidden: true });
-  const card = el('section', { class: 'sg-card sg-bench', 'aria-label': '작전 타임 물품 챙기기' },
-    el('div', { class: 'sg-head' }, el('p', { class: 'sg-kicker', text: '작전 타임' }), timer),
+  const timer = el('span', { class: 'sg-timer sg-bench-clock', role: 'timer', text: limited ? `${Math.ceil(duration / 1000)}초` : '시간 제한 없음' });
+  timer.classList.toggle('sg-bench-clock-ring', limited);
+  const call = el('p', { class: 'sg-bench-call', text: moving ? '벤치 위 물건을 모두 챙겨요.' : '선수가 부르면 벤치 위 물건을 눌러 건네요.' });
+  const status = el('p', { class: 'sg-status sg-bench-live', role: 'status' });
+  const start = el('button', { class: 'btn sg-start', type: 'button', text: '보급 시작' });
+  const court = el('div', { class: 'sg-bench-court', 'aria-label': '코트 옆 벤치' });
+  const checklist = el('ol', { class: 'sg-bench-checklist', 'aria-label': '보급 현황', hidden: true });
+  const card = el('section', { class: 'sg-card sg-bench', 'aria-label': '작전타임 보급' },
+    el('div', { class: 'sg-head' },
+      el('div', {}, el('p', { class: 'sg-kicker', text: '경기·로맨스' }),
+        el('h3', { class: 'sg-bench-title', text: '작전타임 보급' })), timer),
     block.prompt ? el('p', { class: 'sg-prompt', text: ctx.text(block.prompt) }) : null,
-    el('p', { class: 'sg-prompt', text: instructions }), start, court, status);
+    call, court, start, checklist, status);
   const game = controller(card, block, ctx);
   const collected = new Set();
+  const markers = [];
+  function sync() {
+    const next = collected.size;
+    targets.forEach((target, i) => {
+      const current = !moving && i === next && !collected.has(i);
+      target.classList.toggle('sg-bench-current', current);
+      markers[i].row.classList.toggle('sg-bench-current', current);
+      markers[i].sub.textContent = collected.has(i) ? '건넸어요' : current ? '지금 건넬 물건' : moving ? '아직 벤치에' : '다음';
+    });
+    if (!moving && next < items.length) call.textContent = `“${(Object.hasOwn(BENCH_ART, items[next]) && BENCH_ART[items[next]][1]) || `매니저, ${names[next]} 좀!`}”`;
+  }
+  let lane;
   const targets = items.map((item, index) => {
-    const name = ctx.text(item);
-    const button = el('button', { class: 'sg-bench-item', type: 'button', text: name,
-      vars: { '--sg-item-delay': `${-(index % 4) * 0.32}s` } });
+    const name = names[index];
+    const art = Object.hasOwn(BENCH_ART, item) ? BENCH_ART[item][0] : 'kit';
+    if (index % 3 === 0) {
+      lane = el('div', { class: 'sg-bench-items', vars: { '--sg-lane-size': Math.min(3, items.length - index) } });
+      court.append(lane);
+    }
+    const itemArt = el('img', { class: `sg-bench-art sg-bench-art-${art}`, src: new URL(`../../../assets/bench/${art}.svg`, import.meta.url).href, alt: '', draggable: 'false' });
+    const button = el('button', { class: 'sg-bench-item', type: 'button', disabled: true, 'aria-label': `${name} 건네기`,
+      vars: { '--sg-item-delay': `${-(index % 3) * 0.59}s` } },
+      el('span', { class: 'sg-bench-prop' }, itemArt),
+      el('span', { class: 'sg-bench-name', text: name }));
+    const sub = el('small');
+    const row = el('li', {},
+      el('span', { class: 'sg-bench-number', 'aria-hidden': 'true', text: String(index + 1).padStart(2, '0') }),
+      el('span', { class: 'sg-bench-entry' }, el('strong', { text: name }), sub));
+    checklist.append(row);
+    markers.push({ row, sub });
     button.addEventListener('click', () => {
       if (!game.active() || collected.has(index)) return;
       if (!moving && index !== collected.size) {
-        status.textContent = `다음은 ${ctx.text(items[collected.size])}이에요.`;
+        status.textContent = `지금은 ${names[collected.size]} 차례예요.`;
         return;
       }
+      const hadFocus = document.activeElement === button;
       collected.add(index);
       button.disabled = true;
-      status.textContent = `${collected.size} / ${items.length}개 · ${name} 준비 완료`;
+      button.classList.add('sg-bench-handed');
+      status.textContent = `${name} 건네기 완료 · ${collected.size}/${items.length}`;
+      sync();
       if (collected.size === items.length) {
+        call.textContent = '필요한 물건을 다 건넸어요.';
         card.classList.remove('sg-moving');
-        game.finish(0);
-      } else if (document.activeElement === button || document.activeElement === document.body) {
+        game.finish(0, ctx.reduceMotion || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
+      } else if (hadFocus) {
         targets.find((target) => !target.disabled)?.focus({ preventScroll: true });
       }
     });
-    court.append(button);
+    lane.append(button);
     return button;
   });
   start.addEventListener('click', () => {
     if (!game.activate()) return;
     start.hidden = true;
-    court.hidden = false;
+    checklist.hidden = false;
+    card.classList.add('sg-bench-playing');
+    for (const target of targets) target.disabled = false;
     if (moving) card.classList.add('sg-moving');
+    sync();
+    status.textContent = limited ? '보급을 시작했어요.' : '시간 제한 없이 건넬 수 있어요.';
     targets[0]?.focus({ preventScroll: true });
     ctx.scroll?.();
-    if (limited) game.clock(runClock(duration, card, (left) => secondsValue(timer, left), () => {
-      status.textContent = '작전 타임이 끝났어요.';
+    if (limited) game.clock(runClock(duration, card, (left) => {
+      secondsValue(timer, left);
+      timer.style.setProperty('--sg-clock', `${left / duration * 100}%`);
+      timer.classList.toggle('sg-bench-urgent', left <= 5000);
+    }, () => {
+      status.textContent = call.textContent = '작전타임이 끝났어요.';
       card.classList.remove('sg-moving');
       game.finish(1);
     }));

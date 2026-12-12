@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 217 392 282"><defs><linearGradient id="court" x2="0%" y2="100%"><stop stop-color="#dabb91" /><stop offset="1" stop-color="#efe0c3" /></linearGradient>
+  <linearGradient id="wood" x1="0%" y1="0%" x2="18%" y2="100%"><stop stop-color="#bc8759" /><stop offset=".4" stop-color="#d7ad7f" /><stop offset="1" stop-color="#a3724d" /></linearGradient>
+  <pattern id="planks" width="41" height="54" patternUnits="userSpaceOnUse" patternTransform="rotate(58)"><path d="M0 0V54 M21 0V54" stroke="#8d5a3e" opacity=".16" fill="none" /><path d="M3 4V29 M28 14V52 M14 32V49" stroke="#a8714b" opacity=".19" fill="none" /></pattern>
+  <filter id="blur"><feGaussianBlur stdDeviation="5" /></filter>
+  </defs><rect x="24" y="217" width="392" height="282" fill="url(#court)" />
+  <rect x="24" y="217" width="392" height="282" fill="url(#planks)" />
+  <path d="M10 307L435 230 M14 315L439 238" stroke="#f5f0d9" stroke-width="2" opacity=".95" />
+  <path d="M-10 435L437 397L445 484L-10 532Z" fill="#523b27" opacity=".32" filter="url(#blur)" />
+  <path d="M12 416L343 341L439 376L435 430L35 490Z" fill="url(#wood)" stroke="#8e6344" stroke-width="1.2" />
+  <path d="M17 451L424 369 M27 471L434 392 M65 484L437 410" stroke="#8e6344" stroke-width="1.2" opacity=".45" />
+  <path d="M35 490L435 430V443L35 505Z" fill="#72513d" />
+  </svg>
