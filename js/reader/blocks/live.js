@@ -48,6 +48,7 @@ export function drawLive(block, ctx) {
   const items = Array.isArray(block.items) ? block.items : [];
   const options = Array.isArray(block.poll?.options) ? block.poll.options : [];
   const mood = CROWD[block.mood] ? block.mood : 'fun';
+  const crowdOn = block.crowd !== false; // 군중 채팅: 끄기면 작가가 쓴 채팅만
   const channel = ctx.text(block.channel || '게임 방송');
   const title = ctx.text(block.title || '');
   const me = ctx.character?.('me')?.name || '나';
@@ -62,7 +63,7 @@ export function drawLive(block, ctx) {
     sceneText, sub, donateLayer,
     el('div', { class: 'lv-top' },
       el('span', { class: 'lv-badge', text: 'LIVE' }),
-      el('span', { class: 'lv-eye', 'aria-label': '시청자 수' }, svg(EYE, 'lv-ico'), viewers)),
+      block.viewers ? el('span', { class: 'lv-eye', 'aria-label': '시청자 수' }, svg(EYE, 'lv-ico'), viewers) : null),
   );
   const info = el('div', { class: 'lv-info' },
     el('span', { class: 'lv-avatar', 'aria-hidden': 'true', text: Array.from(channel)[0] ?? '?' }),
@@ -135,7 +136,7 @@ export function drawLive(block, ctx) {
   let alive = true;
   let crowdTimer = 0;
   const crowd = () => {
-    if (!alive) return;
+    if (!alive || !crowdOn) return;
     chat(pick(NICKS), pick(CROWD[mood]));
     if (Math.random() < 0.3) { viewersNow += Math.round(Math.random() * 6) - 1; viewers.textContent = fmt(Math.max(0, viewersNow)); }
     crowdTimer = window.setTimeout(crowd, ctx.reduceMotion ? 2400 : between(PACE[mood]));
@@ -165,7 +166,7 @@ export function drawLive(block, ctx) {
       } else if (it.donate) {
         donatePop(it);
         donateRow(it);
-        for (let k = 0; k < 2; k++) setTimeout(() => alive && chat(pick(NICKS), pick(DONATE_CROWD)), 350 + k * 420);
+        for (let k = 0; k < 2; k++) if (crowdOn) setTimeout(() => alive && chat(pick(NICKS), pick(DONATE_CROWD)), 350 + k * 420);
         await pause(2800);
       } else if (it.poll) {
         if (!options.length) continue;
@@ -173,7 +174,8 @@ export function drawLive(block, ctx) {
         await pause(1100);
       } else {
         chat(ctx.text(it.from), ctx.text(it.text));
-        await pause(between(PACE[mood]) + 450);
+        // 군중 채팅을 끄면 작가 채팅이 채팅창처럼 촘촘히 올라가요
+        await pause(crowdOn ? between(PACE[mood]) + 450 : between([450, 1100]));
       }
     }
     sub.classList.remove('show');
@@ -210,7 +212,7 @@ export function drawLive(block, ctx) {
       field.value = '';
       chat(me, text, 'mine');
       // 군중이 맞장구쳐요
-      setTimeout(() => chat(pick(NICKS), pick(REPLY_CROWD)), 600 + Math.random() * 600);
+      if (crowdOn) setTimeout(() => chat(pick(NICKS), pick(REPLY_CROWD)), 600 + Math.random() * 600);
     });
   }
 }

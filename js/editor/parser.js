@@ -96,6 +96,7 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *     화면: 방송 화면에 보이는 장면 / 스트리머: 방송하는 사람의 말 (화면 아래 자막)
  *     닉네임: 채팅 (@닉네임: 도 됨) / 후원: 보낸 사람 | 5,000 | 메시지
  *     투표: 질문 | 보기1 | 보기2  ← 선택지처럼 [선택했다면: 보기1]로 이어 써요 / 채팅 입력: 켜기 (독자도 채팅을 쳐요)
+ *     군중 채팅: 끄기  ← 저절로 섞이는 채팅 없이 작가가 쓴 채팅만
  *   ? 선택지                선택지 (붙어 있는 ? 줄은 한 묶음)
  *     반응 글               ← 2칸 들여쓰기: 그걸 고른 독자에게만 보이는 짧은 반응 (본문으로 합류)
  *   ? 선택지 -> #장면       고르면 그 장면으로 이동
@@ -128,7 +129,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=live1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=live2';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -143,7 +144,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=live1';
+import { hashAnswer } from '../engine/player.js?v=live2';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -2621,7 +2622,7 @@ export function parseStory(source, options = {}) {
    *   게임: / 시청자: / 분위기: / 화면: / 스트리머: / 후원: 이름 | 금액 | 메시지 / 투표: 질문 | 보기… / 채팅 입력: 켜기
    *   그 밖의 "닉네임: 채팅" (닉네임이 위 낱말과 같으면 @닉네임:)
    */
-  const LIVE_KEYS = { 게임: 'game', 카테고리: 'game', 시청자: 'viewers', 분위기: 'mood', 화면: 'screen', 스트리머: 'streamer', 방장: 'streamer', 후원: 'donate', 투표: 'poll', 채팅입력: 'input' };
+  const LIVE_KEYS = { 게임: 'game', 카테고리: 'game', 시청자: 'viewers', 분위기: 'mood', 화면: 'screen', 스트리머: 'streamer', 방장: 'streamer', 후원: 'donate', 투표: 'poll', 채팅입력: 'input', 군중채팅: 'crowd', 자동채팅: 'crowd' };
   const addLiveLine = (t, line) => {
     const { block } = screen;
     const m = t.match(/^(@)?([^:：]{1,20})\s*[:：]\s*(.*)$/);
@@ -2638,6 +2639,10 @@ export function parseStory(source, options = {}) {
       const mood = LIVE_MOOD_WORDS[/** @type {keyof typeof LIVE_MOOD_WORDS} */ (value)];
       if (!mood) return warn(line, `분위기는 ${Object.keys(LIVE_MOOD_WORDS).filter((w, i, a) => a.findIndex((x) => LIVE_MOOD_WORDS[x] === LIVE_MOOD_WORDS[w]) === i).join('·')} 중에서 골라 주세요.`);
       block.mood = mood;
+    } else if (key === 'crowd') {
+      if (/^(끄기|끔|off|아니요)$/i.test(value)) block.crowd = false;
+      else if (/^(켜기|켬|on|네|예)$/i.test(value)) delete block.crowd;
+      else warn(line, '군중 채팅은 "켜기" 또는 "끄기"로 써 주세요.');
     } else if (key === 'input') {
       if (/^(켜기|켬|on|네|예)$/i.test(value)) block.input = true;
       else if (/^(끄기|끔|off|아니요)$/i.test(value)) delete block.input;

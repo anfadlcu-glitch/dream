@@ -1179,6 +1179,7 @@ function normalizeScreen(b) {
     b.viewers = clampInt(b.viewers, 0, 99999999, 0);
     if (!LIVE_MOODS.includes(b.mood)) b.mood = 'fun';
     if (b.input !== true) delete b.input;
+    if (b.crowd !== false) delete b.crowd;
     b.items = list(b.items, LL.items).map((it) => {
       if (it.screen !== undefined) return { screen: str(it.screen, LL.scene) };
       if (it.streamer !== undefined) return { streamer: str(it.streamer, LL.scene) };

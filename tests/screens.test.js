@@ -190,6 +190,12 @@ test('게임 방송: [방송] → 방송 화면 + 채팅 (분위기·후원·투
   assert.equal(b.poll, undefined);
   assert.deepEqual(b.items, [{ from: 'a', text: 'b' }]);
   assert.ok(!isPausing(b));
+  // 군중 채팅 끄기 + "닉네임 : 채팅" (콜론 앞뒤 띄어도) → 작가 채팅
+  const quiet = prepareStory(parseStory('# 1화\n\n[방송: 라디오]\n  군중 채팅: 끄기\n  냥냥이 : 비 온다\n  멍멍이: 나도\n').story).story;
+  const q = Object.values(quiet.scenes)[0].blocks[0];
+  assert.equal(q.crowd, false);
+  assert.deepEqual(q.items, [{ from: '냥냥이', text: '비 온다' }, { from: '멍멍이', text: '나도' }]);
+  assert.equal(live.crowd, undefined, '기본은 군중 채팅 켜짐');
   // 색은 토큰에서만
   const { readFileSync } = await import('node:fs');
   const js = readFileSync(new URL('../js/reader/blocks/live.js', import.meta.url), 'utf8');
