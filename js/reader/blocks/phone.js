@@ -122,20 +122,6 @@ export function drawPhone(block, ctx) {
       el('span', { text: '카톡' }), el('small', { text: '방금' })),
     el('strong', { class: 'vp-live-alert-sender', text: ctx.text(msg.from) }),
     el('span', { class: 'vp-live-alert-text', text: ctx.text(msg.text) }));
-  function alertLock() {
-    arrivalList = el('div', { class: ctx.reduceMotion ? 'vp-live-alerts vp-no-alert-motion' : 'vp-live-alerts', 'aria-label': '새 카톡 알림', 'aria-live': 'polite' },
-      ...received.map(notificationButton));
-    return el('div', { class: 'vp-lock vp-alert-lock' },
-      el('p', { class: 'vp-date', text: ctx.text(block.date || '') }),
-      el('p', { class: 'vp-clock', text: time }),
-      block.notification?.text ? el('div', { class: 'vp-banner' },
-        el('span', { class: 'vp-banner-app' }, smartGlyph('messages'), ctx.text(block.notification.app || 'MESSAGE')),
-        el('p', { class: 'vp-banner-text', text: ctx.text(block.notification.text) })) : null,
-      arrivalList,
-      el('button', { class: 'vp-unlock', type: 'button', text: '홈 화면 열기', onclick: () => {
-        show(hasPin ? lockScreen() : homeScreen()); focus();
-      } }));
-  }
 
   function receive(msg, audible) {
     received.push(msg);
@@ -144,9 +130,10 @@ export function drawPhone(block, ctx) {
       arrivalList.scrollTop = arrivalList.scrollHeight;
     }
     if (activeChat?.chat.isConnected) {
+      const body = activeChat.body;
+      const follow = body.scrollHeight - body.scrollTop - body.clientHeight < 110;
       activeChat.chat.append(kakaoMessage(ctx.text(msg.from), ctx.text(msg.text)));
-      if (activeChat.body.scrollHeight - activeChat.body.scrollTop - activeChat.body.clientHeight < 110)
-        activeChat.body.scrollTop = activeChat.body.scrollHeight;
+      if (follow) body.scrollTop = body.scrollHeight;
       viewed = received.length;
     }
     if (audible && !document.hidden) ctx.sound?.()?.phoneMessagePing?.();
@@ -173,7 +160,7 @@ export function drawPhone(block, ctx) {
   function sleepingScreen() {
     return el('div', { class: 'vp-screen-off' },
       el('button', { type: 'button', class: 'vp-wake', onclick: () => {
-        show(alertLock());
+        show(lockScreen(false, true));
         focus();
         startArrivals();
       } }, el('span', { class: 'vp-wake-dot', 'aria-hidden': 'true' }), el('span', { text: '화면 켜기' })),
@@ -181,8 +168,8 @@ export function drawPhone(block, ctx) {
   }
 
   // ── 1. 잠금화면 ──
-  function lockScreen(toMessages = false) {
-    const code = String(block.lock?.code ?? '').replace(/\D/g, '');
+  function lockScreen(toMessages = false, showArrivals = false) {
+    const code = showArrivals ? '' : String(block.lock?.code ?? '').replace(/\D/g, '');
     const view = el('div', { class: code ? 'vp-lock vp-pin-lock' : 'vp-lock' },
       code ? el('p', { class: 'vp-lock-title', text: '잠금 해제' }) : null,
       el('p', { class: 'vp-date', text: ctx.text(block.date || '') }),
@@ -195,7 +182,16 @@ export function drawPhone(block, ctx) {
       ));
     }
     if (!code) {
-      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '⌃ 눌러서 열기', onclick: () => show(homeScreen()) }));
+      if (showArrivals) {
+        view.classList.add('vp-alert-lock');
+        arrivalList = el('div', { class: ctx.reduceMotion ? 'vp-live-alerts vp-no-alert-motion' : 'vp-live-alerts',
+          'aria-label': '새 카톡 알림', 'aria-live': 'polite' }, ...received.map(notificationButton));
+        view.append(arrivalList);
+      }
+      view.append(el('button', { class: 'vp-unlock', type: 'button', text: '⌃ 눌러서 열기', onclick: () => {
+        show(showArrivals && hasPin ? lockScreen() : homeScreen());
+        if (showArrivals) focus();
+      } }));
       return view;
     }
     let typed = '';
