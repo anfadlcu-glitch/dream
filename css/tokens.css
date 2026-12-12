@@ -1869,9 +1869,9 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
 
 /* Figma DREAM 기기 시안 / 스마트폰. 폴더폰의 기존 토큰과 분리합니다. */
 :root {
-  --sp-shell: #666c79;
+  --sp-shell: #9197a5;
   --sp-shell-shadow: #20252045;
-  --sp-shell-edge: #343743;
+  --sp-shell-edge: #535865;
   --sp-shell-end: #3e4351;
   --sp-glass: #0e1018;
   --sp-glass-edge: #080910;
@@ -2001,8 +2001,8 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-phone-chat-key: #fae490;
   --color-phone-chat-room: #d8e5eb;
   --color-phone-live-ink: #fafafb;
-  --color-phone-live-border: rgba(255,255,255,.22);
-  --color-phone-live-glass: rgba(45,50,65,.63);
+  --color-phone-live-border: rgba(236,246,255,.28);
+  --color-phone-live-glass: rgba(65,77,91,.52);
   --color-phone-live-shadow: rgba(18,18,30,.14);
   --color-phone-live-pressed: rgba(66,72,88,.83);
   --color-phone-live-time: #e1e2ec;

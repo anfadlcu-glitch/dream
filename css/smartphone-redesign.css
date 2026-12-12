@@ -7,10 +7,10 @@
 .vp-device-frame {
   position: relative;
   box-sizing: border-box;
-  width: min(348px, 100%);
-  padding: 4px;
+  width: min(320px, 100%, max(276px, calc(50dvh - 13px)));
+  padding: 3px;
   border: 1px solid var(--sp-shell-edge);
-  border-radius: 27px;
+  border-radius: 35px;
   background: linear-gradient(164deg, var(--sp-shell), var(--sp-shell-end));
   box-shadow: inset 0 1px 1px var(--sp-metal-shine), 0 14px 35px var(--sp-system-shadow);
   animation: ph-in .26s ease both;
@@ -18,21 +18,21 @@
 .vp-device-frame::before, .vp-device-frame::after {
   content: '';
   position: absolute;
-  width: 3px;
+  width: 2px;
   top: 21%;
   height: 8%;
   border-radius: 2px;
   background: var(--sp-side-key);
   pointer-events: none;
 }
-.vp-device-frame::before { right: -3px; top: 19%; height: 10%; }
-.vp-device-frame::after { right: -3px; top: 32%; height: 5.5%; }
+.vp-device-frame::before { right: -2px; top: 19%; height: 10%; }
+.vp-device-frame::after { right: -2px; top: 32%; height: 5.5%; }
 .phone-sheet.vp-device {
   width: 100%;
   height: min(640px, calc(100vh - 37px));
   height: min(640px, calc(100dvh - 37px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   border: 1px solid var(--sp-glass-edge);
-  border-radius: 23px;
+  border-radius: 31px;
   box-sizing: border-box;
   background: linear-gradient(162deg, var(--sp-home-start), var(--sp-home-end));
   color: var(--sp-home-ink);
@@ -81,8 +81,8 @@
 /* Wallpaper, clock, and app dock */
 .vp-device .vp-home, .vp-device .vp-lock { padding: 10px clamp(11px, 5%, 20px) 0; overflow: auto; scrollbar-width: thin; }
 .vp-device .vp-home { color: var(--sp-home-ink); }
-.vp-device .vp-lock:not(.vp-pin-lock) { align-items: stretch; text-align: center; padding-top: clamp(24px,8vh,67px); }
-.vp-device .vp-lock:not(.vp-pin-lock) .vp-clock { font: 660 clamp(2.8rem,17.6vw,4.6rem)/.99 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -.075em; margin: 3px 0 18px; text-shadow:0 2px 18px var(--sp-system-shadow); }
+.vp-device .vp-lock:not(.vp-pin-lock) { align-items: stretch; text-align: center; padding-top: clamp(21px,4.5vh,39px); }
+.vp-device .vp-lock:not(.vp-pin-lock) .vp-clock { font: 660 clamp(2.7rem,17.2vw,4.4rem)/.99 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -.075em; margin: 3px 0 18px; text-shadow:0 2px 18px var(--sp-system-shadow); }
 .vp-device .vp-home .vp-date, .vp-device .vp-lock:not(.vp-pin-lock) .vp-date {
   margin: 5px 0 4px; min-height: 0; color: var(--sp-home-quiet); font-size: .82rem;
 }
