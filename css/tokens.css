@@ -1996,11 +1996,10 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-phone-sleep: #15151a;
   --color-phone-chat-key: #fae490;
   --color-phone-chat-room: #d8e5eb;
-  --color-phone-live-ink: #191b22;
-  --color-phone-live-border: rgba(255,255,255,.30);
-  --color-phone-live-glass: rgba(240,243,251,.86);
+  --color-phone-live-ink: #fafafb;
+  --color-phone-live-border: rgba(255,255,255,.22);
+  --color-phone-live-glass: rgba(45,50,65,.63);
   --color-phone-live-shadow: rgba(18,18,30,.14);
-  --color-phone-live-pressed: rgba(248,249,254,.97);
-  --color-phone-live-label: #41444d;
-  --color-phone-live-time: #50535c;
+  --color-phone-live-pressed: rgba(66,72,88,.83);
+  --color-phone-live-time: #e1e2ec;
 }

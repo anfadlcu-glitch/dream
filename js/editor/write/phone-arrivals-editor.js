@@ -1,10 +1,11 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { PHONE_ARRIVAL_LIMITS } from '../../engine/phone-arrivals.js';
+import { PHONE_ARRIVAL_LIMITS, cleanPhoneArrivals, phoneArrivalSetting } from '../../engine/phone-arrivals.js';
 
 export const PHONE_ARRIVAL_EXAMPLE = Object.freeze([
   '[폰]',
   '  시간: 01:20',
+  '  날짜: 4월 1일 (화)',
   '  카톡방: 이준',
   '  이전메시지: 이준: 집 도착하면 말해.',
   '  이전메시지: 나: 응, 먼저 자.',
@@ -39,18 +40,58 @@ export function openPhoneArrivals(onInsert) {
   const history=area('이미 와 있던 대화','이준: 집 도착하면 말해.\n나: 응, 먼저 자.');
   const messages=area('새 알림','야\n자?\n자냐고');
   const error=el('p',{ class:'form-error',role:'status' });
-  return openSheet('꺼진 폰의 카톡 알림',close=>{
+  return openSheet('스마트폰 · 알림 팝업',close=>{
     const form=el('form',{class:'stack',novalidate:true},
       field('보낸 사람',sender),field('카톡방 이름 (선택)',room),
       field('이미 와 있던 대화 (이름: 내용)',history),field('새 알림 (한 줄에 하나)',messages),
       field('알림 사이 간격 (초)',interval),
       el('p',{class:'hint',text:'폰 화면을 켠 뒤 새 알림이 순서대로 떠요. 알림을 먼저 눌러도 나머지는 대화방에서 이어서 도착해요.'}),
-      error,el('button',{class:'btn primary',type:'submit',text:'연출 넣기'}));
+      error,el('button',{class:'btn primary',type:'submit',text:'스마트폰에 적용'}));
     form.addEventListener('submit',e=>{
       e.preventDefault();
       const result=phoneArrivalLines({room:room.value,sender:sender.value,history:history.value,messages:messages.value,interval:interval.value});
       if(!result){error.textContent='보낸 사람, 이전 대화 형식, 새 알림 1~10줄과 간격 0.3~12초를 확인해 주세요.';return;}
       close();onInsert(result);
+    });
+    return [form];
+  });
+}
+
+/** Update only popup metadata; preserve existing apps, PIN, and authored chat verbatim. */
+export function patchPhonePopup(source, { room, rows }) {
+  const list = String(rows ?? '').split(/\r?\n/).filter(line => line.trim()).map(phoneArrivalSetting);
+  const title = String(room ?? '').trim();
+  if (list.some(row => !row) || list.length > PHONE_ARRIVAL_LIMITS.count ||
+      title.length > PHONE_ARRIVAL_LIMITS.room || /[\r\n]/.test(title)) return null;
+  const newline = source.includes('\r\n') ? '\r\n' : '\n';
+  const keep = source.split(/\r?\n/).filter(line => !/^\s*(?:알림도착|카톡방)\s*[:：]/u.test(line));
+  let index = keep.findIndex(line => /^\s*\[폰(?:\s*:|\])/u.test(line));
+  if (index < 0) return null;
+  const settings = list.length ? [
+    ...(title ? [`  카톡방: ${title}`] : []),
+    ...list.map(row => `  알림도착: ${row.delayMs / 1000}초 | ${row.from} | ${row.text}`),
+  ] : [];
+  keep.splice(index + 1, 0, ...settings);
+  return keep.join(newline);
+}
+
+export function editPhonePopup({ source, block, onSave }) {
+  return openSheet('스마트폰 · 알림 팝업', close => {
+    const room = el('input', { type:'text', maxlength:48, 'aria-label':'카톡방 이름', value:block.chatRoom || '' });
+    const rows = el('textarea', { rows:4, 'aria-label':'알림 팝업 메시지', placeholder:'0.55초 | 이준 | 야\n0.85초 | 이준 | 자?\n0.85초 | 이준 | 자냐고' });
+    rows.value = cleanPhoneArrivals(block.arrivals).map(m => `${m.delayMs / 1000}초 | ${m.from} | ${m.text}`).join('\n');
+    const field = (label, input) => el('label', { class:'field' }, el('span', { class:'field-label', text:label }), input);
+    const error = el('p', { class:'form-error', role:'status' });
+    const form = el('form', { class:'stack' }, field('카톡방 이름 (선택)', room),
+      field('간격 | 보낸 사람 | 메시지', rows),
+      el('p', { class:'hint', text:'한 줄에 알림 하나. 기존 메시지 앱의 대화는 그대로 보여요. 알림을 끄려면 이 칸을 비워 주세요.' }),
+      error, el('button', { type:'submit', class:'btn primary', text:'저장' }));
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const next = patchPhonePopup(source, { room:room.value, rows:rows.value });
+      if (next === null) { error.textContent = '예시처럼 간격·보낸 사람·메시지를 적어 주세요. 최대 10개까지 돼요.'; return; }
+      if (onSave(next) !== false) close();
+      else error.textContent = '원고가 바뀌었어요. 스마트폰 블록을 다시 열어 주세요.';
     });
     return [form];
   });

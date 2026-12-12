@@ -13,7 +13,6 @@ const KAKAO = '#fee500', COURT = '#f3e7d3';
 
 /** @type {Record<string, [string, string, string?, string?, string?]>} */
 const ART = {
-  'device:phone-arrivals': ['d', '', MIST],
   'paper:ticket': ['d', '', PAPER],
   'device:walkie': ['d', '', '#e7e7dc'],
   // ── 화면 효과 (빛) ──
@@ -148,9 +147,7 @@ export function cardArt(item, shelf, sample) {
   const vars = { ...(bg ? { '--art-bg': bg } : {}), ...(ink ? { '--art-ink': ink } : {}) };
   const root = el('span', { class: `w-library-card-art art art-${kind}${kind === 'w' || kind === 'c' || kind === 't' ? ` art-${kind}-${value}` : ''}`,
     'aria-hidden': 'true', ...(Object.keys(vars).length ? { vars } : {}) });
-  if (item.id === 'device:phone-arrivals') {
-    root.append(el('span', { class: 'art-phone-arrivals' }, el('i'), el('i'), el('i')));
-  } else if (item.id === 'paper:ticket') {
+  if (item.id === 'paper:ticket') {
     root.append(el('span', { class: 'art-admission' },
       el('b', { text:'TICKET' }), el('i', { text:'07' })));
   } else if (item.id === 'device:walkie') {

@@ -29,7 +29,7 @@ export const LIBRARY_SHELVES = [
   ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
 ];
 const specificShelves = {
-  'device:phone-arrivals': 'conversation', 'device:walkie': 'conversation', 'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
+  'device:walkie': 'conversation', 'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
   'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound', 'device:tapscore': 'visual',
   'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
 };
@@ -51,9 +51,6 @@ const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' 
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
 export const EFFECTS = [
-  { id: 'device:phone-arrivals', category: 'device', label: '꺼진 폰의 카톡 알림',
-    desc: '화면을 켜면 알림이 하나씩 쌓여요. 누르면 이전 대화가 들어 있는 카톡방이 열려요.',
-    forms: [{ label: '예시 넣기', lines: PHONE_ARRIVAL_EXAMPLE }] },
   { id: 'paper:ticket', category: 'paper', label: '티켓', desc: '종이 승차권이나 입장권. 왼쪽과 오른쪽의 색을 따로 골라요.',
     forms: [{ label: '예시 넣기', lines: TICKET_EXAMPLE }] },
   { id: 'screen:cabinet-dark', category: 'screen', label: '캐비닛 · 손전등',
@@ -98,7 +95,7 @@ export const EFFECTS = [
 ];
 
 const SYNONYMS = {
-  'device:phone-arrivals': '잠금화면 푸시 순차 알림 실시간 새 메시지 알람',
+  'device:phone': '스마트폰 가상 휴대폰 핸드폰 꺼진 폰 잠금화면 팝업 카톡 알림 새 메시지',
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',
@@ -328,7 +325,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         close();
         openOfficialBuilder({ assets, mode: item.id === 'paper:docFile' ? 'body' : 'computer', onInsert: (lines) => onUse(item, 'form', lines) });
       }, true, '공문서 만들기'));
-      if (item.id === 'device:phone-arrivals') acts.push(action('대화·알림 직접 쓰기', () => {
+      if (item.id === 'device:phone') acts.push(action('알림 팝업 설정', () => {
         stopDemo?.(); preview?.stop(); close();
         openPhoneArrivals(lines => onUse(item, 'form', lines));
       }, true));
@@ -357,11 +354,11 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
       const demo = el('div', { class: 'w-library-demo', hidden: true });
       const dragControl = item.audio ? null : previewDragControl(demo);
-      const run = (event, sound = false) => {
+      const run = (event, sound = false, phonePopup = false) => {
         if (item.audio) return;
         stopDemo?.();
         demo.hidden = false;
-        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound })) ?? null;
+        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound, ...(phonePopup ? { rows: PHONE_ARRIVAL_EXAMPLE } : {}) })) ?? null;
       };
       let demoSettings = () => ({});
       const seconds = acts.find((node) => node.querySelector?.('input[type=number]'))?.querySelector('input');
@@ -377,7 +374,8 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           el('p', { text: item.desc })),
         !item.audio ? el('div', { class: 'w-preview-bar' },
           el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: (event) => run(event) }),
-          ['device:walkie', 'device:phone-arrivals'].includes(item.id) ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
+          item.id === 'device:walkie' ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
+          item.id === 'device:phone' ? el('button', { class: 'btn ghost small', type: 'button', text: '알림 팝업 미리 보기', onclick: (event) => run(event, false, true) }) : null,
           dragControl) : null,
         demo,
         el('div', { class: 'w-library-actions' }, acts));

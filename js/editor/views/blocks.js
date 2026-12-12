@@ -2036,7 +2036,7 @@ function phone(ctx, block, body) {
     if(list.length)block.arrivals=list;else delete block.arrivals;
     arrivalError.textContent='';ctx.changed();
   },{rows:4,'aria-label':'순차 카톡 알림'});
-  const arrivalsSettings = fold('꺼진 폰의 카톡 알림', el('div', { class: 'stack' },
+  const arrivalsSettings = fold('잠금화면 알림 팝업', el('div', { class: 'stack' },
     field('카톡방 이름', textInput(block.chatRoom, (v) => { block.chatRoom = v.trim() || undefined; ctx.changed(); },
       { maxlength: 48, 'aria-label': '카톡방 이름' })),
     field('한 줄에 알림 하나', arrivalInput, '0.8초 | 보낸 사람 | 야 형식. 첫 메시지 앱의 내용은 이미 와 있던 대화로 보여요.'),

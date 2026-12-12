@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseStory } from '../js/editor/parser.js';
 import { prepareStory } from '../js/engine/story.js';
 import { cleanPhoneArrivals, phoneArrivalSetting } from '../js/engine/phone-arrivals.js';
-import { PHONE_ARRIVAL_EXAMPLE, phoneArrivalLines } from '../js/editor/write/phone-arrivals-editor.js';
+import { PHONE_ARRIVAL_EXAMPLE, phoneArrivalLines, patchPhonePopup } from '../js/editor/write/phone-arrivals-editor.js';
 import { libraryItems } from '../js/editor/write/effect-library.js';
 
 test('꺼진 폰 원고는 순서·이전 카톡·방 이름을 따로 저장한다',()=>{
@@ -15,7 +15,8 @@ test('꺼진 폰 원고는 순서·이전 카톡·방 이름을 따로 저장한
   assert.deepEqual(phone.arrivals.map(({text,delayMs})=>[text,delayMs]),[['야',550],['자?',850],['자냐고',850]]);
   assert.equal(phone.apps[0].text,'이준: 집 도착하면 말해.\n나: 응, 먼저 자.');
   assert.equal(next.text,'다음 문장');
-  assert.ok(libraryItems('conversation','').some(i=>i.id==='device:phone-arrivals'));
+  assert.ok(libraryItems('conversation','').some(i=>i.id==='device:phone'));
+  assert.ok(!libraryItems('conversation','').some(i=>i.id==='device:phone-arrivals'));
 });
 test('알림 간격과 개수를 제한하고 폴더폰은 기존 방식 그대로다',()=>{
   assert.equal(phoneArrivalSetting('0.1초 | 이준 | 야',1),null);
@@ -37,4 +38,16 @@ test('작성 폼이 원래 메시지 앱 줄과 겹치지 않는 태그를 사�
   assert.equal(phone.apps[0].text,'시간: 그때 말이야\n나: 응.');
   assert.equal(phone.arrivals[2].delayMs,1200);
   assert.equal(phoneArrivalLines({sender:'x',messages:'y',interval:0.1}),null);
+});
+
+test('기존 스마트폰 블록에 알림만 얹거나 빼도 암호와 앱 원고가 그대로다', () => {
+  const source = '[폰: 1205]\r\n  시간: 02:30\r\n  알림: 기존 알림\r\n  메시지: 이준: 먼저 자.\r\n  메모: 단서';
+  const opt = patchPhonePopup(source, { room:'이준', rows:'0.5초 | 이준 | 야\n0.85초 | 이준 | 자?' });
+  assert.ok(opt.includes('알림도착: 0.85초 | 이준 | 자?'));
+  assert.equal(patchPhonePopup(opt, { room:'이준', rows:'' }), source);
+  const parsed=parseStory('# 밤\n'+opt).story;
+  const [phone]=parsed.scenes[parsed.start].blocks;
+  assert.equal(phone.lock.code,'1205');
+  assert.equal(phone.apps[0].text,'이준: 먼저 자.');
+  assert.equal(patchPhonePopup('[폴더폰]', {room:'이준',rows:'0.5초 | 이준 | 야'}),null);
 });
