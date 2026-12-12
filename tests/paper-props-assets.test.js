@@ -11,7 +11,7 @@ test('paper-prop artwork is local and both reading and editor previews load the 
   }
   for (const entry of ['read.html', 'editor.html', 'write.html']) {
     const html = read(entry);
-    assert.match(html, /css\/paper-props\.css\?v=1/);
+    assert.match(html, /css\/paper-props\.css\?v=\d+/);
     assert.match(html, /gowunbatang\/face\.css/);
   }
   const screens = read('js/reader/blocks/screens.js');
