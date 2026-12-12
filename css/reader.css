@@ -4408,3 +4408,14 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   color-scheme: dark;
 }
 :root[data-scene-dark] body { background-color: var(--scene-dark-bg); }
+
+/* 추리 보드 털실 3D (gl/yarn3d.js): 캔버스가 카드 위에 깔리고, 곧은 선·평평한 압정은 숨겨요 */
+.bd-yarn { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.bd-wall.yarn3d .bd-strings { display: none; }
+.bd-wall.yarn3d .bd-pin { visibility: hidden; }
+.bd-pin-hit { position: absolute; top: -6px; left: 50%; width: 48px; height: 36px; margin-left: -24px; touch-action: none; }
+.bd-card.bd-from { transform: rotate(0) scale(1.03); }
+.bd-card.bd-hover { outline: 3px dashed var(--color-board-string); outline-offset: 3px; }
+.bd-card.bd-tug { animation: bd-tug 0.38s ease-out; }
+@keyframes bd-tug { 30% { translate: 0 3px; } 60% { translate: 0 -1px; } }
+@media (prefers-reduced-motion: reduce) { .bd-card.bd-tug { animation: none; } }

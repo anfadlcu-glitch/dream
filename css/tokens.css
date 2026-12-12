@@ -1149,6 +1149,7 @@
   --color-board-unknown: rgba(255, 255, 255, 0.06);
   --color-board-unknown-line: rgba(255, 255, 255, 0.22);
   --color-board-pin: #c0392b;
+  --color-board-pin-metal: #c9c9cd;
   --color-board-string: #d64541;
   --color-board-string-ok: #f2c14e;
   --color-board-selected: #f2c14e;

@@ -6,7 +6,7 @@
  */
 import { el } from '../dom.js';
 import { judgeDeduction } from '../../engine/player.js';
-import { openBoard } from '../board.js?v=flow1';
+import { openBoard } from '../board.js?v=yarn2';
 import { evidenceList, earnedEvidenceNames } from '../../engine/story.js?v=gl1';
 
 const PARTIAL = '방향은 맞아. 하지만 아직 이어야 할 증거가 더 있다.';

@@ -193,3 +193,20 @@ test('장면 전환 [전환: 시야]·[전환: 잔상]도 보이는 본문을 �
   assert.match(cut, /snap \? playGl\(GL_CUT_SNAP\[style\]\(snap\), glMs, snap\.box\) : null;/);
   assert.ok(cut.indexOf('if (gl) {') < cut.indexOf('const layer = layerFor(style, ctx);'), '안 되면 CSS 막으로');
 });
+
+test('추리 보드 실은 three.js 털실: 카드를 끌면 실이 따라오고, 놓은 카드에 감겨요. 못 쓰면 원래 빨간 선', async () => {
+  assert.ok(isGlBlock({ type: 'deduce' }), '추리 카드가 있는 작품은 three.js를 미리 불러요');
+  const src = readFileSync(new URL('../js/reader/gl/yarn3d.js', import.meta.url), 'utf8');
+  assert.match(src, /export function yarnBoard\(THREE, wall/);
+  assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, '색은 토큰에서만');
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of [...src.matchAll(/'(--color-[a-z0-9-]+)'/g)].map((m) => m[1])) assert.ok(tokens.includes(`${name}:`), name);
+  for (const api of ['drag(', 'link(', 'detach(', 'dropAll(', 'gold(', 'dispose(']) assert.ok(src.includes(api), api);
+  const board = readFileSync(new URL('../js/reader/board.js', import.meta.url), 'utf8');
+  assert.match(board, /if \(\(connect \|\| deductions\.length\) && glSupported\(\)\) warmGl\(\)/, 'WebGL이 없으면 SVG 선 그대로');
+  assert.match(board, /bd-pin-hit/, '폰에서는 압정을 잡으면 바로 끌어요');
+  assert.match(board, /setTimeout\([^)]*280\)|, 280\)/, '카드 가운데는 꾹 눌러야 (그냥 쓸면 스크롤)');
+  assert.match(board, /elementFromPoint/, '손을 뗀 곳의 카드에 묶어요');
+  const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
+  assert.match(css, /\.bd-wall\.yarn3d \.bd-strings \{ ?display: ?none/);
+});
