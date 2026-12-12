@@ -1199,12 +1199,18 @@ function normalizeScreen(b) {
     if (b.input !== true) delete b.input;
     if (b.crowd !== false) delete b.crowd;
     b.items = list(b.items, LL.items).map((it) => {
-      if (it.screen !== undefined) return { screen: str(it.screen, LL.scene) };
-      if (it.streamer !== undefined) return { streamer: str(it.streamer, LL.scene) };
+      // 템포: delay = 앞 줄에서 몇 ms 뒤에 나올지, ms = 스트리머 자막(또는 정적)이 머무는 시간
+      const tempo = (o) => {
+        if (it.delay !== undefined) o.delay = clampInt(it.delay, 100, 60000, 1000);
+        if (o.streamer !== undefined && it.ms !== undefined) o.ms = clampInt(it.ms, 100, 60000, 1500);
+        return o;
+      };
+      if (it.screen !== undefined) return tempo({ screen: str(it.screen, LL.scene) });
+      if (it.streamer !== undefined) return tempo({ streamer: str(it.streamer, LL.scene) });
       if (it.donate === true) return { donate: true, from: str(it.from, LL.nick), amount: clampInt(it.amount, 0, 100000000, 0), text: str(it.text, LL.text) };
       if (it.poll === true) return { poll: true };
-      return { from: str(it.from, LL.nick), text: str(it.text, LL.text) };
-    });
+      return tempo({ from: str(it.from, LL.nick), text: str(it.text, LL.text) });
+    }).filter((it) => it.streamer !== '' || it.ms);
     if (b.poll !== undefined) {
       const poll = isObject(b.poll) ? b.poll : {};
       const options = list(poll.options, 4).map((o) => ({ ...o, text: str(o.text, 60) }));

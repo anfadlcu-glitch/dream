@@ -197,6 +197,12 @@ test('게임 방송: [방송] → 방송 화면 + 채팅 (분위기·후원·투
   assert.equal(q.crowd, false);
   assert.deepEqual(q.items, [{ from: '냥냥이', text: '비 온다' }, { from: '멍멍이', text: '나도' }]);
   assert.equal(live.crowd, undefined, '기본은 군중 채팅 켜짐');
+  // 템포: 스트리머: 말 (2초) / (정적) (2초) / (3초)닉네임: 채팅
+  const tempo = Object.values(prepareStory(parseStory('# 1화\n\n[방송: a]\n  스트리머: 안녕 (2초)\n  스트리머: (정적) (2초)\n  (2.5초)누구 : 어쩌고\n  스트리머: 그냥\n').story).story.scenes)[0].blocks[0];
+  assert.deepEqual(tempo.items, [{ streamer: '안녕', ms: 2000 }, { streamer: '', ms: 2000 }, { from: '누구', text: '어쩌고', delay: 2500 }, { streamer: '그냥' }]);
+  assert.ok(parseStory('# 1화\n\n[방송: a]\n  (99초)누구: 너무 김\n').issues.length, '60초까지');
+  const clamped = prepareStory({ ...parsed.story, scenes: { s: { title: 's', blocks: [{ type: 'live', items: [{ from: 'a', text: 'b', delay: 999999 }, { streamer: '' }, { streamer: 'x', ms: 5 }] }] } }, start: 's' }).story.scenes.s.blocks[0];
+  assert.deepEqual(clamped.items, [{ from: 'a', text: 'b', delay: 60000 }, { streamer: 'x', ms: 100 }], '시간은 0.1~60초, 시간 없는 빈 대사는 버림');
   // 색은 토큰에서만
   const { readFileSync } = await import('node:fs');
   const js = readFileSync(new URL('../js/reader/blocks/live.js', import.meta.url), 'utf8');

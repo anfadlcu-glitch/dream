@@ -125,7 +125,7 @@ export function drawLive(block, ctx) {
     for (const it of items) {
       if (it.from !== undefined && !it.donate) chat(ctx.text(it.from), ctx.text(it.text));
       else if (it.donate) donateRow(it);
-      else if (it.streamer) chat(channel, ctx.text(it.streamer), 'lv-host');
+      else if (it.streamer) chat(channel, ctx.text(it.streamer), 'lv-host'); // (정적)은 기록에 안 남김
       else if (it.poll && options.length) pollCard(Number.isInteger(ctx.chosen) ? ctx.chosen : -1, true);
     }
     if (form) bindInput();
@@ -154,28 +154,42 @@ export function drawLive(block, ctx) {
   async function run() {
     crowd();
     let voted = -1;
+    // 작가가 정한 시간은 탭해도 줄지 않게 자체 시계로 (연출 효과 끄기면 짧게)
+    const hold = (ms) => new Promise((done) => setTimeout(done, ctx.reduceMotion || ctx.skipping?.() ? Math.min(ms, 300) : ms));
+    const showSub = (text) => { sub.textContent = text; sub.classList.remove('show'); void sub.offsetWidth; sub.classList.add('show'); };
     for (let i = 0; i < items.length; i++) {
       if (!card.isConnected) break;
       const it = items[i];
-      if (it.screen !== undefined) { setScene(ctx.text(it.screen)); await pause(1200); }
+      // (2초)누구: … → 앞 줄에서 2초 뒤에
+      if (it.delay) await hold(it.delay);
+      if (!card.isConnected) break;
+      // 다음 줄에 시간이 정해져 있으면 그 시간만 기다려요 (기본 간격을 더하지 않음)
+      const rest = (ms) => (items[i + 1]?.delay ? Promise.resolve() : pause(ms));
+      if (it.screen !== undefined) { setScene(ctx.text(it.screen)); await rest(1200); }
       else if (it.streamer !== undefined) {
         const text = ctx.text(it.streamer);
-        sub.textContent = text;
-        sub.classList.remove('show'); void sub.offsetWidth; sub.classList.add('show');
-        await pause(1100 + Array.from(text).length * 55);
+        if (it.ms) {
+          // 스트리머: 말 (2초) → 2초 동안 자막 / (정적) (2초) → 2초 동안 말없음
+          if (text) showSub(text); else sub.classList.remove('show');
+          await hold(it.ms);
+          sub.classList.remove('show');
+        } else {
+          showSub(text);
+          await rest(1100 + Array.from(text).length * 55);
+        }
       } else if (it.donate) {
         donatePop(it);
         donateRow(it);
         for (let k = 0; k < 2; k++) if (crowdOn) setTimeout(() => alive && chat(pick(NICKS), pick(DONATE_CROWD)), 350 + k * 420);
-        await pause(2800);
+        await rest(2800);
       } else if (it.poll) {
         if (!options.length) continue;
         voted = await new Promise((resolve) => pollCard(-1, false, resolve));
-        await pause(1100);
+        await rest(1100);
       } else {
         chat(ctx.text(it.from), ctx.text(it.text));
         // 군중 채팅을 끄면 작가 채팅이 채팅창처럼 촘촘히 올라가요
-        await pause(crowdOn ? between(PACE[mood]) + 450 : between([450, 1100]));
+        await rest(crowdOn ? between(PACE[mood]) + 450 : between([450, 1100]));
       }
     }
     sub.classList.remove('show');
