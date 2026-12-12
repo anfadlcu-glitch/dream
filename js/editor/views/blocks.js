@@ -1,3 +1,4 @@
+import { ticketColorControls } from '../write/ticket-editor.js';
 /**
  * 블록 하나를 고치는 카드
  *   [아이콘 종류]          [↑][↓][✕]
@@ -87,7 +88,7 @@ const EFFECT_NAMES = {
   rewind: '되감기 (시간을 되돌리듯)',
 };
 const PHOTO_NAMES = { polaroid: '📸 폴라로이드', film: '🎞 필름' };
-const RECEIPT_NAMES = { receipt: '🧾 영수증', ticket: '🎫 티켓' };
+const RECEIPT_NAMES = { receipt: '🧾 영수증', ticket: '티켓' };
 const CHOICE_STYLE_NAMES = { list: '☰ 목록 (기본)', grid: '▦ 2열 격자', card: '▭ 큰 카드' };
 const ITEM_NAMES = { clue: '🔍 단서', item: '🎁 아이템', memory: '📷 추억', achievement: '🏆 업적' };
 const DOCUMENT_NAMES = { news: '📰 뉴스 기사', report: '🗂 수사 보고서', testimony: '✍ 진술서', notice: '📌 공고문' };
@@ -1844,11 +1845,14 @@ function photo(ctx, block, body) {
 
 function receipt(ctx, block, body) {
   if (!Array.isArray(block.rows)) block.rows = [];
+  const colors = ticketColorControls(block.ticketColors, v => { block.ticketColors = v; ctx.changed(); });
+  colors.node.hidden = block.style !== 'ticket';
   body.append(
     el('div', { class: 'inline' },
-      selectBox(RECEIPT_STYLES.map((v) => ({ value: v, label: RECEIPT_NAMES[v] })), block.style ?? 'receipt', (v) => { block.style = v; ctx.changed(); }, { 'aria-label': '모양' }),
+      selectBox(RECEIPT_STYLES.map((v) => ({ value: v, label: RECEIPT_NAMES[v] })), block.style ?? 'receipt', (v) => { block.style = v; colors.node.hidden = v !== 'ticket'; ctx.changed(); }, { 'aria-label': '모양' }),
       textInput(block.title, (v) => { block.title = v || undefined; ctx.changed(); }, { placeholder: '가게 이름 / 공연 이름', 'aria-label': '제목' }),
     ),
+    colors.node,
     pairList(ctx, block.rows, { firstKey: 'label', secondKey: 'value', firstPh: '항목 예: 아메리카노', secondPh: '값 예: 4,500', addLabel: '+ 줄', area: false, min: 0 }),
     textInput(block.footer, (v) => { block.footer = v || undefined; ctx.changed(); }, { placeholder: '아래 한 줄 (선택) 예: 2024.06.12 23:41', 'aria-label': '아래 한 줄' }),
   );

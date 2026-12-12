@@ -308,9 +308,9 @@ export function ticketStub(width, height, scale) {
   return c;
 }
 /**
- * @param {{ el: HTMLElement, front: HTMLCanvasElement, back: HTMLCanvasElement, stub: HTMLCanvasElement, stubHeight: number, state: { at: number } }} o
+ * @param {{ el: HTMLElement, front: HTMLCanvasElement, back: HTMLCanvasElement, stub: HTMLCanvasElement, stubHeight: number, stubSide?: 'right', state: { at: number } }} o
  */
-export const ticketDrop = ({ el, front, back, stub, stubHeight, state }) => (THREE, tools) => {
+export const ticketDrop = ({ el, front, back, stub, stubHeight, stubSide, state }) => (THREE, tools) => {
   const stage = paperStage(THREE, tools, 20, 0.45);
   const glossy = (map, side) => new THREE.MeshPhongMaterial({ map, side, transparent: true, alphaTest: 0.5, shininess: 70, specular: new THREE.Color(0.32, 0.32, 0.32) });
   const SEG = 16;
@@ -325,7 +325,8 @@ export const ticketDrop = ({ el, front, back, stub, stubHeight, state }) => (THR
   pivot.add(stubMesh);
   card.add(pivot);
   const r0 = layoutRect(el);
-  const ground = groundShadow(THREE, { width: r0.width, height: r0.height + stubHeight }, 10, '--color-paper-letter-shadow');
+  const ground = groundShadow(THREE, { width: r0.width + (stubSide === 'right' ? stubHeight : 0),
+    height: r0.height + (stubSide === 'right' ? 0 : stubHeight) }, 10, '--color-paper-letter-shadow');
   stage.scene.add(ground.mesh, card);
   const LAND = 0.5, TEAR = 0.82, GONE = 1.5;
   return {
@@ -353,14 +354,23 @@ export const ticketDrop = ({ el, front, back, stub, stubHeight, state }) => (THR
       const SH = stubHeight * P.s;
       const q = clamp((tau - TEAR) / (GONE - TEAR), 0, 1);
       const qe = q * q;
-      pivot.position.set(-P.w / 2, -P.h / 2 - qe * 0.35 * P.h, qe * 0.12 * P.h);
-      pivot.rotation.set(qe * 0.9, 0, -qe * 0.85);
-      stubMesh.position.set(P.w / 2, -SH / 2 - 1 * P.s, 0);
-      stubMesh.scale.set(P.w, SH, 1);
+      if (stubSide === 'right') {
+        pivot.position.set(P.w / 2 + qe * 0.18 * P.w, P.h / 2 - qe * 0.34 * P.h, qe * 0.10 * P.h);
+        pivot.rotation.set(qe * 0.4, -qe * 0.68, -qe * 0.47);
+        stubMesh.position.set(SH / 2 + P.s, -P.h / 2, 0);
+        stubMesh.scale.set(SH, P.h, 1);
+      } else {
+        pivot.position.set(-P.w / 2, -P.h / 2 - qe * 0.35 * P.h, qe * 0.12 * P.h);
+        pivot.rotation.set(qe * 0.9, 0, -qe * 0.85);
+        stubMesh.position.set(P.w / 2, -SH / 2 - 1 * P.s, 0);
+        stubMesh.scale.set(P.w, SH, 1);
+      }
       stubMat.opacity = 1 - clamp((q - 0.55) / 0.45, 0, 1);
       stubMat.alphaTest = stubMat.opacity < 1 ? 0 : 0.5;
-      const total = P.h + SH * (1 - clamp(q * 2, 0, 1));
-      ground.place(card.position.x, P.y + (P.h - total) / 2, P.w, total, lift + 2 * P.s, P.s, card.rotation.z);
+      const extra = SH * (1 - clamp(q * 2, 0, 1));
+      const totalH = P.h + (stubSide === 'right' ? 0 : extra);
+      const totalW = P.w + (stubSide === 'right' ? extra : 0);
+      ground.place(card.position.x + (totalW - P.w) / 2, P.y + (P.h - totalH) / 2, totalW, totalH, lift + 2 * P.s, P.s, card.rotation.z);
     },
     dispose() { texF.dispose(); texB.dispose(); texS.dispose(); ground.tex.dispose(); },
   };
