@@ -29,13 +29,11 @@ test('three.js가 없거나 움직임 줄이기·바로 보여 주기면 3D 종�
   assert.equal(paper3dOk({ instant: true }), false);
 });
 
-test('종이 소품 작품은 three.js를 미리 불러오고, 김 닦기·눌린 글씨는 아직 그대로', () => {
-  for (const type of ['note', 'crumple', 'jigsaw']) assert.ok(isGlBlock({ type }), type);
-  assert.ok(isGlBlock({ type: 'tactile', style: 'flip' }));
-  assert.ok(isGlBlock({ type: 'tactile' })); // 모양을 안 정하면 뒤집기
-  assert.ok(!isGlBlock({ type: 'tactile', style: 'glass' }));
-  assert.ok(!isGlBlock({ type: 'tactile', style: 'impress' }));
-  assert.ok(!isGlBlock({ type: 'ink' }));
+test('종이 소품 작품은 three.js를 미리 불러와요 (3단계 소품까지)', () => {
+  for (const type of ['note', 'crumple', 'jigsaw', 'ink', 'redact', 'poster', 'compare']) assert.ok(isGlBlock({ type }), type);
+  for (const style of ['flip', 'glass', 'impress', undefined]) assert.ok(isGlBlock({ type: 'tactile', style }), String(style));
+  assert.ok(isGlBlock({ type: 'deposit', style: 'book' }));
+  assert.ok(!isGlBlock({ type: 'deposit', style: 'app' })); // 폰 은행 앱 알림은 종이가 아니에요
 });
 
 test('네 소품은 3D가 될 때만 겹쳐 그리고, 멈추면(onEnd) 원래 DOM 소품으로 되돌린다', () => {
@@ -48,17 +46,16 @@ test('네 소품은 3D가 될 때만 겹쳐 그리고, 멈추면(onEnd) 원래 D
     assert.ok(/play3d\(/.test(src), name);
   }
   // 3D가 안 되면 (gl == null) p3 클래스를 바로 지워 원래 CSS 소품이 보여요
-  assert.equal((paper.match(/if \(!gl\)/g) ?? []).length, 2);
+  assert.equal((paper.match(/if \(!gl\)/g) ?? []).length, 3);
   assert.ok(tactile.includes("if (!gl) card.classList.remove('p3')"));
   assert.ok(horror.includes("if (!gl) box.classList.remove('p3')"));
-  // 뒤집기만 3D: 김 닦기·눌린 글씨는 그대로
-  assert.ok(tactile.includes("style === 'flip' && paper3dOk(ctx)"));
+  for (const style of ['flip', 'impress', 'glass']) assert.ok(tactile.includes(`style === '${style}' && paper3dOk(ctx)`), style);
   // 글은 DOM에 그대로 (화면 읽기·복사), 3D 그림에는 aria가 없어요
   assert.ok(!/innerHTML/.test(read('js/reader/gl/paper3d.js')));
 });
 
-test('3D 종이 색은 모두 토큰에서: paper3d.js에는 색 글자가 없고, 새 토큰이 있다', () => {
-  const src = read('js/reader/gl/paper3d.js');
+test('3D 종이 색은 모두 토큰에서: paper3d.js·paper3d-b.js에는 색 글자가 없고, 새 토큰이 있다', () => {
+  const src = read('js/reader/gl/paper3d.js') + read('js/reader/gl/paper3d-b.js');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(src));
   const tokens = read('css/tokens.css');
   for (const name of src.match(/--color-[a-z0-9-]+/g)) assert.ok(tokens.includes(`${name}:`), name);
@@ -119,4 +116,37 @@ test('장 넘기기: 종이가 원통처럼 말리고, 다 넘기면 경첩 반�
   const start = sheetPose('postit', 0, 1), end = sheetPose('postit', 3, 1);
   assert.ok(start.zTop > 0.3 && !start.pinOn && end.zTop === 0 && end.pinOn && end.pinZ === 0 && end.done);
   assert.ok(sheetPose('sheet', 3, 1).zTop === 0);
+});
+
+test('3단계 소품: 눌린 글씨·김 닦기·비밀 잉크·검열 삭제·벽보·기록 비교·통장 정리도 3D가 맡고, 안 되면 원래 DOM 그대로', () => {
+  const b = read('js/reader/gl/paper3d-b.js');
+  for (const fn of ['impressSheet', 'glassPane', 'inkSheet', 'redactSheet', 'compareRoll', 'passbookPrint', 'bakeLayer', 'bakeDents', 'paintWet']) assert.ok(b.includes(`export const ${fn}`) || b.includes(`export function ${fn}`), fn);
+  assert.ok(!/innerHTML/.test(b));
+  const uses = {
+    'js/reader/blocks/tactile.js': ['impressSheet(', 'glassPane(', 'bakeDents(', 'bakeLayer('],
+    'js/reader/blocks/paper.js': ['inkSheet('],
+    'js/reader/blocks/horror.js': ['redactSheet('],
+    'js/reader/blocks/screens.js': ['slapPoster(', 'bakeLayer(', "data-p3-skip"],
+    'js/reader/blocks/compare.js': ['compareRoll('],
+    'js/reader/blocks/deposit.js': ['passbookPrint(', 'glBook?.print('],
+  };
+  for (const [file, needles] of Object.entries(uses)) {
+    const src = read(file);
+    for (const n of needles) assert.ok(src.includes(n), `${file}: ${n}`);
+    assert.ok(src.includes('paper3dOk(ctx)'), file);
+  }
+  // 3D로 그리는 동안 DOM은 투명하게, 넘겨받을 때만 서서히
+  const css = read('css/reader.css') + read('css/tactile.css');
+  for (const cls of ['.tc-impress.p3', '.tc-glass.p3', '.b-ink.p3', '.b-redact.p3', '.b-poster.p3', '.b-compare.p3', '.b-deposit.p3', '.p3-layer', '.b-poster.p3-img', '.tc-glass.p3-img']) assert.ok(css.includes(cls), cls);
+});
+
+test('기록 비교 두루마리: 경계 앞은 평평하고, 뒤는 둥글게 감겨 경계 근처(반지름 안)에만 머물러요', async () => {
+  const { rollPoint } = await import('../js/reader/gl/paper3d-b.js');
+  assert.deepEqual(rollPoint(-5, 9), [-5, 0]);
+  for (let d = 0.5; d < 200; d += 3.7) {
+    const [dx, z] = rollPoint(d, 9);
+    assert.ok(Math.abs(dx) <= 9.0001 && z >= -1e-9 && z <= 18.0001, String(d));
+  }
+  // 반 바퀴 감기면 꼭대기 (높이 = 지름 쯤)
+  assert.ok(rollPoint(Math.PI * 9, 9)[1] > 16);
 });

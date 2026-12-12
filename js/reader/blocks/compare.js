@@ -1,5 +1,7 @@
 // 두 기록을 같은 위치에 겹쳐 좌우로 비교합니다. 손을 쓰지 않아도 같은 단서를 읽을 수 있어요.
 import { el } from '../dom.js';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
+import { compareRoll } from '../gl/paper3d-b.js?v=p3d';
 
 function record(label, text, imageSrc) {
   const pane = el('div', { class: 'cmp-pane' });
@@ -101,5 +103,17 @@ export function drawCompare(block, ctx) {
   update(50);
   if (found) showClue();
   ctx.append(card);
+  // 진짜 종이처럼: 위 기록지를 경계에서 두루마리처럼 말아 올려 아래 기록지를 보여 줘요 (끌면 말린 자리가 따라와요)
+  if (paper3dOk(ctx) && hold3d(card)) afterFonts(() => {
+    const photos = [...viewport.querySelectorAll('img')].map((img) => img.decode?.().catch(() => {}));
+    Promise.race([Promise.all(photos), new Promise((ok) => setTimeout(ok, 600))]).then(() => {
+      if (!card.isConnected || !paper3dOk(ctx)) return release3d(card);
+      const top = paintDom(prior, { scale: 1.5 }), bottom = paintDom(current, { scale: 1.5 });
+      const split = () => (parseFloat(viewport.style.getPropertyValue('--split')) || 50) / 100;
+      const gl = play3d(compareRoll({ el: viewport, top, bottom, split }), frameOf(viewport, { l: 6, r: 6, t: 24, b: 24 }, clipOf(ctx)),
+        () => card.classList.remove('p3'));
+      if (!gl) card.classList.remove('p3');
+    });
+  }, card);
   return 1;
 }

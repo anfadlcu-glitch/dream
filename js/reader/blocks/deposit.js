@@ -2,6 +2,8 @@
 // [통장정리] 종이 통장: 통장을 넣으면 프린터가 새 줄을 한 글자씩 찍어요.
 // 은행·앱 이름은 작가가 지은 가상의 이름이고, 실제 회사의 로고·색을 쓰지 않아요.
 import { el } from '../dom.js';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, hold3d } from '../gl/paper3d.js?v=p3d';
+import { passbookPrint } from '../gl/paper3d-b.js?v=p3d';
 import { formatWon, depositUnit } from '../../engine/deposit.js?v=currency1';
 
 const PRINT_MS = 38;
@@ -166,9 +168,45 @@ function drawBook(block, ctx) {
   card.append(insert, hint, done);
   card.addEventListener('click', (event) => event.stopPropagation());
 
+  // 진짜처럼: 통장이 기계에 빨려 들어가 덜컥이고, 인쇄 헤드가 글자마다 탁탁 찍어요 (3D가 안 되면 원래 CSS)
+  let glBook = null;
+  const startBook = () => {
+    if (!paper3dOk(ctx) || !hold3d(card)) return;
+    const clean = paintDom(book, { scale: 1.5 });
+    const page = document.createElement('canvas');
+    page.width = clean.width; page.height = clean.height;
+    const pg = page.getContext('2d');
+    pg.drawImage(clean, 0, 0);
+    const state = { phase: 'in', at: performance.now(), head: null, hits: 0, dirty: false };
+    let handle = null;
+    handle = play3d(passbookPrint({ el: book, page, state }), frameOf(book, { l: 20, r: 20, t: 30, b: 40 }, clipOf(ctx)),
+      () => { handle = null; glBook = null; card.classList.remove('p3', 'p3-done'); });
+    if (!handle) return card.classList.remove('p3');
+    const range = document.createRange();
+    glBook = {
+      /** 칸 하나에 글자가 찍힐 때: 그 줄만 깨끗한 그림에서 되살려 다시 그려요 */
+      print(cell) {
+        const row = cell.parentElement;
+        const b = book.getBoundingClientRect(), r = row.getBoundingClientRect();
+        const k = page.width / Math.max(1, b.width);
+        const x = (r.left - b.left) * k, y = (r.top - b.top) * k;
+        pg.drawImage(clean, x, y, r.width * k, r.height * k, x, y, r.width * k, r.height * k);
+        pg.drawImage(paintDom(row, { paper: 'transparent', scale: k }), x, y);
+        range.selectNodeContents(cell);
+        const end = range.getBoundingClientRect();
+        state.head = { x: (end.width ? end.right : r.left + 4) - b.left, y: r.top + r.height / 2 - b.top };
+        state.phase = 'print'; state.dirty = true; state.hits += 1;
+      },
+      out() {
+        state.phase = 'out'; state.at = performance.now();
+        setTimeout(() => { card.classList.add('p3-done'); setTimeout(() => handle?.remove(), 240); }, 480);
+      },
+    };
+  };
   const finish = () => {
     clearTimeout(timer);
     for (const { cell, full } of freshCells) cell.textContent = full;
+    if (glBook) { for (const { cell } of freshCells) glBook.print(cell); glBook.out(); }
     card.classList.remove('is-printing');
     card.classList.add('is-printed');
     if (memo) memo.hidden = false;
@@ -183,6 +221,7 @@ function drawBook(block, ctx) {
     const freshRow = table.querySelector('.is-fresh');
     if (freshRow) book.querySelector('.pb-page')?.style.setProperty('--pb-head-y', `${freshRow.offsetTop + freshRow.offsetHeight - 2}px`);
     card.classList.add('is-printing');
+    startBook();
     hint.textContent = '통장 정리 중…';
     // 프린터 소리는 한 번만
     ctx.thrillerSound?.('passbook-print');
@@ -195,6 +234,7 @@ function drawBook(block, ctx) {
       const chars = Array.from(item.full);
       if (charAt < chars.length) {
         item.cell.textContent = chars.slice(0, ++charAt).join('');
+        glBook?.print(item.cell);
         timer = setTimeout(tick, PRINT_MS);
       } else {
         cellAt += 1;

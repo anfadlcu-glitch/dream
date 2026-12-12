@@ -859,18 +859,20 @@ export function sheetPose(kind, tau, sign, curl = 0.36) {
 function sheetPoint(fx, fy, W, H, pose, kind) {
   if (kind === 'postit') {
     const u = 0.5 - fy;
-    if (u <= STUCK) return [fx * W, fy * H, pose.zTop];
+    // cockle: 벽보처럼 큰 종이는 습기로 살짝 울어 있어요
+    const wave = pose.cockle ? pose.cockle * H * 0.012 * Math.sin(fx * 9.1 + fy * 4.3) * Math.sin(fy * 7.7 - fx * 3.1) : 0;
+    if (u <= STUCK) return [fx * W, fy * H, pose.zTop + wave];
     const Lf = (1 - STUCK) * H, v = (u - STUCK) / (1 - STUCK);
     const kap = pose.kappa * (1 + pose.twist * fx * 2);
     const a0 = pose.alpha, a1 = pose.alpha + kap * v;
     const along = Math.abs(kap) < 1e-4 ? Lf * v * Math.cos(a0) : Lf * (Math.sin(a1) - Math.sin(a0)) / kap;
     const up = Math.abs(kap) < 1e-4 ? Lf * v * Math.sin(a0) : Lf * (Math.cos(a0) - Math.cos(a1)) / kap;
-    return [fx * W, H / 2 - STUCK * H - along, pose.zTop + up];
+    return [fx * W, H / 2 - STUCK * H - along, pose.zTop + up + wave];
   }
   return [fx * W, fy * H, pose.zTop + pose.arch * H * 4 * (fx * fx + fy * fy)];
 }
 /**
- * @param {{ items: { el: HTMLElement, front: HTMLCanvasElement, tilt?: number, delay?: number, pin?: boolean, curl?: number, sign?: number, kind?: 'postit'|'sheet', shadow?: string, blur?: number }[], start?: number, bake?: boolean, margin?: number }} o
+ * @param {{ items: { el: HTMLElement, front: HTMLCanvasElement, tilt?: number, delay?: number, pin?: boolean, curl?: number, sign?: number, tapes?: { x: number, y: number, w: number, h: number, rot?: number }[], tapeColor?: string, cockle?: number, kind?: 'postit'|'sheet', shadow?: string, blur?: number }[], start?: number, bake?: boolean, margin?: number }} o
  * bake: 다 붙은 마지막 모습 한 장 (margin만큼 둘레에 압정·그림자 자리를 두고)
  */
 export const landSheets = ({ items, start = performance.now(), bake = false, margin = 0 }) => (THREE, tools) => {
@@ -899,7 +901,17 @@ export const landSheets = ({ items, start = performance.now(), bake = false, mar
       pinShadow = softShadow(THREE);
       stage.scene.add(pinShadow, pin);
     }
-    return { it, kind, geo, flat, mesh, sgeo, sflat, shadow, pin, pinShadow, tex, stex, sign: it.sign ?? (n % 2 ? -1 : 1) };
+    // 테이프: 반투명 띠 (벽보 모서리)
+    const tapes = (it.tapes ?? []).map((t) => {
+      const [r, g, b, a] = tools.cssColor(cssVar(it.tapeColor ?? '--color-poster-tape') || cssVar('--color-gl-glint'));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({
+        color: new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace), transparent: true, opacity: Math.max(0.35, a), depthWrite: false,
+      }));
+      m.renderOrder = 2;
+      stage.scene.add(m);
+      return { t, m };
+    });
+    return { it, kind, geo, flat, mesh, sgeo, sflat, shadow, pin, pinShadow, tex, stex, tapes, sign: it.sign ?? (n % 2 ? -1 : 1) };
   });
   const last = Math.max(0, ...items.map((i) => i.delay ?? 0)) / 1000 + 1.1;
   return {
@@ -914,11 +926,13 @@ export const landSheets = ({ items, start = performance.now(), bake = false, mar
         const on = tau >= 0;
         S.mesh.visible = S.shadow.visible = on;
         if (S.pin) S.pin.visible = S.pinShadow.visible = false;
+        for (const T of S.tapes) T.m.visible = false;
         if (!on) continue;
         const pose = sheetPose(S.kind, tau, S.sign, S.it.curl ?? (S.kind === 'postit' ? 0.36 : 0));
         const W = P.w, H = P.h;
         // 높이·흔들림은 종이 크기에 비례
         pose.zTop *= H; pose.pinZ *= H;
+        pose.cockle = S.it.cockle ?? 0;
         const tilt = bake ? 0 : (S.it.tilt ?? 0);
         E.set(pose.rx, pose.ry, -(tilt + pose.rz) * Math.PI / 180);
         Q.setFromEuler(E);
@@ -949,6 +963,15 @@ export const landSheets = ({ items, start = performance.now(), bake = false, mar
         S.sgeo.attributes.position.needsUpdate = true;
         S.sgeo.computeBoundingSphere();
         S.shadow.material.opacity = 1 - clamp(zMax / H, 0, 0.75);
+        // 테이프는 위쪽이 붙은 뒤(압정 대신) 붙어요
+        if (pose.pinOn) for (const T of S.tapes) {
+          const p = sheetPoint(clamp(T.t.x, -0.5, 0.5), clamp(T.t.y, -0.5, 0.5), W, H, pose, S.kind);
+          V.set(T.t.x * W, p[1] + (T.t.y - clamp(T.t.y, -0.5, 0.5)) * H, p[2] + 0.6 * P.s + pose.pinZ * 0.3).applyMatrix4(M);
+          T.m.visible = true;
+          T.m.position.copy(V);
+          T.m.quaternion.copy(Q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -(T.t.rot ?? 0) * Math.PI / 180));
+          T.m.scale.set(T.t.w * P.s, T.t.h * P.s, 1);
+        }
         if (S.pin && pose.pinOn) {
           const r = 6.5 * P.s;
           const top = sheetPoint(0, 0.5 - 8 / Math.max(1, rect.height), W, H, pose, S.kind);
@@ -967,9 +990,10 @@ export const landSheets = ({ items, start = performance.now(), bake = false, mar
 };
 
 /** 다 붙은 포스트잇 한 장을 3D 그대로 구워서 DOM 자리에 둬요 (말림·압정·그림자까지). margin은 둘레 여유(px) */
-export function bakeSheet(el, front, margin, sign = 1, pin = true) {
+export function bakeSheet(el, front, margin, sign = 1, extra = {}) {
+  if (typeof extra === 'boolean') extra = { pin: extra }; // false만 넘기면 압정 없이
   const width = (el.offsetWidth || 1) + margin * 2, height = (el.offsetHeight || 1) + margin * 2;
-  const image = bakeGl(landSheets({ items: [{ el, front, pin, sign }], bake: true, margin }), width, height);
+  const image = bakeGl(landSheets({ items: [{ el, front, pin: true, sign, ...extra }], bake: true, margin }), width, height);
   if (!image) return false;
   el.style.setProperty('--p3-img', `url(${image.toDataURL('image/png')})`);
   el.style.setProperty('--p3-pad', `${margin}px`);
@@ -995,3 +1019,6 @@ export function plainPaper(width, height) {
   return c;
 }
 
+
+// 3단계 소품(paper3d-b.js)이 같이 쓰는 도구
+export { ease, clamp, cssVar, paperStage, textureOf, softShadow, colorOf, underMaterial, paperShine, sheetPoint, SHADOW_DIR, rectShadowTexture, shadowMaterial };

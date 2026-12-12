@@ -11,7 +11,8 @@
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3c';
+import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
+import { inkSheet } from '../gl/paper3d-b.js?v=p3d';
 
 /** 쪽지를 이만큼(px) 이상 끌면 펼쳐짐 */
 export const NOTE_OPEN_PX = 70;
@@ -462,10 +463,13 @@ export function drawInk(block, ctx) {
   let lastAt = 0;
   let down = false;
   const stains = [];
+  // 3D: 빛 자리·켜짐·전체 비추기 / 시약 자국 다시 그리기
+  const glInk = { x: 0, y: 0, on: 0, all: 0, dirty: false, moving: false, drying: false };
   const toggle = el('button', { class: 'line-btn ink-tool', type: 'button', 'aria-pressed': 'false', text: TOOL_LABELS[tool][0] });
   const status = el('p', { class: 'paper-hint', 'aria-live': 'polite', text: tool === 'uv' ? '빛을 켜고 종이 위를 손가락으로 천천히 움직여 보세요.' : '시약을 켜고 종이를 손가락으로 문질러 보세요.' });
   const allLit = fallbackButton('잘 안 되면 전체 비추기', () => {
     box.classList.add('all-lit');
+    glInk.all = 1;
     allLit.hidden = true;
     remember();
   });
@@ -496,6 +500,7 @@ export function drawInk(block, ctx) {
     secret.style.removeProperty('--ink-mask');
     light.style.removeProperty('--light-x');
     box.classList.remove('lit');
+    glInk.on = 0;
   }
 
   /** 포인터 위치 → 비밀 글 마스크 + 빛(또는 젖은 자국) */
@@ -509,10 +514,12 @@ export function drawInk(block, ctx) {
       light.style.setProperty('--light-x', `${Math.round(e.clientX - p.left)}px`);
       light.style.setProperty('--light-y', `${Math.round(e.clientY - p.top)}px`);
       box.classList.add('lit');
+      glInk.x = e.clientX - p.left; glInk.y = e.clientY - p.top; glInk.on = 1; glInk.moving = true;
     } else {
       const lastStain = stains.at(-1);
       if (!lastStain || Math.hypot(lastStain.sx - sx, lastStain.sy - sy) > 10) {
-        stains.push({ sx, sy, px: e.clientX - p.left, py: e.clientY - p.top, r: INK_RADIUS * (0.75 + Math.random() * 0.4) });
+        stains.push({ sx, sy, px: e.clientX - p.left, py: e.clientY - p.top, r: INK_RADIUS * (0.75 + Math.random() * 0.4), at: performance.now() });
+        glInk.dirty = true;
         if (stains.length > MAX_STAINS) stains.shift(); // 오래된 자국은 마름
         secret.style.setProperty('--ink-mask', stains.map((t) => spot(t.sx, t.sy, t.r)).join(', '));
         light.style.setProperty('--wet-mask', stains.map((t) => spot(t.px, t.py, t.r * 1.1)).join(', '));
@@ -556,5 +563,28 @@ export function drawInk(block, ctx) {
   stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { lastAt = 0; hideLight(); } });
 
   ctx.append(box);
+  // 진짜처럼: UV는 어두운 방의 보라 빛 웅덩이에서 잉크가 형광으로 빛나고, 시약은 젖은 자리가 어둡게 번들거리며 글이 배어 나와요
+  if (paper3dOk(ctx) && hold3d(box)) afterFonts(() => {
+    if (!box.isConnected || !paper3dOk(ctx)) return release3d(box);
+    const paper = paintDom(paperEl, { scale: 1.5 });
+    // 비밀 글만 따로: 잠깐 보이게 해서 그려요
+    secret.style.setProperty('opacity', '1');
+    const only = paintDom(secret, { paper: 'transparent', scale: 1.5 });
+    secret.style.removeProperty('opacity');
+    const secretInk = document.createElement('canvas');
+    secretInk.width = paper.width; secretInk.height = paper.height;
+    const pr = paperEl.getBoundingClientRect(), sr = secret.getBoundingClientRect();
+    secretInk.getContext('2d').drawImage(only, (sr.left - pr.left) * 1.5, (sr.top - pr.top) * 1.5);
+    const wet = document.createElement('canvas');
+    wet.width = Math.max(1, Math.round(pr.width)); wet.height = Math.max(1, Math.round(pr.height));
+    glInk.all = box.classList.contains('all-lit') ? 1 : 0;
+    let gl = null;
+    const end = () => { box.classList.add('p3-done'); setTimeout(() => gl?.remove(), 240); };
+    gl = play3d(inkSheet({ el: paperEl, paper, secret: secretInk, wet, tool, state: glInk, stains, scale: 1 }),
+      frameOf(paperEl, { l: 4, r: 4, t: 4, b: 4 }, clipOf(ctx)), () => { gl = null; box.classList.remove('p3', 'p3-done'); });
+    if (!gl) return box.classList.remove('p3');
+    // 다 읽고 넘어가면 DOM 종이로 돌려줘요
+    next.addEventListener('click', end, { once: true });
+  }, box);
   return 1;
 }

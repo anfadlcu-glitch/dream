@@ -2,7 +2,7 @@
 // 사진은 작가가 직접 올린 것만 써요. 사진 ID 없이 쓴 장은 "글로 남긴 사진"으로 보여요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3c';
+import { paper3dOk, paintDom, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3d';
 
 const TURN_MS = 420;
 const RASTER = /^data:image\/(?:png|jpeg|webp|avif);base64,/i;

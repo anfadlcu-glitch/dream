@@ -73,6 +73,18 @@
 /* 종이 3D: three.js 카드가 위에 그려지는 동안 DOM 카드는 손동작만 받아요 */
 .tc-flip.p3 .tc-surface { transform: none; transition: none; opacity: 0; animation: none; }
 .tc-flip.p3.p3-done .tc-surface { opacity: 1; transition: opacity 0.22s ease; }
+/* 눌린 글씨·김 서린 유리: 3D가 그리는 동안 DOM 종이·유리는 손동작만 받아요 */
+.tc-impress.p3 .tc-surface, .tc-glass.p3 .tc-surface { opacity: 0; transition: none; }
+.tc-impress.p3 .tc-back, .tc-glass.p3 .tc-back { animation: none; }
+.tc-impress.p3.p3-done .tc-surface, .tc-glass.p3.p3-done .tc-surface { opacity: 1; transition: opacity 0.22s ease; }
+/* 다 드러난 눌린 글씨: 3D로 구운 홈 그늘(--p3-shade)을 종이 위에 겹쳐요 */
+.tc-impress.p3-shade .tc-surface::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: var(--p3-shade) center / 100% 100% no-repeat; mix-blend-mode: hard-light;
+}
+/* 닦인 유리: 물방울·김까지 구운 그림을 두고, 글자는 투명하게 남겨 읽어 주기·복사가 돼요 */
+.tc-glass.p3-img .tc-back { color: transparent; }
+.tc-glass.p3-img .tc-veil { display: none; }
 @keyframes tc-flip {
   from { transform: perspective(720px) rotateY(-87deg); }
   to { transform: perspective(720px) rotateY(0deg); }

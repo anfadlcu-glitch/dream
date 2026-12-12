@@ -16,7 +16,8 @@
  */
 import { el } from '../dom.js';
 import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3c';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
+import { redactSheet } from '../gl/paper3d-b.js?v=p3d';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -95,6 +96,7 @@ export function drawRedact(block, ctx) {
   }
 
   let revealed = false;
+  const glRedact = { dirty: false, active: false, compose: null };
   const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '검은 줄을 손가락으로 문질러 지워 보세요.' });
   const next = nextButton(ctx, () => ({ revealed }), false);
   const all = laterButton('잘 안 되면 한 번에 지우기', 7000, () => {
@@ -115,6 +117,8 @@ export function drawRedact(block, ctx) {
   function open(b) {
     if (b.done) return;
     b.done = true;
+    b.fadeAt = performance.now();
+    glRedact.dirty = true;
     b.words.removeAttribute('aria-hidden');
     b.bar.classList.add('open');
     if (b.canvas) {
@@ -192,6 +196,7 @@ export function drawRedact(block, ctx) {
       g.lineTo(x, y);
       g.stroke();
       last = { b, x, y };
+      glRedact.dirty = true;
       const now = performance.now();
       if (now - checkAt > 120) {
         checkAt = now;
@@ -223,6 +228,40 @@ export function drawRedact(block, ctx) {
       status.textContent = '';
     }
   });
+  // 진짜처럼: 매직 잉크는 두툼하게 번들거리고, 긁어낸 자리엔 잿빛 찌꺼기와 일어난 종이 결이 남아요
+  if (bars.length && paper3dOk(ctx) && hold3d(box)) afterFonts(() => {
+    if (!box.isConnected || !paper3dOk(ctx) || !bars.every((b) => b.canvas)) return release3d(box);
+    const S = 1.5;
+    const paper = paintDom(zone, { scale: S });
+    const ink = document.createElement('canvas');
+    ink.width = paper.width; ink.height = paper.height;
+    const g = ink.getContext('2d');
+    /** DOM 검은 줄(긁힌 캔버스)들을 한 장에 모아요. 다 지운 줄은 잠깐 옅어지며 사라져요 */
+    const compose = () => {
+      const z = zone.getBoundingClientRect();
+      g.clearRect(0, 0, ink.width, ink.height);
+      let fading = false;
+      for (const b of bars) {
+        if (!b.canvas) continue;
+        const age = b.fadeAt ? (performance.now() - b.fadeAt) / 450 : 0;
+        if (age >= 1) continue;
+        if (b.fadeAt) fading = true;
+        const r = b.canvas.getBoundingClientRect();
+        g.globalAlpha = 1 - age;
+        g.drawImage(b.canvas, (r.left - z.left) * S, (r.top - z.top) * S, r.width * S, r.height * S);
+      }
+      g.globalAlpha = 1;
+      glRedact.active = fading;
+    };
+    glRedact.compose = compose;
+    compose();
+    let gl = null;
+    gl = play3d(redactSheet({ el: zone, paper, ink, state: glRedact }), frameOf(zone, { l: 4, r: 4, t: 4, b: 4 }, clipOf(ctx)),
+      () => { gl = null; box.classList.remove('p3', 'p3-done'); });
+    if (!gl) return box.classList.remove('p3');
+    const end = () => { box.classList.add('p3-done'); setTimeout(() => gl?.remove(), 240); };
+    next.addEventListener('click', end, { once: true });
+  }, box);
   return 1;
 }
 

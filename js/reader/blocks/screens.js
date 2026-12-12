@@ -14,7 +14,8 @@
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=paperprops1';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
+import { bakeLayer } from '../gl/paper3d-b.js?v=p3d';
 import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=gl1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
@@ -306,14 +307,50 @@ export function drawPoster(block, ctx) {
       body.push(el('p', { class: 'ps-p' }, posterLine(line)));
     }
   }
-  ctx.append(el('section', { class: `b-poster ps-${block.style === 'old' ? 'old' : 'clean'}${ctx.instant ? '' : ' enter'}`, 'aria-label': `${label}${block.title ? `: ${ctx.text(block.title)}` : ''}` },
+  const share = ctx.posterShare?.(block) ?? null;
+  share?.setAttribute('data-p3-skip', '');
+  const old = block.style === 'old';
+  const poster = el('section', { class: `b-poster ps-${old ? 'old' : 'clean'}${ctx.instant ? '' : ' enter'}`, 'aria-label': `${label}${block.title ? `: ${ctx.text(block.title)}` : ''}` },
     el('header', { class: 'ps-head' },
       el('p', { class: 'ps-label', text: `[${label}]` }),
       block.title ? el('h3', { class: 'ps-title', text: ctx.text(block.title) }) : null,
     ),
     body.length ? el('div', { class: 'ps-body' }, body) : null,
-    ctx.posterShare?.(block) ?? null,
-  ));
+    share,
+  );
+  ctx.append(poster);
+  if (paper3dOk(ctx) && hold3d(poster)) afterFonts(() => slapPoster(poster, old, ctx), poster);
+}
+
+/**
+ * 진짜 종이처럼: 벽보를 벽에 탁 붙이고 테이프를 붙여요. 종이는 살짝 울어 있고(낡은 건 더), 아래쪽은 조금 들려 그림자가 져요.
+ * 다 붙은 모습은 구워 그 자리에 둬요 (글자는 DOM에 그대로).
+ */
+function slapPoster(poster, old, ctx) {
+  if (!poster.isConnected || !paper3dOk(ctx)) return release3d(poster);
+  const W = poster.offsetWidth, H = poster.offsetHeight;
+  // CSS 테이프(::before, ::after) 자리 그대로: 가운데 좌표(비율)·크기(px)·기울기(도)
+  const tapes = old
+    ? [{ x: 0, y: 0.5 - 10 / H, w: 70, h: 20, rot: -2 }]
+    : [{ x: 17 / W - 0.5, y: 0.5 - 1 / H, w: 62, h: 22, rot: -38 }, { x: 0.5 - 17 / W, y: 0.5 - 1 / H, w: 62, h: 22, rot: 38 }];
+  const oldPaper = old ? getComputedStyle(document.body).getPropertyValue('--color-poster-old-paper').trim() : '';
+  const item = { el: poster, front: paintDom(poster, { flat: true, paper: oldPaper || undefined }), tapeColor: old ? '--color-poster-old-tape' : '--color-poster-tape', tilt: tiltOf(poster), pin: false, tapes, curl: 0.1, cockle: old ? 1.8 : 0.7, shadow: old ? '--color-poster-old-shadow' : '--color-poster-shadow', blur: 12 };
+  let handle = null;
+  const timer = setTimeout(() => {
+    const layer = el('span', { class: 'p3-layer', 'aria-hidden': 'true' });
+    poster.append(layer);
+    if (bakeLayer(poster, layer, landSheets({ items: [{ ...item, tilt: 0 }], bake: true, margin: 36 }), 36)) poster.classList.add('p3-img');
+    else layer.remove();
+    poster.classList.add('p3-done');
+    setTimeout(() => handle?.remove(), 200);
+  }, 1150);
+  ctx.onDispose?.(() => clearTimeout(timer));
+  handle = play3d(landSheets({ items: [item] }), frameOf(poster, { l: 60, r: 60, t: 60, b: 70 }, clipOf(ctx)), () => {
+    handle = null;
+    clearTimeout(timer);
+    poster.classList.remove('p3', 'p3-done');
+  });
+  if (!handle) { clearTimeout(timer); poster.classList.remove('p3'); }
 }
 
 // ─────────────────────────── 말풍선 (중고거래·DM 공통) ───────────────────────────

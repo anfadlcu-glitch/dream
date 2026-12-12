@@ -2337,6 +2337,8 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 }
 .b-ink.lit .ink-secret, .b-ink.all-lit .ink-secret { opacity: 1; }
 .b-ink.all-lit .ink-secret { -webkit-mask-image: none; mask-image: none; }
+.b-ink.p3 .ink-paper { opacity: 0; transition: none; }
+.b-ink.p3.p3-done .ink-paper { opacity: 1; transition: opacity 0.22s ease; }
 .tool-uv .ink-secret { color: var(--color-ink-uv); text-shadow: 0 0 6px var(--color-ink-uv-glow), 0 0 14px var(--color-ink-uv-glow); }
 .tool-reagent .ink-secret { color: var(--color-ink-reagent); text-shadow: 0 0 3px var(--color-ink-reagent-glow); }
 .ink-light { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
@@ -2424,6 +2426,12 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
   background: var(--p3-img) center / 100% 100% no-repeat;
 }
 .p3-flat { transform: none !important; }
+/* 3D로 구운 끝 모습을 까는 층 (벽보·김 서린 유리) */
+.p3-layer {
+  display: none; position: absolute; inset: calc(var(--p3-pad, 0px) * -1); z-index: 2; pointer-events: none;
+  background: var(--p3-img) center / 100% 100% no-repeat;
+}
+.p3-img > .p3-layer, .p3-img .tc-surface > .p3-layer { display: block; }
 .pi-yellow { background: var(--color-postit-yellow); }
 .pi-pink { background: var(--color-postit-pink); }
 .pi-sky { background: var(--color-postit-sky); }
@@ -2705,6 +2713,13 @@ body.reduce-motion .fx-blood .fx-ch.drip::before { animation: none; opacity: 1; 
 
 @media (prefers-reduced-motion: reduce) { .b-poster.enter, .tx-swap.swapping { animation: none; } }
 body.reduce-motion .b-poster.enter, body.reduce-motion .tx-swap.swapping { animation: none; }
+/* 종이 3D: 벽에 붙이는 동안 DOM 벽보는 자리만 잡고, 끝나면 구운 모습(테이프·울음·그림자)을 깔아요 */
+.b-poster.p3 { opacity: 0; animation: none; }
+.b-poster.p3.p3-done { opacity: 1; transition: opacity 0.18s ease; }
+.b-poster.p3-img { background: transparent; border-color: transparent; box-shadow: none; }
+.b-poster.p3-img::before, .b-poster.p3-img::after { display: none; }
+.b-poster.p3-img > :not(.p3-layer):not(.ps-share) { opacity: 0; }
+.b-poster.p3-img > .ps-share { position: relative; z-index: 3; }
 
 /* =========================================================
    잠금장치 [잠금장치: 사물함]
@@ -2971,6 +2986,9 @@ body.reduce-motion .tx-flick, body.reduce-motion .tx-glitch.glitching { animatio
 }
 .rd-head { margin: 0 0 10px; color: var(--color-redact-stamp); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.18em; border-bottom: 1px solid var(--color-redact-line); padding-bottom: 6px; }
 .rd-text { margin: 0; line-height: 2; }
+/* 종이 3D: 매직 잉크·종이는 3D가 그리고, DOM 검은 줄(캔버스)은 긁은 자리만 기억해요 */
+.b-redact.p3 .rd-zone { opacity: 0; transition: none; }
+.b-redact.p3.p3-done .rd-zone { opacity: 1; transition: opacity 0.22s ease; }
 .rd-secret { position: relative; display: inline-block; max-width: 100%; padding: 0 2px; color: var(--color-redact-secret); font-weight: 700; vertical-align: baseline; }
 .rd-ink { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; transition: opacity 0.5s ease; }
 .rd-ink.gone { opacity: 0; }
@@ -3520,6 +3538,8 @@ body.reduce-motion .scene-echo { display: none; }
 }
 .cmp-before { z-index: 1; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
 .cmp-after { clip-path: inset(0 0 0 var(--split)); }
+/* 종이 3D: 두 기록지와 말린 경계는 3D가 그리고, DOM 창은 끌기만 받아요 */
+.b-compare.p3 .cmp-window > * { opacity: 0; }
 .cmp-pane img {
   display: block;
   width: 100%;
@@ -4353,6 +4373,10 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .pb-head-line { position: absolute; left: 0; right: 0; height: 3px; top: 0; background: var(--pb-printhead); opacity: 0; pointer-events: none; }
 .is-printing .pb-book { animation: pb-feed .45s ease-out both; }
 .is-printing .pb-head-line { opacity: 1; top: var(--pb-head-y, 50%); animation: pb-head .3s linear infinite alternate; }
+/* 종이 3D: 통장·인쇄 헤드는 3D가 그려요 */
+.b-deposit.p3 .pb-book { opacity: 0; animation: none; }
+.b-deposit.p3 .pb-head-line { display: none; }
+.b-deposit.p3.p3-done .pb-book { opacity: 1; transition: opacity 0.22s ease; }
 @keyframes pb-feed { from { transform: translateY(-10px); } to { transform: none; } }
 @keyframes pb-head { from { transform: scaleX(.2); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@
 import { el } from '../dom.js';
 import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
 import { createTapingHand } from './taping-hand.js?v=tapefist2';
-import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3c';
+import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3d';
 
 function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previousLabel, readLabel }) {
   const completed = ctx.instant && ctx.chosen !== undefined;
