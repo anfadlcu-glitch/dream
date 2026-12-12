@@ -23,6 +23,7 @@ import { applyEffects, createVars } from './state.js';
 import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js';
 import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
+import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
 import { PLACE_MOODS } from './story.js?v=album1';
 import { rememberJournal } from './journal.js?v=album1';
@@ -404,6 +405,11 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
       if (name && !items.some((it) => it.name === name)) items.push({ kind: 'memory', name });
     }
     entry.opened = memoryApps;
+    const next = story.scenes[game.sceneId]?.blocks[blockIndex + 1];
+    if (block.type === 'phone' && linkedPopupRoom(block, next) && evaluate(next.if, game.vars)
+        && Number.isSafeInteger(extra.phoneArrived) && extra.phoneArrived >= 1 && extra.phoneArrived <= block.arrivals.length) {
+      entry.phoneArrived = extra.phoneArrived;
+    }
   }
   if (option.goto && SPORT_BLOCKS.includes(block.type) && !Object.hasOwn(story.scenes, option.goto)) {
     // The checker calls out broken author links; an incomplete preview still reads on.

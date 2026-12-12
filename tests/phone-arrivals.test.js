@@ -1,3 +1,5 @@
+import { linkedPopupRoom, phonePopupMessages } from '../js/engine/phone-arrivals.js';
+import { choose, newGame } from '../js/engine/player.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseStory } from '../js/editor/parser.js';
@@ -50,4 +52,21 @@ test('기존 스마트폰 블록에 알림만 얹거나 빼도 암호와 앱 원
   assert.equal(phone.lock.code,'1205');
   assert.equal(phone.apps[0].text,'이준: 먼저 자.');
   assert.equal(patchPhonePopup('[폴더폰]', {room:'이준',rows:'0.5초 | 이준 | 야'}),null);
+});
+
+test('알림 선택은 같은 이름의 바로 다음 카톡에서만 이전·새 메시지를 이어 붙인다', () => {
+  const source = ['# 밤', ...PHONE_ARRIVAL_EXAMPLE, '', '[카톡: 이준]', '@나: 안 자.', '', '그 뒤의 이야기'].join('\n');
+  const result=parseStory(source);
+  assert.deepEqual(result.issues,[]);
+  const {story} = prepareStory(result.story);
+  const [phone,room,narration] = story.scenes[story.start].blocks;
+  assert.equal(linkedPopupRoom(phone,room), true);
+  assert.equal(linkedPopupRoom(phone,{...room,room:'다른 방'}), false);
+  assert.equal(linkedPopupRoom(phone,narration), false);
+  const state=choose(story,newGame(story),0,0,{opened:[],phoneArrived:1}).game;
+  assert.equal(state.trail[0].phoneArrived,1);
+  assert.deepEqual(phonePopupMessages(phone,state.trail[0].phoneArrived,story.characters).map(r=>[r.text,r.preloaded]), [
+    ['집 도착하면 말해.',true], ['응, 먼저 자.',true], ['야',true], ['자?',false], ['자냐고',false],
+  ]);
+  assert.equal(choose(story,newGame(story),0,0,{opened:[]}).game.trail[0].phoneArrived,undefined);
 });

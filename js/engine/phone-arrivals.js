@@ -32,3 +32,30 @@ export function phoneArrivalSetting(value, index=0) {
     from.trim().length>PHONE_ARRIVAL_LIMITS.from||text.trim().length>PHONE_ARRIVAL_LIMITS.text)return null;
   return phoneArrival({ from, text, delayMs:ms },index);
 }
+
+const roomKey = value => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
+
+/** Link only an adjacent story chat with the same room title. */
+export function linkedPopupRoom(phone, next) {
+  if (phone?.type !== 'phone' || phone.model === 'flip' || next?.type !== 'messenger') return false;
+  const first = phone.arrivals?.[0];
+  const title = roomKey(phone.chatRoom || first?.from);
+  return Boolean(first && title && title === roomKey(next.room));
+}
+
+export function phonePopupMessages(phone, arrived, characters = {}) {
+  const arrivals = cleanPhoneArrivals(phone?.arrivals);
+  if (!Number.isSafeInteger(arrived) || arrived < 1 || arrived > arrivals.length) return [];
+  const known = Object.entries(characters);
+  const speaker = name => {
+    if (/^(나|me)$/i.test(name)) return 'me';
+    return known.find(([id, c]) => name === id || name === c.name || name === c.messengerName)?.[0] ?? name;
+  };
+  const written = String(phone.apps?.find(app => app.app === 'messages')?.text ?? '').split(/\r?\n/)
+    .map(row => row.trim()).filter(Boolean).map(row => {
+      const m = /^([^:：]+)[:：]\s*(.*)$/.exec(row);
+      return { from:speaker(m?.[1].trim() || phone.chatRoom || arrivals[0].from), text:m?.[2] ?? row, preloaded:true };
+    });
+  return [...written, ...arrivals.map((msg, index) => ({ from:speaker(msg.from), text:msg.text,
+    preloaded:index < arrived, phoneArrival:true, delay:msg.delayMs }))];
+}
