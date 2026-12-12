@@ -49,7 +49,8 @@ export function drawWalkie(block, ctx) {
   const step = (label, dir) => el('button', { class: 'walkie-step', type: 'button', text: dir < 0 ? '−' : '+', 'aria-label': label, disabled: prior });
   const prev = step('이전 채널', -1);
   const nextChannel = step('다음 채널', 1);
-  const caption = el('p', { class: 'walkie-caption', role: 'status', 'aria-live': 'polite' });
+  const words = el('span', { class: 'walkie-caption-text' });
+  const caption = el('p', { class: 'walkie-caption', role: 'status', 'aria-live': 'polite' }, words);
   const dialArea = el('div', { class: 'walkie-dial' }, dial, range);
   const receiver = el('div', { class: 'walkie-body' },
     el('div', { class: 'walkie-antenna', 'aria-hidden': 'true' }),
@@ -69,6 +70,11 @@ export function drawWalkie(block, ctx) {
   let lockTimer = 0, idleTimer = 0, fragmentTimer = 0, voiceTimer = 0;
   let noise = null;
   let audioAllowed = false;
+  const showNoise = !prior && !ctx.reduceMotion;
+  let noiseBeat = 0;
+  const markNoise = () => {
+    if (showNoise) box.dataset.interference = (++noiseBeat % 2) ? 'a' : 'b';
+  };
   const voice = prior ? null : localSpeech();
 
   const stop = () => { noise?.stop(); voice?.stop(); audioAllowed = false; };
@@ -79,18 +85,21 @@ export function drawWalkie(block, ctx) {
     dial.style.setProperty('--walkie-angle', `${angleFor(channel)}deg`);
     box.classList.toggle('walkie-locked', locked);
     box.classList.toggle('walkie-near', !locked && signal > 0);
-    if (locked) caption.textContent = message;
-    else if (!touched) caption.textContent = '목소리가 들리는 채널을 찾으세요.';
-    else if (signal === 2) caption.textContent = '신호가 잡혔다. 잠시 그대로 두세요.';
-    else if (signal === 1 && fragment) caption.textContent = `… ${fragment} …`;
-    else caption.textContent = '치직…';
+    const line = locked ? message
+      : !touched ? '목소리가 들리는 채널을 찾으세요.'
+      : signal === 2 ? '신호가 잡혔다. 잠시 그대로 두세요.'
+      : signal === 1 && fragment ? `… ${fragment} …` : '치직…';
+    // Do not re-announce the same caption at each detent.
+    if (words.textContent !== line) words.textContent = line;
   }
 
   function lock() {
     if (locked || !box.isConnected || channel !== target) return;
     locked = true;
+    delete box.dataset.interference;
+    if (showNoise) box.classList.add('walkie-received');
     clearTimeout(fragmentTimer);
-    noise?.set(.09);
+    noise?.set(0);
     voice?.stop();
     if (audioAllowed && ctx.sound?.() && !document.hidden) {
       voice?.speak(message, .65);
@@ -111,8 +120,10 @@ export function drawWalkie(block, ctx) {
 
   function tune(v, event) {
     if (locked) return;
-    channel = Math.min(WALKIE_CHANNELS, Math.max(1, v));
+    const next = Math.min(WALKIE_CHANNELS, Math.max(1, v));
     const fresh = !touched;
+    if (fresh || next !== channel) markNoise();
+    channel = next;
     const previousSignal = signal;
     touched = true;
     const distance = Math.abs(channel - target);

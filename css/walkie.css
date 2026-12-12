@@ -61,3 +61,42 @@
 /* Horizontal tuning is distinct from vertical scrolling in writer previews. */
 .w-touch-preview:not(.w-preview-drag) .walkie-dial,
 .w-touch-preview:not(.w-preview-drag) .walkie-dial * { touch-action:pan-y pinch-zoom !important; }
+
+/* A local, one-shot loss of signal. The page and readable caption never flash. */
+.walkie-caption { isolation:isolate; position:relative; }
+.walkie-caption-text { display:inline-block; position:relative; z-index:1; }
+.walkie-caption::before,.walkie-caption::after {
+  content:""; position:absolute; inset:0; opacity:0; pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,var(--color-walkie-ridges) 3px 4px,transparent 4px 7px);
+}
+.b-walkie[data-interference="a"] .walkie-caption::before,
+.b-walkie[data-interference="b"] .walkie-caption::after { animation:walkie-noise .25s ease-out both; }
+.b-walkie[data-interference="a"] .walkie-caption-text { animation:walkie-text-a .23s ease-out both; }
+.b-walkie[data-interference="b"] .walkie-caption-text { animation:walkie-text-b .23s ease-out both; }
+.walkie-received .walkie-caption { border-inline-start-color:var(--color-walkie-led-on); }
+.walkie-received .walkie-caption-text { animation:walkie-resolve .22s ease-out both; }
+@keyframes walkie-noise {
+  0% { opacity:.52; clip-path:inset(16% 0 35%); }
+  42% { opacity:.35; clip-path:inset(39% 0 19%); }
+  100% { opacity:0; clip-path:inset(46% 0 12%); }
+}
+@keyframes walkie-text-a {
+  0% { transform:translateX(-1.5px); text-shadow:2px 0 var(--color-walkie-ridges); }
+  32% { transform:translateX(.8px); text-shadow:-1px 0 var(--color-walkie-ridges); }
+  100% { transform:none; text-shadow:none; }
+}
+@keyframes walkie-text-b {
+  0% { transform:translateX(1.4px); text-shadow:-2px 0 var(--color-walkie-ridges); }
+  35% { transform:translateX(-.7px); text-shadow:1px 0 var(--color-walkie-ridges); }
+  100% { transform:none; text-shadow:none; }
+}
+@keyframes walkie-resolve {
+  from { opacity:.74; filter:blur(.65px); }
+  to { opacity:1; filter:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-walkie[data-interference] .walkie-caption::before,
+  .b-walkie[data-interference] .walkie-caption::after,
+  .b-walkie[data-interference] .walkie-caption-text,
+  .walkie-received .walkie-caption-text { animation:none; }
+}
