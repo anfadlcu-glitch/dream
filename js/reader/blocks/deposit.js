@@ -2,8 +2,8 @@
 // [통장정리] 종이 통장: 통장을 넣으면 프린터가 새 줄을 한 글자씩 찍어요.
 // 은행·앱 이름은 작가가 지은 가상의 이름이고, 실제 회사의 로고·색을 쓰지 않아요.
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, hold3d } from '../gl/paper3d.js?v=p3d';
-import { passbookPrint } from '../gl/paper3d-b.js?v=p3d';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, hold3d } from '../gl/paper3d.js?v=p3i';
+import { passbookPrint } from '../gl/paper3d-b.js?v=p3i';
 import { formatWon, depositUnit } from '../../engine/deposit.js?v=currency1';
 
 const PRINT_MS = 38;

@@ -3,7 +3,7 @@
 // ~~지운 말~~ 은 쓰고 나서 줄이 그어지고, 눈물: 2 는 쓰는 도중 눈물이 떨어져 글씨가 번져요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3d';
+import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3i';
 import { JOURNAL_HANDS, journalSegments, journalTearSpots, journalPlainText } from '../../engine/journal.js?v=album1';
 
 /** 낙서 글씨마다 필요한 글꼴 (사이트에 있는 OFL 글꼴만) */

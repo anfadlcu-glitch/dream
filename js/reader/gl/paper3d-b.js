@@ -2,7 +2,7 @@
 // 원래 DOM 소품이 글·단추·손동작을 그대로 맡고, three.js는 그 위에 진짜 재질(빛·물기·잉크 광택·말림)을 그려요.
 // 색은 전부 토큰(tokens.css)에서 읽어요.
 import { bakeGl } from './runtime.js?v=gl12';
-import { clamp, ease, cssVar, paperStage, textureOf, colorOf, underMaterial, paperShine, showThrough, mirrored } from './paper3d.js?v=p3d';
+import { clamp, ease, cssVar, paperStage, textureOf, colorOf, underMaterial, paperShine, showThrough, mirrored } from './paper3d.js?v=p3i';
 
 /* ───────── 공통: 소품 자리에 딱 맞는 평면 하나 + 직접 쓴 셰이더 ───────── */
 const VERT = `varying vec2 vUv;

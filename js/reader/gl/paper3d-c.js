@@ -4,7 +4,7 @@
 import {
   clamp, ease, cssVar, paperStage, textureOf, colorOf, underMaterial, paperShine, showThrough, layoutRect, tiltOf,
   curlAt, curlPoint, SHADOW_DIR, shadowMaterial, play3d, release3d,
-} from './paper3d.js?v=p3d';
+} from './paper3d.js?v=p3i';
 
 /**
  * 정해진 길이만큼 3D를 틀고, 끝나면 DOM으로 살짝 겹쳐 넘겨줘요.

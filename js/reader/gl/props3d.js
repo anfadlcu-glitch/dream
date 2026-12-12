@@ -2,7 +2,7 @@
 // 원래 DOM이 단추·키보드·읽어 주기·판정을 그대로 맡고, three.js는 그 위에 진짜 물건(굴러가는 주사위, 돌아가는 숫자 바퀴,
 // 열리는 자물쇠, 벽을 비추는 불빛)을 그려요. 색은 전부 토큰(tokens.css)에서 읽어요.
 import { bakeGl } from './runtime.js?v=gl12';
-import { clamp, ease, cssVar, paperStage, textureOf, softShadow, colorOf } from './paper3d.js?v=p3d';
+import { clamp, ease, cssVar, paperStage, textureOf, softShadow, colorOf } from './paper3d.js?v=p3i';
 
 /* ───────── 공통: 모서리가 둥근 상자 ───────── */
 /**

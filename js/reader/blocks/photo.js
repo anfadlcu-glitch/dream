@@ -6,8 +6,8 @@
  */
 import { el } from '../dom.js';
 import { PHOTO_STYLES } from '../../engine/story.js';
-import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, cssVar } from '../gl/paper3d.js?v=p3d';
-import { playTimed, photoDrop, gradientLine, paperBack } from '../gl/paper3d-c.js?v=p3d';
+import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, cssVar } from '../gl/paper3d.js?v=p3i';
+import { playTimed, photoDrop, gradientLine, paperBack } from '../gl/paper3d-c.js?v=p3i';
 
 /** 사진 칸 그러데이션과 필름 구멍 (CSS 배경 무늬는 캔버스로 따로 그려요) */
 function decorate(frame, film, out) {

@@ -8,8 +8,8 @@
 import { el } from '../dom.js';
 import { isCorrectAnswer, timerIndex } from '../../engine/player.js';
 import { mountTimer } from '../timer.js';
-import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3d';
-import { dialLock } from '../gl/props3d.js?v=p3e';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
+import { dialLock } from '../gl/props3d.js?v=p3i';
 
 export function drawInput(block, ctx) {
   if (block.style === 'lock') return drawLock(block, ctx);

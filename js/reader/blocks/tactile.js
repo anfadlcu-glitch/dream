@@ -1,7 +1,7 @@
 // 짧은 독자 제스처로 두 번째 층을 연 뒤 읽기 흐름에 돌아갑니다.
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, mirrored, frameOf, clipOf, play3d, flipCard, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
-import { impressSheet, bakeDents, softenInk, glassPane, bakeLayer } from '../gl/paper3d-b.js?v=p3d';
+import { paper3dOk, paintDom, mirrored, frameOf, clipOf, play3d, flipCard, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
+import { impressSheet, bakeDents, softenInk, glassPane, bakeLayer } from '../gl/paper3d-b.js?v=p3i';
 
 /** 뒷면 줄무늬(.tc-flip .tc-veil)를 3D 종이 그림에도 똑같이: 안쪽 여백 8px 16px, 아래에서부터 27px마다 1px 줄 + 왼쪽 세로줄 */
 function veilLines(surface) {

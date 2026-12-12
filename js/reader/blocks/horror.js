@@ -17,9 +17,9 @@ import { drawCabinet } from './cabinet.js';
  */
 import { el } from '../dom.js';
 import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
-import { redactSheet } from '../gl/paper3d-b.js?v=p3d';
-import { flashWall } from '../gl/props3d.js?v=p3e';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
+import { redactSheet } from '../gl/paper3d-b.js?v=p3i';
+import { flashWall } from '../gl/props3d.js?v=p3i';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;

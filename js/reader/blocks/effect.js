@@ -10,9 +10,9 @@
 import { el } from '../dom.js';
 import { blackoutTiming } from '../../engine/blackout.js';
 import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
-import { drawCinematic } from '../cinematic.js?v=gl12';
+import { drawCinematic } from '../cinematic.js?v=p3i';
 import { playGl } from '../gl/runtime.js?v=gl12';
-import { GL_PARTICLES, GL_LAYERS } from '../gl/fx.js?v=gl14';
+import { GL_PARTICLES, GL_LAYERS, GL_WARP, snapPage } from '../gl/fx.js?v=p3i';
 import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale } from '../../engine/effect-options.js';
 
 const PARTICLES = {
@@ -120,6 +120,19 @@ export async function drawEffect(block, ctx) {
     ctx.stage.classList.remove('fx-glitch2', 'g-weak', 'g-normal', 'g-strong');
     layer?.remove();
     return;
+  }
+  // 물결·노이즈·되감기: 보이는 본문을 그림으로 떠서 three.js가 휘어요 (안 되면 아래 CSS)
+  if (GL_WARP[block.effect]) {
+    const ms = fxMs(block.screenMs) ?? (STAGE[block.effect] ?? LAYERS[block.effect])[1];
+    const glBox = ctx.cinematicScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
+    const snap = snapPage(ctx.stage, glBox);
+    const gl = snap ? playGl(GL_WARP[block.effect](snap), ms, snap.box) : null;
+    if (gl) {
+      const unregisterGl = ctx.onDispose?.(() => gl.remove());
+      try { await ctx.wait(ms); }
+      finally { unregisterGl?.(); gl.remove(); }
+      return;
+    }
   }
   if (STAGE[block.effect]) {
     const [cls, ms] = STAGE[block.effect];

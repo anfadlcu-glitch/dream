@@ -1,7 +1,7 @@
 // 두 기록을 같은 위치에 겹쳐 좌우로 비교합니다. 손을 쓰지 않아도 같은 단서를 읽을 수 있어요.
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
-import { compareRoll } from '../gl/paper3d-b.js?v=p3d';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
+import { compareRoll } from '../gl/paper3d-b.js?v=p3i';
 
 function record(label, text, imageSrc) {
   const pane = el('div', { class: 'cmp-pane' });

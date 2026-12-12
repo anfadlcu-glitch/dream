@@ -120,10 +120,14 @@ function paintFlat(root, opts) {
   const rect = root.getBoundingClientRect();
   const scale = opts.scale ?? Math.min(2, Math.max(1.5, globalThis.devicePixelRatio || 1));
   const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+  // view: 긴 본문은 화면에 보이는 칸(화면 좌표)만 그려요. 그 밖의 상자·글자는 건너뛰어요
+  const view = opts.view ?? null;
+  const out = (r) => Boolean(view) && (r.right < view.left || r.left > view.left + view.width || r.bottom < view.top || r.top > view.top + view.height);
   const c = document.createElement('canvas');
-  c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale);
+  c.width = Math.ceil((view ? view.width : w) * scale); c.height = Math.ceil((view ? view.height : h) * scale);
   const g = c.getContext('2d');
   g.scale(scale, scale);
+  if (view) g.translate(rect.left - view.left, rect.top - view.top);
   const rootStyle = getComputedStyle(root);
   const bg = rootStyle.backgroundColor;
   const blank = opts.paper === 'transparent';
@@ -142,7 +146,7 @@ function paintFlat(root, opts) {
       const cs = getComputedStyle(node);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = node.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
+      if (!r.width || !r.height || out(r)) continue;
       g.globalAlpha = opacityOf(node, root);
       paintBox(g, node, cs, r.left - rect.left, r.top - rect.top, r.width, r.height, node !== root, angleIn(node, root, angles));
     }
@@ -155,6 +159,7 @@ function paintFlat(root, opts) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
     if (!parent || parent.closest('[hidden], [data-p3-skip]')) continue;
+    if (view) { range.selectNodeContents(node); if (out(range.getBoundingClientRect())) continue; }
     const cs = getComputedStyle(parent);
     if (cs.visibility === 'hidden') continue;
     g.globalAlpha = opacityOf(parent, root);
@@ -168,7 +173,7 @@ function paintFlat(root, opts) {
       i += ch.length;
       if (!ch.trim()) continue;
       const r = range.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
+      if (!r.width || !r.height || out(r)) continue;
       const m = g.measureText(ch);
       const asc = m.fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.88;
       const desc = m.fontBoundingBoxDescent ?? parseFloat(cs.fontSize) * 0.24;
@@ -182,7 +187,34 @@ function paintFlat(root, opts) {
     }
   }
   g.globalAlpha = 1;
+  if (opts.pseudo) paintPseudo(g, root, rect, out);
   return c;
+}
+/** 글자로 된 ::before/::after (장면 제목 양옆 줄표 등)를 글 앞뒤에 이어 써요 */
+function paintPseudo(g, root, rect, out) {
+  const range = document.createRange();
+  for (const node of root.querySelectorAll('*')) {
+    if (node.closest('[hidden], [data-p3-skip]') || node instanceof SVGElement) continue;
+    const r = node.getBoundingClientRect();
+    if (!r.width || !r.height || out(r)) continue;
+    for (const where of ['::before', '::after']) {
+      const cs = getComputedStyle(node, where);
+      const m = /^"(.*)"$/.exec(cs.content ?? '');
+      if (!m || !m[1].trim() || cs.display !== 'inline' || cs.visibility === 'hidden') continue;
+      range.selectNodeContents(node);
+      const boxes = [...range.getClientRects()].filter((b) => b.width);
+      const edge = where === '::before' ? boxes[0] : boxes[boxes.length - 1];
+      if (!edge) continue;
+      g.globalAlpha = opacityOf(node, root);
+      g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      g.fillStyle = cs.color;
+      g.textBaseline = 'middle';
+      g.textAlign = where === '::before' ? 'right' : 'left';
+      // 글자 상자(edge)에는 ::before/::after가 안 들어가요: 앞은 글 왼쪽에 붙여, 뒤는 글 오른쪽에 붙여 써요
+      g.fillText(m[1], (where === '::before' ? edge.left : edge.right) - rect.left, edge.top + edge.height / 2 - rect.top);
+    }
+  }
+  g.globalAlpha = 1; g.textAlign = 'start'; g.textBaseline = 'alphabetic';
 }
 /**
  * 줄 공책 무늬 (CSS repeating-linear-gradient와 같은 자리): child 안에서 top부터 period마다 1px 줄

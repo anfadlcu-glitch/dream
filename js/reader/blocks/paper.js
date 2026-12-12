@@ -11,8 +11,8 @@
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
-import { inkSheet } from '../gl/paper3d-b.js?v=p3d';
+import { paper3dOk, paintDom, showThrough, frameOf, clipOf, play3d, crumpleSheet, creaseField, foldedNote, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
+import { inkSheet } from '../gl/paper3d-b.js?v=p3i';
 
 /** 쪽지를 이만큼(px) 이상 끌면 펼쳐짐 */
 export const NOTE_OPEN_PX = 70;

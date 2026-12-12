@@ -4,8 +4,8 @@
  * 3D가 되면: 어제 장(하루 앞 날짜)이 아래 모서리부터 들려 위에서 뜯겨 날아가고, 오늘 장이 드러나요.
  */
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
-import { playTimed, calendarTear, previousPage, paperBack } from '../gl/paper3d-c.js?v=p3d';
+import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
+import { playTimed, calendarTear, previousPage, paperBack } from '../gl/paper3d-c.js?v=p3i';
 
 const NBSP = ' ';
 

@@ -6,8 +6,8 @@
  */
 import { el } from '../dom.js';
 import { RECEIPT_STYLES } from '../../engine/story.js';
-import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=p3d';
-import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, ticketPaint, ticketStub, notchEdges, paperBack, greyLike } from '../gl/paper3d-c.js?v=p3d';
+import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=p3i';
+import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, ticketPaint, ticketStub, notchEdges, paperBack, greyLike } from '../gl/paper3d-c.js?v=p3i';
 
 function receipt3d(box, ctx) {
   const w = box.offsetWidth, h = box.offsetHeight;

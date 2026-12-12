@@ -1,5 +1,5 @@
 import { el } from '../dom.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
 
 const INK_MS = 360;
 

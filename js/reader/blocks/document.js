@@ -6,8 +6,8 @@
  */
 import { el } from '../dom.js';
 import { DOCUMENT_STYLES } from '../../engine/story.js';
-import { paper3dOk, paintDom, clipOf, afterFonts, hold3d, release3d, turnLeaf, ruleLines, cssVar } from '../gl/paper3d.js?v=p3d';
-import { folderCover, folderInside } from '../gl/paper3d-c.js?v=p3d';
+import { paper3dOk, paintDom, clipOf, afterFonts, hold3d, release3d, turnLeaf, ruleLines, cssVar } from '../gl/paper3d.js?v=p3i';
+import { folderCover, folderInside } from '../gl/paper3d-c.js?v=p3i';
 
 const LABELS = { news: '뉴스', report: '수사 보고서', testimony: '진술서', notice: '공고' };
 

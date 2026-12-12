@@ -3,6 +3,7 @@ import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=2';
 import { bloodDrips } from './effects2.js?v=6';
 import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight } from './effects3.js?v=3';
 import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
+import { GL_WARP, inkBloom, snapPage } from './effects4.js?v=p3i';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */
 export const GL_SCREEN = Object.freeze({
@@ -12,7 +13,9 @@ export const GL_SCREEN = Object.freeze({
 /** three.js 그림 위에 CSS도 같이 두는 연출 (CCTV: 테두리·REC·시각 글자는 CSS) */
 export const GL_WITH_CSS = Object.freeze(new Set(['cctv-skip']));
 /** [효과: 유리깨짐] [효과: 스포트라이트] (screen-fx.js의 덮개) */
-export const GL_LAYERS = Object.freeze({ crack: glassCrack, spotlight });
+export const GL_LAYERS = Object.freeze({ crack: glassCrack, spotlight, ink: inkBloom });
+/** [효과: 물결·노이즈·되감기] 지금 보이는 본문을 그림으로 떠서 휘어요 (못 뜨면 원래 CSS) */
+export { GL_WARP, snapPage };
 /** [피] 글씨에서 흘러내리는 피 */
 export { bloodDrips };
 /** [전환: …] (cut-presets.js의 id) */
@@ -32,6 +35,7 @@ const PAPER_3D = new Set(['note', 'crumple', 'jigsaw', 'postit', 'managerNote', 
 export const isGlBlock = (block) => Boolean(block.fx === 'blood' ||
   PAPER_3D.has(block.type) || (block.type === 'deposit' && block.style === 'book') || (block.type === 'input' && block.style === 'lock' && Boolean(block.dial)) ||
   Object.hasOwn(GL_LAYERS, block.effect ?? '') || Object.hasOwn(GL_LAYERS, block.screenFx ?? '') ||
+  Object.hasOwn(GL_WARP, block.effect ?? '') || Object.hasOwn(GL_WARP, block.screenFx ?? '') ||
   Object.hasOwn(GL_PARTICLES, block.effect ?? '') || Object.hasOwn(GL_PARTICLES, block.screenFx ?? '') ||
   (block.type === 'cut' && GL_CUTS[block.style]) ||
   GL_SCREEN[block.screenFx] || (block.type === 'effect' && GL_SCREEN[block.effect]));

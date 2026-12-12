@@ -6,8 +6,8 @@
  */
 import { el } from '../dom.js';
 import { rollDice } from '../../engine/player.js';
-import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3d';
-import { diceRoll, bakeDie } from '../gl/props3d.js?v=p3e';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
+import { diceRoll, bakeDie } from '../gl/props3d.js?v=p3i';
 
 const FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
