@@ -1,4 +1,4 @@
-import { drawWalkie } from './walkie.js';
+import { drawWalkie } from './walkie.js?v=walkie3d1';
 import { drawCabinet } from './cabinet.js';
 /**
  * 호러·방탈출 기믹 (16버전) — 외부 라이브러리 없이 Canvas·CSS·포인터 이벤트만

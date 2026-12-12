@@ -1,3 +1,4 @@
+import { walkieSkin } from '../gl/walkie-skin.js?v=1';
 import { el } from '../dom.js';
 import { WALKIE_CHANNELS, WALKIE_HOLD, walkieChannel, walkieFragment } from '../../engine/walkie.js';
 
@@ -65,6 +66,8 @@ export function drawWalkie(block, ctx) {
   let channel = prior ? target : 1;
   let touched = false;
   let drag = null;
+  let skin = null;
+  let visualAngle = angleFor(channel);
   let locked = prior;
   let signal = -1;
   let lockTimer = 0, idleTimer = 0, fragmentTimer = 0, voiceTimer = 0;
@@ -82,7 +85,9 @@ export function drawWalkie(block, ctx) {
     digits.textContent = pad(channel);
     range.value = String(channel);
     range.setAttribute('aria-valuetext', `채널 ${pad(channel)}`);
-    dial.style.setProperty('--walkie-angle', `${angleFor(channel)}deg`);
+    visualAngle = angleFor(channel);
+    dial.style.setProperty('--walkie-angle', `${visualAngle}deg`);
+    skin?.paint();
     box.classList.toggle('walkie-locked', locked);
     box.classList.toggle('walkie-near', !locked && signal > 0);
     const line = locked ? message
@@ -172,7 +177,9 @@ export function drawWalkie(block, ctx) {
       const position = Math.min(WALKIE_CHANNELS, Math.max(1, drag.from + dx / DETENT));
       const proposed = Math.min(WALKIE_CHANNELS, Math.max(1, drag.from + Math.trunc(dx / DETENT)));
       if (proposed !== channel) tune(proposed, e);
-      dial.style.setProperty('--walkie-angle', `${angleFor(position)}deg`);
+      visualAngle = angleFor(position);
+      dial.style.setProperty('--walkie-angle', `${visualAngle}deg`);
+      skin?.paint();
     });
     const release = e => {
       if (drag?.id !== e.pointerId) return;
@@ -203,5 +210,7 @@ export function drawWalkie(block, ctx) {
   }
   paint();
   ctx.append(box);
+  skin = walkieSkin(receiver, box, () => ({ channel, locked, angle: visualAngle }));
+  ctx.onDispose?.(() => skin.dispose());
   return 1;
 }
