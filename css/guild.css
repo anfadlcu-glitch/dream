@@ -1,0 +1,101 @@
+/* 서버 채팅방 (디코 느낌: 실제 서비스 이름·로고 없음) */
+.b-guild {
+  margin: 1.2rem 0; border-radius: 12px; overflow: hidden;
+  background: var(--color-guild-bg); color: var(--color-guild-text);
+  border: 1px solid var(--color-guild-line);
+  font-size: 0.92rem; line-height: 1.4;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+}
+.b-guild.enter { animation: gd-in 0.4s ease-out both; }
+@keyframes gd-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.gd-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+.gd-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 14px; background: var(--color-guild-bg);
+  border-bottom: 1px solid var(--color-guild-line);
+  box-shadow: 0 1px 0 var(--color-guild-line);
+}
+.gd-hash { color: var(--color-guild-dim); }
+.gd-head b { font-size: 0.95rem; }
+.gd-server { margin-left: auto; font-size: 0.74rem; color: var(--color-guild-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+
+.gd-list {
+  display: flex; flex-direction: column;
+  min-height: 160px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 0 10px; scrollbar-width: thin;
+}
+.gd-list > :first-child { margin-top: auto; }
+.gd-msg { padding: 2px 14px 2px 12px; margin-top: 12px; }
+.gd-msg.grouped { margin-top: 0; }
+.gd-msg.in { animation: gd-msg 0.25s ease-out; }
+@keyframes gd-msg { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gd-msg.mention-me { background: var(--color-guild-mention-me); box-shadow: inset 2px 0 0 var(--color-guild-mention-bar); }
+.gd-msg.mine { background: var(--color-guild-mine); }
+.gd-row { display: flex; gap: 12px; align-items: flex-start; }
+.gd-avatar, .gd-gap { width: 36px; flex: none; }
+.gd-avatar {
+  height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: white; font-weight: 800; font-size: 0.95rem;
+}
+.gd-body { min-width: 0; flex: 1; }
+.gd-name-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.gd-name { font-weight: 600; }
+.gd-time { font-size: 0.7rem; color: var(--color-guild-dim); }
+.gd-text { margin: 1px 0 0; word-break: break-word; white-space: pre-wrap; }
+.gd-mention { background: var(--color-guild-mention); color: var(--color-guild-mention-text); border-radius: 3px; padding: 0 2px; font-weight: 500; }
+
+.gd-c0 { background: var(--color-guild-c0); } .gd-t0 { color: var(--color-guild-c0); }
+.gd-c1 { background: var(--color-guild-c1); } .gd-t1 { color: var(--color-guild-c1); }
+.gd-c2 { background: var(--color-guild-c2); } .gd-t2 { color: var(--color-guild-c2); }
+.gd-c3 { background: var(--color-guild-c3); } .gd-t3 { color: var(--color-guild-c3); }
+.gd-c4 { background: var(--color-guild-c4); } .gd-t4 { color: var(--color-guild-c4); }
+.gd-c5 { background: var(--color-guild-c5); } .gd-t5 { color: var(--color-guild-c5); }
+.gd-c6 { background: var(--color-guild-c6); } .gd-t6 { color: var(--color-guild-c6); }
+.gd-c7 { background: var(--color-guild-c7); } .gd-t7 { color: var(--color-guild-c7); }
+.gd-cme { background: var(--color-guild-cme); } .gd-tme { color: var(--color-guild-text); }
+
+/* 답장: 위에 원래 말이 작게 */
+.gd-reply { display: flex; align-items: center; gap: 4px; margin: 0 0 2px 18px; font-size: 0.76rem; color: var(--color-guild-dim); min-width: 0; }
+.gd-reply-line { width: 26px; height: 14px; stroke-width: 2; color: var(--color-guild-dim); margin-top: 6px; }
+.gd-mini { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 0.55rem; color: white; flex: none; }
+.gd-reply b { font-weight: 600; flex: none; }
+.gd-reply-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* 반응 */
+.gd-reacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.gd-react {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 26px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid transparent; background: var(--color-guild-react);
+  color: var(--color-guild-text); font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.gd-react[aria-pressed='true'] { background: var(--color-guild-react-on); border-color: var(--color-guild-react-ring); }
+.gd-react span:last-child { font-weight: 600; color: var(--color-guild-dim); }
+.gd-react[aria-pressed='true'] span:last-child { color: var(--color-guild-mention-text); }
+
+/* 구분선: 새 메시지 */
+.gd-divider { display: flex; align-items: center; gap: 6px; margin: 14px 14px 0; color: var(--color-guild-divider); font-size: 0.7rem; font-weight: 700; }
+.gd-divider::before, .gd-divider::after { content: ''; flex: 1; height: 1px; background: var(--color-guild-divider); opacity: 0.7; }
+.gd-divider::after { flex: 0 0 8px; }
+
+/* 아래: 입력창 + 입력 중 */
+.gd-bottom { padding: 0 12px 4px; }
+.gd-form { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 44px; border-radius: 8px; background: var(--color-guild-input); }
+.gd-locked { color: var(--color-guild-dim); font-size: 0.85rem; opacity: 0.7; }
+.gd-plus { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--color-guild-dim); color: var(--color-guild-input); flex: none; }
+.gd-plus .gd-ico { width: 14px; height: 14px; stroke-width: 3; }
+.gd-field { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--color-guild-text); font: inherit; font-size: 16px; height: 100%; }
+.gd-field:focus { outline: none; }
+.gd-field::placeholder { color: var(--color-guild-dim); }
+.gd-typing { min-height: 22px; display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--color-guild-text); padding: 2px 2px 0; }
+.gd-typing b { font-weight: 700; }
+.gd-dots { display: inline-flex; gap: 3px; }
+.gd-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-guild-text); animation: gd-dot 1.2s infinite ease-in-out; }
+.gd-dots i:nth-child(2) { animation-delay: 0.15s; }
+.gd-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes gd-dot { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .b-guild *, .b-guild.enter { animation: none !important; }
+}

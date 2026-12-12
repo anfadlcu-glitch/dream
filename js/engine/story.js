@@ -56,6 +56,8 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'memory',
   // 게임 방송: 방송 화면 + 실시간 채팅 (후원·투표·독자 채팅)
   'live',
+  // 서버 채팅방 (디코 느낌): 프사·이름 묶음, 입력 중, 답장·멘션, 반응, 독자 메시지
+  'guild',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
   'callend', 'deduce',
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
@@ -115,6 +117,7 @@ export const DELIVERY_STEPS = ['주문 접수', '조리 중', '배달 출발', '
 /** 게임 방송 채팅 분위기: 웃김 / 공포 / 흥분 / 평온 (자동 군중 채팅이 이 분위기로 섞여요) */
 export const LIVE_MOODS = ['fun', 'scary', 'hype', 'calm'];
 export const LIVE_MOOD_WORDS = { 웃김: 'fun', 웃음: 'fun', 공포: 'scary', 무서움: 'scary', 흥분: 'hype', 열광: 'hype', 평온: 'calm', 잔잔: 'calm' };
+export const GUILD_LIMITS = { items: 160, server: 40, channel: 40, nick: 20, text: 400, time: 20, reactions: 6, label: 12 };
 export const LIVE_LIMITS = { items: 160, channel: 40, title: 100, game: 40, nick: 20, text: 200, scene: 300 };
 /** 화면 블록에 넣을 수 있는 개수 */
 /** 안내문·벽보 카드: 머리말 / 모양 (old = 바랜 종이) */
@@ -853,7 +856,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -1170,6 +1173,21 @@ function normalizeScreen(b) {
     if (!POSTER_STYLES.includes(b.style)) b.style = 'clean';
     b.title = str(b.title, 100);
     b.lines = (Array.isArray(b.lines) ? b.lines : []).filter((s) => typeof s === 'string').slice(0, L.lines).map((s) => str(s, 300));
+  }
+  if (b.type === 'guild') {
+    const G = GUILD_LIMITS;
+    b.server = str(b.server, G.server);
+    b.channel = str(b.channel, G.channel).replace(/^#+/, '');
+    if (b.input !== true) delete b.input;
+    b.items = list(b.items, G.items).map((it) => {
+      if (it.divider !== undefined) return { divider: str(it.divider, G.text) };
+      const out = { from: str(it.from, G.nick), text: str(it.text, G.text) };
+      if (it.time) out.time = str(it.time, G.time);
+      if (isObject(it.reply)) out.reply = { from: str(it.reply.from, G.nick), text: str(it.reply.text, 80) };
+      const reactions = list(it.reactions, G.reactions).map((r) => ({ label: str(r.label, G.label), count: clampInt(r.count, 1, 9999, 1) })).filter((r) => r.label);
+      if (reactions.length) out.reactions = reactions;
+      return out;
+    }).filter((it) => it.divider !== undefined || (it.from && it.text));
   }
   if (b.type === 'live') {
     const LL = LIVE_LIMITS;

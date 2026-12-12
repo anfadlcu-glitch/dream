@@ -12,7 +12,7 @@
  */
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample } from '../../engine/vault.js';
-import { SCREEN_TEMPLATES } from './screen-templates.js?v=live1';
+import { SCREEN_TEMPLATES } from './screen-templates.js?v=guild1';
 
 /** 「추가 도구」 예시를 그대로 가져오기 */
 const tpl = (id, label = '예시') => {
@@ -69,6 +69,7 @@ export const TOOL_GROUPS = [
       { id: 'market', label: '중고거래', desc: '물건 카드와 거래 채팅', more: true, forms: [tpl('market')] },
       { id: 'story', label: '스토리', desc: '넘겨 보는 사진 스토리와 투표', more: true, forms: [tpl('story')] },
       { id: 'delivery', label: '배달 주문', desc: '주문 내역과 배달 진행', more: true, forms: [tpl('delivery')] },
+      { id: 'guild', label: '서버 채팅', desc: '디코 느낌 채팅방. 입력 중 표시, 답장(닉 > 닉:)·@멘션, 반응:, 채팅 입력', more: true, forms: [tpl('guild')] },
       { id: 'live', label: '게임 방송', desc: '방송 화면 + 실시간 채팅. 분위기: 웃김·공포·흥분·평온, 후원·투표·채팅 입력', more: true, forms: [tpl('live'),
         { label: '웃김·보기만', lines: ['[방송: 감자튀김 | 오늘은 요리 게임]', '  게임: 엉망진창 주방', '  시청자: 832', '  분위기: 웃김', '  화면: 프라이팬에서 불이 치솟는다', '  스트리머: 아니 왜 불이 나요?!', '  민트초코: ㅋㅋㅋㅋ 소화기 소화기'] },
         { label: '내가 쓴 채팅만', lines: ['[방송: 새벽라디오 | 잠 안 오는 사람 모여라]', '  분위기: 평온', '  군중 채팅: 끄기', '  화면: 창밖으로 비가 내린다', '  냥냥이: 오늘 비 많이 오네요', '  멍멍이: 저도 잠이 안 와요', '  냥냥이: 근데 아까부터 누가 계속 창문 두드려요', '  멍멍이: …저희 집도요'] },

@@ -97,6 +97,9 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *     닉네임: 채팅 (@닉네임: 도 됨) / 후원: 보낸 사람 | 5,000 | 메시지
  *     투표: 질문 | 보기1 | 보기2  ← 선택지처럼 [선택했다면: 보기1]로 이어 써요 / 채팅 입력: 켜기 (독자도 채팅을 쳐요)
  *     군중 채팅: 끄기  ← 저절로 섞이는 채팅 없이 작가가 쓴 채팅만
+ *   [디코: 서버 이름 | #채널]   서버 채팅방 ([디스코드:] [서버채팅:]도 같아요)
+ *     닉네임: 말 (@닉네임은 멘션) / 닉네임 > 답장할 닉네임: 말 / 반응: ㅋㅋ 3 (바로 위 말에)
+ *     시간: 오전 3:12 (이후 말에 붙는 시각) / 구분선: 새 메시지 / 채팅 입력: 켜기 (독자도 메시지를 쳐요)
  *   ? 선택지                선택지 (붙어 있는 ? 줄은 한 묶음)
  *     반응 글               ← 2칸 들여쓰기: 그걸 고른 독자에게만 보이는 짧은 반응 (본문으로 합류)
  *   ? 선택지 -> #장면       고르면 그 장면으로 이동
@@ -129,7 +132,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=live2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=guild1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -144,7 +147,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=live2';
+import { hashAnswer } from '../engine/player.js?v=guild1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -254,7 +257,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1417,7 +1420,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코|디스코드|서버채팅)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1857,6 +1860,13 @@ export function parseStory(source, options = {}) {
       block = { type: 'receipt', style: 'ticket', title: arg, rows: [] };
       push(block, cond);
       return { kind, block, line, loose: true };
+    }
+    if (kind === 'guild') {
+      // [디코: 서버 | #채널]
+      const [server = '', ...rest] = arg.split('|').map((x) => x.trim());
+      block = { type: 'guild', server: (server || '서버').slice(0, GUILD_LIMITS.server), channel: (rest.join(' ').replace(/^#+/, '').trim() || '일반').slice(0, GUILD_LIMITS.channel), items: [] };
+      push(block, cond);
+      return { kind, block, line, time: '' };
     }
     if (kind === 'live') {
       // [방송: 채널 | 제목]
@@ -2372,6 +2382,7 @@ export function parseStory(source, options = {}) {
     chars += t.length;
     if (kind === 'sport') return addSportLine(t, line, screen);
     if (kind === 'live') return addLiveLine(t, line);
+    if (kind === 'guild') return addGuildLine(t, line);
     if (kind === 'ticket') {
       const parts = t.match(/^([^:：]{1,30})[:：]\s*(.*)$/);
       if (!parts) return warn(line, '티켓 항목은 “좌석: B 07”처럼 써 주세요. 다음 본문 전엔 한 줄을 비워 주세요.');
@@ -2673,6 +2684,49 @@ export function parseStory(source, options = {}) {
     chars += value.length;
   };
 
+  /**
+   * 서버 채팅방 한 줄
+   *   닉네임: 말 / 닉네임 > 답장할 닉네임: 말 / 반응: ㅋㅋ 3 / 시간: 오전 3:12 / 구분선: 새 메시지 / 채팅 입력: 켜기
+   */
+  const addGuildLine = (t, line) => {
+    const { block } = screen;
+    const G = GUILD_LIMITS;
+    const m = t.match(/^(@)?([^:：]{1,45}?)\s*[:：]\s*(.*)$/);
+    if (!m) return warn(line, '서버 채팅에는 "닉네임: 말"처럼 써 주세요. 답장은 "닉네임 > 답장할 닉네임: 말"이에요.');
+    const head = m[2].trim(), value = m[3].trim();
+    const word = m[1] ? '' : head.replace(/\s/g, '');
+    const last = [...block.items].reverse().find((it) => it.from);
+    if (word === '반응') {
+      const r = value.match(/^(.+?)\s+(\d{1,4})$/) ?? [null, value, '1'];
+      if (!last) return warn(line, '반응은 반응할 말 아래에 써 주세요.');
+      if (!r[1].trim()) return warn(line, '반응은 "반응: ㅋㅋ 3"처럼 써 주세요.');
+      last.reactions ??= [];
+      if (last.reactions.length >= G.reactions) return warn(line, `반응은 한 말에 ${G.reactions}개까지예요.`);
+      last.reactions.push({ label: r[1].trim().slice(0, G.label), count: Number(r[2]) || 1 });
+    } else if (word === '시간') screen.time = value.slice(0, G.time);
+    else if (word === '구분선') {
+      if (block.items.length < G.items) block.items.push({ divider: value });
+    } else if (word === '채팅입력' || word === '메시지입력') {
+      if (/^(켜기|켬|on|네|예)$/i.test(value)) block.input = true;
+      else if (/^(끄기|끔|off|아니요)$/i.test(value)) delete block.input;
+      else warn(line, '채팅 입력은 "켜기" 또는 "끄기"로 써 주세요.');
+    } else {
+      const [who, to] = head.split(/\s*[>＞]\s*/);
+      if (!who || who.length > G.nick) return warn(line, `닉네임은 ${G.nick}자까지예요.`);
+      if (!value) return warn(line, `${who}의 말이 비어 있어요.`);
+      if (block.items.length >= G.items) return warn(line, `서버 채팅은 ${G.items}줄까지예요.`);
+      const item = { from: who, text: value.slice(0, G.text) };
+      if (screen.time) item.time = screen.time;
+      if (to) {
+        const target = [...block.items].reverse().find((it) => it.from === to.trim());
+        if (!target) warn(line, `답장할 "${to.trim()}"의 말이 위에 없어요.`);
+        else item.reply = { from: target.from, text: target.text.slice(0, 80) };
+      }
+      block.items.push(item);
+    }
+    chars += value.length;
+  };
+
   /** 화면이 끝날 때: 빈 화면이면 알려 줌 */
   const finishScreen = () => {
     const { block, line } = screen;
@@ -2683,6 +2737,10 @@ export function parseStory(source, options = {}) {
     }
     if (screen.kind === 'compare') {
       if (!block.before || !block.after || !block.clue) fail(line, '[기록비교] 아래에 이전:, 이후:, 단서:를 한 줄씩 써 주세요.');
+      return;
+    }
+    if (screen.kind === 'guild') {
+      if (!block.items.some((it) => it.from)) warn(line, '[디코] 아래에 2칸 들여쓴 줄로 "닉네임: 말"을 써 주세요.');
       return;
     }
     if (screen.kind === 'live') {

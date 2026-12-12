@@ -6,28 +6,28 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=live2';
+import { prepareStory } from '../engine/story.js?v=guild1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=live2';
+import { createReader } from '../reader/renderer.js?v=guild1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
-import { createEmptyStory, randomWorkId } from './model.js?v=live2';
-import { genrePicker } from './views/genre.js?v=live2';
-import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=live2';
-import { homeView } from './views/home.js?v=live2';
-import { scenesView } from './views/scenes.js?v=live2';
-import { charactersView } from './views/characters.js?v=live2';
-import { endingsView } from './views/endings.js?v=live2';
-import { infoView } from './views/info.js?v=live2';
-import { variablesView } from './views/variables.js?v=live2';
-import { checkView } from './views/check.js?v=live2';
-import { backupView } from './views/backup.js?v=live2';
+import { createEmptyStory, randomWorkId } from './model.js?v=guild1';
+import { genrePicker } from './views/genre.js?v=guild1';
+import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=guild1';
+import { homeView } from './views/home.js?v=guild1';
+import { scenesView } from './views/scenes.js?v=guild1';
+import { charactersView } from './views/characters.js?v=guild1';
+import { endingsView } from './views/endings.js?v=guild1';
+import { infoView } from './views/info.js?v=guild1';
+import { variablesView } from './views/variables.js?v=guild1';
+import { checkView } from './views/check.js?v=guild1';
+import { backupView } from './views/backup.js?v=guild1';
 import { draftReadingStory } from '../engine/series.js?v=proseserial1';
-import { publishView } from './views/publish.js?v=live2';
-import { openPreviewSheet } from './views/preview.js?v=live2';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=live2';
+import { publishView } from './views/publish.js?v=guild1';
+import { openPreviewSheet } from './views/preview.js?v=guild1';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=guild1';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },

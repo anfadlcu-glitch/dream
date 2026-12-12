@@ -1268,6 +1268,32 @@
   --color-live-nick-5: #7fa8ff;
   --color-live-nick-6: #c08cff;
   --color-live-nick-7: #ff8ad4;
+  /* 서버 채팅방 (디코 느낌, 밝은·어두운 모드 모두 어두운 화면) */
+  --color-guild-bg: #313338;
+  --color-guild-head: #2b2d31;
+  --color-guild-line: #1f2023;
+  --color-guild-text: #dbdee1;
+  --color-guild-dim: #949ba4;
+  --color-guild-input: #383a40;
+  --color-guild-hover: rgba(255, 255, 255, 0.03);
+  --color-guild-mention: rgba(88, 101, 242, 0.3);
+  --color-guild-mention-text: #c9cdfb;
+  --color-guild-mention-me: rgba(250, 168, 26, 0.1);
+  --color-guild-mention-bar: #f0b232;
+  --color-guild-react: #2b2d31;
+  --color-guild-react-on: rgba(88, 101, 242, 0.25);
+  --color-guild-react-ring: #5865f2;
+  --color-guild-divider: #f23f43;
+  --color-guild-mine: rgba(88, 101, 242, 0.08);
+  --color-guild-c0: #f47b67;
+  --color-guild-c1: #f8a532;
+  --color-guild-c2: #e6c84c;
+  --color-guild-c3: #45ddc0;
+  --color-guild-c4: #5ab0f5;
+  --color-guild-c5: #7a87f5;
+  --color-guild-c6: #c27cf5;
+  --color-guild-c7: #f47fbf;
+  --color-guild-cme: #5865f2;
 }
 
 /* =========================================================

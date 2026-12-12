@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseStory } from '../js/editor/parser.js';
 import { prepareStory, CURRENT_SCHEMA_VERSION, SCREEN_LIMITS } from '../js/engine/story.js';
 import { isPausing, blockOptions } from '../js/engine/player.js';
@@ -14,7 +15,7 @@ const first = (src) => {
 test('스키마 10버전 이상', () => assert.ok(CURRENT_SCHEMA_VERSION >= 10));
 
 test('추가 도구 예시는 모두 경고 없이 화면 블록이 된다', () => {
-  const types = { anon: 'board', school: 'board', communityTalk: 'board', fanLounge: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', live: 'live', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', walkie: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
+  const types = { anon: 'board', school: 'board', communityTalk: 'board', fanLounge: 'board', postit: 'postit', market: 'market', dm: 'dm', story: 'story', delivery: 'delivery', live: 'live', guild: 'guild', lock: 'input', silence: 'choice', call: 'call', evidence: 'item', deduce: 'item', timer: 'choice', glitch: 'narration', redact: 'redact', tune: 'tune', walkie: 'tune', flashlight: 'flashlight', jigsaw: 'jigsaw', breath: 'breath' };
   for (const t of SCREEN_TEMPLATES) {
     const { r, block } = first(t.text.join('\n'));
     assert.deepEqual(r.issues, [], t.label);
@@ -202,6 +203,37 @@ test('게임 방송: [방송] → 방송 화면 + 채팅 (분위기·후원·투
   assert.doesNotMatch(js, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
   const css = readFileSync(new URL('../css/live.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set(css.match(/--color-[\w-]+/g))) assert.ok(tokens.includes(`${name}:`), name);
+});
+
+test('서버 채팅(디코 느낌): 묶음·답장·멘션·반응·구분선·채팅 입력, 정해진 값만', () => {
+  const src = '# 1화\n\n[디코: 새벽 길드 | #잡담]\n  시간: 오전 3:12\n  냥냥이: 다들 자?\n  멍멍이 : 아니\n  반응: ㅋㅋ 3\n  구분선: 새 메시지\n  멍멍이 > 냥냥이: 나 그 집 앞\n  @시간: 닉이 시간\n  채팅 입력: 켜기\n';
+  const parsed = parseStory(src);
+  assert.deepEqual(parsed.issues, []);
+  const { story, errors } = prepareStory(parsed.story);
+  assert.deepEqual(errors, []);
+  const g = Object.values(story.scenes)[0].blocks[0];
+  assert.equal(g.type, 'guild');
+  assert.equal(g.server, '새벽 길드');
+  assert.equal(g.channel, '잡담');
+  assert.equal(g.input, true);
+  assert.deepEqual(g.items, [
+    { from: '냥냥이', text: '다들 자?', time: '오전 3:12' },
+    { from: '멍멍이', text: '아니', time: '오전 3:12', reactions: [{ label: 'ㅋㅋ', count: 3 }] },
+    { divider: '새 메시지' },
+    { from: '멍멍이', text: '나 그 집 앞', time: '오전 3:12', reply: { from: '냥냥이', text: '다들 자?' } },
+    { from: '시간', text: '닉이 시간', time: '오전 3:12' },
+  ]);
+  assert.ok(!isPausing(g));
+  assert.ok(parseStory('# 1화\n\n[디코: a | #b]\n  멍멍이 > 없는사람: 안녕\n').issues.some((i) => /답장할/.test(i.message)));
+  const odd = prepareStory({ ...parsed.story, scenes: { s: { title: 's', blocks: [{ type: 'guild', channel: '##x', input: 1, items: [{ from: 'a', text: 'b', reactions: [{ label: '', count: 2 }, { label: 'ok', count: -4 }], style: 'x' }, { from: '', text: 'z' }, 3] }] } }, start: 's' }).story;
+  assert.deepEqual(odd.scenes.s.blocks[0].items, [{ from: 'a', text: 'b', reactions: [{ label: 'ok', count: 1 }] }]);
+  assert.equal(odd.scenes.s.blocks[0].channel, 'x');
+  assert.equal(odd.scenes.s.blocks[0].input, undefined);
+  const js = readFileSync(new URL('../js/reader/blocks/guild.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/guild.css', import.meta.url), 'utf8');
+  for (const src of [js, css]) assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, '색은 토큰에서만');
   const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
   for (const name of new Set(css.match(/--color-[\w-]+/g))) assert.ok(tokens.includes(`${name}:`), name);
 });
