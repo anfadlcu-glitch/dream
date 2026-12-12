@@ -199,11 +199,11 @@ export function bakeGl(make, width, height, k = 1) {
     ensureStage();
     fx = make(THREE, { tokenColor, cssColor, textureFromCanvas });
     fx.update(1, 0, w, h, k, { left: 0, top: 0, width: w, height: h });
-    target = new THREE.WebGLRenderTarget(W, H);
+    target = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
     const before = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
     renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, W, H);
+    // 렌더 타깃을 고르면 그 크기 그대로 그려요 (setViewport는 화면 배율을 곱해서 쓰면 안 돼요)
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
     renderer.render(fx.scene, fx.camera);
@@ -220,8 +220,12 @@ export function bakeGl(make, width, height, k = 1) {
     for (let y = 0; y < H; y++) {
       const from = (H - 1 - y) * W * 4, to = y * W * 4;
       for (let i = 0; i < W * 4; i += 4) {
-        image.data[to + i] = lut[pixels[from + i]]; image.data[to + i + 1] = lut[pixels[from + i + 1]];
-        image.data[to + i + 2] = lut[pixels[from + i + 2]]; image.data[to + i + 3] = pixels[from + i + 3];
+        // 가장자리(반투명)는 색이 알파만큼 곱해져 있어요 → 나눠서 되돌려야 테두리가 거뭇하지 않아요
+        const a = pixels[from + i + 3], un = a > 0 && a < 255 ? 255 / a : 1;
+        image.data[to + i] = lut[Math.min(255, Math.round(pixels[from + i] * un))];
+        image.data[to + i + 1] = lut[Math.min(255, Math.round(pixels[from + i + 1] * un))];
+        image.data[to + i + 2] = lut[Math.min(255, Math.round(pixels[from + i + 2] * un))];
+        image.data[to + i + 3] = a;
       }
     }
     g.putImageData(image, 0, 0);

@@ -2,7 +2,7 @@
 import { el } from '../dom.js';
 import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
 import { createTapingHand } from './taping-hand.js?v=tapefist2';
-import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3b';
+import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3c';
 
 function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previousLabel, readLabel }) {
   const completed = ctx.instant && ctx.chosen !== undefined;
@@ -34,10 +34,10 @@ function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previou
     done.hidden = !all && page < entries.length - 1;
   }
   // 매니저 노트: 진짜 종이처럼 한 장이 왼쪽 경첩에서 휘며 넘어가요 (이전 장은 거꾸로 넘어와 덮여요)
-  const paper = () => {
+  const paper = (ink = true) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     return paintDom(content, {
-      paper: getComputedStyle(card).backgroundColor, grain: false,
+      paper: getComputedStyle(card).backgroundColor, grain: false, ink, boxes: ink,
       decorate: (g, w, h, rect) => {
         for (const sheet of content.querySelectorAll('.court-note-paper')) {
           ruleLines(g, rect, sheet, { period: 1.75 * rem + 1, offset: 0.3 * rem + 1, color: getComputedStyle(document.body).getPropertyValue('--color-border').trim() });
@@ -49,7 +49,7 @@ function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previou
     const leaf = kind === 'note' && !all && paper3dOk(ctx) ? paper() : null;
     page += delta;
     show(!leaf);
-    if (leaf) turnLeaf({ el: content, before: leaf, after: paper(), reverse: delta < 0, clip: clipOf(ctx), backColor: getComputedStyle(card).backgroundColor });
+    if (leaf) turnLeaf({ el: content, before: leaf, after: paper(), reverse: delta < 0, clip: clipOf(ctx), back: mirrored(paper(false)), bound: card });
   };
   previous.addEventListener('click', () => {
     if (page > 0) flip(-1);

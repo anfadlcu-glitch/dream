@@ -2412,10 +2412,17 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .pi-note:nth-child(2n) { --tilt: 2deg; }
 .pi-note:nth-child(3n) { --tilt: 1deg; }
 .pi-note:nth-child(5n) { --tilt: -3deg; }
-/* 종이 3D: 포스트잇이 한 장씩 내려앉는 동안 DOM 포스트잇은 자리만 잡아요. 끝나면 말린 그늘(--p3-shade)을 얹어요 */
+/* 종이 3D: 포스트잇이 한 장씩 붙는 동안 DOM 포스트잇은 자리만 잡아요.
+   끝나면 3D로 구운 모습(--p3-img: 말림·압정·그림자)을 그 자리에 두고, 글자는 투명하게 남겨 읽어 주기·복사가 돼요 */
 .b-postit.p3 .pi-note { opacity: 0; }
-.b-postit.p3.p3-done .pi-note { opacity: 1; transition: opacity 0.22s ease; }
-.pi-note.p3-shade::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--p3-shade) center / 100% 100% no-repeat; mix-blend-mode: hard-light; }
+.b-postit.p3.p3-done .pi-note { opacity: 1; transition: opacity 0.18s ease; }
+.b-postit .pi-note.p3-img { background: transparent; box-shadow: none; color: transparent; }
+.b-postit .pi-note.p3-img > * { opacity: 0; }
+.b-postit .pi-note.p3-img::before { display: none; }
+.b-postit .pi-note.p3-img::after {
+  content: ''; position: absolute; inset: calc(var(--p3-pad, 0px) * -1); pointer-events: none;
+  background: var(--p3-img) center / 100% 100% no-repeat;
+}
 .p3-flat { transform: none !important; }
 .pi-yellow { background: var(--color-postit-yellow); }
 .pi-pink { background: var(--color-postit-pink); }

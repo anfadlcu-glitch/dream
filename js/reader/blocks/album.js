@@ -2,7 +2,7 @@
 // 사진은 작가가 직접 올린 것만 써요. 사진 ID 없이 쓴 장은 "글로 남긴 사진"으로 보여요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3b';
+import { paper3dOk, paintDom, clipOf, turnLeaf } from '../gl/paper3d.js?v=p3c';
 
 const TURN_MS = 420;
 const RASTER = /^data:image\/(?:png|jpeg|webp|avif);base64,/i;
@@ -92,6 +92,7 @@ export function drawAlbum(block, ctx) {
   const show = (next) => {
     const sheet = next < 0 ? cover() : pageAt(next);
     const old = book.firstElementChild;
+    const fromCover = at < 0;
     at = next;
     if (still || !old) {
       book.replaceChildren(sheet);
@@ -108,11 +109,12 @@ export function drawAlbum(block, ctx) {
         if (!book.isConnected) return;
         book.replaceChildren(sheet);
         say();
-        turnLeaf({ el: book, before, after: paintDom(book, { grain: false }), ms: 640, clip: clipOf(ctx), backColor: getComputedStyle(book).backgroundColor });
+        turnLeaf({ el: book, before, after: paintDom(book, { grain: false }), ms: fromCover ? 760 : 640, clip: clipOf(ctx), backColor: getComputedStyle(book).backgroundColor,
+          rigid: fromCover, stiff: !fromCover });
         timer = setTimeout(() => {
           turning = false;
           if (at >= pages.length - 1) finish();
-        }, 640);
+        }, fromCover ? 760 : 640);
       });
       return;
     }

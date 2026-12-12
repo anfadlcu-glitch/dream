@@ -77,13 +77,13 @@ test('runtime: 멈춘 소품은 다시 그리지 않고(still), 다 편 종이�
 test('2단계 소품: 포스트잇·MVP 수첩은 내려앉고, 매니저 노트·일지·사진첩은 3D로 장을 넘긴다', () => {
   for (const type of ['postit', 'managerNote', 'journal', 'mvpnote', 'album']) assert.ok(isGlBlock({ type }), type);
   const screens = read('js/reader/blocks/screens.js');
-  assert.ok(screens.includes('landSheets({ items })') && screens.includes("note.classList.add('p3-shade')"));
+  assert.ok(screens.includes('landSheets({ items })') && screens.includes("note.classList.add('p3-img')") && screens.includes('bakeSheet('));
   assert.ok(read('js/reader/blocks/sports-note.js').includes('landSheets('));
   const court = read('js/reader/blocks/court.js');
   assert.ok(court.includes("kind === 'note' && !all && paper3dOk(ctx)") && court.includes('reverse: delta < 0'));
   assert.ok(read('js/reader/blocks/journal.js').includes('turnLeaf({ el: today'));
   const album = read('js/reader/blocks/album.js');
-  assert.ok(album.includes('turnLeaf({ el: book') && album.includes('img.decode'));
+  assert.ok(album.includes('turnLeaf({ el: book') && album.includes('img.decode') && album.includes('rigid: fromCover'));
   // 처음부터 DOM 그림을 숨겨요 (원래 모습이 보였다 사라지지 않게), 3D를 못 틀면 되돌려요
   for (const file of ['screens', 'sports-note', 'tactile', 'horror', 'paper']) {
     const src = read(`js/reader/blocks/${file}.js`);
@@ -92,4 +92,31 @@ test('2단계 소품: 포스트잇·MVP 수첩은 내려앉고, 매니저 노트
   // 숨길 때는 서서히 사라지지 않고, 넘겨받을 때만 서서히 나타나요
   const css = read('css/reader.css') + read('css/tactile.css') + read('css/sports-note.css');
   assert.ok(!/\.p3 [^{]*\{[^}]*opacity: 0;[^}]*transition: opacity/.test(css));
+});
+
+test('장 넘기기: 종이가 원통처럼 말리고, 다 넘기면 경첩 반대편에 정확히 뒤집혀 놓여요', async () => {
+  const { curlAt, curlPoint, sheetPose } = await import('../js/reader/gl/paper3d.js');
+  const L = 2, B = 3;
+  // 펼친 상태: 어느 점도 움직이지 않아요
+  const k0 = curlAt(0, L, B);
+  for (const [a, b] of [[1, -1.5], [0.9, 1.4], [-1, 0]]) assert.deepEqual(curlPoint(a, b, k0, L).map((v) => +v.toFixed(6)), [a, b, 0]);
+  // 다 넘김: 경첩(a = -1) 기준으로 좌우가 뒤집혀 평평하게
+  const k1 = curlAt(1, L, B);
+  const [a1, b1, z1] = curlPoint(1, 0.5, k1, L);
+  assert.ok(Math.abs(a1 + 3) < 1e-6 && Math.abs(b1 - 0.5) < 1e-6 && Math.abs(z1) < 1e-6);
+  // 가운데쯤: 아래 모서리가 먼저 들려요 (말리는 선이 비스듬해요)
+  const km = curlAt(0.3, L, B);
+  assert.ok(curlPoint(1, -1.5, km, L)[2] > curlPoint(1, 1.5, km, L)[2]);
+  // 휜 길이는 그대로 (종이는 늘어나지 않아요): 이웃 점 사이 거리
+  const p = (a) => curlPoint(a, 0, curlAt(0.5, L, B), L);
+  let len = 0;
+  for (let i = 0; i < 400; i++) { const u = p(-1 + i / 200), v = p(-1 + (i + 1) / 200); len += Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]); }
+  assert.ok(Math.abs(len - L) < 0.02, String(len));
+  // 딱딱한 표지는 휘지 않고 돌기만
+  const kr = curlAt(0.5, L, B, { rigid: true });
+  assert.ok(Math.abs(curlPoint(1, 0, kr, L)[2] - 2) < 1e-6);
+  // 포스트잇: 처음엔 떠 있고, 끝나면 붙어서 압정이 꽂혀 있어요
+  const start = sheetPose('postit', 0, 1), end = sheetPose('postit', 3, 1);
+  assert.ok(start.zTop > 0.3 && !start.pinOn && end.zTop === 0 && end.pinOn && end.pinZ === 0 && end.done);
+  assert.ok(sheetPose('sheet', 3, 1).zTop === 0);
 });

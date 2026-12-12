@@ -14,7 +14,7 @@
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3b';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3c';
 import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=gl1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
@@ -213,23 +213,53 @@ export function drawPostit(block, ctx) {
   if (paper3dOk(ctx) && notes.length && hold3d(section)) afterFonts(() => landPostits(section, grid, ctx), section);
 }
 
-/** 진짜 종이처럼: 포스트잇이 한 장씩 떠 있다가 압정에 꽂히며 붙고, 아래쪽이 살짝 말려요. 끝나면 말린 그늘만 남겨요. */
+/**
+ * 진짜 종이처럼: 포스트잇을 한 장씩 손으로 꾹 눌러 붙이고 압정을 꽂아요. 아래쪽은 말려 들려 있어요.
+ * 다 붙으면 3D 모습 그대로 구워 DOM 자리에 둬요 (글자는 DOM에 그대로 있어 읽어 주기·복사가 돼요).
+ * 화면 크기·밝기가 바뀌면 다시 구워요.
+ */
+const PIN_PAD = 30;
 function landPostits(section, grid, ctx) {
   if (!section.isConnected || !paper3dOk(ctx)) return release3d(section);
   const notes = [...grid.children];
-  const STEP = 140;
-  const items = notes.map((note, i) => ({ el: note, tilt: tiltOf(note), front: paintDom(note, { flat: true }), delay: i * STEP, pin: true }));
+  const STEP = 170;
+  const fronts = notes.map((note) => paintDom(note, { flat: true }));
+  const items = notes.map((note, i) => ({ el: note, tilt: tiltOf(note), front: fronts[i], delay: i * STEP, pin: true, sign: i % 2 ? -1 : 1 }));
   let handle = null;
+  const bakeAll = (repaint) => {
+    let ok = true;
+    notes.forEach((note, i) => {
+      if (repaint) { note.classList.remove('p3-img'); fronts[i] = paintDom(note, { flat: true }); }
+      if (bakeSheet(note, fronts[i], PIN_PAD, items[i].sign)) note.classList.add('p3-img');
+      else { ok = false; note.classList.remove('p3-img'); }
+    });
+    return ok;
+  };
+  const watch = () => {
+    let sizes = notes.map((n) => `${n.offsetWidth}x${n.offsetHeight}`), frame = 0;
+    const again = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => { if (section.isConnected) bakeAll(true); });
+    };
+    const resized = new ResizeObserver(() => {
+      const now = notes.map((n) => `${n.offsetWidth}x${n.offsetHeight}`);
+      if (now.join() !== sizes.join()) { sizes = now; again(); }
+    });
+    for (const n of notes) resized.observe(n);
+    const themed = new MutationObserver(again);
+    themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+    if (document.body) themed.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+    ctx.onDispose?.(() => { resized.disconnect(); themed.disconnect(); cancelAnimationFrame(frame); });
+  };
   const timer = setTimeout(() => {
-    for (const note of notes) {
-      if (bakeShade(note, landSheets({ items: [{ el: note, front: plainPaper(note.offsetWidth, note.offsetHeight) }], bake: true }))) note.classList.add('p3-shade');
-    }
+    // 마지막 모습과 구운 그림이 같아서 겹쳐 바꿔도 티가 안 나요
+    if (bakeAll(false)) watch();
     section.classList.add('p3-done');
-    setTimeout(() => handle?.remove(), 240);
-  }, notes.length * STEP + 1150);
+    setTimeout(() => handle?.remove(), 200);
+  }, (notes.length - 1) * STEP + 1150);
   ctx.onDispose?.(() => clearTimeout(timer));
   section.classList.add('p3');
-  handle = play3d(landSheets({ items }), frameOf(grid, { l: 40, r: 40, t: 50, b: 50 }, clipOf(ctx)), () => {
+  handle = play3d(landSheets({ items }), frameOf(grid, { l: 50, r: 50, t: 60, b: 60 }, clipOf(ctx)), () => {
     handle = null;
     clearTimeout(timer);
     section.classList.remove('p3', 'p3-done');
