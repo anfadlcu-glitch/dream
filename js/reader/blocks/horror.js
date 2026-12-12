@@ -19,6 +19,7 @@ import { el } from '../dom.js';
 import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3d';
 import { redactSheet } from '../gl/paper3d-b.js?v=p3d';
+import { flashWall } from '../gl/props3d.js?v=p3e';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;
@@ -809,6 +810,16 @@ export function drawFlashlight(block, ctx) {
   ctx.onDispose?.(off);
 
   ctx.append(box);
+  // 3D: 회벽 결이 있는 벽을 불빛이 비추고, 빛줄기 속에 먼지가 떠다녀요 (불빛 자리·판정은 원래 DOM 그대로)
+  if (paper3dOk(ctx) && hold3d(box)) afterFonts(() => {
+    if (!room.isConnected || !paper3dOk(ctx)) return release3d(box);
+    dark.setAttribute('data-p3-skip', '');
+    box.classList.remove('p3'); // 벽 글씨를 그리는 동안만 (그 사이 화면은 안 그려져요)
+    const wall = paintDom(room, { paper: getComputedStyle(document.body).getPropertyValue('--color-flash-wall').trim() });
+    box.classList.add('p3');
+    const gl = play3d(flashWall({ room, box, wall }), frameOf(room, { l: 0, r: 0, t: 0, b: 0 }, clipOf(ctx)), () => release3d(box));
+    if (!gl) release3d(box);
+  }, room);
   return 1;
 }
 

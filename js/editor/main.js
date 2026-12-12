@@ -6,18 +6,18 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=tapscore1';
+import { prepareStory } from '../engine/story.js?v=p3g';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=tapscore1';
+import { createReader } from '../reader/renderer.js?v=p3g';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
-import { createEmptyStory, randomWorkId } from './model.js?v=tapscore1';
+import { createEmptyStory, randomWorkId } from './model.js?v=p3g';
 import { genrePicker } from './views/genre.js';
-import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=tapscore1';
+import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=p3g';
 import { homeView } from './views/home.js?v=import2';
-import { scenesView } from './views/scenes.js?v=tapscore1';
+import { scenesView } from './views/scenes.js?v=p3g';
 import { charactersView } from './views/characters.js?v=charphoto2';
 import { endingsView } from './views/endings.js';
 import { infoView } from './views/info.js?v=gl3';
@@ -27,7 +27,7 @@ import { backupView } from './views/backup.js?v=restore1';
 import { draftReadingStory } from '../engine/series.js?v=proseserial1';
 import { publishView } from './views/publish.js?v=serialguide1';
 import { openPreviewSheet } from './views/preview.js?v=studio1';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=tapscore1';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=p3g';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },

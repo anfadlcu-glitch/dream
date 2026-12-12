@@ -8,6 +8,8 @@
 import { el } from '../dom.js';
 import { isCorrectAnswer, timerIndex } from '../../engine/player.js';
 import { mountTimer } from '../timer.js';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3d';
+import { dialLock } from '../gl/props3d.js?v=p3e';
 
 export function drawInput(block, ctx) {
   if (block.style === 'lock') return drawLock(block, ctx);
@@ -101,6 +103,11 @@ function drawLock(block, ctx) {
   const max = block.maxTries || 0;
   let value = '';
   let busy = false;
+  // 3D 다이얼: 바퀴마다 돌린 만큼 (9에서 올리면 10 → 원통은 계속 같은 방향으로 돌아요), 자물쇠 상태
+  /** @type {number[]} */
+  const spun = [];
+  /** @type {{ lock: 'locked'|'open'|'jam', at: number } | null} */
+  let gl3 = null;
   const slots = el('div', { class: 'lk-slots', 'aria-hidden': 'true' });
   const input = el('input', {
     type: block.mask ? 'password' : 'text', class: 'i-field lk-field', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
@@ -148,6 +155,7 @@ function drawLock(block, ctx) {
     busy = true;
     input.blur();
     for (const b of box.querySelectorAll('button')) b.disabled = true;
+    if (gl3) { gl3.lock = index === 0 ? 'open' : 'jam'; gl3.at = performance.now(); }
     if (index === 0) {
       box.classList.add('unlocked');
       message.textContent = block.correct?.item ? `철컥, 열렸다! 「${ctx.text(block.correct.item)}」을(를) 얻었다.` : '철컥, 열렸다!';
@@ -175,6 +183,7 @@ function drawLock(block, ctx) {
     box.classList.remove('wrong');
     void box.offsetWidth; // 다시 흔들리게
     box.classList.add('wrong');
+    if (gl3) { gl3.lock = 'jam'; gl3.at = performance.now(); }
     ctx.vibrate?.([40, 40, 40]);
     if (max && used >= max) return finish(1);
     message.textContent = '틀렸다. 잠금장치는 꿈쩍도 하지 않는다.';
@@ -197,6 +206,7 @@ function drawLock(block, ctx) {
     form.classList.add('lk-hidden-field');
     slots.hidden = true;
     const wheels = Array.from({ length: digits }, () => 0);
+    spun.push(...wheels);
     const sync = () => setValue(wheels.join(''));
     const dial = el('div', { class: 'lk-dial', role: 'group', 'aria-label': `${name} 다이얼 ${digits}자리` });
     wheels.forEach((_, i) => {
@@ -214,6 +224,7 @@ function drawLock(block, ctx) {
         prev.textContent = String((wheels[i] + 9) % 10);
         next.textContent = String((wheels[i] + 1) % 10);
         face.setAttribute('aria-valuenow', String(wheels[i]));
+        spun[i] += d;
         face.classList.remove('roll-up', 'roll-down');
         void face.offsetWidth;
         if (!ctx.reduceMotion) face.classList.add(d > 0 ? 'roll-up' : 'roll-down');
@@ -306,5 +317,15 @@ function drawLock(block, ctx) {
     done.observe(box, { attributes: true, attributeFilter: ['class'] });
   }
   ctx.append(box);
+  if (block.dial && digits && paper3dOk(ctx)) {
+    // 3D: 숫자가 새겨진 원통이 돌고, 맞으면 자물쇠 고리가 튀어 열려요. 바퀴 단추·손가락·키보드는 원래 DOM 그대로
+    const wheelEls = /** @type {HTMLElement[]} */ ([...box.querySelectorAll('.lk-wheel')]);
+    const state = { lock: /** @type {'locked'|'open'|'jam'} */ ('locked'), at: performance.now() - 5000 };
+    box.classList.add('p3');
+    gl3 = state;
+    const handle = play3d(dialLock({ wheels: wheelEls, icon: box.querySelector('.lk-icon'), values: spun, state, font: getComputedStyle(wheelEls[0]).fontFamily }),
+      frameOf(box, { l: 10, r: 10, t: 30, b: 10 }, clipOf(ctx)), () => { box.classList.remove('p3'); gl3 = null; });
+    if (!handle) { box.classList.remove('p3'); gl3 = null; }
+  }
   return 1;
 }

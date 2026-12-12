@@ -2443,6 +2443,13 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: var(--p3-shade) center / 100% 100% no-repeat; mix-blend-mode: hard-light;
 }
+/* 5단계: 주사위 · 다이얼 · 손전등 — 3D가 그리는 물건 자리의 DOM 그림은 투명 (단추·손가락·키보드는 그대로) */
+.die.dz-3d { display: inline-block; width: 56px; height: 56px; overflow: hidden; color: transparent; background: var(--p3-img) center / 100% 100% no-repeat; }
+.die.dz-3d.p3 { background: none; }
+.die.dz-3d.rolling { animation: none; }
+.b-lock.p3 .lk-wheel > *, .b-lock.p3 .lk-icon > * { opacity: 0; animation: none; }
+.b-flash.p3 .fl-dark, .b-flash.p3 .fl-item { opacity: 0; }
+.b-flash.p3.flash .fl-room::after { display: none; }
 .pi-yellow { background: var(--color-postit-yellow); }
 .pi-pink { background: var(--color-postit-pink); }
 .pi-sky { background: var(--color-postit-sky); }

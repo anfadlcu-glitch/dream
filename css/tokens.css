@@ -1400,6 +1400,9 @@
   --color-paper-folder-in: rgb(232 212 166 / 1); /* 서류철 안쪽 면 */
   --color-paper-folder-edge: rgb(150 118 66 / 1);/* 서류철 접는 금·결 */
   --color-paper-folder-label: rgb(251 248 239 / 1); /* 서류철 이름표 */
+  --color-dice-body: rgb(246 240 226 / 1);      /* 주사위: 상아색 몸 */
+  --color-dice-pip: rgb(40 34 30 / 1);           /* 주사위 눈 */
+  --color-flash-wall: rgb(196 188 172 / 1);      /* 손전등: 불빛에 드러나는 회벽 */
 }
 :root[data-mode='dark'] {
   --color-fx-blood: #A8141D;

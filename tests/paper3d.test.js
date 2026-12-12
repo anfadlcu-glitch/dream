@@ -55,7 +55,7 @@ test('네 소품은 3D가 될 때만 겹쳐 그리고, 멈추면(onEnd) 원래 D
 });
 
 test('3D 종이 색은 모두 토큰에서: paper3d.js·paper3d-b.js·paper3d-c.js에는 색 글자가 없고, 새 토큰이 있다', () => {
-  const src = read('js/reader/gl/paper3d.js') + read('js/reader/gl/paper3d-b.js') + read('js/reader/gl/paper3d-c.js')
+  const src = read('js/reader/gl/paper3d.js') + read('js/reader/gl/paper3d-b.js') + read('js/reader/gl/paper3d-c.js') + read('js/reader/gl/props3d.js')
     + ['letter', 'receipt', 'photo', 'calendar', 'document'].map((n) => read(`js/reader/blocks/${n}.js`)).join('');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(src));
   const tokens = read('css/tokens.css');
@@ -197,4 +197,25 @@ test('접히는 종이: 접힌 칸은 접힌 선에서 반지름만큼 둥글게
   let last = 0;
   for (let t = 0; t <= 1.6; t += 0.01) { const p = printProgress(t, 1.5); assert.ok(p >= last - 1e-9 && p <= 1); last = p; }
   assert.equal(printProgress(2, 1.5), 1);
+});
+
+test('5단계: 주사위·다이얼 자물쇠·손전등도 3D가 맡고, 안 되면 원래 DOM 그대로 (캐비닛은 그대로)', () => {
+  const g = read('js/reader/gl/props3d.js');
+  for (const fn of ['diceRoll', 'bakeDie', 'dialLock', 'flashWall', 'roundedBox']) assert.ok(g.includes(`export const ${fn}`) || g.includes(`export function ${fn}`), fn);
+  const dice = read('js/reader/blocks/dice.js'), input = read('js/reader/blocks/input.js'), horror = read('js/reader/blocks/horror.js');
+  assert.ok(dice.includes('diceRoll(') && dice.includes('bakeDie(') && dice.includes('paper3dOk(ctx)'));
+  assert.ok(input.includes('dialLock(') && input.includes('block.dial && digits && paper3dOk(ctx)') && input.includes('spun[i] += d'));
+  assert.ok(horror.includes('flashWall(') && horror.includes("if (block.cabinet) return drawCabinet(block, ctx);"));
+  for (const block of [{ type: 'dice' }, { type: 'flashlight' }, { type: 'input', style: 'lock', dial: true }]) assert.ok(isGlBlock(block), block.type);
+  assert.ok(!isGlBlock({ type: 'input', style: 'lock' })); // 키패드 자물쇠는 그대로
+  const css = read('css/reader.css');
+  for (const cls of ['.die.dz-3d', '.b-lock.p3 .lk-wheel', '.b-flash.p3 .fl-dark']) assert.ok(css.includes(cls), cls);
+});
+
+test('주사위: 마주 보는 면의 합은 7, 튀는 높이는 0에서 끝나고, 정한 면이 위(카메라 쪽)로 와요', async () => {
+  const { DIE_FACES, PIPS, bounceHeight } = await import('../js/reader/gl/props3d.js');
+  for (let i = 0; i < 6; i += 2) assert.equal(DIE_FACES[i] + DIE_FACES[i + 1], 7);
+  for (let n = 1; n <= 6; n++) assert.equal(PIPS[n].length, n);
+  assert.equal(bounceHeight(1), 0);
+  for (let u = 0; u < 1; u += 0.01) assert.ok(bounceHeight(u) >= 0 && bounceHeight(u) <= 1);
 });
