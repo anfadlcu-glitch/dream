@@ -669,6 +669,14 @@ body.write-page #app { max-width: none; padding: 0; }
 /* Preview cards are buttons, not drag surfaces. Keep native swipe scrolling. */
 .w-library-card-open { touch-action: pan-y pinch-zoom; user-select: none; }
 .w-library-card-art { pointer-events: none; }
+/* Let a swipe at the edge of the demo continue into the library sheet. */
+.w-library-demo.w-touch-preview:not(.w-preview-drag) :where(.reader, .reader *) {
+  overscroll-behavior-y: auto;
+}
+.w-touch-preview:not(.w-preview-drag) :where(.reader, .reader *) {
+  touch-action: manipulation !important;
+}
+.w-preview-gesture[hidden] { display: none !important; }
 .art-walkie-case { box-sizing:border-box; position:relative; display:grid; gap:3px; width:31px; margin-top:8px; padding:5px 4px 4px; border-radius:5px; border:1px solid var(--color-walkie-shell-dark12); background:var(--color-walkie-rubber-light5); box-shadow:2px 4px 5px var(--color-walkie-shadow4); }
 .art-walkie-case::before { content:""; position:absolute; left:4px; bottom:100%; height:15px; width:3px; border-radius:2px 2px 0 0; background:var(--color-walkie-rubber-light7); }
 .art-walkie-case i { display:block; padding:2px 1px; border-radius:2px; background:var(--color-walkie-card-lcd); color:var(--color-walkie-card-ink); font:700 5px/1 ui-monospace,monospace; }

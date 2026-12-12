@@ -74,12 +74,15 @@ export function enablePreviewScroll(screen) {
 }
 
 // Make explicit drag testing available without sacrificing the default swipe.
-export function previewDragControl(screen) {
-  enablePreviewScroll(screen);
-  screen.classList.add('author-preview-content');
+export function previewDragControl(screen, { library = false } = {}) {
+  if (library) {
+    enablePreviewScroll(screen);
+    screen.classList.add('author-preview-content');
+  }
   const button = el('button', { class: 'btn small ghost w-preview-gesture', type: 'button',
     hidden: true, 'aria-pressed': 'false', text: '드래그 체험' });
   if (!window.matchMedia('(any-pointer: coarse)').matches && !('ontouchstart' in window) && !navigator.maxTouchPoints) return button;
+  if (!library) screen.classList.add('w-touch-preview');
   button.addEventListener('click', () => {
     const active = screen.classList.toggle('w-preview-drag');
     button.setAttribute('aria-pressed', String(active));

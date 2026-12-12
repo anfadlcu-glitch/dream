@@ -1078,7 +1078,7 @@ function showLibraryPreview(item, screen, event, settings, line = '') {
   const reader = createReader({ story: demo, names: resolveNames(demo, {}), game: newGame(demo),
     settings: settingsForDemo, onMenu: () => {}, onEnding: () => false,
     actions: { restart: (e) => { dispose(); dispose = showLibraryPreview(item, screen, e, settings, line) ?? (() => {}); }, title: () => {} },
-    scroller: screen });
+    scroller: screen, authorPreview: true });
   let dispose = () => reader.destroy();
   screen.replaceChildren(reader.root);
   reader.begin(event);

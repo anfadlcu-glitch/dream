@@ -1,3 +1,12 @@
+/* Keep the catalog in one scrolling sheet, including the card artwork and labels. */
+.w-library-sheet.author-preview-scroll .w-library-results {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+.w-library-sheet.author-preview-scroll .w-library-card-open,
+.w-library-sheet.author-preview-scroll .w-library-card-open * {
+  touch-action: pan-y pinch-zoom;
+}
 /* Author previews only. Device sheets remain usable but take part in the preview's scroll chain. */
 .author-preview-scroll { touch-action: pan-y pinch-zoom; }
 .author-preview-content:not(.w-preview-drag) .reader,
