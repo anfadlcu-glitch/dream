@@ -2,7 +2,7 @@
 .rc-ticket.ticket-archive {
   --ticket-stub-width: 29%;
   display:grid; grid-template-columns:minmax(0,1fr) minmax(73px,var(--ticket-stub-width));
-  width:min(100%,535px); margin-inline:auto; padding:0; min-width:0; overflow:hidden;
+  width:min(90%,474px); margin-inline:auto; padding:0; min-width:0; overflow:hidden;
   border:0; border-radius:3px; background:none; font-size:inherit; box-shadow:0 4px 13px var(--color-paper-receipt-shadow);
   isolation:isolate;
 }
