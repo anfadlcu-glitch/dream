@@ -1,4 +1,5 @@
 // @ts-check
+import { phoneArrivalSetting, PHONE_ARRIVAL_LIMITS } from "../engine/phone-arrivals.js";
 import { ticketColor, ticketColorKey, TICKET_LIMITS } from "../engine/ticket.js";
 import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie.js';
 /**
@@ -1669,7 +1670,7 @@ export function parseStory(source, options = {}) {
   /** 들여쓴 휴대폰 줄: "메모: 내용" / "기억: …" / "힌트: …" / "알림: …" */
   const addPhoneLine = (t, line) => {
     const m = t.match(/^([^:：]{1,20})[:：]\s?(.*)$/);
-    const known = m && (PHONE_APP_WORDS[m[1].trim()] || /^(?:기억|알림|힌트\d*|오답\s*\d+\s*회|최대\s*시도(?:\s*횟수)?|실패(?:이동)?|한도이동|시간|날짜)$/.test(m[1].trim()));
+    const known = m && (PHONE_APP_WORDS[m[1].trim()] || /^(?:기억|알림|알림도착|카톡방|이전메시지|힌트\d*|오답\s*\d+\s*회|최대\s*시도(?:\s*횟수)?|실패(?:이동)?|한도이동|시간|날짜)$/.test(m[1].trim()));
     // 앱 줄 아래 이어지는 줄 (메모 둘째 줄, "윤서진: 내용" 같은 다음 문자)은 바로 위 앱 내용에 붙어요
     if (!known && lastApp) {
       lastApp.text = lastApp.text ? `${lastApp.text}\n${t}` : t;
@@ -1703,6 +1704,26 @@ export function parseStory(source, options = {}) {
         if (!max) return warn(line, `최대 시도 횟수는 1~${PHONE_MAX_ATTEMPTS}회 사이의 숫자로 써 주세요.`);
         phone.lock.maxTries = max;
       } else sceneRef(phone.lock, 'failGoto', value.trim(), line, '휴대폰 실패');
+    } else if (word === '이전메시지') {
+      if (phone.model === 'flip') return warn(line, '이전메시지:는 꺼진 화면 알림을 쓰는 [폰]에서 지원해요.');
+      let thread = phone.apps.find(app => app.app === 'messages');
+      if (!thread) {
+        if (phone.apps.length >= 8) return warn(line, '휴대폰 앱은 8개까지예요. 메시지 앱을 추가할 자리가 없어요.');
+        thread = { app: 'messages', text: '' };
+        phone.apps.push(thread);
+      }
+      thread.text = thread.text ? `${thread.text}\n${value}` : value;
+    } else if (word === '카톡방' || word === '알림도착') {
+      if (phone.model === 'flip') return warn(line, '꺼진 화면의 카톡 알림은 [폰]에서만 써요.');
+      if (word === '카톡방') {
+        phone.chatRoom = value.trim().slice(0,PHONE_ARRIVAL_LIMITS.room);
+        return;
+      }
+      const arrivals = phone.arrivals ??= [];
+      if (arrivals.length >= PHONE_ARRIVAL_LIMITS.count) return fail(line, '도착 알림은 10개까지 넣을 수 있어요.');
+      const arrival = phoneArrivalSetting(value, arrivals.length);
+      if (!arrival) return fail(line, '알림도착은 “0.8초 | 보낸 사람 | 내용”처럼 써 주세요. 두 번째부터 간격은 0.3~12초예요.');
+      arrivals.push(arrival);
     } else if (word === '알림') {
       phone.notification = { app: 'messages', text: value };
     } else if (word === '기억') {

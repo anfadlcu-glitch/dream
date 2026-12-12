@@ -1,3 +1,4 @@
+import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=1';
 import { el } from '../../reader/dom.js';
@@ -12,7 +13,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js';
-import { cardArt } from './card-art.js?v=ticket1';
+import { cardArt } from './card-art.js?v=arrivals1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -28,7 +29,7 @@ export const LIBRARY_SHELVES = [
   ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
 ];
 const specificShelves = {
-  'device:walkie': 'conversation', 'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
+  'device:phone-arrivals': 'conversation', 'device:walkie': 'conversation', 'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
   'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound', 'device:tapscore': 'visual',
   'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
 };
@@ -50,6 +51,9 @@ const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' 
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
 export const EFFECTS = [
+  { id: 'device:phone-arrivals', category: 'device', label: '꺼진 폰의 카톡 알림',
+    desc: '화면을 켜면 알림이 하나씩 쌓여요. 누르면 이전 대화가 들어 있는 카톡방이 열려요.',
+    forms: [{ label: '예시 넣기', lines: PHONE_ARRIVAL_EXAMPLE }] },
   { id: 'paper:ticket', category: 'paper', label: '티켓', desc: '종이 승차권이나 입장권. 왼쪽과 오른쪽의 색을 따로 골라요.',
     forms: [{ label: '예시 넣기', lines: TICKET_EXAMPLE }] },
   { id: 'screen:cabinet-dark', category: 'screen', label: '캐비닛 · 손전등',
@@ -94,6 +98,7 @@ export const EFFECTS = [
 ];
 
 const SYNONYMS = {
+  'device:phone-arrivals': '잠금화면 푸시 순차 알림 실시간 새 메시지 알람',
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',
@@ -323,6 +328,10 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         close();
         openOfficialBuilder({ assets, mode: item.id === 'paper:docFile' ? 'body' : 'computer', onInsert: (lines) => onUse(item, 'form', lines) });
       }, true, '공문서 만들기'));
+      if (item.id === 'device:phone-arrivals') acts.push(action('대화·알림 직접 쓰기', () => {
+        stopDemo?.(); preview?.stop(); close();
+        openPhoneArrivals(lines => onUse(item, 'form', lines));
+      }, true));
       if (item.id === 'paper:ticket') acts.push(action('문구·색 직접 고르기', () => {
         stopDemo?.();
         preview?.stop();
@@ -368,7 +377,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           el('p', { text: item.desc })),
         !item.audio ? el('div', { class: 'w-preview-bar' },
           el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: (event) => run(event) }),
-          item.id === 'device:walkie' ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
+          ['device:walkie', 'device:phone-arrivals'].includes(item.id) ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
           dragControl) : null,
         demo,
         el('div', { class: 'w-library-actions' }, acts));

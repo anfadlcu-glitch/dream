@@ -1991,3 +1991,9 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-ticket-fiber-edge: #53341834;
   --color-ticket-perf: #302c254b;
 }
+
+:root {
+  --color-phone-sleep: #15151a;
+  --color-phone-chat-key: #fae490;
+  --color-phone-chat-room: #d8e5eb;
+}

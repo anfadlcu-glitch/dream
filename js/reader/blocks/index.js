@@ -49,7 +49,7 @@ import { drawReceipt } from './receipt.js?v=ticket1';
 import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
-import { drawPhone } from './phone.js?v=p3i';
+import { drawPhone } from './phone.js?v=arrivals1';
 import { drawFlipPhone } from './flip-phone.js?v=1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=p3i';
 import { drawStory } from './story.js';

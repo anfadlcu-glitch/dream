@@ -1,0 +1,45 @@
+/* Only the opt-in notifications phone has this screen and thread. */
+.phone-sheet.vp-device[data-view='off'] { background:var(--color-phone-sleep); color:var(--sp-home-quiet); }
+.vp-device[data-view='off'] .vp-status,.vp-device[data-view='off'] .vp-indicator { visibility:hidden; }
+.vp-device .vp-screen-off { display:flex; flex-direction:column; gap:8px; padding:6px 14px 0; }
+.vp-device .vp-wake {
+  display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;
+  flex:1; width:100%; min-height:44px; border:0; background:transparent;
+  color:var(--sp-home-quiet); font:650 .84rem var(--font-sans); letter-spacing:.02em; cursor:pointer;
+}
+.vp-wake-dot { display:block; box-sizing:border-box; width:35px; height:35px; border:1px solid currentColor; border-radius:50%; opacity:.7; position:relative; }
+.vp-wake-dot::before { content:""; position:absolute; inset:8px; border:1px solid currentColor; border-top-color:transparent; border-radius:50%; }
+.vp-wake-dot::after { content:""; position:absolute; top:6px; left:calc(50% - .5px); height:10px; width:1px; background:currentColor; }
+.vp-off-exit { flex:none; min-height:44px; border:0; color:var(--sp-home-quiet); background:transparent; font:inherit; font-size:.76rem; cursor:pointer; }
+.vp-device .vp-alert-lock { padding-bottom:3px; }
+.vp-alert-lock .vp-clock { font-size:clamp(2.6rem,12vw,3.8rem); margin-bottom:12px; }
+.vp-alert-lock .vp-banner { margin-bottom:6px; }
+.vp-live-alerts { display:flex; flex:0 1 auto; flex-direction:column; gap:7px; min-height:0; overflow:auto; padding:1px 0 9px; }
+.vp-live-alert {
+  flex:none; display:grid; gap:1px; width:100%; min-height:57px; padding:8px 10px;
+  color:var(--sp-text); border:1px solid var(--sp-alert-rule); border-radius:11px;
+  background:color-mix(in srgb,var(--sp-alert) 94%,transparent);
+  text-align:start; font:inherit; box-shadow:0 3px 10px var(--sp-shell-shadow); cursor:pointer;
+}
+.vp-live-alert-meta { display:flex; align-items:center; gap:5px; color:var(--sp-secondary); font-size:.69rem; font-weight:650; }
+.vp-live-alert-meta small { margin-inline-start:auto; font-weight:500; font-size:.65rem; }
+.vp-kakao-glyph { display:grid; place-items:center; width:16px; height:16px; border-radius:4px; background:var(--color-phone-chat-key); }
+.vp-kakao-glyph img { width:12px; height:12px; }
+.vp-live-alert-sender,.vp-live-alert-text { color:var(--sp-text); overflow-wrap:anywhere; font-size:.79rem; line-height:1.38; }
+.vp-live-alert-text { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.vp-alert-lock .vp-unlock { flex:none; margin-top:auto; }
+.vp-live-alert { animation: vp-new-alert .23s ease-out both; }
+@keyframes vp-new-alert { from { opacity:0; transform:translateY(-5px); } }
+.vp-device .vp-kakao-app .vp-app-body { background:var(--color-phone-chat-room); }
+.vp-device .vp-kakao-chat { display:flex; flex-direction:column; gap:9px; padding-block:6px 9px; }
+.vp-kakao-row { display:flex; flex-direction:column; gap:2px; }
+.vp-kakao-row.mine { align-items:flex-end; }
+.vp-kakao-sender { color:var(--sp-secondary); font-size:.68rem; margin-inline:3px; }
+.vp-device .vp-kakao-chat .vp-bubble { width:fit-content; margin:0; background:var(--sp-paper-white); border-radius:3px 10px 10px 10px; }
+.vp-device .vp-kakao-chat .vp-bubble.mine { background:var(--color-phone-chat-key); border-color:var(--color-phone-chat-key); border-radius:10px 3px 10px 10px; }
+@media (prefers-reduced-motion: reduce) { .vp-live-alert { animation:none; } }
+.vp-live-alerts.vp-no-alert-motion .vp-live-alert { animation:none; }
+.art-phone-arrivals { display:grid; gap:3px; width:58px; padding:5px 4px; border:2px solid var(--sp-camera); border-radius:8px; background:var(--sp-shell); }
+.art-phone-arrivals i { display:block; height:7px; border-radius:2px; background:var(--sp-alert); opacity:.92; }
+.art-phone-arrivals i:nth-child(2) { opacity:.78; }
+.art-phone-arrivals i:last-child { opacity:.6; }
