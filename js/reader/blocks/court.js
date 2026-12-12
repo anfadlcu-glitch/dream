@@ -80,10 +80,53 @@ export function drawManagerNote(block, ctx) {
   });
 }
 
-const SCORE_FLIP_MS = 280;
+const SCORE_FLIP_MS = 420;
 
-function scoreLeaf(value, skin = '') {
-  return el('strong', { class: `court-leaf${skin ? ` ${skin}` : ''}`, text: String(value), 'aria-hidden': skin ? 'true' : null });
+/* ───────── 넘김 점수판: 쇠파이프 받침대 위 팀 이름판 + 링에 걸린 흰 숫자 카드 ─────────
+   자리마다 카드 한 장(십의 자리·일의 자리). 숫자가 바뀌면 그 자리 카드만 아래가 앞으로 들려 링 위로 넘어가요. */
+const scoreDigits = (value) => {
+  const text = String(value ?? '');
+  return text.length >= 2 ? [...text.slice(-2)] : ['', text];
+};
+function flipCard(ch, turn = false) {
+  return el('span', { class: `fb-card${turn ? ' fb-turn' : ''}`, 'aria-hidden': 'true' }, el('b', { text: ch }));
+}
+function flipSide(value, side) {
+  return el('span', { class: `fb-side fb-${side}` },
+    scoreDigits(value).map((ch) => el('span', { class: 'fb-slot' }, flipCard(ch))));
+}
+function setSide(sideEl, value, animate) {
+  const want = scoreDigits(value);
+  [...sideEl.querySelectorAll('.fb-slot')].forEach((slot, i) => {
+    const card = slot.querySelector('.fb-card:not(.fb-turn) b');
+    if (!card || card.textContent === want[i]) return;
+    if (animate) {
+      for (const old of slot.querySelectorAll('.fb-turn')) old.remove();
+      const turn = flipCard(card.textContent, true);
+      turn.addEventListener('animationend', () => turn.remove(), { once: true });
+      slot.append(turn);
+    }
+    card.textContent = want[i];
+  });
+}
+/** home, away: 팀 이름. homeEl을 주면 우리 팀 카드 자리를 그 요소(누르는 단추)로 감싸요 */
+function flipBoard(names, values, { homeWrap = null } = {}) {
+  const sides = [flipSide(values[0], 'home'), flipSide(values[1], 'away')];
+  if (homeWrap) homeWrap.append(sides[0]);
+  const spoken = el('span', { class: 'visually-hidden' });
+  const root = el('div', { class: 'fb-board' },
+    el('div', { class: 'fb-head', 'aria-hidden': 'true' },
+      el('span', { class: 'fb-plate', text: names[0] }), el('span', { class: 'fb-grille' }), el('span', { class: 'fb-plate', text: names[1] })),
+    el('div', { class: 'fb-rail', 'aria-hidden': 'true' }),
+    el('div', { class: 'fb-row' }, homeWrap ?? sides[0], el('span', { class: 'fb-mid', 'aria-hidden': 'true' }, flipCard(':')), sides[1]),
+    el('div', { class: 'fb-feet', 'aria-hidden': 'true' }),
+    spoken);
+  const set = (next, animate = false) => {
+    sides.forEach((side, i) => setSide(side, next[i], animate));
+    spoken.textContent = `${names[0]} ${next[0]} 대 ${names[1]} ${next[1]}`;
+  };
+  set(values);
+  return { root, set };
 }
 
 function drawGoalScoreboard(block, ctx) {
@@ -95,26 +138,21 @@ function drawGoalScoreboard(block, ctx) {
   let timer;
   let pointer;
   let suppressUntil = 0;
-  let lastFlip;
-  const figure = scoreLeaf(score);
   const homeTile = el(ctx.instant ? 'div' : 'button', {
-    class: 'court-leaves court-point', type: ctx.instant ? null : 'button',
-  }, figure);
+    class: 'fb-point', type: ctx.instant ? null : 'button',
+  });
+  const board = flipBoard([home, away], [score, block.away], { homeWrap: homeTile });
   const hint = el('p', { class: 'court-goal-hint', 'aria-live': 'polite' });
   const card = el('section', { class: 'b-court court-target court-manual', 'aria-label': '경기 점수판' },
     el('header', { class: 'court-head' },
       el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: '코트 옆 기록석' }),
       el('h3', { text: '경기 점수판' })),
-    el('div', { class: 'court-manual-stand' },
-      el('div', { class: 'court-score-pair' },
-        el('div', { class: 'court-team court-manual-home' }, el('span', { class: 'court-team-name', text: home }), homeTile),
-        el('div', { class: 'court-team court-manual-away' }, el('span', { class: 'court-team-name', text: away }),
-          el('div', { class: 'court-leaves' }, scoreLeaf(block.away))))),
+    board.root,
     ctx.instant ? null : hint);
   card.addEventListener('click', (event) => event.stopPropagation());
 
-  function show() {
-    figure.textContent = String(score);
+  function show(animate = false) {
+    board.set([score, block.away], animate);
     if (!ctx.instant) {
       homeTile.disabled = score >= block.targetHome;
       homeTile.setAttribute('aria-label', `${home} ${score}점. 눌러서 1점 올리기`);
@@ -132,20 +170,10 @@ function drawGoalScoreboard(block, ctx) {
   const unsubscribe = ctx.onDispose?.(() => clearTimeout(timer));
   function flip() {
     if (ctx.instant || score >= block.targetHome) return;
-    const before = score++;
+    score++;
     ctx.addTry?.();
-    show();
-    if (!still) {
-      lastFlip?.remove();
-      const leaf = scoreLeaf(before, 'court-leaf-turn');
-      lastFlip = leaf;
-      leaf.addEventListener('animationend', () => {
-        if (lastFlip === leaf) lastFlip = null;
-        leaf.remove();
-      }, { once: true });
-      homeTile.append(leaf);
-      ctx.thrillerSound?.('court-timeout');
-    }
+    show(!still);
+    if (!still) ctx.thrillerSound?.('court-timeout');
     if (score >= block.targetHome) advanceSoon(still ? 0 : SCORE_FLIP_MS + 35);
   }
   homeTile.addEventListener('click', (event) => {
@@ -189,27 +217,18 @@ function drawLiveScoreboard(block, ctx) {
   let at = still ? last : 0;
   let timer = 0;
   let finished = false;
-  const digits = [el('strong', { class: 'court-score' }), el('strong', { class: 'court-score' })];
+  const board = flipBoard(names, scores[at].split(':'));
   const spoken = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
   const hint = el('p', { class: 'court-goal-hint' });
   const card = el('section', { class: 'b-court court-scoreboard court-live', 'aria-label': '경기 점수판' },
     el('header', { class: 'court-head' },
       el('span', { class: 'court-kicker', 'aria-hidden': 'true', text: 'LIVE / SCORE' }),
       el('h3', { text: '경기 점수판' })),
-    el('div', { class: 'court-score-pair' }, names.map((name, i) =>
-      el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: name }), digits[i]))),
+    board.root,
     ctx.instant ? null : hint, spoken);
   const show = (animate) => {
     const parts = scores[at].split(':');
-    digits.forEach((digit, i) => {
-      if (digit.textContent === parts[i]) return;
-      digit.textContent = parts[i];
-      if (animate) {
-        digit.classList.remove('court-digit-flip');
-        digit.getBoundingClientRect();
-        digit.classList.add('court-digit-flip');
-      }
-    });
+    board.set(parts, animate);
     spoken.textContent = `${names[0]} ${parts[0]} 대 ${names[1]} ${parts[1]}`;
     hint.textContent = at < last ? '탭하면 바로 끝까지' : '';
   };
@@ -249,9 +268,14 @@ export function drawScoreboard(block, ctx) {
   if (block.auto && block.scores?.length) return drawLiveScoreboard(block, ctx);
   const names = [ctx.text(block.home || '우리 팀'), ctx.text(block.away || '상대 팀')];
   const scores = block.scores?.length ? block.scores : ['–:–'];
-  const render = (score) => el('div', { class: 'court-score-pair' }, names.map((name, i) =>
-    el('div', { class: 'court-team' }, el('span', { class: 'court-team-name', text: name }),
-      el('strong', { class: 'court-score', text: score.split(':')[i] }))));
+  // 넘길 때마다 바로 앞 점수에서 바뀐 카드만 넘어가요 (한꺼번에 보기·움직임 줄이기면 그냥 바뀜)
+  let prev = null;
+  const render = (score) => {
+    const board = flipBoard(names, (prev ?? score).split(':'));
+    board.set(score.split(':'), prev !== null && !ctx.readAll && !ctx.reduceMotion && !ctx.skipping?.());
+    prev = score;
+    return board.root;
+  };
   return drawDeck(ctx, {
     kind: 'scoreboard', title: '경기 점수판', label: 'COURT / SCORE',
     entries: scores, render, nextLabel: '점수판 넘기기', previousLabel: '이전 점수', readLabel: '점수',

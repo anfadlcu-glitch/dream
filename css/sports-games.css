@@ -120,55 +120,78 @@
   .reader.sg-collision .page, .sg-card *, .sg-card *::after, .sg-card *::before { animation: none !important; }
 }
 
-/* 수동 점수판: 테이블 위 받침, 펼쳐진 숫자 종이, 위쪽 제본 링. */
+/* 넘김 점수판 (court.js flipBoard): 쇠파이프 받침대, 위쪽 팀 이름판과 검은 통풍 창,
+   봉에 링으로 걸린 흰 숫자 카드(자리마다 한 장)와 가운데 망점 카드. 숫자가 바뀌면 카드가 링 위로 넘어가요. */
 .court-target.court-manual { max-width: 29rem; }
 .court-manual .court-head { margin-bottom: .75rem; }
-.court-manual-stand {
-  padding: .76rem .72rem .7rem;
-  border-radius: 10px 10px 5px 5px;
-  border-bottom: .33rem solid var(--color-hand-score-base);
-  background: linear-gradient(170deg, var(--color-hand-score-back), var(--color-hand-score-base));
-  box-shadow: 0 .3rem .7rem var(--color-hand-score-shadow);
+.fb-board { position: relative; max-width: 24rem; margin: .2rem auto 0; padding: 0 .7rem; isolation: isolate; }
+.fb-board::before, .fb-board::after {
+  content: ''; position: absolute; top: .2rem; bottom: .35rem; width: .46rem; z-index: -1; border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-flipboard-frame-dark), var(--color-flipboard-frame-light) 45%, var(--color-flipboard-frame) 70%, var(--color-flipboard-frame-dark));
 }
-.court-manual .court-score-pair { gap: clamp(.4rem, 2vw, .7rem); margin: 0; }
-.court-manual .court-team { display: grid; min-width: 0; align-content: start; gap: .65rem; }
-.court-manual .court-team-name {
-  color: var(--color-hand-score-label); min-width: 0; font-weight: 700;
-  overflow-wrap: anywhere; min-height: 1.5em;
+.fb-board::before { left: .18rem; }
+.fb-board::after { right: .18rem; }
+.fb-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.5rem, .9fr) minmax(0, 1fr); gap: .3rem;
+  padding: .3rem; border: 2px solid var(--color-flipboard-frame-dark); border-radius: 3px;
+  background: linear-gradient(var(--color-flipboard-frame-light), var(--color-flipboard-frame));
 }
-.court-manual .court-leaves {
-  position: relative; display: grid; width: 100%; margin: 0; padding: 0;
-  border: 0; border-radius: 5px; background: transparent; color: inherit;
-  perspective: 18rem; min-width: 0; touch-action: none; user-select: none;
-  box-shadow: 0 2px 0 var(--color-hand-score-stack), 0 4px 0 var(--color-hand-score-stack-deep);
+.fb-plate {
+  min-width: 0; padding: .32rem .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 1.5px solid var(--color-flipboard-ink); background: var(--color-flipboard-plate); color: var(--color-flipboard-ink);
+  font: 800 .78rem/1.2 var(--font-sans, sans-serif); text-align: center;
 }
-.court-manual .court-point:not(:disabled) { cursor: pointer; }
-.court-manual button.court-point:disabled { cursor: default; opacity: 1; }
-.court-manual .court-leaves::before, .court-manual .court-leaves::after {
-  content: ''; position: absolute; top: -.36rem; width: .38rem; height: .72rem; z-index: 2;
-  border: 1px solid var(--color-hand-score-ring-edge);
-  border-radius: 6px; background: linear-gradient(90deg,var(--color-hand-score-ring-edge),var(--color-hand-score-ring),var(--color-hand-score-ring-edge));
-  pointer-events: none;
+.fb-grille {
+  border: 2px solid var(--color-flipboard-ink);
+  background: repeating-linear-gradient(var(--color-flipboard-grille) 0 3px, var(--color-flipboard-slat) 3px 5px);
 }
-.court-manual .court-leaves::before { left: 19%; }
-.court-manual .court-leaves::after { right: 19%; left: auto; bottom: auto; }
-.court-manual .court-leaf {
-  display: grid; place-items: center; grid-area: 1 / 1;
-  min-height: clamp(3.3rem, 19vw, 5.8rem); padding: .1em .08em;
-  border-radius: 5px; box-sizing: border-box;
-  background: linear-gradient(172deg,var(--color-hand-score-paper),var(--color-hand-score-paper-edge));
-  color: var(--color-hand-score-ink); font: 800 clamp(1.9rem, 10vw, 3.65rem)/1 var(--font-mono,monospace);
-  font-variant-numeric: tabular-nums; letter-spacing: -.05em; white-space: nowrap;
-  overflow: hidden;
+.fb-rail {
+  position: relative; z-index: 2; height: .44rem; margin: .5rem -.35rem 0; border-radius: 4px;
+  background: linear-gradient(var(--color-flipboard-frame-light), var(--color-flipboard-frame) 55%, var(--color-flipboard-frame-dark));
+  box-shadow: 0 2px 2px var(--color-flipboard-shadow);
 }
-.court-manual .court-manual-home .court-leaf { color: var(--color-hand-score-home); }
-.court-manual .court-leaf-turn { z-index: 1; transform-origin: 50% 0; pointer-events: none; animation: court-paper-up .28s ease-in both; }
-@keyframes court-paper-up {
-  0% { transform: rotateX(0); opacity: 1; }
-  71% { opacity: 1; }
-  100% { transform: rotateX(94deg); opacity: 0; }
+.fb-row { display: flex; justify-content: center; align-items: flex-start; gap: clamp(.35rem, 2.2vw, .6rem); margin-top: -.12rem; padding-bottom: .9rem; }
+.fb-side { display: flex; gap: .2rem; perspective: 24rem; }
+.fb-point { display: block; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fb-point:not(:disabled) { cursor: pointer; }
+.fb-point:disabled { cursor: default; opacity: 1; }
+.fb-point:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.fb-slot { position: relative; display: block; width: clamp(2.5rem, 13.5vw, 3.5rem); height: clamp(3.7rem, 20vw, 5.1rem); }
+.fb-mid { position: relative; display: block; width: clamp(1.7rem, 8.5vw, 2.3rem); height: clamp(3.3rem, 17.5vw, 4.5rem); }
+/* 카드를 거는 링 두 개 */
+.fb-slot::before, .fb-slot::after, .fb-mid::before {
+  content: ''; position: absolute; top: -.5rem; z-index: 3; width: .3rem; height: .85rem;
+  border: 2px solid var(--color-flipboard-ring); border-radius: 6px; pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) { .court-manual .court-leaf-turn { display: none; animation: none; } }
+.fb-slot::before { left: 22%; }
+.fb-slot::after { right: 22%; }
+.fb-mid::before { left: calc(50% - .15rem); }
+.fb-card {
+  position: absolute; inset: 0; display: grid; place-items: center; box-sizing: border-box;
+  border: 1.5px solid var(--color-flipboard-ink); border-radius: 2px;
+  background: linear-gradient(176deg, var(--color-flipboard-card), var(--color-flipboard-card-edge));
+  color: var(--color-flipboard-ink); font: 900 clamp(2.5rem, 14.5vw, 3.8rem)/1 var(--font-sans, sans-serif);
+  letter-spacing: -.04em; transform-origin: 50% 0;
+  box-shadow: 0 2px 0 var(--color-flipboard-stack), 0 4px 0 var(--color-flipboard-stack-deep), 0 6px 6px var(--color-flipboard-shadow);
+}
+.fb-card b { display: block; font: inherit; transform: scaleX(.9); }
+.fb-mid .fb-card {
+  font-size: clamp(1.6rem, 9vw, 2.3rem);
+  background: radial-gradient(circle, var(--color-flipboard-dot) 32%, transparent 36%) 0 0 / 5px 5px, var(--color-flipboard-tone);
+}
+/* 넘어가는 카드: 아래가 앞으로 들리며 링 위로 넘어가고, 반을 넘으면 뒷면(빈 종이)이 보여요 */
+.fb-turn { z-index: 2; box-shadow: none; animation: fb-turn .42s cubic-bezier(.45, .05, .55, 1) both; }
+.fb-turn b { animation: fb-face .42s linear both; }
+@keyframes fb-turn {
+  0% { transform: rotateX(0); filter: brightness(1); }
+  45% { filter: brightness(.82); }
+  72% { transform: rotateX(172deg); opacity: 1; filter: brightness(.95); }
+  100% { transform: rotateX(230deg); opacity: 0; }
+}
+@keyframes fb-face { 0%, 47% { opacity: 1; } 48%, 100% { opacity: 0; } }
+.fb-board.court-turning { animation: none; }
+.fb-feet { position: relative; height: .42rem; margin: 0 -.35rem; border-radius: 3px; background: linear-gradient(var(--color-flipboard-frame), var(--color-flipboard-frame-dark)); }
+@media (prefers-reduced-motion: reduce) { .fb-turn { display: none; animation: none; } }
 
 /* Inline in the sticky header: no floating banner covers the text. */
 .reader.bars-hidden.has-tapscore .topbar { transform: none; opacity: 1; pointer-events: auto; }

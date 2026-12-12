@@ -1849,20 +1849,23 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-bench-clock-urgent: #ed9f86;
 }
 
-/* 수동 점수판의 기구·종이색은 글 테마와 별개로 유지합니다. */
+/* 넘김 점수판: 쇠파이프 받침대·이름판·흰 숫자 카드 (글 테마와 별개로 유지) */
 :root {
-  --color-hand-score-back: #345044;
-  --color-hand-score-base: #1d2c26;
-  --color-hand-score-shadow: #151e1833;
-  --color-hand-score-label: #f7f1da;
-  --color-hand-score-stack: #c3bba0;
-  --color-hand-score-stack-deep: #887f6b;
-  --color-hand-score-ring-edge: #6a6e64;
-  --color-hand-score-ring: #f7f5e9;
-  --color-hand-score-paper: #fff8e5;
-  --color-hand-score-paper-edge: #ded7bd;
-  --color-hand-score-ink: #27322c;
-  --color-hand-score-home: #8e3d32;
+  --color-flipboard-frame: #9a9da3;
+  --color-flipboard-frame-light: #d4d6da;
+  --color-flipboard-frame-dark: #5f6268;
+  --color-flipboard-plate: #fbfaf6;
+  --color-flipboard-ink: #151515;
+  --color-flipboard-grille: #1c1d20;
+  --color-flipboard-slat: #45484e;
+  --color-flipboard-ring: #b9bcc2;
+  --color-flipboard-card: #ffffff;
+  --color-flipboard-card-edge: #ecebe6;
+  --color-flipboard-stack: #d4d2ca;
+  --color-flipboard-stack-deep: #a9a69c;
+  --color-flipboard-tone: #c4c4c4;
+  --color-flipboard-dot: rgba(20, 20, 20, 0.42);
+  --color-flipboard-shadow: rgba(0, 0, 0, 0.22);
 }
 
 /* 색은 전광판 자체의 화면이라 독자의 종이 테마와 별개예요. */

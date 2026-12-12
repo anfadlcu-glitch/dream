@@ -243,3 +243,17 @@ test('3D 6단계: 카운트다운 넘김 숫자판 · 젖은 시야 눈물막 ·
   const css = readFileSync(new URL('../css/reader.css', import.meta.url), 'utf8');
   for (const rule of ['.b-countdown.cd-3d .cd-digits', '.ty-veil.ty-gl', '.br-vignette.br-gl', '.vc-wave.vc-3d span']) assert.ok(css.includes(rule), rule);
 });
+
+test('넘김 점수판: 쇠파이프 받침대 + 이름판 + 링에 걸린 숫자 카드 (자리마다 한 장, 바뀐 자리만 넘어감)', () => {
+  const src = readFileSync(new URL('../js/reader/blocks/court.js', import.meta.url), 'utf8');
+  assert.match(src, /function flipBoard\(names, values/);
+  assert.match(src, /const scoreDigits = /);
+  // 세 가지 점수판(넘기기·목표·자동) 모두 같은 판을 써요
+  assert.equal((src.match(/flipBoard\(/g) ?? []).length, 4);
+  assert.doesNotMatch(src, /scoreLeaf/);
+  const css = readFileSync(new URL('../css/sports-games.css', import.meta.url), 'utf8');
+  for (const rule of ['.fb-head', '.fb-grille', '.fb-rail', '.fb-slot::before', '.fb-turn', '@keyframes fb-turn']) assert.ok(css.includes(rule), rule);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.fb-turn \{ display: none/);
+  const tokens = readFileSync(new URL('../css/tokens.css', import.meta.url), 'utf8');
+  for (const name of new Set([...css.matchAll(/var\((--color-flipboard-[a-z0-9-]+)\)/g)].map((m) => m[1]))) assert.ok(tokens.includes(`${name}:`), name);
+});
