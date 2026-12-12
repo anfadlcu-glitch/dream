@@ -145,7 +145,7 @@ export function drawStory(block, ctx) {
       clearTimeout(timer);
       document.removeEventListener('keydown', onKey);
       view.remove();
-      document.body.classList.remove('no-scroll');
+      if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
       openButton.focus({ preventScroll: true });
       if (options.length && !voted && !replay) {
         status.textContent = '투표하려면 눌러서 다시 열어요';
@@ -158,7 +158,7 @@ export function drawStory(block, ctx) {
       }
     }
 
-    document.body.classList.add('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.add('no-scroll');
     ctx.stage.append(view);
     document.addEventListener('keydown', onKey);
     show();

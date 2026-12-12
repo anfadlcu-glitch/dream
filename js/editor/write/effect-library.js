@@ -1,6 +1,6 @@
 import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=handoff1';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
-import { previewDragControl } from './preview-scroll.js?v=1';
+import { enablePreviewScroll, previewDragControl } from './preview-scroll.js?v=2';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
@@ -431,6 +431,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
   ]);
   const panel = results.closest('.sheet');
   panel?.classList.add('w-library-sheet');
+  if (panel) enablePreviewScroll(panel);
   panel?.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
     const controls = [...panel.querySelectorAll('button:not([disabled]), input, select, summary')].filter((node) => node.getClientRects().length);

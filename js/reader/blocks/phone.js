@@ -348,7 +348,7 @@ export function drawPhone(block, ctx) {
     const done = () => {
       if (!backdrop.isConnected) return;
       backdrop.remove();
-      document.body.classList.remove('no-scroll');
+      if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
       const got = [...opened].filter((i) => memoryApps.has(i)).length;
       openButton.remove();
       card.append(el('small', { class: 'pc-done', text: option === 1 ? '휴대폰의 잠금을 풀지 못했다' : got ? `✦ 기억 ${got}개를 얻었다` : phoneArrived ? '카톡을 열었다' : '휴대폰을 내려놓았다' }));
@@ -360,7 +360,7 @@ export function drawPhone(block, ctx) {
   }
 
   function open() {
-    document.body.classList.add('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.add('no-scroll');
     ctx.stage.append(backdrop);
     show(lockScreen(false, staged));
     if (staged) coverUntilWake(); else focus();
@@ -370,7 +370,7 @@ export function drawPhone(block, ctx) {
     clearTimeout(arrivalTimer);
     if (!backdrop.isConnected) return;
     backdrop.remove();
-    document.body.classList.remove('no-scroll');
+    if (!ctx.authorPreview) document.body.classList.remove('no-scroll');
   });
   openButton.addEventListener('click', () => { if (!backdrop.isConnected) open(); });
   open();

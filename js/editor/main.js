@@ -1,3 +1,4 @@
+import { previewDragControl } from './write/preview-scroll.js?v=2';
 import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
 /**
  * 작가 에디터의 시작점
@@ -8,7 +9,7 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
 import { createStorage } from '../engine/storage.js';
 import { prepareStory } from '../engine/story.js?v=arrivals1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=handoff1';
+import { createReader } from '../reader/renderer.js?v=scroll2';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
@@ -320,7 +321,7 @@ function startPreview(options = {}, activation, mute) {
   const settings = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches, mute);
   const restart = (event) => startPreview(options, event, settings.sfxMuted);
   previewReader = createReader({
-    story, names: resolveNames(story, {}), game, settings,
+    story, names: resolveNames(story, {}), game, settings, authorPreview: true,
     onMenu: () => openSheet('미리보기 메뉴', (closeSheet) => [
       el('button', { class: 'btn', type: 'button', text: '같은 위치·조건으로 다시', onclick: (event) => { closeSheet(); restart(event); } }),
       el('button', { class: 'btn primary', type: 'button', text: '편집 위치로 돌아가기', onclick: () => { closeSheet(); close(); } }),
@@ -328,6 +329,8 @@ function startPreview(options = {}, activation, mute) {
     onEnding: () => false,
     actions: { collection: () => toast('미리보기에서는 엔딩 도감에 기록되지 않아요'), restart, title: close },
   });
+  const viewport = el('div', { class:'studio-preview-content' }, previewReader.root);
+  const dragControl = previewDragControl(viewport);
   document.body.dataset.theme = story.meta.theme;
   app.classList.remove('studio-app');
   app.replaceChildren(
@@ -335,11 +338,12 @@ function startPreview(options = {}, activation, mute) {
       el('div', {}, el('span', { text: `미리보기 · ${label}` }),
         options.blockIndex >= 0 ? el('small', { text: '이전 장면에서 쌓인 기억은 적용하지 않아요.' }) : null),
       el('div', { class: 'row-tools' },
+        dragControl,
         el('button', { class: 'btn small', type: 'button', text: settings.reduceMotion ? '연출 줄이기 켜짐' : settings.sfxMuted ? '소리 켜고 다시 보기' : '소리 끄기',
           disabled: settings.reduceMotion, onclick: (event) => startPreview(options, event, !settings.sfxMuted) }),
         el('button', { class: 'btn small', type: 'button', text: '편집으로', onclick: close })),
     ),
-    previewReader.root,
+    viewport,
   );
   window.scrollTo(0, 0);
   previewReader.begin(activation);

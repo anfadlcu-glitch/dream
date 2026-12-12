@@ -1,0 +1,27 @@
+/* Author previews only. Device sheets remain usable but take part in the preview's scroll chain. */
+.author-preview-scroll { touch-action: pan-y pinch-zoom; }
+.author-preview-content:not(.w-preview-drag) .reader,
+.author-preview-content:not(.w-preview-drag) .reader * {
+  touch-action: pan-y pinch-zoom !important;
+  overscroll-behavior-y: auto !important;
+}
+.author-preview-content .reader :is(.phone-backdrop,.dk-backdrop,.ff-backdrop,.st-view,.sys-overlay) {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+}
+.author-preview-content .reader .st-view { min-height: min(75dvh, 620px); }
+.author-preview-content .reader .phone-backdrop,
+.author-preview-content .reader .ff-backdrop { align-items: center; }
+.author-preview-content .reader :is(.dk-backdrop,.phone-backdrop,.ff-backdrop,.st-view,.sys-overlay) [tabindex] { scroll-margin: 12px; }
+.w-preview-gesture[hidden] { display: none !important; }
+/* The reader reserves 45vh after prose. Don't leave that gap before an embedded device. */
+.author-preview-content .reader:has(> :is(.phone-backdrop,.dk-backdrop,.ff-backdrop,.st-view,.sys-overlay)) > .page {
+  padding-bottom: 12px;
+}
+/* In the short library demo, start with the device itself, not the reader's chrome and lead-in. */
+.w-library-demo .reader:has(> :is(.phone-backdrop,.dk-backdrop,.ff-backdrop,.st-view,.sys-overlay)) > :is(.page,.reader-head) {
+  display: none;
+}
