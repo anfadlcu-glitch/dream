@@ -1,5 +1,5 @@
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=meteor3';
+import { drawNarration } from './narration.js?v=meteor4';
 import { drawEcho } from './echo.js';
 import { drawLink } from './link.js?v=meteor1';
 import { drawDesktop } from './desktop.js?v=meteor1';
@@ -10,7 +10,7 @@ import { drawTactile } from './tactile.js?v=p3i';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=six3';
-import { drawDialogue } from './dialogue.js?v=meteor3';
+import { drawDialogue } from './dialogue.js?v=meteor4';
 import { drawChoice } from './choice.js?v=meteor1';
 import { drawMessenger } from './messenger.js?v=meteor1';
 import { drawSystem } from './system.js?v=meteor1';
@@ -18,7 +18,7 @@ import { drawEnding } from './ending.js?v=meteor1';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js?v=meteor1';
 import { drawLetter } from './letter.js?v=meteor1';
-import { drawEffect } from './effect.js?v=meteor3';
+import { drawEffect } from './effect.js?v=meteor4';
 import { drawMood } from './mood.js?v=meteor1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=p3i';

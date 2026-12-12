@@ -91,9 +91,9 @@ function rockMaps(THREE, tools, craters) {
   const W = 384, H = 192;
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); return { c, g, img: g.createImageData(W, H) }; };
   const A = mk(), B = mk(), E = mk();
-  const rgb = (name) => tools.cssColor(cssVar(name)).slice(0, 3).map((x) => x * 255);
-  const base = rgb('--color-meteor-basalt'), lite = rgb('--color-meteor-basalt-light'), deep = rgb('--color-meteor-crater');
-  const grain = rgb('--color-meteor-grain'), lava = rgb('--color-meteor-lava'), hot = rgb('--color-meteor-ember-hot');
+  const tone = (name) => tools.cssColor(cssVar(name)).slice(0, 3).map((x) => x * 255);
+  const base = tone('--color-meteor-basalt'), lite = tone('--color-meteor-basalt-light'), deep = tone('--color-meteor-crater');
+  const grain = tone('--color-meteor-grain'), lava = tone('--color-meteor-lava'), hot = tone('--color-meteor-ember-hot');
   const { n, fbm } = noise3(Math.floor(rand(0, 999)));
   // 엄지자국(regmaglypts): 대기 마찰로 녹아 팬 얕은 홈들
   const dimples = Array.from({ length: 46 }, () => { const rho = rand(0.06, 0.16); return { d: randomDir(THREE), k: 1 / (1 - Math.cos(rho)), cos: Math.cos(rho * 1.2) }; });
