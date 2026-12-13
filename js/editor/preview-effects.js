@@ -1,4 +1,5 @@
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
+import { linkedPopupRoom } from '../engine/phone-arrivals.js?v=handoff1';
 
 /** Keep immediately preceding cues from this beat, without running prior choices or unrelated conditions. */
 export function previewBeat(blocks, index, replacement, force = false) {
@@ -18,6 +19,12 @@ export function previewBeat(blocks, index, replacement, force = false) {
     blocks: blocks.map((block, i) => i === index ? force ? { ...replacement, if: undefined } : replacement
       : force && i >= first && i < index && block.if ? { ...block, if: undefined } : block),
   };
+}
+
+// Keep the same immediate neighbor the reader uses, without overriding its condition.
+export function previewStopIndex(blocks, index) {
+  const next = blocks[index + 1];
+  return index + (next?.withPrevious || linkedPopupRoom(blocks[index], next) ? 2 : 1);
 }
 
 export function previewSettings(saved, reduceMotion, mute = saved.sfxMuted === true) {

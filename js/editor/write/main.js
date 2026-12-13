@@ -26,7 +26,7 @@ import { newGame } from '../../engine/player.js?v=live3';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
 import { createReader } from '../../reader/renderer.js?v=live3';
-import { previewSettings } from '../preview-effects.js?v=cinema1';
+import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=live3';
 import { openSheet } from '../../reader/screens.js';
@@ -60,7 +60,6 @@ import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=live3'
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=live3';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
-import { previewBeat } from '../preview-effects.js?v=cinema1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
 import { formatClass } from '../../reader/dom.js?v=authorstyle1';
@@ -1490,7 +1489,7 @@ function previewPane(activation) {
         const isolated = previewBeat(scene.blocks, index, block, true);
         // A branching block still needs its destinations; other blocks stop after their own beat.
         if (block.type !== 'choice' && !block.options?.some((entry) => entry.goto) && !block.success?.goto && !block.fail?.goto) {
-          const last = index + (scene.blocks[index + 1]?.withPrevious ? 2 : 1);
+          const last = previewStopIndex(scene.blocks, index);
           const endingId = 'writer-preview-stop';
           delete ready.meta.installmentMode; // single-effect preview must not flow to another episode
           ready.endings[endingId] = { title: '블록 미리보기 끝' };
