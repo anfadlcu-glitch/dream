@@ -81,15 +81,21 @@ export function drawLive(block, ctx) {
     el('div', { class: 'lv-chat-wrap' }, el('div', { class: 'lv-chat-head' }, el('span', { text: '채팅' }), el('small', { text: '실시간' })), pollBox, log, form));
   ctx.append(card);
 
+  function appendChatRow(row, { trim = false, own = false } = {}) {
+    const follow = own || log.scrollHeight - log.clientHeight - log.scrollTop <= 12;
+    log.append(row);
+    if (trim) while (log.children.length > MAX_ROWS) log.firstElementChild.remove();
+    // 지난 채팅을 읽는 중이면 새 줄이나 후원이 와도 스크롤을 빼앗지 않아요.
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+
   /** 채팅 한 줄 올리기 */
   function chat(from, text, kind = '') {
     const row = el('li', { class: `lv-row${kind ? ` ${kind}` : ''}${ctx.instant ? '' : ' in'}` },
       kind === 'mine' ? null : el('b', { class: `lv-nick lv-n${nickTone(from)}`, text: from }),
       kind === 'mine' ? el('b', { class: 'lv-nick lv-me', text: me }) : null,
       el('span', { class: 'lv-text', text }));
-    log.append(row);
-    while (log.children.length > MAX_ROWS) log.firstElementChild.remove();
-    log.scrollTop = log.scrollHeight;
+    appendChatRow(row, { trim: true, own: kind === 'mine' });
     return row;
   }
   function setScene(text) {
@@ -102,8 +108,7 @@ export function drawLive(block, ctx) {
     const row = el('li', { class: 'lv-row lv-donated' },
       svg(COIN, 'lv-ico lv-coin'),
       el('span', { class: 'lv-text' }, el('b', { text: `${ctx.text(it.from)}님 ${fmt(it.amount)}원 후원` }), it.text ? el('span', { text: ctx.text(it.text) }) : null));
-    log.append(row);
-    log.scrollTop = log.scrollHeight;
+    appendChatRow(row);
   }
   function donatePop(it) {
     const pop = el('div', { class: 'lv-donate' },
