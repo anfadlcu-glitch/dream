@@ -66,3 +66,17 @@ test('다른 갈래의 효과나 이전 장면의 소리는 끌어오지 않음'
   assert.equal(game.sceneId, 's2');
   assert.equal(step(ready, game).block.text, '그냥 텅 비었다.');
 });
+
+test('블록부터 미리보기는 말풍선 전체와 이어지는 블록을 유지한다', () => {
+  const raw = '이전 블록.\n\n[카톡: 해원]\n@해원: 왔어?\n@나: 지금 도착했어.\n\n이어서 나오는 지문.';
+  const { story } = parseStory(raw);
+  const ready = structuredClone(story);
+  const game = newGame(ready);
+  const sceneId = ready.start;
+  const index = ready.scenes[sceneId].blocks.findIndex((b) => b.type === 'messenger');
+  assert.ok(index > 0);
+  assert.ok(applyPreviewLocation(ready, game, { sceneId, index }));
+  const open = step(ready, game);
+  assert.deepEqual(open.block.messages.map((m) => m.text), ['왔어?', '지금 도착했어.']);
+  assert.equal(step(ready, open.game).block.text, '이어서 나오는 지문.');
+});
