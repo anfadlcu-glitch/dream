@@ -63,6 +63,7 @@ import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=bvv2';
 import { kakaoVisualFields } from './kakao-visual.js?v=kvv3';
 import { guildVisualFields } from './guild-visual.js?v=gvv1';
+import { dmVisualFields } from './dm-visual.js?v=dvv1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -846,7 +847,7 @@ function openBoardDetail(unit) {
     type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
-  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기' }[unit.type] ?? '';
+  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기' }[unit.type] ?? '';
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -858,7 +859,8 @@ function openBoardDetail(unit) {
     const liveUi = unit.type === 'live' && !unit.blocked ? liveVisualFields(unit.raw)
       : unit.type === 'board' && !unit.blocked ? boardVisualFields(unit.raw)
       : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw)
-      : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw) : null;
+      : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw)
+      : unit.type === 'dm' && !unit.blocked ? dmVisualFields(unit.raw) : null;
     if (liveUi) {
       value = liveUi.value;
       fields = [liveUi.node];

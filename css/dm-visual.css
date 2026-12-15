@@ -1,0 +1,72 @@
+/* [DM] 보며 고치기 (편집기 전용)
+ * DM 모양은 읽기 화면(css/reader.css)의 .b-dm / .dm-* / .sc-* 를 그대로 쓰고, 편집 표시만 더해요.
+ * 색은 모두 tokens.css (--color-app-*, --color-dm-*, --color-kvv-*, --color-lvv-edit-focus) */
+.sheet:has(.dvv) { max-height: 94dvh; padding-left: 6px; padding-right: 6px; }
+.sheet:has(.dvv) .sheet-head { padding-left: 10px; padding-right: 6px; }
+.sheet:has(.dvv) .wb-detail-actions, .sheet:has(.dvv) .form-error { margin-left: 8px; margin-right: 8px; }
+.dvv.b-dm { display: grid; min-width: 0; margin: 0; border: 0; border-radius: 14px; box-shadow: 0 0 0 1px var(--color-app-line); font-size: 13px; line-height: 1.45; }
+.dvv-btn { font: inherit; cursor: pointer; }
+.dvv-btn:focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 1px; }
+
+/* 블록 머리 */
+.dvv-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--color-app-soft); border-bottom: 1px solid var(--color-app-line); }
+.dvv-head-title { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; font-weight: 700; color: var(--color-app-muted); }
+/* 종이비행기 대신 단순한 말풍선 고리 */
+.dvv-head-icon { width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 50% 50% 50% 2px; }
+.dvv-head-btn { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--color-app-line); background: var(--color-app-bg); color: var(--color-app-text); font-size: 12px; }
+.dvv-head-btn.is-on { border-color: var(--color-lvv-edit-focus); color: var(--color-lvv-edit-focus); }
+.dvv-mono { font-family: ui-monospace, monospace; }
+
+/* 스타일 팝오버 */
+.dvv-pop { display: grid; gap: 8px; padding: 10px 12px; background: var(--color-app-soft); border-bottom: 1px solid var(--color-app-line); font-size: 12px; }
+.dvv-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dvv-pop-row > span:first-child { white-space: nowrap; }
+.dvv-pop-pills { display: inline-flex; gap: 4px; }
+.dvv-pill { min-height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--color-app-line); background: var(--color-app-bg); color: var(--color-app-text); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.dvv-pill.is-on { background: var(--color-app-text); border-color: var(--color-app-text); color: var(--color-app-bg); font-weight: 700; }
+.dvv-pop-hint { margin: 0; color: var(--color-app-muted); font-size: 11px; }
+
+/* 고칠 수 있는 글자: 연한 점선, 누르면 진하게 */
+.dvv-ed { outline: 1px dashed var(--color-kvv-edit); outline-offset: 1px; border-radius: 4px; min-width: 1.5em; cursor: text; }
+.dvv-ed:focus { outline: 1.5px solid var(--color-lvv-edit-focus); }
+.dvv-ed:empty::before { content: attr(data-ph); opacity: 0.55; }
+.dvv-bar .dm-who { min-width: 0; }
+.dvv-account { display: inline-block; }
+
+/* 말풍선 */
+.dvv-area { display: grid; gap: 10px; padding-bottom: 12px; }
+.dvv-list.sc-list { gap: 8px; }
+.dvv-item { border-radius: 12px; }
+.dvv-msg { display: grid; gap: 3px; }
+.dvv-who { justify-self: start; margin-left: 34px; padding: 0 3px; font-size: 11px; color: var(--color-app-muted); }
+.dvv-line { display: flex; align-items: center; gap: 6px; max-width: 86%; min-width: 0; }
+.dvv-row.mine .dvv-line { flex-direction: row-reverse; }
+.dvv-line .sc-wrap { max-width: 100%; min-width: 0; }
+.dvv-text.sc-bubble { border-radius: 20px; }
+.dvv-item.is-on .sc-bubble, .dvv-item.is-on .sc-photo { box-shadow: 0 0 0 2px var(--color-lvv-edit-focus); }
+.dvv-photo.sc-photo { width: 110px; height: 120px; }
+.dvv-photo .sc-photo-cap { display: inline-block; }
+.dvv-seen { display: flex; justify-content: flex-end; }
+
+/* 말풍선 옆 양옆 화살표 (상대 ↔ 나) */
+.dvv-swap { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--color-app-line); background: var(--color-app-soft); color: var(--color-app-text); cursor: pointer; opacity: 0.85; }
+.dvv-swap:focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 1px; }
+.dvv-swap-ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 말풍선을 눌렀을 때만: 어두운 미니 바 */
+.dvv-mini { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding: 7px; border-radius: 12px; background: var(--color-kvv-bar); }
+.dvv-chip { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 0; background: var(--color-kvv-bar-chip); color: var(--color-kvv-bar-text); font-size: 12px; white-space: nowrap; }
+.dvv-chip.is-on { background: var(--color-dm-mine); color: var(--color-dm-mine-text); font-weight: 700; }
+.dvv-del { min-width: 30px; background: var(--color-kvv-del); }
+.dvv-raw { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
+.dvv-raw-tag { flex-shrink: 0; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: var(--color-app-soft); color: var(--color-app-muted); font-size: 10px; }
+
+/* 아래: 가짜 입력창 + 추가 버튼 3개 */
+.dvv-fake.dm-input { margin-bottom: 0; }
+.dvv-adds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 12px; }
+.dvv-add { min-height: 36px; padding: 0 4px; border-radius: 999px; border: 1px dashed var(--color-kvv-edit); background: var(--color-dm-other); color: var(--color-app-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.dvv-add.is-mine { background: var(--color-dm-mine); color: var(--color-dm-mine-text); }
+.dvv-add.is-photo { background: var(--color-app-bg); }
+
+.sheet .dvv textarea.dvv-code { margin: 8px; width: calc(100% - 16px); min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px; }
