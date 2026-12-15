@@ -49,3 +49,12 @@ test('게시판 보며 고치기: 게시판 머리줄이 아니면 열지 않아
     for (const [, name] of src.matchAll(/var\((--color-[a-z0-9-]+)/g)) assert.match(tokens, new RegExp(`${name}:`), name);
   }
 });
+
+test('게시판 보며 고치기: 새로고침 탭만 눌러 보고 댓글을 안 넣으면 [새로고침]을 남기지 않아요', () => {
+  const raw = '[익명게시판: 숲]\n  제목: 글\n  익명1: 댓글';
+  const m = readBoardSource(raw);
+  m.pages.push({ marker: 'refresh', raw: '[새로고침]', auto: null, rows: [], virtual: true });
+  assert.equal(writeBoardSource(m), raw);
+  m.pages[1].rows.push({ kind: 'c', reply: false, pre: '', name: '익명2', tag: '', text: '새 댓글' });
+  assert.match(writeBoardSource(m), /\[새로고침\]\n {2}익명2: 새 댓글$/);
+});

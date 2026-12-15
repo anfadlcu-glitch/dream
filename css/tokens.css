@@ -1266,6 +1266,15 @@
   --color-lvv-edit-line: rgba(239, 68, 68, 0.4);
   --color-lvv-edit-focus: rgba(239, 68, 68, 0.85);
   --color-lvv-edit-soft: rgba(255, 255, 255, 0.16);
+  /* 게시판 보며 고치기 (편집기, 흰 게시글 위) */
+  --color-bvv-panel: #F7F8FA;
+  --color-bvv-edit: rgba(239, 68, 68, 0.32);
+  --color-bvv-red: #E11D48;
+  --color-bvv-red-soft: #FFF1F2;
+  --color-bvv-green: #16A34A;
+  --color-bvv-green-soft: #EAF8EF;
+  --color-bvv-green-line: rgba(22, 163, 74, 0.35);
+  --color-bvv-tab-shadow: rgba(0, 0, 0, 0.08);
   --color-lvv-tag-bg: rgba(255, 255, 255, 0.08);
   --color-lvv-pick-bg: rgba(169, 112, 255, 0.12);
   --color-live-nick-0: #ff7f7f;

@@ -84,6 +84,7 @@ export function writeBoardSource(m) {
   }
   if (m.compose) add('[댓글 쓰기]');
   m.pages.forEach((p, i) => {
+    if (/** @type {any} */ (p).virtual && !p.rows.some((r) => r.kind === 'raw' || clean(r.text, 1000).trim())) return;
     if (i > 0) add(p.marker === 'refresh' ? (p.auto !== null ? `[새로고침: 자동 ${secText(p.auto)}초]` : '[새로고침]') : p.raw);
     for (const r of p.rows) {
       if (r.kind === 'raw') { add(r.text); continue; }
@@ -160,7 +161,7 @@ export function boardVisualFields(raw) {
 
   function head() {
     return el('div', { class: 'bvv-head' },
-      el('span', { class: 'bvv-head-title', text: '게시판 블록' }),
+      el('span', { class: 'bvv-head-title' }, el('span', { class: 'bvv-head-icon', 'aria-hidden': 'true' }), model.head.word === '학교게시판' ? '학교게시판 블록' : '익명게시판 블록'),
       codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `bvv-head-btn${styleOpen ? ' is-on' : ''}`, '게시판 모양·독자 댓글 설정'),
       btn('{ }', toggleCode, `bvv-head-btn bvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
@@ -181,12 +182,13 @@ export function boardVisualFields(raw) {
       editable('span', getPost(key)[0] ?? '', label === '' ? key : `${label} 수`, (v) => { setPost(key, v); }, 'bvv-num', 12));
     const rawPost = model.post.filter((r) => r.kind === 'raw');
     return [
-      el('div', { class: 'bvv-board-head' }, editable('b', model.head.name, '게시판 이름', (v) => { model.head.name = v; }, 'bvv-board-name', 60)),
       el('div', { class: 'bvv-post' },
+        editable('span', model.head.name, '게시판 이름', (v) => { model.head.name = v; }, 'bvv-board-name', 60),
         editable('h4', getPost('제목')[0] ?? '', '글 제목', (v) => { setPost('제목', v); }, 'bvv-title', 200),
         el('div', { class: 'bvv-meta' },
           editable('span', getPost('작성자')[0] ?? '', '작성자', (v) => { setPost('작성자', v); }, 'bvv-author', 40),
-          meta('조회', '조회'), meta('공감', '공감')),
+          el('span', { class: 'bvv-dot', 'aria-hidden': 'true', text: '·' }), meta('조회', '조회'),
+          el('span', { class: 'bvv-dot', 'aria-hidden': 'true', text: '·' }), meta('공감', '공감')),
         editable('p', getPost('본문').join('\n'), '본문 (줄을 바꿔 여러 줄)', (v) => { setBody(v); }, 'bvv-body', 4000, true),
         ...rawPost.map((r) => el('p', { class: 'bvv-raw' }, el('span', { class: 'bvv-raw-tag', text: '원문' }),
           editable('span', /** @type {any} */ (r).text, '원문 줄', (v) => { /** @type {any} */ (r).text = v; }, '', 400)))),
@@ -196,9 +198,14 @@ export function boardVisualFields(raw) {
   function tabs() {
     const count = (p) => p.rows.filter((r) => r.kind === 'c').length;
     const label = (p, i) => i === 0 ? `초기 댓글 (${count(p)})` : p.marker === 'refresh' ? `${model.pages.length > 2 ? `새로고침 ${i}` : '새로고침 후'} (${count(p)})` : `원문 구간 (${count(p)})`;
-    return el('div', { class: 'bvv-tabs', role: 'tablist', 'aria-label': '댓글 구간' },
-      ...model.pages.map((p, i) => el('button', { type: 'button', role: 'tab', class: `bvv-tab${i === tab ? ' is-on' : ''}${i > 0 ? ' is-later' : ''}`, 'aria-selected': String(i === tab), text: label(p, i), onclick: () => { tab = i; picked = -1; draw(); } })),
-      btn('+ 새로고침', () => { model.pages.push({ marker: 'refresh', raw: '[새로고침]', auto: null, rows: [] }); tab = model.pages.length - 1; picked = -1; draw(); }, 'bvv-tab bvv-tab-add', '새로고침 구간 추가'));
+    const tabBtn = (text, i) => el('button', { type: 'button', role: 'tab', class: `bvv-tab${i === tab ? ' is-on' : ''}${i > 0 ? ' is-later' : ''}`, 'aria-selected': String(i === tab), onclick: () => {
+      // 새로고침 구간이 없으면 탭을 누를 때 빈 구간을 만들어요 (댓글을 안 넣으면 글에 남기지 않음)
+      if (i >= model.pages.length) model.pages.push({ marker: 'refresh', raw: '[새로고침]', auto: null, rows: [], virtual: true });
+      tab = i; picked = -1; draw();
+    } }, i > 0 ? el('span', { class: 'bvv-refresh-icon', 'aria-hidden': 'true' }) : null, text);
+    return el('div', { class: `bvv-tabs${model.pages.length > 2 ? ' is-many' : ''}`, role: 'tablist', 'aria-label': '댓글 구간' },
+      ...model.pages.map((p, i) => tabBtn(label(p, i), i)),
+      model.pages.length === 1 ? tabBtn('새로고침 후 (0)', 1) : null);
   }
   function pageBar(p) {
     if (tab === 0 || p.marker !== 'refresh') return null;
@@ -210,6 +217,7 @@ export function boardVisualFields(raw) {
       p.auto !== null ? el('span', { class: 'bvv-step' },
         btn('−', () => set(Math.max(0.5, Math.round((p.auto - 0.5) * 10) / 10)), 'bvv-tiny', '자동 시간 줄이기'),
         btn('+', () => set(Math.min(60, Math.round((p.auto + 0.5) * 10) / 10)), 'bvv-tiny', '자동 시간 늘리기')) : null,
+      tab === model.pages.length - 1 ? btn('+ 다음 새로고침', () => { model.pages.push({ marker: 'refresh', raw: '[새로고침]', auto: null, rows: [], virtual: true }); tab = model.pages.length - 1; picked = -1; draw(); }, 'bvv-text-btn bvv-green', '새로고침 구간 하나 더') : null,
       btn('구간 삭제', () => {
         const [gone] = model.pages.splice(tab, 1);
         model.pages[tab - 1].rows.push(...gone.rows);
