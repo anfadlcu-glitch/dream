@@ -6,7 +6,7 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, fold, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=pbs1';
+import { checkStory } from '../../engine/check.js?v=dv2';
 import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
