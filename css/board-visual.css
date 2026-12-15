@@ -94,3 +94,24 @@
 .bvv-add.is-later { border-color: var(--color-bvv-green-line); background: var(--color-bvv-green-soft); color: var(--color-bvv-green); }
 
 .sheet .bvv textarea.bvv-code { margin: 8px; width: calc(100% - 16px); min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px; }
+
+/* ⏱ 댓글이 올라오는 때 (모든 모양) */
+.bvv-ico { width: 14px; height: 14px; }
+.bvv-clock-btn { display: inline-flex; align-items: center; gap: 4px; }
+.bvv-clock-btn.is-on { color: var(--color-bvv-red); font-weight: 700; }
+.bvv-time { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 4px 2px; }
+.bvv-time-val { align-self: center; padding: 0 4px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bvv-delay-badge { flex-shrink: 0; white-space: nowrap; padding: 0 7px; border-radius: 999px; background: var(--color-bvv-red-soft); color: var(--color-bvv-red); font-size: 10px; font-weight: 700; line-height: 18px; }
+
+/* 직장인형: 읽기 화면과 같은 칸(css/board-blind.css)에 편집 표시만 더해요 */
+.bvv-comments.blind-list { gap: 0; background: var(--color-blind-bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--color-blind-line); }
+.blind-list .bvv-c.blind-comment { padding: 14px 16px; border-radius: 0; }
+.blind-list .bvv-c.blind-reply { margin-left: 0; padding: 12px 16px 12px 32px; border-radius: 0; }
+.blind-list .bvv-c.is-reply::before { content: none; }
+.blind-list .bvv-c.is-on { background: var(--color-bvv-red-soft); box-shadow: inset 2px 0 0 var(--color-lvv-edit-focus); }
+.blind-list .blind-meta .bvv-ed { display: inline-block; padding: 0 2px; }
+.blind-list .blind-body.bvv-c-text { margin: 5px 0 9px; padding: 2px 3px; font-size: 13px; line-height: 1.5; color: var(--color-blind-text); }
+.blind-list .bvv-blind-num { display: inline-block; min-width: 1.4em; padding: 0 2px; }
+.blind-list .bvv-empty { padding: 14px 16px; }
+.bvv-company-btn { color: var(--color-blind-company); font-weight: 700; }
+.bvv-company-btn.is-gray { color: var(--color-blind-company-gray); }

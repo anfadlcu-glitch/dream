@@ -1020,6 +1020,17 @@
   --color-look-et-yellow: #E5A800;
   --color-look-et-avatar: #E3E3E3;
   --color-look-et-avatar-ink: #FFFFFF;
+  /* 직장인 익명 게시판 모양 (blind): 흰 바탕, 민트 소속, 회색 대댓글 */
+  --color-blind-bg: #ffffff;
+  --color-blind-line: #f0f1f3;
+  --color-blind-reply-bg: #f8f9fa;
+  --color-blind-reply-line: #eef0f2;
+  --color-blind-company: #4d8c8f;
+  --color-blind-company-gray: #7b838e;
+  --color-blind-dot: #c2c8d0;
+  --color-blind-nick: #8b95a1;
+  --color-blind-text: #191f28;
+  --color-blind-more: #adb5bd;
   --color-look-et-soft: #F8F8F8;
   --color-board-accent: #5141CF;
   --color-board-school-head: #1F3A5F;

@@ -10,6 +10,12 @@ The five optional Korean webfonts are served by DREAM, not a third-party CDN. Ea
 | 말랑 둥근 | Dream Beads | [Jua](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/jua) by The Jua Project Authors | [LICENSE](../css/fonts/jua/LICENSE) |
 | 낙서 손글씨 | Dream Scribble | [Gaegu](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gaegu) by The Gaegu Project Authors | [LICENSE](../css/fonts/gaegu/LICENSE) |
 
+## Screen block font
+
+| Where | Webfont family | Original family and pinned source | Shipped license |
+| --- | --- | --- | --- |
+| 익명게시판 직장인형 (`css/board-blind.css`) | Pretendard (Regular·Medium·SemiBold) | [Pretendard v1.3.9](https://github.com/orioncactus/pretendard) by Kil Hyung-jin. The files are the author's own published KS X 1001 subset WOFF2 builds (npm `pretendard@1.3.9`, `dist/web/static/woff2-subset/`), unmodified, so they keep the reserved name. | [LICENSE](../css/fonts/pretendard/LICENSE) |
+
 These license permissions allow commercial reading and bundling/redistribution subject to the OFL, not selling a font by itself. The native reading settings, artwork, and manuscripts are not relicensed by the fonts. No endorsement by the original designers is implied.
 
 ## Building the web assets
