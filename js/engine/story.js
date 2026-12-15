@@ -1,3 +1,4 @@
+import { normalizeDiscordVoice } from './discord-voice.js';
 import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';
 import { cleanTicketColors } from './ticket.js';
 import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';
@@ -58,7 +59,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 게임 방송: 방송 화면 + 실시간 채팅 (후원·투표·독자 채팅)
   'live',
   // 서버 채팅방 (디코 느낌): 프사·이름 묶음, 입력 중, 답장·멘션, 반응, 독자 메시지
-  'guild',
+  'guild', 'discord_voice',
   // 21버전: 3D 자유 종이 보드 (안내문·포스트잇을 하나로)
   'paperboard',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
@@ -864,7 +865,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard', 'discord_voice'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -1187,6 +1188,7 @@ function normalizeScreen(b) {
     b.title = str(b.title, 100);
     b.lines = (Array.isArray(b.lines) ? b.lines : []).filter((s) => typeof s === 'string').slice(0, L.lines).map((s) => str(s, 300));
   }
+  if (b.type === 'discord_voice') normalizeDiscordVoice(b);
   if (b.type === 'guild') {
     const G = GUILD_LIMITS;
     b.server = str(b.server, G.server);

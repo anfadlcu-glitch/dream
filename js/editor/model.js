@@ -1,3 +1,4 @@
+import { defaultDiscordVoice } from '../engine/discord-voice.js';
 /**
  * 에디터 데이터 도우미 (화면 없음 → 테스트 가능)
  *
@@ -6,7 +7,7 @@
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=pbs1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=dv1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';
@@ -60,6 +61,7 @@ export const BLOCK_LABELS = {
   story: { icon: '⭕', label: '스토리' },
   delivery: { icon: '🛵', label: '배달' },
   live: { icon: '▶', label: '게임 방송' },
+  discord_voice: { icon: '🎧', label: '디코 음성통화' },
   guild: { icon: '#', label: '서버 채팅' },
   poster: { icon: '📄', label: '안내문·벽보' },
   paperboard: { icon: '📌', label: '3D 종이' },
@@ -282,6 +284,7 @@ export function newBlock(type, story) {
     case 'dm': return { type, account: '', messages: [{ from: firstChar || 'me', text: '' }] };
     case 'story': return { type, account: '', slides: [{ backdrop: 'night' }] };
     case 'delivery': return { type, store: '', items: [{ name: '', qty: 1, price: 0 }], fee: 0, step: 0 };
+    case 'discord_voice': return defaultDiscordVoice();
     case 'guild': return { type, server: '', channel: '일반', items: [{ from: '익명', text: '' }] };
     case 'live': return { type, channel: '', title: '', game: '', viewers: 0, mood: 'fun', items: [{ from: '시청자', text: '' }] };
     case 'memory': return { type, effects: [] };
