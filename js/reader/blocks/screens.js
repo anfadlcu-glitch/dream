@@ -17,7 +17,7 @@ import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
 import { bakeLayer } from '../gl/paper3d-b.js?v=p3i';
-import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=gvv1';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=blind3';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {
@@ -36,6 +36,7 @@ const icon = (paths, size = 18) => {
 };
 const REFRESH_ICON = ['M20 11a8 8 0 1 0-2.3 5.7', 'M20 4v7h-7'];
 const PERSON_ICON = ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'];
+const CLOCK_ICON = ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7.5V12l3 1.8'];
 const LOOK_ICONS = {
   back: ['M15 5l-7 7 7 7'],
   heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
@@ -53,6 +54,8 @@ export function drawBoard(block, ctx) {
   const community = style === 'talk' || style === 'fan';
   // 커뮤니티 모양 (익명게시판만): qoo 목록형 · instiz 익인 · everytime 앱
   const look = style === 'anon' && Object.hasOwn(BOARD_LOOK_LABELS, block.look) ? block.look : '';
+  // blind: 직장인 익명 게시판 모양 (소속 · 닉네임 / 본문 / 날짜 · 좋아요 · 대댓글)
+  const blind = look === 'blind';
   let topNo = 0;
   const viewsLabel = () => (block.views !== undefined ? `${look === 'qoo' ? '조회 수' : '조회'} ${views.toLocaleString('ko-KR')}` : '');
   const compose = block.compose === true;
@@ -62,7 +65,7 @@ export function drawBoard(block, ctx) {
   const gated = pages.findIndex((p, i) => i > 0 && p.afterPost);
   let shown = ctx.instant ? (gated < 0 ? pages.length : gated) : 1;
   let views = block.views ?? (school ? 120 : 0);
-  let count = 0, posted = false, timer = 0;
+  let count = 0, posted = false, timer = 0, revealing = false;
   let replyTo = null, latest = null;
   const anchors = new Map();
   const list = el('ul', { class: 'bd-comments' });
@@ -94,11 +97,35 @@ export function drawBoard(block, ctx) {
     clearTarget.hidden = !next;
     input.focus();
   };
+  /** 직장인 익명 모양 댓글 한 개: 소속 · 닉네임 / 본문 / 날짜 · 좋아요 · 대댓글 ··· */
+  const blindEntry = (c, name, nested, fresh, options, counter) => {
+    const parts = c.me || c.op ? [name] : String(c.name ?? '').split(/\s*[·•]\s*/).filter(Boolean);
+    const company = parts.length > 1 ? ctx.text(parts[0]) : '';
+    const nick = parts.length > 1 ? ctx.text(parts.slice(1).join(' · ')) : (c.me || c.op ? name : ctx.text(parts[0] ?? ''));
+    const reply = nested || c.reply;
+    const date = c.date ? ctx.text(c.date) : fresh ? '방금' : '';
+    counter.el = reply ? null : el('span', { text: '대댓글' });
+    return el('li', { tabindex: fresh && threaded ? '-1' : undefined, class: `bd-c ${reply ? 'blind-reply reply' : 'blind-comment'}${c.me ? ' me' : ''}${c.deleted ? ' deleted' : ''}${fresh && !ctx.reduceMotion ? ' new' : ''}` },
+      el('div', { class: 'blind-meta' },
+        company ? el('span', { class: `blind-company${c.gray ? ' is-gray' : ''}`, text: company }) : null,
+        company ? el('span', { class: 'blind-dot', 'aria-hidden': 'true', text: '·' }) : null,
+        el('span', { class: 'blind-nick', text: nick })),
+      el('p', { class: 'blind-body', text: c.deleted ? '삭제된 댓글입니다.' : options.literal ? c.text : ctx.text(c.text) }),
+      el('div', { class: 'blind-actions' },
+        el('span', { class: 'blind-actions-left' },
+          date ? el('span', { class: 'blind-action-item' }, icon(CLOCK_ICON, 15), date) : null,
+          el('span', { class: 'blind-action-item', 'aria-label': `좋아요 ${c.likes ?? 0}` }, icon(LOOK_ICONS.heart, 15), `${c.likes ?? 0}`),
+          counter.el ? (compose && !c.deleted && !options.literal
+            ? el('button', { type: 'button', class: 'blind-action-item blind-reply-btn', 'aria-label': `${nick}에게 대댓글` }, icon(LOOK_ICONS.bubble, 15), counter.el)
+            : el('span', { class: 'blind-action-item' }, icon(LOOK_ICONS.bubble, 15), counter.el)) : null),
+        el('span', { class: 'blind-more', 'aria-hidden': 'true', text: '···' })));
+  };
   const appendComment = (c, fresh, options = {}) => {
     const parent = options.target || (c.parent ? anchors.get(c.parent) : null) || (c.reply ? latest : null);
     const nested = Boolean(threaded && (parent || c.reply));
     const name = commentName(c);
-    const entry = el('li', { tabindex: fresh && threaded ? '-1' : undefined, class: `bd-c${nested || c.reply ? ' reply' : ''}${c.op ? ' op' : ''}${c.me ? ' me' : ''}${c.deleted ? ' deleted' : ''}${fresh && !ctx.reduceMotion ? ' new' : ''}` },
+    const counter = { n: 0, el: /** @type {HTMLElement | null} */ (null) };
+    const entry = blind ? blindEntry(c, name, nested, fresh, options, counter) : el('li', { tabindex: fresh && threaded ? '-1' : undefined, class: `bd-c${nested || c.reply ? ' reply' : ''}${c.op ? ' op' : ''}${c.me ? ' me' : ''}${c.deleted ? ' deleted' : ''}${fresh && !ctx.reduceMotion ? ' new' : ''}` },
       el('div', { class: 'bd-c-head' },
         look === 'everytime' ? el('span', { class: 'bd-c-avatar', 'aria-hidden': 'true' }, icon(PERSON_ICON, 14)) : null,
         look && look !== 'everytime' && !(nested || c.reply) ? el('span', { class: 'bd-c-no', text: `${++topNo}` }) : null,
@@ -114,11 +141,13 @@ export function drawBoard(block, ctx) {
       }
       thread.replies.append(entry);
     } else list.append(entry);
-    const anchor = { name, thread };
+    const anchor = { name, thread, counter };
+    if (blind && parent && threaded && parent.counter?.el) parent.counter.el.textContent = String(++parent.counter.n);
     if (!c.reply && !options.target && !options.literal) latest = anchor;
     if (options.literal && !anchors.has('reader')) anchors.set('reader', anchor);
     if (c.id && c.id !== 'reader' && !anchors.has(c.id)) anchors.set(c.id, anchor);
-    if (compose && !c.deleted && !options.literal) {
+    if (blind && counter.el && compose && !c.deleted && !options.literal) counter.el.closest('button')?.addEventListener('click', () => target(anchor));
+    if (compose && !c.deleted && !options.literal && !blind) {
       entry.querySelector('.bd-c-head').append(el('button', {
         class: 'bd-reply-link', type: 'button', 'aria-label': `${name}에게 답글`, text: '답글', onclick: () => target(anchor),
       }));
@@ -131,7 +160,24 @@ export function drawBoard(block, ctx) {
     viewText.textContent = look ? viewsLabel() : school || block.views !== undefined ? `조회 ${views.toLocaleString('ko-KR')}` : '';
   };
 
-  for (const page of pages.slice(0, shown)) for (const c of page.comments ?? []) appendComment(c, false);
+  /** 댓글을 차례로 붙여요. [2초 뒤]가 있는 댓글은 앞 댓글이 뜨고 그만큼 기다렸다가 올라와요 */
+  const addComments = async (comments, fresh) => {
+    const entries = [];
+    for (const c of comments) {
+      if (c.delay && !ctx.instant) {
+        await ctx.wait(c.delay);
+        if (!section.isConnected) return entries;
+        fresh = true;
+      }
+      entries.push(appendComment(c, fresh));
+      refreshCounts();
+      if (c.delay && !ctx.instant && !compose && !community) ctx.scroll();
+    }
+    return entries;
+  };
+  const initial = pages.slice(0, shown).flatMap((p) => p.comments ?? []);
+  const instantFirst = initial.findIndex((c) => c.delay && !ctx.instant);
+  for (const c of instantFirst < 0 ? initial : initial.slice(0, instantFirst)) appendComment(c, false);
   refreshCounts();
 
   const scheduleAuto = () => {
@@ -142,7 +188,7 @@ export function drawBoard(block, ctx) {
   };
   const reveal = () => {
     clearTimeout(timer);
-    if (!section.isConnected) return;
+    if (!section.isConnected || revealing) return;
     const page = pages[shown];
     if (!page || (page.afterPost && !posted)) {
       if (!page) { views += 1; refreshCounts(); }
@@ -151,7 +197,9 @@ export function drawBoard(block, ctx) {
     }
     shown++;
     views += 1 + Math.floor(Math.random() * 3);
-    const entries = (page.comments ?? []).map((c) => appendComment(c, true));
+    const delayed = (page.comments ?? []).findIndex((c) => c.delay && !ctx.instant);
+    const now = delayed < 0 ? page.comments ?? [] : (page.comments ?? []).slice(0, delayed);
+    const entries = now.map((c) => appendComment(c, true));
     if (threaded && entries.length) {
       firstNew = entries[0];
       jump.hidden = false;
@@ -159,7 +207,15 @@ export function drawBoard(block, ctx) {
     status.textContent = `새 댓글 ${page.comments?.length ?? 0}개`;
     refreshCounts();
     if (!compose && !community) ctx.scroll();
-    scheduleAuto();
+    if (delayed < 0) scheduleAuto();
+    else {
+      revealing = true;
+      addComments((page.comments ?? []).slice(delayed), true).then((more) => {
+        revealing = false;
+        if (threaded && !firstNew && more.length) { firstNew = more[0]; jump.hidden = false; }
+        if (section.isConnected) scheduleAuto();
+      });
+    }
   };
 
   const form = compose ? el('form', { class: 'bd-compose', onsubmit: (event) => {
@@ -185,7 +241,7 @@ export function drawBoard(block, ctx) {
   const displayName = ctx.text(block.name || BOARD_STYLE_LABELS[style]);
   const head = school
     ? el('div', { class: 'bd-head' }, icon(['M3 10l9-6 9 6', 'M5 10v9h14v-9', 'M10 19v-5h4v5']), el('b', { text: displayName }))
-    : look === 'everytime'
+    : look === 'everytime' || blind
       ? el('div', { class: 'bd-head' }, icon(LOOK_ICONS.back, 20), el('b', { text: displayName }), el('span', { class: 'bd-head-space', 'aria-hidden': 'true' }))
       : look
         ? el('div', { class: 'bd-head' }, el('b', { text: displayName }), el('span', { text: look === 'qoo' ? '전체 글' : '익명' }))
@@ -215,6 +271,15 @@ export function drawBoard(block, ctx) {
         el('span', { class: 'bd-m-scrap' }, icon(LOOK_ICONS.star, 14), '0')),
       el('div', { class: 'bd-actions', 'aria-hidden': 'true' }, el('span', {}, icon(LOOK_ICONS.thumb, 14), '공감'), el('span', {}, icon(LOOK_ICONS.star, 14), '스크랩')),
     )
+    : blind ? el('article', { class: 'bd-post' },
+      category ? el('span', { class: 'bd-category', text: category }) : null,
+      titleText ? el('h3', { class: 'bd-title', text: titleText }) : null,
+      el('div', { class: 'blind-meta' }, el('span', { class: 'blind-nick', text: block.author ? ctx.text(block.author) : '익명' }), el('span', { class: 'blind-dot', 'aria-hidden': 'true', text: '·' }), viewText),
+      block.body ? el('p', { class: 'bd-body', text: ctx.text(block.body) }) : null,
+      el('div', { class: 'blind-actions' }, el('span', { class: 'blind-actions-left' },
+        el('span', { class: 'blind-action-item' }, icon(LOOK_ICONS.heart, 15), `${block.likes ?? 0}`),
+        el('span', { class: 'blind-action-item' }, icon(LOOK_ICONS.bubble, 15), countText))),
+    )
     : el('article', { class: 'bd-post' },
       el('h3', { class: 'bd-title' }, category ? el('span', { class: 'bd-category', text: category }) : null, titleText),
       el('div', { class: 'bd-meta' }, el('span', { class: 'bd-m-author', text: '익명' }), el('span', { text: '방금' }), viewText),
@@ -230,7 +295,10 @@ export function drawBoard(block, ctx) {
     refresh || compose ? el('div', { class: 'bd-foot' }, refresh, status, jump) : null,
   );
   ctx.append(section);
-  if (!ctx.instant) scheduleAuto();
+  if (instantFirst >= 0) {
+    revealing = true;
+    addComments(initial.slice(instantFirst), false).then(() => { revealing = false; if (section.isConnected) scheduleAuto(); });
+  } else if (!ctx.instant) scheduleAuto();
   ctx.onDispose?.(() => clearTimeout(timer));
 }
 

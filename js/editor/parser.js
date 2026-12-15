@@ -134,7 +134,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=gvv1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=blind3';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -149,7 +149,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=gvv1';
+import { hashAnswer } from '../engine/player.js?v=blind3';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -279,6 +279,28 @@ export const POSTIT_COLOR_WORDS = { 노랑: 'yellow', 분홍: 'pink', 하늘: 's
 /** 스토리 배경 그림: 사진 설명에 이 낱말이 있으면 그 배경 (배경: 낱말 로 직접 골라도 됨) */
 export const STORY_BACKDROP_WORDS = { 비: 'rain', 밤: 'night', 노을: 'dusk', 바다: 'sea', 눈: 'snow', 카페: 'cafe', 커피: 'cafe', 꽃: 'bloom', 벚꽃: 'bloom' };
 /** 중고거래 상태 낱말 */
+/**
+ * 게시판 댓글 줄 앞 [01.19 · 좋아요 122 · 2초 뒤 · 회색] → { date, likes, delay(ms), gray }
+ * 낱말이 하나라도 아니면 null (그 대괄호는 댓글 설정이 아니에요)
+ * @param {string} inside 대괄호 안 글
+ */
+export function readBoardCommentMeta(inside) {
+  const parts = inside.split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  /** @type {{ date?: string, likes?: number, delay?: number, gray?: true }} */
+  const out = {};
+  for (const p of parts) {
+    const likes = p.match(/^(?:좋아요|공감|♡)\s*(\d{1,7})$/);
+    const wait = p.match(/^(\d+(?:\.\d+)?)\s*초(?:\s*(?:뒤|후))?$/);
+    if (likes && out.likes === undefined) out.likes = Number(likes[1]);
+    else if (wait && out.delay === undefined && Number(wait[1]) >= 0.1 && Number(wait[1]) <= 60) out.delay = Math.round(Number(wait[1]) * 1000);
+    else if (p === '회색' && !out.gray) out.gray = true;
+    else if (out.date === undefined && /^(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,2})?|방금|어제|\d{1,3}\s*(?:분|시간|일)\s*전)$/.test(p)) out.date = p;
+    else return null;
+  }
+  return out;
+}
+
 export const MARKET_STATUS_WORDS = { 판매중: 'selling', 예약중: 'reserved', 거래완료: 'sold' };
 /** "9,500원" → 9500 */
 const won = (s) => Number(String(s ?? '').replace(/[^\d]/g, '')) || 0;
@@ -2559,10 +2581,26 @@ export function parseStory(source, options = {}) {
       block.messages.push(photo ? { from, photo: (photo[1] ?? '').trim() || '사진' } : { from, text: at[2] });
       return;
     }
-    const kv = t.match(/^([^:：]{1,24})[:：]\s?(.*)$/);
+    // 게시판 댓글: 줄 앞 [01.19 · 좋아요 122 · 2초 뒤 · 회색] / "> 다음 줄"은 바로 위 댓글에 줄을 바꿔 이어 붙어요
+    let commentMeta = null;
+    if (block.type === 'board') {
+      const more = t.match(/^>\s?(.*)$/);
+      if (more) {
+        const last = block.pages[block.pages.length - 1].comments.at(-1);
+        if (!last || last.deleted) return warn(line, '"> 다음 줄"은 댓글 바로 아래에 써요.');
+        last.text = `${last.text}\n${more[1].trim()}`;
+        return;
+      }
+      const lead = t.match(/^\[([^\]]+)\]\s*(\S.*)$/);
+      const meta = lead ? readBoardCommentMeta(lead[1]) : null;
+      if (meta) { commentMeta = meta; t = lead[2]; }
+    }
+    // 게시판 댓글은 '소속 · 닉네임'이 길 수 있어 45자까지
+    const kv = t.match(block.type === 'board' ? /^([^:：]{1,45})[:：]\s?(.*)$/ : /^([^:：]{1,24})[:：]\s?(.*)$/);
     if (!kv) return warn(line, '화면 줄은 "제목: 내용"처럼 써 주세요.');
     const key = kv[1].trim();
     const value = kv[2].trim();
+    if (commentMeta && ['제목', '본문', '작성자', '말머리', '모양', '공감', '조회'].includes(key)) warn(line, '[날짜 · 좋아요 · 초] 같은 댓글 설정은 댓글 줄 앞에만 써요.');
     if (block.type === 'board') {
       if (key === '제목') block.title = value;
       else if (key === '본문') block.body = block.body ? `${block.body}\n${value}` : value;
@@ -2587,6 +2625,7 @@ export function parseStory(source, options = {}) {
         if (name === '글쓴이' || name === '작성자') c.op = true;
         if (name === '나') c.me = true;
         if (/^[（(]\s*삭제된 댓글입니다\.?\s*[)）]$/.test(value)) { c.deleted = true; c.text = ''; }
+        if (commentMeta) Object.assign(c, commentMeta);
         block.pages[block.pages.length - 1].comments.push(c);
       }
     } else if (block.type === 'market') {

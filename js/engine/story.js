@@ -104,8 +104,8 @@ export const TEARY_BLINKS = Object.freeze([1, 5]);
 export const BOARD_STYLE_LABELS = { anon: '익명게시판', school: '학교게시판', talk: '커뮤 토크', fan: '팬 라운지' };
 export const BOARD_STYLES = Object.keys(BOARD_STYLE_LABELS);
 /** 익명게시판 모양: 실제 커뮤니티 화면 느낌 (로고·상표 그림은 없이 배치·색만) */
-export const BOARD_LOOK_LABELS = { qoo: '더쿠', instiz: '인스티즈', everytime: '에브리타임' };
-export const BOARD_LOOK_WORDS = { 더쿠: 'qoo', 인스티즈: 'instiz', 인티: 'instiz', 에브리타임: 'everytime', 에타: 'everytime', 익명게시판: '', 기본: '' };
+export const BOARD_LOOK_LABELS = { qoo: '더쿠', instiz: '인스티즈', everytime: '에브리타임', blind: '직장인 익명' };
+export const BOARD_LOOK_WORDS = { 더쿠: 'qoo', 인스티즈: 'instiz', 인티: 'instiz', 에브리타임: 'everytime', 에타: 'everytime', 블라인드: 'blind', 직장인: 'blind', 익명게시판: '', 기본: '' };
 export const BOARD_COMMENT_LENGTH = 300;
 /** 포스트잇 색 */
 /** 스토리 배경 그림 (사진을 올리는 대신 정해진 그림) */
@@ -1118,7 +1118,11 @@ function normalizeScreen(b) {
     b.pages = list(b.pages, L.pages).map((p, i) => {
       const page = { comments: list(p.comments, L.comments).map((c) => {
         const out = { name: str(c.name, 40), text: str(c.text, 1000) };
-        for (const k of ['reply', 'op', 'me', 'deleted']) if (c[k] === true) out[k] = true;
+        for (const k of ['reply', 'op', 'me', 'deleted', 'gray']) if (c[k] === true) out[k] = true;
+        // 댓글 줄 앞 [01.19 · 좋아요 122 · 2초 뒤 · 회색]: 날짜·좋아요·앞 댓글에서 기다리는 시간
+        if (c.date !== undefined && str(c.date, 12).trim()) out.date = str(c.date, 12).trim();
+        if (c.likes !== undefined) out.likes = clampInt(c.likes, 0, 9999999, 0);
+        if (c.delay !== undefined) out.delay = clampInt(c.delay, 100, 60000, 1000);
         for (const k of ['id', 'parent']) {
           if (typeof c[k] === 'string' && /^[a-z0-9_-]{1,24}$/i.test(c[k])) out[k] = c[k];
         }

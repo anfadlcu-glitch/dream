@@ -13,18 +13,34 @@
  * 모르는 줄은 건드리지 않고 '원문' 줄로 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
+import { readBoardCommentMeta } from '../parser.js?v=blind3';
 
 const HEAD = /^(\s*)\[(익명게시판|학교게시판|커뮤게시판|팬게시판)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const POST_KEYS = ['제목', '본문', '작성자', '말머리', '모양', '공감', '조회'];
-const LOOKS = [['', '기본'], ['더쿠', '목록형'], ['인스티즈', '익인형'], ['에타', '앱형']];
-const LOOK_WORDS = ['더쿠', '인스티즈', '인티', '에브리타임', '에타', '익명게시판', '기본'];
+const LOOKS = [['', '기본'], ['더쿠', '목록형'], ['인스티즈', '익인형'], ['에타', '앱형'], ['블라인드', '직장인형']];
+const LOOK_WORDS = ['더쿠', '인스티즈', '인티', '에브리타임', '에타', '블라인드', '직장인', '익명게시판', '기본'];
 const REFRESH = /^\[새로고침(?:\s*:\s*자동\s*(\d+(?:\.\d+)?)\s*초?)?\]$/;
 const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
 const secText = (n) => String(Math.round(n * 10) / 10);
+const metaKey = (x) => JSON.stringify([x.date, x.likes, x.delay, x.gray]);
+/** 댓글 설정 → 줄 앞 글 (고치지 않았으면 원래 글 그대로) */
+function metaText(meta) {
+  if (!meta) return '';
+  if (meta.raw && metaKey(meta) === meta.orig) return meta.raw;
+  const date = clean(meta.date, 12).replace(/[[\]·•]/g, '').trim();
+  const parts = [
+    readBoardCommentMeta(date) ? date : '',
+    meta.likes !== null && Number.isFinite(meta.likes) ? `좋아요 ${Math.min(9999999, Math.max(0, Math.round(meta.likes)))}` : '',
+    meta.delay !== null ? `${secText(Math.min(60, Math.max(0.1, meta.delay)))}초 뒤` : '',
+    meta.gray ? '회색' : '',
+  ].filter(Boolean);
+  return parts.length ? `[${parts.join(' · ')}]` : '';
+}
 
 /**
  * @typedef {{ kind: 'post', key: string, value: string } | { kind: 'raw', text: string }} PostRow
- * @typedef {{ kind: 'c', reply: boolean, pre: string, name: string, tag: string, text: string } | { kind: 'raw', text: string }} CommentRow
+ * @typedef {{ date: string, likes: number|null, delay: number|null, gray: boolean, raw: string, orig: string }} CommentMeta 줄 앞 [01.19 · 좋아요 122 · 2초 뒤 · 회색] (delay는 초)
+ * @typedef {{ kind: 'c', reply: boolean, pre: string, name: string, tag: string, text: string, meta?: CommentMeta | null } | { kind: 'raw', text: string }} CommentRow
  * @typedef {{ marker: 'refresh' | 'raw', raw: string, auto: number|null, rows: CommentRow[] }} Page
  * @typedef {{ nl: string, indent: string, head: { indent: string, word: string, name: string, rest: string[] },
  *   compose: boolean, post: PostRow[], pages: Page[] }} BoardModel
@@ -53,8 +69,15 @@ export function readBoardSource(raw) {
       m.pages.push(refresh ? { marker: 'refresh', raw: t, auto: refresh[1] ? Number(refresh[1]) : null, rows: [] } : { marker: 'raw', raw: t, auto: null, rows: [] });
       continue;
     }
-    const kv = t.match(/^([^:：]{1,24})[:：]\s?(.*)$/);
-    if (!kv) { (inComments ? page.rows : m.post).push({ kind: 'raw', text: t }); continue; }
+    // > 다음 줄: 바로 위 댓글에 줄을 바꿔 이어 붙어요
+    const more = t.match(/^>\s?(.*)$/);
+    const lastRow = page.rows[page.rows.length - 1];
+    if (more && lastRow?.kind === 'c') { lastRow.text += `\n${more[1].trim()}`; continue; }
+    const lead = t.match(/^\[([^\]]+)\]\s*(\S.*)$/);
+    const found = lead ? readBoardCommentMeta(lead[1]) : null;
+    const rest = found ? lead[2] : t;
+    const kv = rest.match(/^([^:：]{1,45})[:：]\s?(.*)$/);
+    if (!kv || (found && POST_KEYS.includes(kv[1].trim()))) { (inComments ? page.rows : m.post).push({ kind: 'raw', text: t }); continue; }
     const key = kv[1].trim();
     if (POST_KEYS.includes(key)) {
       if (inComments) page.rows.push({ kind: 'raw', text: t });
@@ -67,7 +90,10 @@ export function readBoardSource(raw) {
     const body = key.replace(/^ㄴ\s*/, '');
     const parent = reply ? body.match(/^\[[^\]]{1,24}\]\s*/)?.[0] ?? '' : '';
     const tagged = body.slice(parent.length).match(/^(.*?)((?:\s+#[a-z0-9_-]{1,24})?)$/i);
-    page.rows.push({ kind: 'c', reply, pre: parent, name: tagged?.[1] ?? body, tag: tagged?.[2] ?? '', text: kv[2].trim() });
+    /** @type {CommentMeta | null} */
+    const meta = found ? { date: found.date ?? '', likes: found.likes ?? null, delay: found.delay !== undefined ? found.delay / 1000 : null, gray: found.gray === true, raw: `[${lead[1]}]`, orig: '' } : null;
+    if (meta) meta.orig = metaKey(meta);
+    page.rows.push({ kind: 'c', reply, pre: parent, name: tagged?.[1] ?? body, tag: tagged?.[2] ?? '', text: kv[2].trim(), meta });
   }
   return m;
 }
@@ -88,10 +114,14 @@ export function writeBoardSource(m) {
     if (i > 0) add(p.marker === 'refresh' ? (p.auto !== null ? `[새로고침: 자동 ${secText(p.auto)}초]` : '[새로고침]') : p.raw);
     for (const r of p.rows) {
       if (r.kind === 'raw') { add(r.text); continue; }
-      const text = clean(r.text, 1000).trim();
-      if (!text) continue; // 비어 있는 새 댓글은 글에 넣지 않아요
-      const who = clean(r.name, 24).replace(/[:：[\]#]/g, '').trim() || '익명';
-      add(`${r.reply ? 'ㄴ' : ''}${r.pre}${who}${r.tag}: ${text}`);
+      const lines = String(r.text ?? '').slice(0, 1000).split(/\r\n|\n|\r/).map((x) => x.trim());
+      while (lines.length && !lines[lines.length - 1]) lines.pop();
+      while (lines.length && !lines[0]) lines.shift();
+      if (!lines.length) continue; // 비어 있는 새 댓글은 글에 넣지 않아요
+      const who = clean(r.name, 40).replace(/[:：[\]#]/g, '').trim() || '익명';
+      const meta = metaText(r.meta);
+      add(`${meta ? `${meta} ` : ''}${r.reply ? 'ㄴ' : ''}${r.pre}${who}${r.tag}: ${lines[0]}`);
+      for (const more of lines.slice(1)) add(`> ${more}`.trimEnd());
     }
   });
   return out.join(m.nl);
@@ -114,6 +144,26 @@ function editable(tag, value, label, onText, cls = '', max = 200, multiline = fa
   return node;
 }
 
+/** 줄 아이콘 (시계·하트·말풍선): 글자색을 따라가요 */
+const ICONS = {
+  clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7.5V12l3 1.8'],
+  heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+  bubble: ['M4 5h16v11H9l-5 4z'],
+};
+function lineIcon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'scr-icon bvv-ico');
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 /**
  * 보며 고치기 화면
  * @param {string} raw
@@ -128,6 +178,8 @@ export function boardVisualFields(raw) {
   let picked = -1;
   let codeOpen = false;
   let styleOpen = false;
+  /** 댓글 미니 바의 ⏱(올라오는 때) 고르기가 열렸는지 */
+  let timeOpen = false;
   const root = el('div', { class: 'bvv' });
   const code = el('textarea', { class: 'bvv-code', rows: 10, spellcheck: false, 'aria-label': '게시판 블록 원문' });
   const codeNote = el('p', { class: 'form-error', role: 'alert', hidden: true });
@@ -227,47 +279,105 @@ export function boardVisualFields(raw) {
 
   function nextName() {
     let n = 0;
-    for (const p of model.pages) for (const r of p.rows) if (r.kind === 'c') n = Math.max(n, Number(r.name.match(/^익명(\d+)$/)?.[1] ?? 0));
+    for (const p of model.pages) for (const r of p.rows) if (r.kind === 'c') n = Math.max(n, Number(r.name.split(/\s*[·•]\s*/).pop()?.match(/^익명(\d+)$/)?.[1] ?? 0));
     return `익명${n + 1}`;
+  }
+  const isBlind = () => ['블라인드', '직장인'].includes(lookNow());
+  const metaOf = (r) => (r.meta ??= { date: '', likes: null, delay: null, gray: false, raw: '', orig: '' });
+
+  /** 직장인형 댓글: 소속 · 닉네임 / 본문 / 날짜 · 좋아요 · 대댓글 ··· (전부 바로 고쳐요) */
+  function blindLine(r, i, p, delayBadge) {
+    const parts = r.name.split(/\s*[·•]\s*/);
+    let company = parts.length > 1 ? parts[0] : '';
+    let nick = parts.length > 1 ? parts.slice(1).join(' · ') : r.name;
+    const setName = () => { r.name = company.trim() && nick.trim() ? `${company.trim()} · ${nick.trim()}` : company.trim() || nick.trim(); };
+    let replies = 0;
+    if (!r.reply) for (let j = i + 1; j < p.rows.length && p.rows[j].kind === 'c' && p.rows[j].reply; j++) replies++;
+    return [
+      el('div', { class: 'blind-meta' },
+        editable('span', company, '소속', (v) => { company = v; setName(); }, `blind-company${r.meta?.gray ? ' is-gray' : ''}`, 20),
+        el('span', { class: 'blind-dot', 'aria-hidden': 'true', text: '·' }),
+        editable('span', nick, '닉네임 (예: u*****)', (v) => { nick = v; setName(); }, 'blind-nick', 20)),
+      editable('p', r.text, '댓글 내용 (줄을 바꿔 여러 줄)', (v) => { r.text = v; }, 'blind-body bvv-c-text', 1000, true),
+      el('div', { class: 'blind-actions' },
+        el('span', { class: 'blind-actions-left' },
+          el('span', { class: 'blind-action-item' }, lineIcon('clock'), editable('span', r.meta?.date ?? '', '날짜 (예: 01.19)', (v) => { metaOf(r).date = v; }, 'bvv-blind-num', 12)),
+          el('span', { class: 'blind-action-item' }, lineIcon('heart'), editable('span', r.meta?.likes != null ? String(r.meta.likes) : '', '좋아요', (v) => {
+            const n = v.replace(/[^0-9]/g, '');
+            metaOf(r).likes = n ? Number(n) : null;
+          }, 'bvv-blind-num', 7)),
+          r.reply ? null : el('span', { class: 'blind-action-item' }, lineIcon('bubble'), replies ? String(replies) : '대댓글'),
+          delayBadge),
+        el('span', { class: 'blind-more', 'aria-hidden': 'true', text: '···' })),
+    ];
+  }
+  /** 댓글을 눌렀을 때만 뜨는 미니 바 */
+  function miniBar(r, i, p, blind) {
+    const focusAt = (k) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-c="${k}"] .bvv-c-text`))?.focus();
+    const isC = r.kind === 'c';
+    const delay = isC ? r.meta?.delay ?? null : null;
+    return el('div', { class: 'bvv-mini', role: 'group', 'aria-label': '이 댓글 설정' },
+      isC ? el('button', { type: 'button', class: `bvv-btn bvv-text-btn bvv-clock-btn${delay !== null || timeOpen ? ' is-on' : ''}`, 'aria-expanded': String(timeOpen), 'aria-label': '이 댓글이 올라오는 때 (바로 · 직접 조정)', onclick: () => { timeOpen = !timeOpen; draw(); } },
+        lineIcon('clock'), delay === null ? '바로' : `${secText(delay)}초 뒤`) : null,
+      isC ? btn('ㄴ 대댓글', () => {
+        let at = i + 1;
+        if (!r.reply) while (at < p.rows.length && p.rows[at].kind === 'c' && /** @type {any} */ (p.rows[at]).reply) at++;
+        p.rows.splice(at, 0, { kind: 'c', reply: true, pre: '', name: nextName(), tag: '', text: '', meta: null });
+        picked = at; timeOpen = false; draw(); focusAt(at);
+      }, 'bvv-text-btn bvv-strong') : null,
+      isC && blind ? btn(`소속 색 ${r.meta?.gray ? '회색' : '청록'}`, () => { metaOf(r).gray = !r.meta?.gray; draw(); }, `bvv-text-btn bvv-company-btn${r.meta?.gray ? ' is-gray' : ''}`, '소속 글자색 청록 ↔ 회색') : null,
+      btn('위', () => { if (i > 0) { [p.rows[i - 1], p.rows[i]] = [p.rows[i], p.rows[i - 1]]; picked = i - 1; draw(); } }, 'bvv-text-btn', '한 줄 위로'),
+      btn('아래', () => { if (i < p.rows.length - 1) { [p.rows[i + 1], p.rows[i]] = [p.rows[i], p.rows[i + 1]]; picked = i + 1; draw(); } }, 'bvv-text-btn', '한 줄 아래로'),
+      btn('복제', () => { p.rows.splice(i + 1, 0, structuredClone(r)); picked = i + 1; draw(); }, 'bvv-text-btn'),
+      btn('✕', () => { p.rows.splice(i, 1); picked = -1; timeOpen = false; draw(); }, 'bvv-text-btn bvv-danger', '이 댓글 삭제'));
+  }
+  /** ⏱: 바로 / 앞 댓글에서 N초 뒤 */
+  function timeBar(r) {
+    const delay = r.meta?.delay ?? null;
+    const set = (v) => { metaOf(r).delay = v; draw(); };
+    const step = (d) => set(Math.min(60, Math.max(0.5, Math.round(((delay ?? 1.5) + d) * 10) / 10)));
+    return el('div', { class: 'bvv-time', role: 'group', 'aria-label': '이 댓글이 올라오는 때' },
+      btn('바로', () => set(null), `bvv-pill${delay === null ? ' is-on' : ''}`),
+      btn('직접 조정', () => { if (delay === null) set(1.5); }, `bvv-pill${delay !== null ? ' is-on' : ''}`),
+      delay !== null ? el('span', { class: 'bvv-step' },
+        btn('−', () => step(-0.5), 'bvv-tiny', '0.5초 줄이기'),
+        el('span', { class: 'bvv-time-val', text: `앞 댓글 ${secText(delay)}초 뒤` }),
+        btn('+', () => step(0.5), 'bvv-tiny', '0.5초 늘리기')) : null);
   }
   function comments() {
     const p = model.pages[tab];
-    const list = el('ul', { class: 'bvv-comments', 'aria-label': '댓글' });
+    const list = el('ul', { class: `bvv-comments${isBlind() ? ' blind-list' : ''}`, 'aria-label': '댓글' });
     const focusAt = (i, sel = '.bvv-c-text') => /** @type {HTMLElement | null} */ (root.querySelector(`[data-c="${i}"] ${sel}`))?.focus();
+    const blind = isBlind();
     p.rows.forEach((r, i) => {
       const on = i === picked;
+      const delayBadge = r.kind === 'c' && r.meta?.delay != null ? el('span', { class: 'bvv-delay-badge', text: `${secText(r.meta.delay)}초 뒤` }) : null;
       const line = r.kind === 'raw'
         ? el('div', { class: 'bvv-raw' }, el('span', { class: 'bvv-raw-tag', text: '원문' }), editable('span', r.text, '원문 줄', (v) => { r.text = v; }, 'bvv-c-text', 400))
+        : blind ? blindLine(r, i, p, delayBadge)
         : [el('div', { class: 'bvv-c-head' },
           r.reply ? el('span', { class: 'bvv-reply-mark', 'aria-hidden': 'true', text: 'ㄴ' }) : null,
-          editable('span', r.name, '댓글 쓴 사람', (v) => { r.name = v; }, `bvv-c-name${/^(글쓴이|작성자)$/.test(r.name) ? ' is-op' : ''}${r.name === '나' ? ' is-me' : ''}`, 24),
-          /^(글쓴이|작성자)$/.test(r.name) ? el('span', { class: 'bvv-op-tag', text: '작성자' }) : null),
-        editable('p', r.text, '댓글 내용', (v) => { r.text = v; }, 'bvv-c-text', 1000)];
-      const item = el('li', { class: `bvv-c${r.kind === 'c' && r.reply ? ' is-reply' : ''}${on ? ' is-on' : ''}`, 'data-c': i }, line,
-        on ? el('div', { class: 'bvv-mini', role: 'group', 'aria-label': '이 댓글 설정' },
-          r.kind === 'c' ? btn('ㄴ 대댓글', () => {
-            let at = i + 1;
-            if (!r.reply) while (at < p.rows.length && p.rows[at].kind === 'c' && /** @type {any} */ (p.rows[at]).reply) at++;
-            p.rows.splice(at, 0, { kind: 'c', reply: true, pre: '', name: nextName(), tag: '', text: '' });
-            picked = at; draw(); focusAt(at);
-          }, 'bvv-text-btn bvv-strong') : null,
-          btn('위', () => { if (i > 0) { [p.rows[i - 1], p.rows[i]] = [p.rows[i], p.rows[i - 1]]; picked = i - 1; draw(); } }, 'bvv-text-btn', '한 줄 위로'),
-          btn('아래', () => { if (i < p.rows.length - 1) { [p.rows[i + 1], p.rows[i]] = [p.rows[i], p.rows[i + 1]]; picked = i + 1; draw(); } }, 'bvv-text-btn', '한 줄 아래로'),
-          btn('복제', () => { p.rows.splice(i + 1, 0, { ...r }); picked = i + 1; draw(); }, 'bvv-text-btn'),
-          btn('✕', () => { p.rows.splice(i, 1); picked = -1; draw(); }, 'bvv-text-btn bvv-danger', '이 댓글 삭제')) : null);
-      item.addEventListener('focusin', () => {
+          editable('span', r.name, '댓글 쓴 사람', (v) => { r.name = v; }, `bvv-c-name${/^(글쓴이|작성자)$/.test(r.name) ? ' is-op' : ''}${r.name === '나' ? ' is-me' : ''}`, 40),
+          /^(글쓴이|작성자)$/.test(r.name) ? el('span', { class: 'bvv-op-tag', text: '작성자' }) : null,
+          delayBadge),
+        editable('p', r.text, '댓글 내용 (줄을 바꿔 여러 줄)', (v) => { r.text = v; }, 'bvv-c-text', 1000, true)];
+      const item = el('li', { class: `bvv-c${blind && r.kind === 'c' ? (r.reply ? ' blind-reply' : ' blind-comment') : ''}${r.kind === 'c' && r.reply ? ' is-reply' : ''}${on ? ' is-on' : ''}`, 'data-c': i }, line,
+        on ? miniBar(r, i, p, blind) : null,
+        on && timeOpen && r.kind === 'c' ? timeBar(r) : null);
+      item.addEventListener('focusin', (e) => {
         if (picked === i) return;
-        const which = document.activeElement?.classList.contains('bvv-c-name') ? '.bvv-c-name' : '.bvv-c-text';
+        const k = [...item.querySelectorAll('.bvv-ed')].indexOf(/** @type {Element} */ (e.target));
         picked = i;
+        timeOpen = false;
         draw();
-        focusAt(i, which);
+        /** @type {HTMLElement | undefined} */ (root.querySelectorAll(`[data-c="${i}"] .bvv-ed`)[Math.max(0, k)])?.focus();
       });
       list.append(item);
     });
     if (!p.rows.length) list.append(el('li', { class: 'bvv-empty', text: tab === 0 ? '처음부터 달려 있는 댓글이 없어요' : '새로고침하면 올라올 댓글을 넣어 보세요' }));
     return el('div', { class: 'bvv-comment-box' }, tabs(), pageBar(p), list,
       btn(tab === 0 ? '+ 새 댓글 추가' : '+ 새로고침 후 뜰 댓글 추가', () => {
-        p.rows.push({ kind: 'c', reply: false, pre: '', name: nextName(), tag: '', text: '' });
+        p.rows.push({ kind: 'c', reply: false, pre: '', name: nextName(), tag: '', text: '', meta: null });
         picked = p.rows.length - 1;
         draw();
         focusAt(picked);

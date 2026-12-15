@@ -1,0 +1,105 @@
+/* Pretendard (SIL Open Font License 1.1 — fonts/pretendard/LICENSE) · github.com/orioncactus/pretendard v1.3.9 서브셋 woff2.
+   직장인형 게시판에서만 써요. 이 모양이 화면에 나올 때만 내려받고, 그동안은 휴대폰 기본 글꼴로 먼저 보여요(swap). */
+@font-face { font-family: 'Pretendard'; font-style: normal; font-weight: 400; font-display: swap; src: url(./fonts/pretendard/Pretendard-Regular.subset.woff2) format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-style: normal; font-weight: 500; font-display: swap; src: url(./fonts/pretendard/Pretendard-Medium.subset.woff2) format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-style: normal; font-weight: 600 700; font-display: swap; src: url(./fonts/pretendard/Pretendard-SemiBold.subset.woff2) format('woff2'); }
+
+/* 익명게시판 모양: 직장인 익명 (blind) — 읽기 화면과 편집기에서 같이 써요
+ * 실제 서비스 이름·로고는 넣지 않고 배치와 색만 따라요. 색은 모두 tokens.css (--color-blind-*) */
+.bd-look-blind,
+.blind-list {
+  background: var(--color-blind-bg);
+  color: var(--color-blind-text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  letter-spacing: -0.01em;
+}
+.bd-look-blind .bd-head { justify-content: space-between; padding: 12px 10px; background: var(--color-blind-bg); border-bottom: 1px solid var(--color-blind-line); }
+.bd-look-blind .bd-head b { color: var(--color-blind-text); font-size: 15px; font-weight: 600; }
+.bd-look-blind .bd-head .scr-icon { color: var(--color-blind-text); }
+.bd-look-blind .bd-post { display: grid; gap: 8px; padding: 16px; border-bottom: 8px solid var(--color-blind-reply-bg); }
+.bd-look-blind .bd-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--color-blind-text); }
+.bd-look-blind .bd-body { margin: 4px 0; font-size: 14px; line-height: 1.6; color: var(--color-blind-text); white-space: pre-line; }
+.bd-look-blind .bd-category { color: var(--color-blind-company); font-size: 11px; font-weight: 500; }
+.bd-look-blind .bd-comments { padding: 0; border-top: 0; background: var(--color-blind-bg); }
+
+/* 일반 댓글 */
+.bd-look-blind .bd-c.blind-comment,
+.blind-comment {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-blind-line);
+  background: var(--color-blind-bg);
+}
+/* 대댓글 (회색 영역): 부모 댓글 아래 끝에서 끝까지 */
+.b-board.bd-look-blind .bd-replies .bd-c.blind-reply,
+.blind-reply {
+  padding: 12px 16px 12px 32px;
+  border-bottom: 1px solid var(--color-blind-reply-line);
+  background: var(--color-blind-reply-bg);
+}
+.b-board.bd-look-blind .bd-replies { list-style: none; margin: 14px -16px -14px; padding: 0; border: 0; border-top: 1px solid var(--color-blind-reply-line); }
+.b-board.bd-look-blind .bd-replies .bd-c.blind-reply:last-child { border-bottom: 0; }
+
+/* 1줄: 소속 · 닉네임 */
+.blind-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.blind-company {
+  font-weight: 500;
+  color: var(--color-blind-company);
+}
+.blind-company.is-gray { color: var(--color-blind-company-gray); }
+.blind-dot {
+  color: var(--color-blind-dot);
+  font-size: 10px;
+}
+.blind-nick {
+  color: var(--color-blind-nick);
+  font-weight: 400;
+}
+
+/* 2줄: 본문 (줄바꿈 유지) */
+.blind-body {
+  margin: 5px 0 9px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-blind-text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.bd-c.deleted .blind-body { color: var(--color-blind-nick); }
+
+/* 3줄: 하단 액션 바 */
+.blind-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--color-blind-nick);
+}
+.blind-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.blind-action-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.blind-action-item .scr-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button.blind-action-item { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.blind-more {
+  color: var(--color-blind-more);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* 새 댓글: 떠오르기만 하고 바탕색은 그대로 (흰색 / 대댓글 회색) */
+.b-board.bd-look-blind .bd-c.new { animation: blind-new 0.5s ease both; }
+@keyframes blind-new { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
