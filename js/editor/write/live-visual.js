@@ -109,8 +109,30 @@ export function writeLiveSource(m) {
   return out.join(m.nl);
 }
 
+
 const isStep = (r) => r.kind === 'screen' || r.kind === 'streamer';
 const clampSec = (n) => Math.min(60, Math.max(0.1, Math.round(n * 10) / 10));
+const STEP_KINDS = [['screen', '장면'], ['say', '말'], ['silent', '정적']];
+
+/**
+ * 글자 자체를 고치는 칸 (흰 입력칸 없이 독자 화면 그대로, 점선만)
+ * 줄바꿈은 넣지 않아요. 서식 없는 글만 받아요.
+ */
+function editable(tag, value, label, onText, cls = '', max = 200) {
+  const node = el(tag, { class: `lvv-ed ${cls}`.trim(), role: 'textbox', 'aria-label': label, 'data-ph': label, spellcheck: 'false' });
+  node.setAttribute('contenteditable', 'plaintext-only');
+  if (node.contentEditable !== 'plaintext-only') node.setAttribute('contenteditable', 'true');
+  node.textContent = value;
+  node.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); node.blur(); } });
+  node.addEventListener('input', () => {
+    const text = (node.textContent ?? '').replace(/[\r\n]+/g, ' ');
+    if (text.length > max) node.textContent = text.slice(0, max);
+    onText(text.slice(0, max));
+  });
+  // 글자를 다 지워도 빈 칸이 남도록 (안내 글자가 보이게)
+  node.addEventListener('blur', () => { if (!node.textContent?.trim()) node.textContent = ''; });
+  return node;
+}
 
 /**
  * 보며 고치기 화면
@@ -125,174 +147,166 @@ export function liveVisualFields(raw) {
   let pickedStep = model.rows.findIndex(isStep);
   let pickedRow = -1;
   let codeOpen = false;
+  let styleOpen = false;
   const root = el('div', { class: 'lvv' });
   const code = el('textarea', { class: 'lvv-code', rows: 10, spellcheck: false, 'aria-label': '방송 블록 원문' });
   const codeNote = el('p', { class: 'form-error', role: 'alert', hidden: true });
 
   const btn = (text, onclick, cls = '', label = '') => el('button', { type: 'button', class: `lvv-btn ${cls}`.trim(), text, onclick, ...(label ? { 'aria-label': label } : {}) });
-  const field = (value, label, oninput, cls = '', max = 200, multi = false) => {
-    // 긴 채팅·자막은 여러 줄로 보이게(줄바꿈 글자는 넣지 않음)
-    const input = multi
-      ? el('textarea', { class: `lvv-in lvv-wrap ${cls}`.trim(), 'aria-label': label, maxlength: max, placeholder: label, rows: 1, spellcheck: false })
-      : el('input', { type: 'text', class: `lvv-in ${cls}`.trim(), 'aria-label': label, maxlength: max, placeholder: label });
-    if (multi) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-    input.value = value;
-    input.addEventListener('input', () => oninput(input.value));
-    return input;
-  };
-  /** 등장 시간: 없음(바로) ↔ 0.5초씩 */
-  const stepper = (label, value, set, { allowNone = true, none = '바로' } = {}) => el('div', { class: 'lvv-step', role: 'group', 'aria-label': label },
+  const moodId = () => MOOD_OF[/** @type {keyof typeof MOOD_OF} */ (model.mood ?? '')] ?? 'fun';
+  /** 등장 시간 −/+ (작은 글자) */
+  const stepper = (label, value, set, { allowNone = true, none = '바로', after = ' 뒤' } = {}) => el('span', { class: 'lvv-step', role: 'group', 'aria-label': label },
     el('span', { class: 'lvv-step-label', text: label }),
-    btn('−', () => { set(value === null ? null : value <= 0.5 ? (allowNone ? null : 0.5) : clampSec(value - 0.5)); draw(); }, 'lvv-round', `${label} 줄이기`),
-    el('span', { class: 'lvv-step-value', text: value === null ? none : value === 0 ? '처음부터' : `${secText(value)}초${allowNone ? ' 뒤' : ''}` }),
-    btn('+', () => { set(clampSec((value ?? 0) + 0.5)); draw(); }, 'lvv-round', `${label} 늘리기`));
+    btn('−', () => { set(value === null ? null : value <= 0.5 ? (allowNone ? null : 0.5) : clampSec(value - 0.5)); draw(); }, 'lvv-tiny', `${label} 줄이기`),
+    el('span', { class: 'lvv-step-value', text: value === null ? none : value === 0 ? '처음부터' : `${secText(value)}초${after}` }),
+    btn('+', () => { set(clampSec((value ?? 0) + 0.5)); draw(); }, 'lvv-tiny', `${label} 늘리기`));
   const move = (i, d) => {
     const j = i + d;
     if (j < 0 || j >= model.rows.length) return i;
-    const rows = model.rows;
-    [rows[i], rows[j]] = [rows[j], rows[i]];
+    [model.rows[i], model.rows[j]] = [model.rows[j], model.rows[i]];
     return j;
   };
+  const chipText = (r, n) => `${n + 1}. ${r.kind === 'screen' ? '' : r.silent ? '정적 ' : '말 '}${r.delay === null ? '바로' : `${secText(r.delay)}초`}`;
 
-  function streamPart() {
+  function head() {
+    return el('div', { class: 'lvv-head' },
+      el('span', { class: 'lvv-head-title', text: '방송 블록' }),
+      codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `lvv-head-btn${styleOpen ? ' is-on' : ''}`, '방송 분위기·군중 채팅·독자 채팅 설정'),
+      btn('{ }', toggleCode, `lvv-head-btn lvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
+  }
+  function stylePop() {
+    if (!styleOpen || codeOpen) return null;
+    const pill = (text, on, onclick) => el('button', { type: 'button', class: `lvv-pill-btn${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text, onclick });
+    return el('div', { class: 'lvv-pop', role: 'group', 'aria-label': '방송 스타일' },
+      el('div', { class: 'lvv-pop-row' }, el('span', { text: '분위기' }),
+        el('span', { class: 'lvv-pop-pills' }, ...MOODS.map(([id, word]) => pill(word, moodId() === id, () => { model.mood = id === 'fun' && !model.mood ? null : word; draw(); })))),
+      el('div', { class: 'lvv-pop-row' }, el('span', { text: '군중 채팅' }),
+        el('span', { class: 'lvv-pop-pills' }, pill('켜기', model.crowd !== false, () => { model.crowd = null; draw(); }), pill('끄기', model.crowd === false, () => { model.crowd = false; draw(); }))),
+      el('div', { class: 'lvv-pop-row' }, el('span', { text: '독자 채팅 입력' }),
+        el('span', { class: 'lvv-pop-pills' }, pill('켜기', model.input === true, () => { model.input = true; draw(); }), pill('끄기', model.input !== true, () => { model.input = null; draw(); }))));
+  }
+
+  function screen() {
+    const step = model.rows[pickedStep];
+    const hasStep = step && isStep(step);
+    const sub = hasStep && !(step.kind === 'streamer' && step.silent)
+      ? editable('p', step.text, step.kind === 'screen' ? '방송 화면 장면' : '스트리머 말', (v) => { step.text = v; }, 'lvv-sub', 300)
+      : el('p', { class: 'lvv-sub lvv-quiet', text: hasStep ? '(정적) 말없이 쉬어요' : '+ 새 자막으로 장면을 넣어 보세요' });
+    return el('div', { class: `lvv-stream lv-${moodId()}` },
+      el('div', { class: 'lvv-top' },
+        el('span', { class: 'lvv-live', text: 'LIVE' }),
+        el('span', { class: 'lvv-viewers' }, el('span', { class: 'lvv-eye', 'aria-hidden': 'true' }),
+          editable('span', model.viewers ?? '', '시청자 수', (v) => { model.viewers = v; }, 'lvv-viewer-num', 14))),
+      sub);
+  }
+  function stepBar() {
     const steps = model.rows.map((r, i) => [r, i]).filter(([r]) => isStep(r));
     const step = model.rows[pickedStep];
-    const sub = step && isStep(step)
-      ? step.kind === 'streamer' && step.silent
-        ? el('p', { class: 'lvv-silent', text: '(정적) 아무 말 없이 쉬어요' })
-        : field(step.text, step.kind === 'screen' ? '방송 화면 장면' : '스트리머 말', (v) => { step.text = v.replace(/[\r\n]+/g, ' '); refreshChip(); }, 'lvv-sub', 300, true)
-      : el('p', { class: 'lvv-silent', text: '아래 + 장면 / + 말로 자막을 넣어 보세요' });
     const chips = el('div', { class: 'lvv-chips', role: 'tablist', 'aria-label': '자막 순서' },
+      el('span', { class: 'lvv-bar-label', text: '자막' }),
       ...steps.map(([r, i], n) => el('button', {
         type: 'button', role: 'tab', class: `lvv-chip${i === pickedStep ? ' is-on' : ''}`, 'aria-selected': String(i === pickedStep),
-        'data-row': i, text: chipText(r, n), onclick: () => { pickedStep = i; pickedRow = -1; draw(); },
+        text: chipText(r, n), onclick: () => { pickedStep = i; pickedRow = -1; draw(); },
       })),
-      btn('+ 장면', () => addStep('screen'), 'lvv-chip lvv-chip-add'),
-      btn('+ 말', () => addStep('streamer'), 'lvv-chip lvv-chip-add'));
-    const tools = step && isStep(step) && pickedRow === -1 ? el('div', { class: 'lvv-tools' },
-      el('div', { class: 'lvv-seg', role: 'group', 'aria-label': '자막 종류' },
-        ...[['screen', '장면'], ['say', '말'], ['silent', '정적']].map(([k, label]) => {
-          const on = k === 'screen' ? step.kind === 'screen' : k === 'silent' ? step.kind === 'streamer' && step.silent : step.kind === 'streamer' && !step.silent;
-          return el('button', { type: 'button', class: `lvv-btn${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text: label, onclick: () => {
-            const base = { text: step.text, delay: step.delay };
-            model.rows[pickedStep] = k === 'screen' ? { kind: 'screen', ...base }
-              : { kind: 'streamer', ...base, silent: k === 'silent', ms: k === 'silent' ? (step.kind === 'streamer' && step.ms !== null ? step.ms : 1.5) : step.kind === 'streamer' ? step.ms : null };
-            draw();
-          } });
-        })),
-      stepper('등장', step.delay, (v) => { step.delay = v; }),
-      step.kind === 'streamer' ? stepper('머묾', step.ms, (v) => { step.ms = v; }, { allowNone: !step.silent, none: '다음 줄까지' }) : null,
-      el('div', { class: 'lvv-row-tools' },
-        btn('앞으로', () => { pickedStep = move(pickedStep, -1); draw(); }, '', '이 자막을 한 줄 앞으로'),
-        btn('뒤로', () => { pickedStep = move(pickedStep, 1); draw(); }, '', '이 자막을 한 줄 뒤로'),
-        btn('삭제', () => { model.rows.splice(pickedStep, 1); pickedStep = model.rows.findIndex(isStep); draw(); }, 'lvv-danger', '이 자막 삭제'))) : null;
-    const viewers = field(model.viewers ?? '', '시청자 수', (v) => { model.viewers = v; }, 'lvv-viewers', 14);
-    viewers.inputMode = 'numeric';
-    return [
-      el('div', { class: `lvv-stream lv-${MOOD_OF[/** @type {keyof typeof MOOD_OF} */ (model.mood ?? '')] ?? 'fun'}` },
-        el('div', { class: 'lvv-top' }, el('span', { class: 'lvv-live', text: 'LIVE' }), el('span', { class: 'lvv-eye', text: '시청' }), viewers),
-        sub),
-      chips, tools,
-    ];
+      btn('+ 새 자막', addStep, 'lvv-chip lvv-chip-add'));
+    // 채팅 줄을 고르는 동안엔 자막 설정을 접어 둬요 (등장 버튼이 두 개 보이지 않게)
+    if (!step || !isStep(step) || pickedRow !== -1) return el('div', { class: 'lvv-stepbar' }, chips);
+    const kindNow = step.kind === 'screen' ? 'screen' : step.silent ? 'silent' : 'say';
+    const nextKind = STEP_KINDS[(STEP_KINDS.findIndex(([k]) => k === kindNow) + 1) % STEP_KINDS.length][0];
+    return el('div', { class: 'lvv-stepbar' }, chips,
+      el('div', { class: 'lvv-step-tools' },
+        btn(STEP_KINDS.find(([k]) => k === kindNow)[1], () => {
+          const base = { text: step.text, delay: step.delay };
+          model.rows[pickedStep] = nextKind === 'screen' ? { kind: 'screen', ...base }
+            : { kind: 'streamer', ...base, silent: nextKind === 'silent', ms: nextKind === 'silent' ? 1.5 : 2 };
+          draw();
+        }, 'lvv-text-btn lvv-kind', '자막 종류 바꾸기 (장면 → 말 → 정적)'),
+        stepper('등장', step.delay, (v) => { step.delay = v; }),
+        step.kind === 'streamer' ? stepper('머묾', step.ms, (v) => { step.ms = v; }, { allowNone: !step.silent, none: '계속', after: '' }) : null,
+        btn('삭제', () => { model.rows.splice(pickedStep, 1); pickedStep = model.rows.findIndex(isStep); draw(); }, 'lvv-text-btn lvv-danger', '이 자막 삭제')));
   }
-  function chipText(r, n) {
-    const kind = r.kind === 'screen' ? '장면' : r.silent ? '정적' : '말';
-    return `${n + 1}. ${kind}${r.delay !== null ? ` ${secText(r.delay)}초` : ''}`;
-  }
-  function refreshChip() {
-    const r = model.rows[pickedStep];
-    const chip = root.querySelector(`.lvv-chip[data-row="${pickedStep}"]`);
-    if (chip && r) chip.textContent = chipText(r, model.rows.slice(0, pickedStep).filter(isStep).length);
-  }
-  function addStep(kind) {
-    model.rows.push(kind === 'screen' ? { kind: 'screen', text: '', delay: 2 } : { kind: 'streamer', text: '', silent: false, ms: 2, delay: null });
+  function addStep() {
+    model.rows.push({ kind: 'screen', text: '', delay: 3 });
     pickedStep = model.rows.length - 1;
     pickedRow = -1;
     draw();
-    root.querySelector('.lvv-sub')?.focus();
+    /** @type {HTMLElement | null} */ (root.querySelector('.lvv-sub'))?.focus();
   }
 
-  function infoPart() {
-    const initial = (model.head.channel.trim()[0] ?? '방').toUpperCase();
-    return [
-      el('div', { class: 'lvv-info' },
-        el('span', { class: 'lvv-avatar', 'aria-hidden': 'true', text: initial }),
-        el('div', { class: 'lvv-info-text' },
-          field(model.head.title, '방송 제목', (v) => { model.head.title = v; }, 'lvv-title', 100),
-          el('div', { class: 'lvv-info-line' },
-            field(model.head.channel, '채널 이름', (v) => { model.head.channel = v; }, 'lvv-channel', 40),
-            field(model.game ?? '', '게임·카테고리', (v) => { model.game = v; }, 'lvv-game', 40)))),
-      el('div', { class: 'lvv-options' },
-        el('div', { class: 'lvv-seg', role: 'group', 'aria-label': '분위기 (군중 채팅 말투·화면 색)' },
-          ...MOODS.map(([id, word]) => {
-            const on = MOOD_OF[/** @type {keyof typeof MOOD_OF} */ (model.mood ?? '')] === id || (!model.mood && id === 'fun');
-            return el('button', { type: 'button', class: `lvv-btn${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text: word, onclick: () => { model.mood = id === 'fun' && !model.mood ? null : word; draw(); } });
-          })),
-        toggle('군중 채팅', model.crowd !== false, (on) => { model.crowd = on ? null : false; }),
-        toggle('독자 채팅 입력', model.input === true, (on) => { model.input = on ? true : null; })),
-    ];
-  }
-  function toggle(label, on, set) {
-    return el('button', { type: 'button', class: `lvv-btn lvv-toggle${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text: `${label} ${on ? '켜짐' : '꺼짐'}`, onclick: () => { set(!on); draw(); } });
+  function info() {
+    return el('div', { class: 'lvv-info' },
+      el('span', { class: 'lvv-avatar', 'aria-hidden': 'true', text: (model.head.channel.trim()[0] ?? '방').toUpperCase() }),
+      el('div', { class: 'lvv-info-text' },
+        editable('strong', model.head.title, '방송 제목', (v) => { model.head.title = v; }, 'lvv-title', 100),
+        el('div', { class: 'lvv-info-line' },
+          editable('span', model.head.channel, '스트리머 이름', (v) => { model.head.channel = v; const a = root.querySelector(".lvv-avatar"); if (a) a.textContent = (v.trim()[0] ?? "방").toUpperCase(); }, 'lvv-channel', 40),
+          editable('span', model.game ?? '', '태그', (v) => { model.game = v; }, 'lvv-tag', 40))));
   }
 
-  function chatPart() {
+  function chat() {
     let stepNo = 0;
     const list = el('ol', { class: 'lvv-chat', 'aria-label': '채팅 (위에서부터 차례로 올라와요)' });
     model.rows.forEach((r, i) => {
       if (isStep(r)) {
         stepNo++;
-        list.append(el('li', { class: 'lvv-mark' }, btn(`자막 ${stepNo} 여기서 나옴`, () => { pickedStep = i; pickedRow = -1; draw(); }, `lvv-mark-btn${i === pickedStep ? ' is-on' : ''}`)));
+        list.append(el('li', { class: 'lvv-mark' }, el('button', { type: 'button', class: `lvv-mark-btn${i === pickedStep ? ' is-on' : ''}`, text: `자막 ${stepNo} 바뀜`, onclick: () => { pickedStep = i; pickedRow = -1; draw(); } })));
         return;
       }
       const on = i === pickedRow;
-      const pick = () => { if (pickedRow !== i) { pickedRow = i; draw(); root.querySelector(`[data-chat="${i}"] .lvv-msg`)?.focus(); } };
       const line = r.kind === 'raw'
-        ? el('div', { class: 'lvv-line' }, el('span', { class: 'lvv-raw-tag', text: '원문' }), field(r.text, '원문 줄 (후원·투표 등)', (v) => { r.text = v.replace(/[\r\n]+/g, ' '); }, 'lvv-msg', 400, true))
-        : el('div', { class: 'lvv-line' },
-          field(r.from, '닉네임', (v) => { r.from = v; }, `lvv-nick lv-n${nickTone(r.from)}`, 20),
-          field(r.text, '채팅 내용', (v) => { r.text = v.replace(/[\r\n]+/g, ' '); }, 'lvv-msg', 200, true),
-          r.delay !== null ? el('span', { class: 'lvv-pill', text: r.delay === 0 ? '처음부터' : `${secText(r.delay)}초` }) : null);
-      line.addEventListener('focusin', pick);
-      const bar = on ? el('div', { class: 'lvv-mini', role: 'group', 'aria-label': '이 채팅 기믹' },
-        r.kind === 'chat' ? stepper('등장', r.delay, (v) => { r.delay = v; }) : null,
-        btn('위', () => { pickedRow = move(i, -1); draw(); }, '', '한 줄 위로'),
-        btn('아래', () => { pickedRow = move(i, 1); draw(); }, '', '한 줄 아래로'),
-        btn('복제', () => { model.rows.splice(i + 1, 0, { ...r }); pickedRow = i + 1; draw(); }),
-        btn('삭제', () => { model.rows.splice(i, 1); pickedRow = -1; if (pickedStep > i) pickedStep--; draw(); }, 'lvv-danger', '이 채팅 삭제')) : null;
-      list.append(el('li', { class: `lvv-item${on ? ' is-on' : ''}`, 'data-chat': i }, line, bar));
+        ? el('p', { class: 'lvv-line' }, el('span', { class: 'lvv-raw-tag', text: '원문' }), editable('span', r.text, '원문 줄', (v) => { r.text = v; }, 'lvv-msg', 400))
+        : el('p', { class: 'lvv-line' },
+          editable('span', r.from, '닉네임', (v) => { r.from = v; }, `lvv-nick lv-n${nickTone(r.from)}`, 20),
+          el('span', { class: 'lvv-colon', 'aria-hidden': 'true', text: ' : ' }),
+          editable('span', r.text, '채팅 내용', (v) => { r.text = v; }, 'lvv-msg', 200),
+          !on && r.delay !== null ? el('span', { class: 'lvv-badge', text: r.delay === 0 ? '처음부터' : `${secText(r.delay)}초` }) : null);
+      const item = el('li', { class: `lvv-item${on ? ' is-on' : ''}`, 'data-chat': i }, line,
+        on ? el('div', { class: 'lvv-mini', role: 'group', 'aria-label': '이 채팅 설정' },
+          r.kind === 'chat' ? stepper('등장', r.delay, (v) => { r.delay = v; }) : null,
+          btn('위', () => { pickedRow = move(i, -1); draw(); }, 'lvv-text-btn', '한 줄 위로'),
+          btn('아래', () => { pickedRow = move(i, 1); draw(); }, 'lvv-text-btn', '한 줄 아래로'),
+          btn('복제', () => { model.rows.splice(i + 1, 0, { ...r }); pickedRow = i + 1; draw(); }, 'lvv-text-btn'),
+          btn('✕', () => { model.rows.splice(i, 1); pickedRow = -1; if (pickedStep > i) pickedStep--; draw(); }, 'lvv-text-btn lvv-danger', '이 채팅 삭제')) : null);
+      // 줄을 누르면 그 줄 아래에만 미니 바
+      item.addEventListener('focusin', () => {
+        if (pickedRow === i) return;
+        const at = /** @type {HTMLElement} */ (document.activeElement);
+        const which = at?.classList.contains('lvv-nick') ? '.lvv-nick' : '.lvv-msg';
+        pickedRow = i;
+        draw();
+        /** @type {HTMLElement | null} */ (root.querySelector(`[data-chat="${i}"] ${which}`))?.focus();
+      });
+      list.append(item);
     });
-    return [
-      el('div', { class: 'lvv-chat-head' }, el('strong', { text: '채팅' }), el('span', { text: '줄을 누르면 시간·순서를 바꿔요' })),
+    return el('div', { class: 'lvv-chatbox' },
+      el('div', { class: 'lvv-chat-head' }, el('span', { text: '채팅' }), el('span', { class: 'lvv-dim', text: '실시간' })),
       list,
       btn('+ 새 채팅 추가', () => {
         model.rows.push({ kind: 'chat', from: '', text: '', at: false, delay: null });
         pickedRow = model.rows.length - 1;
         draw();
-        root.querySelector(`[data-chat="${pickedRow}"] .lvv-nick`)?.focus();
-      }, 'lvv-add'),
-    ];
+        /** @type {HTMLElement | null} */ (root.querySelector(`[data-chat="${pickedRow}"] .lvv-nick`))?.focus();
+      }, 'lvv-add'));
   }
 
+  function toggleCode() {
+    if (codeOpen) {
+      const next = readLiveSource(code.value);
+      if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄은 [방송: 채널 | 제목] 모양이어야 화면으로 볼 수 있어요.'; return; }
+      model = next;
+      pickedStep = model.rows.findIndex(isStep);
+      pickedRow = -1;
+      codeOpen = false;
+    } else {
+      code.value = writeLiveSource(model);
+      codeOpen = true;
+      styleOpen = false;
+    }
+    codeNote.hidden = true;
+    draw();
+  }
   function draw() {
-    const top = el('div', { class: 'lvv-head' },
-      el('span', { class: 'lvv-hint', text: '글자를 눌러 바로 고쳐요' }),
-      btn(codeOpen ? '화면으로 보기' : '{ } 코드로 보기', () => {
-        if (codeOpen) {
-          const next = readLiveSource(code.value);
-          if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄은 [방송: 채널 | 제목] 모양이어야 화면으로 볼 수 있어요.'; return; }
-          model = next;
-          pickedStep = model.rows.findIndex(isStep);
-          pickedRow = -1;
-          codeOpen = false;
-        } else {
-          code.value = writeLiveSource(model);
-          codeOpen = true;
-        }
-        codeNote.hidden = true;
-        draw();
-      }, 'lvv-code-btn', codeOpen ? '보며 고치기로 돌아가기' : '이 블록을 원문 글로 보기'));
-    root.replaceChildren(...[top, ...(codeOpen ? [code, codeNote] : [...streamPart(), ...infoPart(), ...chatPart()])].filter(Boolean));
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [screen(), stepBar(), info(), chat()])].filter(Boolean));
   }
   draw();
   return { node: root, value: () => (codeOpen ? code.value : writeLiveSource(model)) };

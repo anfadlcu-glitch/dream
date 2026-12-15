@@ -1260,6 +1260,13 @@
   --color-live-donate-row: rgba(255, 210, 90, 0.12);
   --color-live-coin: #ffd25a;
   --color-live-mine-bg: rgba(169, 112, 255, 0.16);
+  /* 방송 보며 고치기 (편집기) */
+  --color-lvv-chat-bg: #0e0e13;
+  --color-lvv-info-bg: #15151e;
+  --color-lvv-edit-line: rgba(239, 68, 68, 0.4);
+  --color-lvv-edit-focus: rgba(239, 68, 68, 0.85);
+  --color-lvv-tag-bg: rgba(255, 255, 255, 0.08);
+  --color-lvv-pick-bg: rgba(169, 112, 255, 0.12);
   --color-live-nick-0: #ff7f7f;
   --color-live-nick-1: #ffb35c;
   --color-live-nick-2: #f5e15b;
