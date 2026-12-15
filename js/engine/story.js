@@ -1198,7 +1198,10 @@ function normalizeScreen(b) {
     if (!LIVE_MOODS.includes(b.mood)) b.mood = 'fun';
     if (b.input !== true) delete b.input;
     if (b.crowd !== false) delete b.crowd;
-    b.items = list(b.items, LL.items).map((it) => {
+    let opening = true;
+    b.items = list(b.items, LL.items).map((it, i) => {
+      const history = opening && it.history === true && it.from && it.text && !it.donate && !it.poll && it.screen === undefined && it.streamer === undefined;
+      if (!history && !(i === 0 && it.screen !== undefined && it.delay === undefined)) opening = false;
       // 템포: delay = 앞 줄에서 몇 ms 뒤에 나올지, ms = 스트리머 자막(또는 정적)이 머무는 시간
       const tempo = (o) => {
         if (it.delay !== undefined) o.delay = clampInt(it.delay, 100, 60000, 1000);
@@ -1209,7 +1212,8 @@ function normalizeScreen(b) {
       if (it.streamer !== undefined) return tempo({ streamer: str(it.streamer, LL.scene) });
       if (it.donate === true) return { donate: true, from: str(it.from, LL.nick), amount: clampInt(it.amount, 0, 100000000, 0), text: str(it.text, LL.text) };
       if (it.poll === true) return { poll: true };
-      return tempo({ from: str(it.from, LL.nick), text: str(it.text, LL.text) });
+      const row = { from: str(it.from, LL.nick), text: str(it.text, LL.text) };
+      return history ? { ...row, history: true } : tempo(row);
     }).filter((it) => it.streamer !== '' || it.ms);
     if (b.poll !== undefined) {
       const poll = isObject(b.poll) ? b.poll : {};
