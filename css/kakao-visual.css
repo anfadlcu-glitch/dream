@@ -50,7 +50,13 @@
 .kvv-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .kvv-row.is-mine { align-items: flex-end; }
 .kvv-who { padding: 0 3px; font-size: 11px; color: var(--color-chat-text); opacity: 0.85; }
-.kvv-bubble-line { display: flex; max-width: 82%; }
+.kvv-bubble-line { display: flex; align-items: center; gap: 6px; max-width: 90%; }
+.kvv-row.is-mine .kvv-bubble-line { flex-direction: row-reverse; }
+/* 말풍선 옆 양옆 화살표 (상대 ↔ 나): CSS로 그린 두 화살표 */
+.kvv-swap { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--color-kvv-edit); background: var(--color-bubble-other); color: var(--color-chat-text); cursor: pointer; opacity: 0.85; }
+.kvv-swap:focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 1px; }
+.kvv-swap-ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .kvv-bubble { margin: 0; padding: 7px 11px; border-radius: 4px 14px 14px 14px; background: var(--color-bubble-other); color: var(--color-bubble-other-text);
   font-size: 13px; line-height: 1.45; word-break: break-word; box-shadow: 0 1px 1px var(--color-kvv-date); }
 .kvv-bubble.is-mine { border-radius: 14px 4px 14px 14px; background: var(--color-bubble-mine); color: var(--color-bubble-mine-text); }

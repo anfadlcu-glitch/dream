@@ -61,7 +61,7 @@ import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, chang
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=bvv2';
-import { kakaoVisualFields } from './kakao-visual.js?v=gvv1';
+import { kakaoVisualFields } from './kakao-visual.js?v=kvv3';
 import { guildVisualFields } from './guild-visual.js?v=gvv1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 

@@ -217,7 +217,8 @@ export function kakaoVisualFields(raw) {
         node = el('div', { class: `kvv-row${mine ? ' is-mine' : ''}` },
           !mine && prevWho !== r.who ? editable('span', r.who, '보낸 사람', (v) => { r.who = v; }, 'kvv-who', 20) : null,
           el('div', { class: 'kvv-bubble-line' },
-            editable('p', r.text, '말풍선 내용', (v) => { r.text = v; }, `kvv-bubble${mine ? ' is-mine' : ''}`, 1000)),
+            editable('p', r.text, '말풍선 내용', (v) => { r.text = v; }, `kvv-bubble${mine ? ' is-mine' : ''}`, 1000),
+            swapBtn(r)),
           !on && badges.length ? el('div', { class: 'kvv-badges' }, ...badges.map((b) => el('span', { class: `kvv-badge${b === '입력중' ? ' is-typing' : ''}`, text: b }))) : null);
         prevWho = r.who;
       }
@@ -239,6 +240,27 @@ export function kakaoVisualFields(raw) {
         btn('+ 내 말풍선', () => add({ kind: 'b', who: '나', text: '', unread: '', speed: '', typing: false, together: false, extra: [] }), 'kvv-add is-mine'),
         btn('+ 날짜·안내', () => add({ kind: 'date', label: '' }), 'kvv-add is-date')));
   }
+  /** ⇄ 모양 두 화살표 (색은 글자색을 따라가요) */
+  function swapIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'kvv-swap-ico');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4');
+    svg.append(path);
+    return svg;
+  }
+  /** 말풍선 옆 양옆 화살표: 상대 ↔ 나 (누를 때 칸이 다시 그려져도 눌림이 사라지지 않게 포커스는 옮기지 않아요) */
+  function swapBtn(r) {
+    const mine = r.who === '나';
+    const b = el('button', { type: 'button', class: 'kvv-swap', 'aria-label': mine ? '상대가 보낸 말로 바꾸기 (왼쪽으로)' : '내가 보낸 말로 바꾸기 (오른쪽으로)', title: '상대 ↔ 나',
+      onclick: () => { r.who = mine ? otherName() : '나'; draw(); } },
+      swapIcon());
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    return b;
+  }
   function miniBar(r, i) {
     const move = (d) => { const j = i + d; if (j < 0 || j >= model.rows.length) return; [model.rows[i], model.rows[j]] = [model.rows[j], model.rows[i]]; picked = j; draw(); };
     const chipBtn = (text, onclick, on = false, label = '') => btn(text, onclick, `kvv-chip${on ? ' is-on' : ''}`, label);
@@ -246,7 +268,6 @@ export function kakaoVisualFields(raw) {
       r.kind === 'b' ? el('button', { type: 'button', class: `kvv-btn kvv-chip kvv-clock-btn${r.speed !== '' || timeOpen ? ' is-on' : ''}`, 'aria-expanded': String(timeOpen), 'aria-label': '도착 때 고르기 (보통·빠르게·느리게·직접 조정)', onclick: () => { timeOpen = !timeOpen; draw(); } },
         el('span', { class: 'kvv-clock', 'aria-hidden': 'true' }), speedLabel(r.speed)) : null,
       r.kind === 'b' ? chipBtn('입력중', () => { r.typing = !r.typing; draw(); }, r.typing, '말풍선 전에 입력중 표시 켜고 끄기') : null,
-      r.kind === 'b' ? chipBtn('좌우', () => { r.who = r.who === '나' ? otherName() : '나'; draw(); }, false, '상대 ↔ 나 바꾸기') : null,
       chipBtn('위', () => move(-1), false, '한 줄 위로'),
       chipBtn('아래', () => move(1), false, '한 줄 아래로'),
       chipBtn('복제', () => { model.rows.splice(i + 1, 0, structuredClone(r)); picked = i + 1; draw(); }),
