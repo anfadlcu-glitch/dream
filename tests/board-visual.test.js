@@ -66,22 +66,22 @@ test('직장인형 게시판: [날짜 · 좋아요 · 초 · 회색]과 "> 다�
   assert.deepEqual(readBoardCommentMeta('01.19 · 좋아요 122 · 2초 뒤 · 회색'), { date: '01.19', likes: 122, delay: 2000, gray: true });
   assert.equal(readBoardCommentMeta('a'), null, '댓글 설정 낱말이 아니면 대괄호는 그대로');
   const raw = [
-    '[익명게시판: 회사생활 | 블라인드]', '  제목: 고민', '  [01.19 · ♡122] SK하이닉스 · *******: 천만원은', '  > 괜찮은듯',
-    '  [01.21 · 좋아요 1 · 회색] ㄴ새회사 · u*****: ㅋㅋ', '  [새로고침: 자동 3초]', '  [2초 뒤] COUPANG · l****: 쏴라',
+    '[익명게시판: 자유게시판 | 블라인드]', '  제목: 미리보기입니다', '  [01.19 · ♡122] 고양이회사 · *******: 야옹이 좋아', '  > 털이 보들보들해',
+    '  [01.21 · 좋아요 1 · 회색] ㄴ햄스터회사 · u*****: ㅋㅋ', '  [새로고침: 자동 3초]', '  [2초 뒤] 강아지회사 · l****: 강아지도 있어요',
   ].join('\n');
   assert.equal(writeBoardSource(readBoardSource(raw)), raw);
   const b = boardBlock(raw);
   assert.equal(b.look, 'blind');
   assert.deepEqual(b.pages[0].comments.map((c) => [c.name, c.text, c.date, c.likes, c.gray === true, c.reply === true]),
-    [['SK하이닉스 · *******', '천만원은\n괜찮은듯', '01.19', 122, false, false], ['새회사 · u*****', 'ㅋㅋ', '01.21', 1, true, true]]);
+    [['고양이회사 · *******', '야옹이 좋아\n털이 보들보들해', '01.19', 122, false, false], ['햄스터회사 · u*****', 'ㅋㅋ', '01.21', 1, true, true]]);
   assert.equal(b.pages[1].comments[0].delay, 2000);
   const m = readBoardSource(raw);
   const c = m.pages[0].rows[0];
   c.meta.likes = 130; c.meta.delay = 1.5; c.meta.date = '이상한 날짜';
-  m.pages[0].rows.push({ kind: 'c', reply: false, pre: '', name: '공무원 · l***', tag: '', text: '첫 줄\n\n둘째 줄', meta: { date: '01.20', likes: null, delay: null, gray: true, raw: '', orig: '' } });
+  m.pages[0].rows.push({ kind: 'c', reply: false, pre: '', name: '토끼회사 · l***', tag: '', text: '첫 줄\n\n둘째 줄', meta: { date: '01.20', likes: null, delay: null, gray: true, raw: '', orig: '' } });
   const out = writeBoardSource(m);
-  assert.match(out, /^ {2}\[좋아요 130 · 1\.5초 뒤\] SK하이닉스 · \*{7}: 천만원은$/m, '틀린 날짜는 빼요');
-  assert.match(out, /^ {2}\[01\.20 · 회색\] 공무원 · l\*{3}: 첫 줄\n {2}>\n {2}> 둘째 줄$/m);
+  assert.match(out, /^ {2}\[좋아요 130 · 1\.5초 뒤\] 고양이회사 · \*{7}: 야옹이 좋아$/m, '틀린 날짜는 빼요');
+  assert.match(out, /^ {2}\[01\.20 · 회색\] 토끼회사 · l\*{3}: 첫 줄\n {2}>\n {2}> 둘째 줄$/m);
   const again = boardBlock(out).pages[0].comments;
   assert.equal(again[0].delay, 1500);
   assert.equal(again[2].text, '첫 줄\n\n둘째 줄');
