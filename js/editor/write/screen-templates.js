@@ -67,16 +67,6 @@ export const SCREEN_TEMPLATES = [
     ],
   },
   {
-    id: 'postit', icon: '🗒', label: '포스트잇',
-    help: '색: 노랑·분홍·하늘·연두·보라',
-    text: [
-      '[포스트잇: 교실 뒤 게시판]',
-      '  노랑: 수행평가 금요일까지!',
-      '  분홍: 은우야 생일 축하해',
-      '  하늘: 우산 두고 간 사람?',
-    ],
-  },
-  {
     id: 'market', icon: '🥕', label: '중고거래',
     help: '상태: 판매중·예약중·거래완료',
     text: [

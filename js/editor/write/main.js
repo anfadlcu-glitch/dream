@@ -19,52 +19,53 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=blind3';
+import { prepareStory } from '../../engine/story.js?v=pb1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=blind3';
+import { newGame } from '../../engine/player.js?v=pb1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=blind3';
+import { createReader } from '../../reader/renderer.js?v=pb1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=blind3';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=pb1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=blind3';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=pb1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=blind3';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=blind3';
-import { studioEditKey } from '../studio.js?v=blind3';
-import { infoView } from '../views/info.js?v=blind3';
+import { randomWorkId } from '../model.js?v=pb1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=pb1';
+import { studioEditKey } from '../studio.js?v=pb1';
+import { infoView } from '../views/info.js?v=pb1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=blind3';
+import { publishView } from '../views/publish.js?v=pb1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=blind3';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=shelves9';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=pb1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=pb1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=blind3';
-import { lineRange, reviewDraft } from './draft-review.js?v=blind3';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=blind3';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=pb1';
+import { lineRange, reviewDraft } from './draft-review.js?v=pb1';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=pb1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=blind3';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=pb1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=blind3';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=pb1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=blind3';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=pb1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
-import { boardVisualFields } from './board-visual.js?v=blind3';
-import { kakaoVisualFields } from './kakao-visual.js?v=blind3';
+import { boardVisualFields } from './board-visual.js?v=pb1';
+import { kakaoVisualFields } from './kakao-visual.js?v=pb1';
 import { guildVisualFields } from './guild-visual.js?v=gvv1';
 import { dmVisualFields } from './dm-visual.js?v=dvv1';
+import { paperboardVisualFields } from './paperboard-visual.js?v=pb1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -885,7 +886,7 @@ function openBoardDetail(unit) {
     type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
-  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기' }[unit.type] ?? '';
+  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오' }[unit.type] ?? '';
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -898,7 +899,8 @@ function openBoardDetail(unit) {
       : unit.type === 'board' && !unit.blocked ? boardVisualFields(unit.raw)
       : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw)
       : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw)
-      : unit.type === 'dm' && !unit.blocked ? dmVisualFields(unit.raw) : null;
+      : unit.type === 'dm' && !unit.blocked ? dmVisualFields(unit.raw)
+      : unit.type === 'paperboard' && !unit.blocked ? paperboardVisualFields(unit.raw) : null;
     if (liveUi) {
       value = liveUi.value;
       fields = [liveUi.node];
@@ -1773,6 +1775,9 @@ const SYNTAX = [
   ['[화면: 문틈 빛 | 노랑 | 3초] 문장', '화면 효과에 색과 길이를 붙여요 (둘 다 선택). 색 이름: 빨강 주황 노랑 초록 하늘 파랑 보라 분홍 하양 검정 햇빛 달빛 촛불 네온 핏빛 남색 … 또는 #ffcc00'],
   ['[크게] 문장 / [작게] 문장', '1.35배 굵게 강조 / 0.85배 작고 흐리게 (속삭임)'],
   ['[글자바뀜: 처음 문장 | 바뀔 문장]', '처음 문장이 2초 뒤(탭하면 바로) 지지직 하며 바뀐 문장으로 고정'],
+  ['[3D 종이: 이름 | 코르크]', '안내문·포스트잇을 하나로 합친 자유 종이 보드. 보드: 보드 없음·코르크·칠판·모눈·흰 벽. 블록을 누르면 종이를 끌어 옮기고 바로 고쳐요'],
+  ['[종이 · 노랑 · 테이프 · 위치 28,18 · 크기 300×155 · 기울기 -2 · 접기 0,0,0,20 · 층 1 · 팔랑임 · 떨어짐]', '3D 종이 한 장. 색: 흰·바랜·노랑·분홍·민트·하늘·검정 / 고정: 테이프·빨간 압정·은 압정 / 접기: 왼위,오른위,왼아래,오른아래 (0~46) / 떨어짐: 독자가 누르면 떨어져요'],
+  ['제목(명조 · 16 · 기울임 · 가운데): 글 / 본문(손글씨 · 14): 글 / > 다음 줄', '3D 종이의 제목·본문. 글꼴 고딕·명조·손글씨·둥근, 크기 11~24. 제목은 비워도 돼요. 글 속 [[스포: 글]]은 눌러서, [[검열: 글]]은 문질러서 보여요'],
   ['[안내문: 제목] / [벽보: 제목] / [공지: 제목]', '아래 줄(빈 줄 전까지)이 안내문 카드. 1. 2. 번호 목록, *별표* 글과 「절대」「주의:」 줄은 붉은 잉크. [안내문: 낡은, 제목]은 바랜 종이'],
   ['[기억: 해원을_믿음, 신뢰 +2]', '독자에게 안 보이는 기억 저장. 이름만 쓰면 예(켜짐), = 아니오 / = 3 / +1 / -1 은 숫자. 선택지 아래 2칸 들여 쓰면 그걸 고른 독자만'],
   ['[조건: 해원을_믿음] 글', '그 기억이 있는 독자에게만. 글 없이 쓰면 빈 줄 전까지 모두. AND·OR·NOT(그리고·또는·아님), 신뢰 >= 3 같은 숫자 비교, ( ) 묶기'],

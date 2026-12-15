@@ -15,6 +15,7 @@ import { cleanAmbient } from './ambient.js?v=meteor1';
 import { cleanNarrationBox } from './narration-box.js?v=1';
 import { blackoutHold } from './blackout.js';
 import { normalizePostitNote } from './postit.js';
+import { normalizePaperboard } from './paperboard.js?v=pb1';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
@@ -38,7 +39,7 @@ import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
 import { normalizeVaultPuzzle } from './vault.js';
 
-export const CURRENT_SCHEMA_VERSION = 20;
+export const CURRENT_SCHEMA_VERSION = 21;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -58,6 +59,8 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'live',
   // 서버 채팅방 (디코 느낌): 프사·이름 묶음, 입력 중, 답장·멘션, 반응, 독자 메시지
   'guild',
+  // 21버전: 3D 자유 종이 보드 (안내문·포스트잇을 하나로)
+  'paperboard',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
   'callend', 'deduce',
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
@@ -311,6 +314,8 @@ const MIGRATIONS = {
   17: (story) => story,
   18: (story) => story,
   19: (story) => story,
+  // 20 → 21: 3D 종이 보드(paperboard) 블록 — 안내문·포스트잇을 한 블록으로. 예전 작품은 그대로.
+  20: (story) => story,
 };
 
 import { readTapScore } from './tapscore.js';
@@ -859,7 +864,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -1175,6 +1180,7 @@ function normalizeScreen(b) {
     }
     if (b.poll && !b.slides.some((s) => s.poll)) b.slides[b.slides.length - 1].poll = true;
   }
+  if (b.type === 'paperboard') normalizePaperboard(b);
   if (b.type === 'poster') {
     if (!POSTER_LABELS.includes(b.label)) b.label = '안내문';
     if (!POSTER_STYLES.includes(b.style)) b.style = 'clean';

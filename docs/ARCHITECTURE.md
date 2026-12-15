@@ -93,6 +93,7 @@ tests/                node --test
 | `[메모장: 일기.txt] 글` / `[공문: 기관명] 글` (+ 들여쓴 줄) | 글꾸미기 문단 모양 notepad / official (`[글꾸미기: 메모장 파일]` `[글꾸미기: 공문서]`와 같음). 들여쓴 다음 줄은 같은 문단으로 이어지고 한 번에 보여요. 메모장 제목은 narration.docTitle → data-doc-title → CSS attr(). 공문서 문단은 가상 컴퓨터 공문서와 같은 렌더러(desktop.js officialDoc: 수신/경유/제목·아래·표·그림·붙임·발행 직인·하단), 글쓰기 「공문서 만들기」 창에서 '본문에 바로'로 넣음 |
 | `[스포] 내용` | 눌러야 보이는 글 |
 | `[암전]` `[흔들림]` `[크게]` `[작게]` 문장 · `[글자바뀜: A \| B]` | narration.fx = blackout / shake / big / small / swap(+after) (스키마 12). 화면용 클래스는 tx- (effect.js의 fx-와 겹치지 않게) |
+| `[3D 종이: 이름 \| 코르크]` + 들여쓴 `[종이 · …]` / `제목(…):` / `본문(…):` / `> 줄` | paperboard 블록 { name, boardBg, papers: [{ x, y, z, widthPx, minHeight, tilt, fold{tl,tr,bl,br}, flutter, dropOnTap, pin, color, title·body + Font/Size/Italic/Align }] } (스키마 21, `js/engine/paperboard.js`) |
 | `[안내문: 제목]` `[벽보]` `[공지]` (+ `낡은`) | poster 블록 { label, style: clean/old, title, lines } · 포스트잇처럼 빈 줄까지 들여쓰기 없이 써도 됨 (loose) |
 | `[타자]` / `[피]` / `[창문]` 내용 | narration.fx = type / blood / window (스키마 11). 읽기 화면이 한 글자씩 그림, 탭하면 바로 완성 |
 | `[접힌쪽지: 방향] 겉면 제목 \| 안쪽 내용` | 정한 방향(위/아래/왼쪽/오른쪽)으로 끌어야 3D로 펼쳐지는 쪽지 |

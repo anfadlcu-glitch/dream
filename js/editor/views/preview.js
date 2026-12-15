@@ -5,8 +5,8 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { selectBox, numberInput, field, fold } from '../ui.js';
-import { sceneLabel } from '../model.js?v=blind3';
-import { blockSummary } from '../studio.js?v=blind3';
+import { sceneLabel } from '../model.js?v=pb1';
+import { blockSummary } from '../studio.js?v=pb1';
 
 export function openPreviewSheet(ctx, { sceneId = '', blockIndex = -1 } = {}) {
   const story = ctx.story;

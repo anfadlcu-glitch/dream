@@ -6,9 +6,10 @@
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=blind3';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=pb1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
+import { blankPaper } from '../engine/paperboard.js?v=pb1';
 
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },
@@ -61,6 +62,7 @@ export const BLOCK_LABELS = {
   live: { icon: '▶', label: '게임 방송' },
   guild: { icon: '#', label: '서버 채팅' },
   poster: { icon: '📄', label: '안내문·벽보' },
+  paperboard: { icon: '📌', label: '3D 종이' },
   memory: { icon: '🧠', label: '기억 저장' },
   callend: { icon: '📴', label: '통화 끝' },
   deduce: { icon: '🧩', label: '추리 조합' },
@@ -275,6 +277,7 @@ export function newBlock(type, story) {
     // 화면 블록: 내용은 글쓰기 에디터의 「추가 도구」에서 고쳐요
     case 'board': return { type, style: 'anon', title: '', body: '', pages: [{ comments: [{ name: '익명1', text: '' }] }] };
     case 'postit': return { type, notes: [{ color: 'yellow', text: '' }] };
+    case 'paperboard': return { type, name: '', boardBg: 'cork', papers: [{ ...blankPaper(), pin: 'tape', color: 'yellow' }] };
     case 'market': return { type, item: { name: '', price: '', status: 'selling' }, messages: [{ from: firstChar || 'me', text: '' }] };
     case 'dm': return { type, account: '', messages: [{ from: firstChar || 'me', text: '' }] };
     case 'story': return { type, account: '', slides: [{ backdrop: 'night' }] };

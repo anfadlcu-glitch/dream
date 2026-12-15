@@ -125,6 +125,7 @@ import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeInlineText } from '../engine/inline-text.js?v=authorstyle1';
 import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
+import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper } from '../engine/paperboard.js?v=pb1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
@@ -134,7 +135,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=blind3';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pb1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -149,7 +150,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=blind3';
+import { hashAnswer } from '../engine/player.js?v=pb1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -259,7 +260,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', '3D종이': 'paperboard', 종이보드: 'paperboard' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1454,11 +1455,12 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코|디스코드|서버채팅)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코|디스코드|서버채팅|3D\s?종이|종이보드)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
-      screen = startScreen(SCREEN_WORDS[/** @type {keyof typeof SCREEN_WORDS} */ (scr[1].toUpperCase() === 'DM' ? 'DM' : scr[1])], (scr[2] ?? '').trim(), line, cond, scr[1]);
+      const word = scr[1].toUpperCase() === 'DM' ? 'DM' : /^3d\s?종이$/i.test(scr[1]) ? '3D종이' : scr[1];
+      screen = startScreen(SCREEN_WORDS[/** @type {keyof typeof SCREEN_WORDS} */ (word)], (scr[2] ?? '').trim(), line, cond, scr[1]);
       return;
     }
 
@@ -2026,6 +2028,19 @@ export function parseStory(source, options = {}) {
       optionsHost = { block, list: 'options' };
       return { kind, block, line, loose: true };
     }
+    // [3D 종이: 이름 | 코르크] → 아래 2칸 들여쓴 줄에 [종이 · …] / 제목: / 본문: / > 이어 쓰기
+    if (kind === 'paperboard') {
+      const parts = arg.split('|').map((x) => x.trim());
+      let boardBg = 'cork';
+      for (const part of parts.slice(1)) {
+        const bg = paperboardBgWord(part.replace(/^보드\s*[:：]\s*/, ''));
+        if (bg) boardBg = bg;
+        else if (part) warn(line, `보드는 ${Object.values(PAPERBOARD_BG_NAMES).join('·')} 중에서 골라 주세요.`);
+      }
+      block = { type: 'paperboard', name: parts[0] ?? '', boardBg, papers: [] };
+      push(block, cond);
+      return { kind, block, line, paper: null, field: null };
+    }
     // 포스트잇·안내문은 들여쓰지 않아도 다음 빈 줄까지가 내용 (loose)
     if (kind === 'postit' || kind === 'poster') {
       const parts = arg.split(/\s*,\s*/).filter(Boolean);
@@ -2108,6 +2123,45 @@ export function parseStory(source, options = {}) {
     }
     if (block.notes.length >= 12) return warn(line, '포스트잇은 12장까지예요.');
     block.notes.push({ color: screen.color, text: t });
+  };
+
+  /** [3D 종이] 아래 한 줄: [종이 · …] 새 종이 / 제목(…): 글 / 본문(…): 글 / > 본문 다음 줄 */
+  const addPaperLine = (t, line) => {
+    const { block } = screen;
+    const full = () => block.papers.length >= PAPERBOARD_LIMITS.papers;
+    const meta = readPaperMeta(t, block.papers.length);
+    if (meta) {
+      screen.field = null;
+      if (full()) { screen.paper = null; return warn(line, `3D 종이는 ${PAPERBOARD_LIMITS.papers}장까지예요.`); }
+      if (meta.bad.length) warn(line, `종이 줄에서 모르는 말: ${meta.bad.join(', ')} (색·고정·위치·크기·기울기·접기·층·팔랑임·떨어짐을 써요)`);
+      block.papers.push(meta.paper);
+      screen.paper = meta.paper;
+      return;
+    }
+    const tx = readPaperText(t);
+    const cont = t.match(/^>\s?(.*)$/);
+    if (!tx && !cont) return warn(line, '3D 종이 아래에는 [종이 · 노랑 · 테이프] 줄, "제목: 글", "본문: 글", "> 다음 줄"을 써 주세요.');
+    if (!screen.paper) {
+      if (full()) return warn(line, `3D 종이는 ${PAPERBOARD_LIMITS.papers}장까지예요.`);
+      screen.paper = blankPaper(block.papers.length);
+      block.papers.push(screen.paper);
+    }
+    const paper = screen.paper;
+    if (tx) {
+      if (tx.bad.length) warn(line, `글자 모양에서 모르는 말: ${tx.bad.join(', ')} (고딕·명조·손글씨·둥근, 11~24, 기울임, 왼쪽·가운데·오른쪽)`);
+      paper[tx.field] = tx.text;
+      if (tx.font) paper[`${tx.field}Font`] = tx.font;
+      if (tx.size) {
+        if (tx.size < PAPERBOARD_LIMITS.size[0] || tx.size > PAPERBOARD_LIMITS.size[1]) warn(line, '글자 크기는 11~24 사이로 써 주세요.');
+        paper[`${tx.field}Size`] = tx.size;
+      }
+      paper[`${tx.field}Italic`] = tx.italic;
+      if (tx.align) paper[`${tx.field}Align`] = tx.align;
+      screen.field = tx.field;
+    } else if (screen.field === 'body') paper.body += `\n${cont[1]}`;
+    else return warn(line, '"> 다음 줄"은 "본문:" 줄 아래에 써요. (제목은 한 줄이에요)');
+    const max = screen.field === 'title' ? PAPERBOARD_LIMITS.title : PAPERBOARD_LIMITS.body;
+    if (paper[screen.field].length > max) warn(line, `종이 ${screen.field === 'title' ? '제목' : '본문'}은 ${max}자까지만 보여요.`);
   };
 
   /** "#장면 이름" → 끝에서 장면 id로 연결 */
@@ -2458,6 +2512,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (block.type === 'postit') return addPostitLine(t, line);
+    if (block.type === 'paperboard') return addPaperLine(t, line);
     if (kind === 'deposit') {
       const kv = t.match(/^([^:：]{1,8})\s*[:：]\s*(.*)$/);
       const key = kv?.[1].replace(/\s/g, '');
@@ -2889,6 +2944,10 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (screen.kind === 'deduce') return finishDeduce();
+    if (screen.kind === 'paperboard') {
+      if (!block.papers.length) warn(line, '[3D 종이] 아래에 2칸 들여쓴 줄로 종이를 써 주세요. (「추가 도구」의 3D 종이 예시를 넣어 보세요)');
+      return;
+    }
     const empty = block.type === 'board' ? !block.title && !block.body
       : block.type === 'postit' ? !block.notes.length
         : block.type === 'poster' ? !block.lines.length && !block.title
