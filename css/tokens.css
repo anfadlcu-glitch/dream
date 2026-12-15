@@ -1275,6 +1275,18 @@
   --color-bvv-green-soft: #EAF8EF;
   --color-bvv-green-line: rgba(22, 163, 74, 0.35);
   --color-bvv-tab-shadow: rgba(0, 0, 0, 0.08);
+  /* 카톡 보며 고치기 (편집기) */
+  --color-kvv-edit: rgba(239, 68, 68, 0.38);
+  --color-kvv-bar: #1F2937;
+  --color-kvv-bar-chip: rgba(255, 255, 255, 0.1);
+  --color-kvv-bar-text: #F9FAFB;
+  --color-kvv-typing: #0EA5E9;
+  --color-kvv-typing-soft: #E0F2FE;
+  --color-kvv-typing-ink: #0369A1;
+  --color-kvv-badge: rgba(255, 255, 255, 0.8);
+  --color-kvv-badge-ink: #3F3F46;
+  --color-kvv-date: rgba(0, 0, 0, 0.14);
+  --color-kvv-del: #7F1D1D;
   --color-lvv-tag-bg: rgba(255, 255, 255, 0.08);
   --color-lvv-pick-bg: rgba(169, 112, 255, 0.12);
   --color-live-nick-0: #ff7f7f;

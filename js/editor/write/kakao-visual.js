@@ -1,0 +1,271 @@
+// @ts-check
+/**
+ * [카톡] 대화방 블록 '보며 고치기'
+ *
+ * 원고 글이 언제나 원본이에요. 카톡 블록 글(@이름: 말 줄들)을 읽어 대화방 모양으로 보여 주고,
+ * 고친 내용을 같은 문법의 글로 돌려줘요.
+ *
+ *   readKakaoSource(raw)   카톡 블록 글 → 편집용 모델 (말풍선이 하나도 없으면 null)
+ *   writeKakaoSource(m)    편집용 모델 → 카톡 블록 글
+ *   kakaoVisualFields(raw) 보며 고치기 화면 { node, value() }
+ *
+ * 말풍선 줄 앞의 [느림]·[빠름]·[망설임]·[동시 발송]·[보낸 시각]·[날짜]는 말풍선 설정으로 읽고,
+ * 줄 끝의 (3초 뒤 읽음)도 그대로 지켜요. 모르는 줄은 '원문' 줄로 그대로 둬요.
+ */
+import { el } from '../../reader/dom.js';
+import { parseMessengerHeader, messengerHeader } from '../parser.js?v=live3';
+
+const HEAD = /^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]$/;
+const READ_AFTER = /\s*[（(]\s*\d+(?:\.\d+)?\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;
+const THEMES = [['', '기본'], ['yellow', '노랑'], ['green', '초록'], ['blue', '파랑'], ['purple', '보라'], ['pink', '분홍'], ['mono', '흑백'], ['dark', '어두운 방']];
+const BGS = [['', '기본'], ['sky', '하늘'], ['gray', '회색'], ['white', '흰색'], ['dark', '어두운']];
+const SPEED_LABEL = { '': '보통', slow: '느림', fast: '빠름' };
+const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
+
+/**
+ * @typedef {{ kind: 'b', who: string, text: string, unread: string, speed: ''|'slow'|'fast', typing: boolean, together: boolean, extra: string[] }} Bubble
+ * @typedef {{ kind: 'date', label: string }} DateRow
+ * @typedef {{ kind: 'raw', text: string }} RawRow
+ * @typedef {{ nl: string, head: { pre: string, word: string, room: string, look: Record<string, any>, unknown: string[], dirty: boolean, had: boolean, orig: string } , rows: Array<Bubble|DateRow|RawRow> }} KakaoModel
+ */
+
+/** 줄 앞의 [..] 묶음들을 하나씩 떼어 내요 */
+function splitTokens(line) {
+  const tokens = [];
+  let rest = line.trim();
+  for (let m = rest.match(/^\[[^\]\r\n]*\]\s*/); m; m = rest.match(/^\[[^\]\r\n]*\]\s*/)) {
+    tokens.push(m[0].trim());
+    rest = rest.slice(m[0].length);
+  }
+  return { tokens, rest };
+}
+
+/** @param {string} raw @returns {KakaoModel | null} */
+export function readKakaoSource(raw) {
+  const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
+  /** @type {KakaoModel} */
+  const m = { nl, head: { pre: '', word: '카톡', room: '', look: {}, unknown: [], dirty: false, had: false, orig: '' }, rows: [] };
+  /** 다음 말풍선에 붙일 설정 (혼자 있는 [느림] 줄 등) */
+  let carry = { speed: /** @type {''|'slow'|'fast'} */ (''), typing: false, extra: /** @type {string[]} */ ([]), together: false };
+  let carryRaw = [];
+  const resetCarry = () => { carry = { speed: '', typing: false, extra: [], together: false }; carryRaw = []; };
+  let bubbles = 0;
+  raw.split(/\r\n|\n|\r/).forEach((line, index) => {
+    if (!line.trim()) return;
+    const { tokens, rest } = splitTokens(line);
+    const local = { ...carry, extra: [...carry.extra] };
+    let unknownToken = false;
+    for (const tk of tokens) {
+      const inner = tk.slice(1, -1).trim();
+      const head = tk.match(HEAD);
+      if (head && index === 0 && !m.head.had) {
+        const parsed = parseMessengerHeader(head[2] ?? '');
+        m.head = { pre: m.head.pre, word: head[1], room: parsed.room, look: parsed.look, unknown: parsed.unknown, dirty: false, had: true, orig: tk };
+      } else if (head) unknownToken = true;
+      else if (!m.head.had && index === 0 && /^\[(?:소리|화면)\s*[:：]/.test(tk)) m.head.pre += `${tk} `;
+      else if (inner === '느림') local.speed = 'slow';
+      else if (inner === '빠름') local.speed = 'fast';
+      else if (inner === '망설임') local.typing = true;
+      else if (/^동시\s*발송$/.test(inner)) local.together = true;
+      else if (/^(다음 날|날짜\s*:\s*.+)$/.test(inner)) m.rows.push({ kind: 'date', label: inner === '다음 날' ? '다음 날' : inner.replace(/^날짜\s*:\s*/, '').trim() });
+      else local.extra.push(tk);
+    }
+    const at = rest.match(/^@\s*([^:：]{1,20})[:：]\s?(.*)$/);
+    if (unknownToken || (rest && !at)) {
+      m.rows.push({ kind: 'raw', text: line.trim() });
+      resetCarry();
+      return;
+    }
+    if (!at) {
+      // 말풍선 없이 설정만 있는 줄: [느림]·[망설임]처럼 다음 말풍선에 붙는 것만 넘겨요
+      const added = local.extra.slice(carry.extra.length);
+      if (added.some((tk) => !/^\[(?:보낸 시각|배경음)/.test(tk))) {
+        m.rows.push({ kind: 'raw', text: line.trim() });
+        return;
+      }
+      const carries = added.length || local.speed !== carry.speed || local.typing !== carry.typing || local.together !== carry.together;
+      carry = local;
+      if (carries) carryRaw.push(line.trim());
+      return;
+    }
+    const unread = at[2].match(READ_AFTER)?.[0] ?? '';
+    m.rows.push({ kind: 'b', who: at[1].trim(), text: unread ? at[2].slice(0, -unread.length) : at[2], unread: unread.trim(), speed: local.speed, typing: local.typing, together: local.together, extra: local.extra });
+    bubbles++;
+    resetCarry();
+  });
+  // 끝에 남은 설정만 있는 줄은 원문으로 지켜요
+  for (const text of carryRaw) m.rows.push({ kind: 'raw', text });
+  return bubbles ? m : null;
+}
+
+/** @param {KakaoModel} m */
+export function writeKakaoSource(m) {
+  const out = [];
+  if (m.head.had || m.head.dirty) {
+    let head = m.head.orig;
+    if (m.head.dirty || !m.head.had) {
+      head = messengerHeader({ room: clean(m.head.room, 30).trim(), look: m.head.look });
+      if (m.head.unknown.length) head = head.replace(/\]$/, `${head === '[카톡]' ? ': ' : ', '}${m.head.unknown.join(', ')}]`);
+      head = head.replace(/^\[카톡/, `[${m.head.word}`);
+    }
+    if (m.head.had || head !== `[${m.head.word}]`) out.push(`${m.head.pre}${head}`);
+    else if (m.head.pre.trim()) out.push(m.head.pre.trim());
+  } else if (m.head.pre.trim()) out.push(m.head.pre.trim());
+  for (const r of m.rows) {
+    if (r.kind === 'raw') out.push(r.text);
+    else if (r.kind === 'date') {
+      const label = clean(r.label, 40).replace(/[\]]/g, '').trim();
+      if (label) out.push(label === '다음 날' ? '[다음 날]' : `[날짜: ${label}]`);
+    } else {
+      const text = clean(r.text, 1000);
+      if (!text.trim()) continue; // 비어 있는 새 말풍선은 글에 넣지 않아요
+      const who = clean(r.who, 20).replace(/[:：@[\]]/g, '').trim() || '상대';
+      const pre = [r.together ? '[동시 발송]' : '', r.speed === 'slow' ? '[느림]' : r.speed === 'fast' ? '[빠름]' : '', r.typing ? '[망설임]' : '', ...r.extra].filter(Boolean);
+      out.push(`${pre.length ? `${pre.join(' ')} ` : ''}@${who}: ${text.trim()}${r.unread && who === '나' ? r.unread : ''}`);
+    }
+  }
+  return out.join(m.nl);
+}
+
+/** 글자 자체를 고치는 칸 (흰 입력칸 없이, 점선만) */
+function editable(tag, value, label, onText, cls = '', max = 200) {
+  const node = el(tag, { class: `kvv-ed ${cls}`.trim(), role: 'textbox', 'aria-label': label, 'data-ph': label, spellcheck: 'false' });
+  node.setAttribute('contenteditable', 'plaintext-only');
+  if (node.contentEditable !== 'plaintext-only') node.setAttribute('contenteditable', 'true');
+  node.textContent = value;
+  node.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); node.blur(); } });
+  node.addEventListener('input', () => onText((node.textContent ?? '').replace(/[\r\n]+/g, ' ').slice(0, max)));
+  node.addEventListener('blur', () => { if (!node.textContent?.trim()) node.textContent = ''; });
+  return node;
+}
+
+/**
+ * 보며 고치기 화면
+ * @param {string} raw
+ * @returns {{ node: HTMLElement, value: () => string | null } | null}
+ */
+export function kakaoVisualFields(raw) {
+  const first = readKakaoSource(raw);
+  if (!first) return null;
+  /** @type {KakaoModel} */
+  let model = first;
+  let picked = -1;
+  let codeOpen = false;
+  let styleOpen = false;
+  const root = el('div', { class: 'kvv' });
+  const code = el('textarea', { class: 'kvv-code', rows: 10, spellcheck: false, 'aria-label': '카톡 블록 원문' });
+  const codeNote = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const btn = (text, onclick, cls = '', label = '') => el('button', { type: 'button', class: `kvv-btn ${cls}`.trim(), text, onclick, ...(label ? { 'aria-label': label } : {}) });
+  const bubbles = () => /** @type {Bubble[]} */ (model.rows.filter((r) => r.kind === 'b'));
+  const otherName = () => [...bubbles()].reverse().find((b) => b.who !== '나')?.who || model.head.room.trim() || '상대';
+  const roomName = () => model.head.room.trim() || bubbles().find((b) => b.who !== '나')?.who || '대화방';
+  const setLook = (key, value) => {
+    if (value) model.head.look[key] = value; else delete model.head.look[key];
+    model.head.dirty = true;
+  };
+
+  function head() {
+    return el('div', { class: 'kvv-head' },
+      el('span', { class: 'kvv-head-title' }, el('span', { class: 'kvv-head-icon', 'aria-hidden': 'true' }), '카톡 블록'),
+      codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `kvv-head-btn${styleOpen ? ' is-on' : ''}`, '말풍선 색·배경·전체 속도'),
+      btn('{ }', toggleCode, `kvv-head-btn kvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
+  }
+  function stylePop() {
+    if (!styleOpen || codeOpen) return null;
+    const pill = (text, on, onclick) => el('button', { type: 'button', class: `kvv-pill${on ? ' is-on' : ''}`, 'aria-pressed': String(on), text, onclick });
+    const all = bubbles();
+    const speedNow = all.length && all.every((b) => b.speed === all[0].speed) ? all[0].speed : null;
+    return el('div', { class: 'kvv-pop', role: 'group', 'aria-label': '카톡 스타일' },
+      el('div', { class: 'kvv-pop-row' }, el('span', { text: '말풍선 색' }),
+        el('span', { class: 'kvv-pop-pills' }, ...THEMES.map(([id, word]) => pill(word, (model.head.look.theme ?? '') === id, () => { setLook('theme', id); draw(); })))),
+      el('div', { class: 'kvv-pop-row' }, el('span', { text: '배경' }),
+        el('span', { class: 'kvv-pop-pills' }, ...BGS.map(([id, word]) => pill(word, (model.head.look.bg ?? '') === id, () => { setLook('bg', id); draw(); })))),
+      el('div', { class: 'kvv-pop-row' }, el('span', { text: '전체 속도' }),
+        el('span', { class: 'kvv-pop-pills' }, ...[['', '보통'], ['fast', '빠르게'], ['slow', '느리게']].map(([id, word]) =>
+          pill(word, speedNow === id, () => { for (const b of all) b.speed = /** @type {any} */ (id); draw(); })))),
+      el('p', { class: 'kvv-pop-hint', text: '글꼴·글씨 크기·숫자 1·시간 표시는 아래 「말풍선·배경·글꼴」에서 골라요.' }));
+  }
+
+  function room() {
+    return el('div', { class: 'kvv-room m-head' },
+      editable('b', model.head.room, roomName(), (v) => { model.head.room = v; model.head.dirty = true; }, 'kvv-room-name', 30));
+  }
+
+  function chat() {
+    const list = el('div', { class: 'kvv-list', role: 'list', 'aria-label': '말풍선' });
+    let prevWho = null;
+    model.rows.forEach((r, i) => {
+      const on = i === picked;
+      let node;
+      if (r.kind === 'raw') {
+        node = el('div', { class: 'kvv-raw' }, el('span', { class: 'kvv-raw-tag', text: '원문' }), editable('span', r.text, '원문 줄', (v) => { r.text = v; }, '', 400));
+        prevWho = null;
+      } else if (r.kind === 'date') {
+        node = el('div', { class: 'kvv-date-row' }, editable('span', r.label, '날짜·안내 (예: 2026년 12월 15일 화요일)', (v) => { r.label = v; }, 'kvv-date', 40));
+        prevWho = null;
+      } else {
+        const mine = r.who === '나';
+        const badges = [r.typing ? '입력중' : '', r.speed ? SPEED_LABEL[r.speed] : '', r.together ? '동시' : '', r.unread && mine ? r.unread.replace(/[()（）]/g, '') : ''].filter(Boolean);
+        node = el('div', { class: `kvv-row${mine ? ' is-mine' : ''}` },
+          !mine && prevWho !== r.who ? editable('span', r.who, '보낸 사람', (v) => { r.who = v; }, 'kvv-who', 20) : null,
+          el('div', { class: 'kvv-bubble-line' },
+            editable('p', r.text, '말풍선 내용', (v) => { r.text = v; }, `kvv-bubble${mine ? ' is-mine' : ''}`, 1000)),
+          !on && badges.length ? el('div', { class: 'kvv-badges' }, ...badges.map((b) => el('span', { class: `kvv-badge${b === '입력중' ? ' is-typing' : ''}`, text: b }))) : null);
+        prevWho = r.who;
+      }
+      const item = el('div', { class: `kvv-item${on ? ' is-on' : ''}`, role: 'listitem', 'data-k': i }, node,
+        on ? miniBar(r, i) : null);
+      item.addEventListener('focusin', () => {
+        if (picked === i) return;
+        const which = document.activeElement?.classList.contains('kvv-who') ? '.kvv-who' : '.kvv-ed:not(.kvv-who)';
+        picked = i;
+        draw();
+        /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${i}"] ${which}`))?.focus();
+      });
+      list.append(item);
+    });
+    return el('div', { class: 'kvv-area' }, list,
+      el('div', { class: 'kvv-adds' },
+        btn('+ 상대 말풍선', () => add({ kind: 'b', who: otherName(), text: '', unread: '', speed: '', typing: false, together: false, extra: [] }), 'kvv-add'),
+        btn('+ 내 말풍선', () => add({ kind: 'b', who: '나', text: '', unread: '', speed: '', typing: false, together: false, extra: [] }), 'kvv-add is-mine'),
+        btn('+ 날짜·안내', () => add({ kind: 'date', label: '' }), 'kvv-add is-date')));
+  }
+  function miniBar(r, i) {
+    const move = (d) => { const j = i + d; if (j < 0 || j >= model.rows.length) return; [model.rows[i], model.rows[j]] = [model.rows[j], model.rows[i]]; picked = j; draw(); };
+    const chipBtn = (text, onclick, on = false, label = '') => btn(text, onclick, `kvv-chip${on ? ' is-on' : ''}`, label);
+    return el('div', { class: 'kvv-mini', role: 'group', 'aria-label': '이 말풍선 설정' },
+      r.kind === 'b' ? chipBtn('입력중', () => { r.typing = !r.typing; draw(); }, r.typing, '말풍선 전에 입력중 표시 켜고 끄기') : null,
+      r.kind === 'b' ? chipBtn(`속도 ${SPEED_LABEL[r.speed]}`, () => { r.speed = r.speed === '' ? 'fast' : r.speed === 'fast' ? 'slow' : ''; draw(); }, Boolean(r.speed), '도착 속도 바꾸기 (보통 → 빠름 → 느림)') : null,
+      r.kind === 'b' ? chipBtn('좌우', () => { r.who = r.who === '나' ? otherName() : '나'; draw(); }, false, '상대 ↔ 나 바꾸기') : null,
+      chipBtn('위', () => move(-1), false, '한 줄 위로'),
+      chipBtn('아래', () => move(1), false, '한 줄 아래로'),
+      chipBtn('복제', () => { model.rows.splice(i + 1, 0, structuredClone(r)); picked = i + 1; draw(); }),
+      btn('✕', () => { model.rows.splice(i, 1); picked = -1; draw(); }, 'kvv-chip kvv-del', '삭제'));
+  }
+  function add(row) {
+    model.rows.push(row);
+    picked = model.rows.length - 1;
+    draw();
+    /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${picked}"] .kvv-ed:not(.kvv-who)`))?.focus();
+  }
+
+  function toggleCode() {
+    if (codeOpen) {
+      const next = readKakaoSource(code.value);
+      if (!next) { codeNote.hidden = false; codeNote.textContent = '@이름: 말 줄이 하나는 있어야 화면으로 볼 수 있어요.'; return; }
+      model = next; picked = -1; codeOpen = false;
+    } else {
+      code.value = writeKakaoSource(model);
+      codeOpen = true; styleOpen = false;
+    }
+    codeNote.hidden = true;
+    draw();
+  }
+  function draw() {
+    const { theme, bg } = model.head.look;
+    root.className = `kvv b-messenger${theme ? ` mt-${theme}` : ''}${bg ? ` mb-${bg}` : ''}`;
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [room(), chat()])].filter(Boolean));
+  }
+  draw();
+  return { node: root, value: () => (codeOpen ? code.value : writeKakaoSource(model)) };
+}

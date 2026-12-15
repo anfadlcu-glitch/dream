@@ -1,0 +1,79 @@
+/* [카톡] 보며 고치기 (편집기 전용) — 시안 v3 모양
+ * 방 색은 읽기 화면과 같은 .b-messenger.mt-… / .mb-… 값을 그대로 써요.
+ * 색은 모두 tokens.css (--color-chat-*, --color-bubble-*, --color-kvv-*, --color-lvv-edit-focus) */
+.sheet:has(.kvv) { max-height: 94dvh; padding-left: 6px; padding-right: 6px; }
+.sheet:has(.kvv) .sheet-head { padding-left: 10px; padding-right: 6px; }
+.sheet:has(.kvv) .wb-detail-actions, .sheet:has(.kvv) .form-error { margin-left: 8px; margin-right: 8px; }
+.kvv.b-messenger {
+  display: grid;
+  min-width: 0;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--color-border);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-chat-text);
+}
+.kvv-btn { font: inherit; cursor: pointer; }
+.kvv-btn:focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 1px; }
+
+/* 블록 머리 */
+.kvv-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--color-surface); color: var(--color-text); border-bottom: 1px solid var(--color-border); }
+.kvv-head-title { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; font-weight: 700; color: var(--color-text-muted); }
+.kvv-head-icon { width: 12px; height: 10px; border: 1.5px solid currentColor; border-radius: 5px; }
+.kvv-head-btn { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 12px; }
+.kvv-head-btn.is-on { border-color: var(--color-lvv-edit-focus); color: var(--color-lvv-edit-focus); }
+.kvv-mono { font-family: ui-monospace, monospace; }
+
+/* 스타일 팝오버 */
+.kvv-pop { display: grid; gap: 8px; padding: 10px 12px; background: var(--color-surface); color: var(--color-text); border-bottom: 1px solid var(--color-border); font-size: 12px; }
+.kvv-pop-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.kvv-pop-row > span:first-child { flex-shrink: 0; padding-top: 5px; white-space: nowrap; }
+.kvv-pop-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.kvv-pill { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.kvv-pill.is-on { background: var(--color-text); border-color: var(--color-text); color: var(--color-bg); font-weight: 700; }
+.kvv-pop-hint { margin: 0; color: var(--color-text-muted); font-size: 11px; }
+
+/* 고칠 수 있는 글자 */
+.kvv-ed { outline: 1px dashed var(--color-kvv-edit); outline-offset: 1px; border-radius: 4px; min-width: 1.5em; cursor: text; }
+.kvv-ed:focus { outline: 1.5px solid var(--color-lvv-edit-focus); }
+.kvv-ed:empty::before { content: attr(data-ph); opacity: 0.55; }
+
+/* 방 이름 바 */
+.kvv-room.m-head { display: flex; align-items: center; padding: 9px 12px; font-size: 14px; }
+.kvv-room-name { display: inline-block; font-weight: 800; }
+
+/* 대화 */
+.kvv-area { padding: 10px 10px 12px; background: var(--color-chat-area); }
+.kvv-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.kvv-item { border-radius: 12px; }
+.kvv-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.kvv-row.is-mine { align-items: flex-end; }
+.kvv-who { padding: 0 3px; font-size: 11px; color: var(--color-chat-text); opacity: 0.85; }
+.kvv-bubble-line { display: flex; max-width: 82%; }
+.kvv-bubble { margin: 0; padding: 7px 11px; border-radius: 4px 14px 14px 14px; background: var(--color-bubble-other); color: var(--color-bubble-other-text);
+  font-size: 13px; line-height: 1.45; word-break: break-word; box-shadow: 0 1px 1px var(--color-kvv-date); }
+.kvv-bubble.is-mine { border-radius: 14px 4px 14px 14px; background: var(--color-bubble-mine); color: var(--color-bubble-mine-text); }
+.kvv-item.is-on .kvv-bubble { outline: 2px solid var(--color-lvv-edit-focus); }
+.kvv-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.kvv-badge { flex-shrink: 0; white-space: nowrap; padding: 0 7px; border-radius: 999px; background: var(--color-kvv-badge); color: var(--color-kvv-badge-ink); font-size: 10px; font-weight: 700; line-height: 18px; }
+.kvv-badge.is-typing { background: var(--color-kvv-typing-soft); color: var(--color-kvv-typing-ink); }
+.kvv-date-row { display: flex; justify-content: center; }
+.kvv-date { padding: 3px 12px; border-radius: 999px; background: var(--color-kvv-date); color: var(--color-chat-text); font-size: 11px; }
+.kvv-raw { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
+.kvv-raw-tag { flex-shrink: 0; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: var(--color-kvv-badge); color: var(--color-kvv-badge-ink); font-size: 10px; }
+
+/* 말풍선을 눌렀을 때만: 어두운 미니 바 */
+.kvv-mini { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding: 7px; border-radius: 12px; background: var(--color-kvv-bar); }
+.kvv-chip { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 0; background: var(--color-kvv-bar-chip); color: var(--color-kvv-bar-text); font-size: 12px; white-space: nowrap; }
+.kvv-chip.is-on { background: var(--color-kvv-typing); color: var(--color-kvv-bar-text); font-weight: 700; }
+.kvv-del { min-width: 30px; background: var(--color-kvv-del); }
+
+/* 아래 추가 버튼 3개 */
+.kvv-adds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.kvv-add { min-height: 38px; padding: 0 4px; border-radius: 999px; border: 1px dashed var(--color-kvv-edit); background: var(--color-bubble-other);
+  color: var(--color-bubble-other-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.kvv-add.is-mine { background: var(--color-bubble-mine); color: var(--color-bubble-mine-text); }
+.kvv-add.is-date { background: var(--color-kvv-date); color: var(--color-chat-text); }
+
+.sheet .kvv textarea.kvv-code { margin: 8px; width: calc(100% - 16px); min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px; }
