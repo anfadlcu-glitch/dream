@@ -37,7 +37,7 @@ export function drawBoard(container, units, story, callbacks, selected) {
     const tools = el('div', { class: 'wb-actions' },
       tool(`${u.label} 위로`, 'up', (e) => callbacks.move(index, -1, e), !canMove(units[index - 1], units[index + 1])),
       tool(`${u.label} 아래로`, 'down', (e) => callbacks.move(index, 1, e), !canMove(units[index + 1], units[index + 2])),
-      tool(`${u.label} 미리보기`, 'preview', (e) => callbacks.preview(u, e), !u.anchor),
+      tool('여기부터 미리보기', 'preview', (e) => callbacks.preview(u, e), !u.anchor),
       tool(`${u.label} 삭제`, 'delete', () => callbacks.remove(index), u.blocked || !!units[index + 1]?.block?.withPrevious));
     const main = plain ? el('textarea', {
       class: 'wb-inline', 'aria-label': '지문 본문', rows: 1, spellcheck: false,

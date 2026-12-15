@@ -59,7 +59,7 @@ import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=blind3';
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=blind3';
-import { drawBoard } from './block-board-view.js?v=box1';
+import { drawBoard } from './block-board-view.js?v=fromblock1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=blind3';
 import { kakaoVisualFields } from './kakao-visual.js?v=blind3';
@@ -317,14 +317,16 @@ function go(id, activation) {
   saveNow();
   if (id !== 'write') state.side = id;
   state.tab = id;
+  if (id === 'write' && state.returnToEdit?.boardAt != null) state.previewAt = null;
   render(activation);
   if (id === 'write' && state.returnToEdit && refs.text) {
-    const { source, start, end, scroll, pageScroll } = state.returnToEdit;
+    const { source, start, end, scroll, pageScroll, boardAt } = state.returnToEdit;
     state.returnToEdit = null;
     if (refs.text.value === source) {
       refs.text.setSelectionRange(start, end);
       refs.text.scrollTop = scroll;
       window.scrollTo(0, pageScroll);
+      if (boardAt != null) refs.board?.querySelector(`[data-from="${boardAt}"] .wb-preview`)?.focus({ preventScroll: true });
     }
   }
 }
@@ -865,11 +867,15 @@ function ensureRawMode(open = true) {
   if (refs.board) refs.board.hidden = open;
 }
 
-function previewBoard(unit, event) {
-  const range = selectionRange();
-  state.previewAt = { source: range.original, start: unit.start, fromPanel: { sceneId: unit.sceneId, index: unit.anchor.index, blockOnly: true } };
-  state.returnToEdit = { source: range.original, start: unit.start, end: unit.start, scroll: refs.text.scrollTop, pageScroll: window.scrollY };
+function previewBoard(unit, event, blockOnly = false) {
+  const { original: source } = selectionRange();
+  boardFocus = unit.start;
+  state.previewAt = { source, start: unit.start,
+    fromPanel: { sceneId: unit.sceneId, index: unit.anchor.index, blockOnly, blockStart: !blockOnly } };
+  state.returnToEdit = { source, start: unit.start, end: unit.start, boardAt: unit.start,
+    scroll: refs.text.scrollTop, pageScroll: window.scrollY };
   go('preview', event);
+  if (!WIDE.matches) window.scrollTo(0, 0);
 }
 
 function openBoardDetail(unit) {
@@ -982,7 +988,7 @@ function openBoardDetail(unit) {
         }) : null,
         button('연출 붙이기', () => append('home')), button('소리 붙이기', () => append('sound'))),
       el('div', { class: 'wb-detail-actions' },
-        unit.anchor ? button('블록 미리보기', (event) => { const next = apply(true); if (next?.anchor) previewBoard(next, event); }) : null,
+        unit.anchor ? button('블록 미리보기', (event) => { const next = apply(true); if (next?.anchor) previewBoard(next, event, true); }) : null,
         button('원문에서 편집', () => { close(); ensureRawMode(); jumpToLine(unit.line); }),
         button('수정 내용 적용', () => apply(), true))),
     ];
@@ -1501,7 +1507,7 @@ function previewPane(activation) {
   const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
   const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
     el('option', { value: '', text: '처음부터' }),
-    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : pickedAt.fromPanel?.blockOnly ? '고른 블록' : '고른 문장부터' }) : null,
+    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : pickedAt.fromPanel?.blockOnly ? '고른 블록만' : pickedAt.fromPanel?.blockStart ? '고른 블록부터' : '고른 문장부터' }) : null,
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
   if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
@@ -1551,7 +1557,7 @@ function previewPane(activation) {
         game.sceneId = sceneId;
         game.index = isolated.first;
       } else {
-        const at = previewLocation(state.parsed, pickedAt.source, pickedAt.start);
+        const at = pickedAt.fromPanel?.blockStart ? pickedAt.fromPanel : previewLocation(state.parsed, pickedAt.source, pickedAt.start);
         if (!at || !applyPreviewLocation(ready, game, at)) return resetSelectedPreview();
       }
     } else if (from.value && ready.scenes[from.value]) game.sceneId = from.value;
