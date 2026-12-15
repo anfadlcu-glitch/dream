@@ -39,10 +39,11 @@
 /* 방송 화면 */
 .lvv-stream {
   position: relative;
-  height: 130px;
+  min-height: 130px;
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
   padding: 8px 10px;
   background: radial-gradient(120% 90% at 50% 40%, var(--lv-2), var(--lv-1));
 }
@@ -108,3 +109,15 @@
 .sheet .lvv textarea.lvv-code { margin: 8px; width: calc(100% - 16px); min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px;
   background: var(--color-live-panel); color: var(--color-live-text); border: 1px solid var(--color-live-line); border-radius: 8px; padding: 8px; }
 .sheet:has(.lvv) .wb-detail-actions, .sheet:has(.lvv) .form-error { margin-left: 8px; margin-right: 8px; }
+
+/* 방송 화면 안: 화면 글(가운데) + 자막 띠(아래), 각각 시간 */
+.lvv-scene-wrap, .lvv-say-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; min-width: 0; text-align: center; }
+.lvv-scene-wrap { align-self: center; }
+.lvv-say-wrap { padding: 3px 6px; border-radius: 6px; background: var(--color-live-sub-bg); }
+.lvv-label { flex-shrink: 0; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: var(--color-lvv-tag-bg); color: var(--color-live-dim); font-size: 10px; line-height: 1.6; }
+.lvv-time { flex-shrink: 0; white-space: nowrap; color: var(--color-live-coin); font-size: 10px; }
+.lvv-scene { display: inline-block; margin: 0; max-width: 100%; color: var(--color-live-scene); font-size: 13px; line-height: 1.4; text-shadow: 0 1px 3px var(--color-live-scene-shadow); }
+.lvv-say-wrap .lvv-sub { max-width: 100%; text-shadow: none; }
+.lvv-ghost { justify-self: center; align-self: center; min-height: 26px; padding: 0 10px; border-radius: 6px; border: 1px dashed var(--color-lvv-edit-soft);
+  background: transparent; color: var(--color-live-dim); font: inherit; font-size: 11px; cursor: pointer; }
+.lvv-ghost-say { align-self: end; }

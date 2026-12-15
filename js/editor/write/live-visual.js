@@ -112,7 +112,7 @@ export function writeLiveSource(m) {
 
 const isStep = (r) => r.kind === 'screen' || r.kind === 'streamer';
 const clampSec = (n) => Math.min(60, Math.max(0.1, Math.round(n * 10) / 10));
-const STEP_KINDS = [['screen', '장면'], ['say', '말'], ['silent', '정적']];
+const STEP_KINDS = [['screen', '화면'], ['say', '자막'], ['silent', '정적']];
 
 /**
  * 글자 자체를 고치는 칸 (흰 입력칸 없이 독자 화면 그대로, 점선만)
@@ -166,7 +166,7 @@ export function liveVisualFields(raw) {
     [model.rows[i], model.rows[j]] = [model.rows[j], model.rows[i]];
     return j;
   };
-  const chipText = (r, n) => `${n + 1}. ${r.kind === 'screen' ? '' : r.silent ? '정적 ' : '말 '}${r.delay === null ? '바로' : `${secText(r.delay)}초`}`;
+  const chipText = (r, n) => `${n + 1}. ${r.kind === 'screen' ? '화면' : r.silent ? '정적' : '자막'} ${r.delay === null ? '바로' : `${secText(r.delay)}초 뒤`}${r.kind === 'streamer' && r.ms !== null ? ` · ${secText(r.ms)}초` : ''}`;
 
   function head() {
     return el('div', { class: 'lvv-head' },
@@ -186,31 +186,57 @@ export function liveVisualFields(raw) {
         el('span', { class: 'lvv-pop-pills' }, pill('켜기', model.input === true, () => { model.input = true; draw(); }), pill('끄기', model.input !== true, () => { model.input = null; draw(); }))));
   }
 
+  /** 방송 화면 = 지금 장면(가운데 큰 글) + 스트리머 자막(아래 띠) */
   function screen() {
     const step = model.rows[pickedStep];
     const hasStep = step && isStep(step);
-    const sub = hasStep && !(step.kind === 'streamer' && step.silent)
-      ? editable('p', step.text, step.kind === 'screen' ? '방송 화면 장면' : '스트리머 말', (v) => { step.text = v; }, 'lvv-sub', 300)
-      : el('p', { class: 'lvv-sub lvv-quiet', text: hasStep ? '(정적) 말없이 쉬어요' : '+ 새 자막으로 장면을 넣어 보세요' });
+    const upTo = hasStep ? pickedStep : model.rows.length - 1;
+    let sceneAt = -1;
+    for (let k = upTo; k >= 0; k--) if (model.rows[k]?.kind === 'screen') { sceneAt = k; break; }
+    if (sceneAt < 0) sceneAt = model.rows.findIndex((r) => r.kind === 'screen');
+    const sceneRow = model.rows[sceneAt];
+    const sayRow = hasStep && step.kind === 'streamer' ? step : null;
+    const timeTag = (r) => el('span', { class: 'lvv-time', text: [r.delay === null ? '바로' : `${secText(r.delay)}초 뒤`, r.kind === 'streamer' && r.ms !== null ? `${secText(r.ms)}초 동안` : ''].filter(Boolean).join(' · ') });
+    const scene = sceneRow?.kind === 'screen'
+      ? el('div', { class: 'lvv-scene-wrap' },
+        el('span', { class: 'lvv-label', text: '화면 글' }),
+        editable('p', sceneRow.text, '방송 화면에 보일 글', (v) => { sceneRow.text = v; }, 'lvv-scene', 300),
+        timeTag(sceneRow))
+      : el('button', { type: 'button', class: 'lvv-ghost', text: '+ 화면 글 넣기', onclick: () => insertStep('screen', 0) });
+    const say = sayRow
+      ? el('div', { class: 'lvv-say-wrap' },
+        el('span', { class: 'lvv-label', text: sayRow.silent ? '정적' : '자막' }),
+        sayRow.silent ? el('p', { class: 'lvv-sub lvv-quiet', text: '(말없이 쉬어요)' })
+          : editable('p', sayRow.text, '스트리머 자막', (v) => { sayRow.text = v; }, 'lvv-sub', 300),
+        timeTag(sayRow))
+      : el('button', { type: 'button', class: 'lvv-ghost lvv-ghost-say', text: '+ 자막 넣기', onclick: () => insertStep('streamer', hasStep ? pickedStep + 1 : model.rows.length) });
     return el('div', { class: `lvv-stream lv-${moodId()}` },
       el('div', { class: 'lvv-top' },
         el('span', { class: 'lvv-live', text: 'LIVE' }),
         el('span', { class: 'lvv-viewers' }, el('span', { class: 'lvv-eye', 'aria-hidden': 'true' }),
           editable('span', model.viewers ?? '', '시청자 수', (v) => { model.viewers = v; }, 'lvv-viewer-num', 14))),
-      sub);
+      scene, say);
+  }
+  function insertStep(kind, at) {
+    model.rows.splice(at, 0, kind === 'screen' ? { kind: 'screen', text: '', delay: null } : { kind: 'streamer', text: '', silent: false, ms: 2, delay: null });
+    if (pickedRow >= at) pickedRow++;
+    pickedStep = at;
+    draw();
+    /** @type {HTMLElement | null} */ (root.querySelector(kind === 'screen' ? '.lvv-scene' : '.lvv-sub'))?.focus();
   }
   function stepBar() {
     const steps = model.rows.map((r, i) => [r, i]).filter(([r]) => isStep(r));
     const step = model.rows[pickedStep];
     const chips = el('div', { class: 'lvv-chips', role: 'tablist', 'aria-label': '자막 순서' },
-      el('span', { class: 'lvv-bar-label', text: '자막' }),
+      el('span', { class: 'lvv-bar-label', text: '순서' }),
       ...steps.map(([r, i], n) => el('button', {
         type: 'button', role: 'tab', class: `lvv-chip${i === pickedStep ? ' is-on' : ''}`, 'aria-selected': String(i === pickedStep),
         text: chipText(r, n), onclick: () => { pickedStep = i; pickedRow = -1; draw(); },
       })),
-      btn('+ 새 자막', addStep, 'lvv-chip lvv-chip-add'));
+      btn('+ 화면', () => insertStep('screen', model.rows.length), 'lvv-chip lvv-chip-add'),
+      btn('+ 자막', () => insertStep('streamer', model.rows.length), 'lvv-chip lvv-chip-add'));
     // 채팅 줄을 고르는 동안엔 자막 설정을 접어 둬요 (등장 버튼이 두 개 보이지 않게)
-    if (!step || !isStep(step) || pickedRow !== -1) return el('div', { class: 'lvv-stepbar' }, chips);
+    if (!step || !isStep(step)) return el('div', { class: 'lvv-stepbar' }, chips);
     const kindNow = step.kind === 'screen' ? 'screen' : step.silent ? 'silent' : 'say';
     const nextKind = STEP_KINDS[(STEP_KINDS.findIndex(([k]) => k === kindNow) + 1) % STEP_KINDS.length][0];
     return el('div', { class: 'lvv-stepbar' }, chips,
@@ -220,19 +246,11 @@ export function liveVisualFields(raw) {
           model.rows[pickedStep] = nextKind === 'screen' ? { kind: 'screen', ...base }
             : { kind: 'streamer', ...base, silent: nextKind === 'silent', ms: nextKind === 'silent' ? 1.5 : 2 };
           draw();
-        }, 'lvv-text-btn lvv-kind', '자막 종류 바꾸기 (장면 → 말 → 정적)'),
+        }, 'lvv-text-btn lvv-kind', '종류 바꾸기 (화면 → 자막 → 정적)'),
         stepper('등장', step.delay, (v) => { step.delay = v; }),
-        step.kind === 'streamer' ? stepper('머묾', step.ms, (v) => { step.ms = v; }, { allowNone: !step.silent, none: '계속', after: '' }) : null,
-        btn('삭제', () => { model.rows.splice(pickedStep, 1); pickedStep = model.rows.findIndex(isStep); draw(); }, 'lvv-text-btn lvv-danger', '이 자막 삭제')));
+        step.kind === 'streamer' ? stepper('동안', step.ms, (v) => { step.ms = v; }, { allowNone: !step.silent, none: '계속', after: '' }) : null,
+        btn('삭제', () => { model.rows.splice(pickedStep, 1); pickedStep = model.rows.findIndex(isStep); draw(); }, 'lvv-text-btn lvv-danger', '이 순서 삭제')));
   }
-  function addStep() {
-    model.rows.push({ kind: 'screen', text: '', delay: 3 });
-    pickedStep = model.rows.length - 1;
-    pickedRow = -1;
-    draw();
-    /** @type {HTMLElement | null} */ (root.querySelector('.lvv-sub'))?.focus();
-  }
-
   function info() {
     return el('div', { class: 'lvv-info' },
       el('span', { class: 'lvv-avatar', 'aria-hidden': 'true', text: (model.head.channel.trim()[0] ?? '방').toUpperCase() }),
@@ -249,7 +267,7 @@ export function liveVisualFields(raw) {
     model.rows.forEach((r, i) => {
       if (isStep(r)) {
         stepNo++;
-        list.append(el('li', { class: 'lvv-mark' }, el('button', { type: 'button', class: `lvv-mark-btn${i === pickedStep ? ' is-on' : ''}`, text: `자막 ${stepNo} 바뀜`, onclick: () => { pickedStep = i; pickedRow = -1; draw(); } })));
+        list.append(el('li', { class: 'lvv-mark' }, el('button', { type: 'button', class: `lvv-mark-btn${i === pickedStep ? ' is-on' : ''}`, text: `${r.kind === 'screen' ? '화면' : r.silent ? '정적' : '자막'} ${stepNo}`, onclick: () => { pickedStep = i; pickedRow = -1; draw(); } })));
         return;
       }
       const on = i === pickedRow;

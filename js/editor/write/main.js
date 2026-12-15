@@ -59,7 +59,7 @@ import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=live3'
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=live3';
 import { drawBoard } from './block-board-view.js?v=box1';
-import { liveVisualFields } from './live-visual.js?v=lvv2';
+import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
