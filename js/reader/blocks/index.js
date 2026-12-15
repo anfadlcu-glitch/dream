@@ -54,6 +54,7 @@ import { drawFlipPhone } from './flip-phone.js?v=pbs1';
 import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=pbs1';
 import { drawPaperboard } from './paperboard.js?v=pbs1';
 import { drawLive } from './live.js?v=live3';
+import { drawDiscordVoice } from './discord-voice.js';
 import { drawGuild } from './guild.js?v=guild1';
 import { drawStory } from './story.js?v=scroll2';
 import { drawManagerNote, drawScoreboard, drawCourtCall, drawCourtTaping } from './court.js?v=flip1';
@@ -157,6 +158,7 @@ export const DRAWERS = {
   delivery: drawDelivery,
   live: drawLive,
   guild: drawGuild,
+  discord_voice: drawDiscordVoice,
   poster: drawPoster,
   paperboard: drawPaperboard,
   phone: (block, ctx) => (block.model === 'flip' ? drawFlipPhone(block, ctx) : drawPhone(block, ctx)),

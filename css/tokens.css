@@ -2274,3 +2274,65 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-pbv-seg-shadow: rgba(15, 23, 42, 0.12);
   --color-pbv-handle-shadow: rgba(0, 0, 0, 0.3);
 }
+
+/* Discord-style voice interaction, fixed-tone independent of reader theme. */
+:root{
+  --dvc-tone-1: #1e1f22;
+  --dvc-tone-2: #2b2d31;
+  --dvc-tone-3: #f2f3f5;
+  --dvc-tone-4: #ffffff0f;
+  --dvc-tone-5: #949ba4;
+  --dvc-tone-6: #fff;
+  --dvc-tone-7: #23a55a;
+  --dvc-tone-8: #f23f42;
+  --dvc-tone-9: #dbdee1;
+  --dvc-tone-10: #ffffff0a;
+  --dvc-tone-11: #0003;
+  --dvc-tone-12: rgba(35,165,90,.38);
+  --dvc-tone-13: rgba(17,18,20,.8);
+  --dvc-tone-14: #383a40;
+  --dvc-tone-15: #ffffff24;
+  --dvc-tone-16: #2b2d31d9;
+  --dvc-tone-17: #b5bac1;
+  --dvc-tone-18: rgba(17,18,20,.9);
+  --dvc-tone-19: #18181b;
+  --dvc-tone-20: #da373c;
+  --dvc-tone-21: #a1282c;
+  --dvc-tone-22: #188248;
+  --dvc-tone-23: #282733;
+  --dvc-tone-24: #e9e6ee;
+  --dvc-tone-25: #3c345d;
+  --dvc-tone-26: #f5f2fa;
+  --dvc-tone-27: #e6e0f1;
+  --dvc-tone-28: #60596d;
+  --dvc-tone-29: #b5aaf4;
+  --dvc-tone-30: #cecaec;
+  --dvc-tone-31: #a196e15e;
+  --dvc-tone-32: #adb0bf;
+  --dvc-tone-33: #a89af7;
+  --dvc-tone-34: #a89af71c;
+  --dvc-tone-35: #ffffff12;
+  --dvc-tone-36: #eeedf5;
+  --dvc-tone-37: #ffffff0e;
+  --dvc-tone-38: #dfd9fa;
+  --dvc-tone-39: #bdb4de;
+  --dvc-tone-40: #6950a0;
+  --dvc-tone-41: #716c7c;
+  --dvc-tone-42: #ece7f3;
+  --dvc-tone-43: #f8f7fa;
+  --dvc-tone-44: #403854;
+  --dvc-tone-45: #9679db;
+  --dvc-tone-46: #eee7fb;
+  --dvc-tone-47: #46288b;
+  --dvc-tone-48: #fbfaff;
+  --dvc-tone-49: #efeaf5;
+  --dvc-tone-50: #795db1;
+  --dvc-tone-51: #ffffff0d;
+  --dvc-tone-52: #0008;
+  --dvc-tone-53: #ffffff27;
+  --dvc-tone-54: #e1e1e9;
+  --dvc-tone-55: #424658;
+  --dvc-tone-56: #dedee9;
+  --dvc-tone-57: #f4f4fb;
+  --dvc-tone-58: #c1c5ce;
+}

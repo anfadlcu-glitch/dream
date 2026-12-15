@@ -9,7 +9,7 @@ const BUILT_IN_SOUND = new Set(['album', 'desktop', 'deposit', 'journal', 'note'
 export function hasReaderSound(story) {
   if (story.meta?.hasSound || story.meta?.backgroundSound === 'rain') return true;
   return Object.values(story.scenes ?? {}).some((scene) => scene.blocks?.some((block) =>
-    BUILT_IN_SOUND.has(block.type) || (block.type === 'phone' && block.model === 'flip') ||
+    BUILT_IN_SOUND.has(block.type) || block.type === 'discord_voice' || (block.type === 'phone' && block.model === 'flip') ||
     (block.type === 'music' && block.youtubeUrl) || block.format?.anim === 'typewriterSound'));
 }
 

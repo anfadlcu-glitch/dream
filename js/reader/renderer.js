@@ -17,17 +17,17 @@ import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=pbs1';
 import { ITEM_LABELS } from './blocks/item.js?v=pbs1';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=pbs1';
-import { DRAWERS } from './blocks/index.js?v=pbs1';
+import { DRAWERS } from './blocks/index.js?v=dv1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=pbs1';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=pbs1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=dv1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=arrivals1';
+import * as sfx from './sfx.js?v=dv1';
 import { knockBeats } from './blocks/narration.js?v=pbs1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=pbs1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=dv1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=meteor1';
@@ -536,6 +536,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (!event?.isTrusted || !allowed()) return;
         awaken(event);
         sfx.playEffect('click', { allowed, immediate: true });
+      },
+      awakenDeskCall: (event) => {
+        if (!authorPreview && !extra.instant && !settings.sfxMuted && !settings.reduceMotion && event?.isTrusted) awaken(event);
+      },
+      deskCallCue: (name, localAllowed) => {
+        const allowed = () => !authorPreview && !extra.instant && !destroyed && !finished && hasReaderGesture &&
+          !document.hidden && !settings.sfxMuted && !settings.reduceMotion && !settings.readAll && localAllowed();
+        return allowed() ? sfx.playEffect(name, { allowed, immediate: true }) : null;
+      },
+      deskCallSound: (key, localAllowed) => {
+        const allowed = () => !authorPreview && !extra.instant && !destroyed && !finished && hasReaderGesture &&
+          !document.hidden && !settings.sfxMuted && !settings.reduceMotion && !settings.readAll && localAllowed();
+        return allowed() ? sfx.playDeskCallTransient(key) : null;
       },
       playHighfiveContact: (event) => {
         if (extra.instant || !event?.isTrusted || document.hidden || settings.sfxMuted || settings.reduceMotion) return;

@@ -1,3 +1,5 @@
+import { mountDiscordVoiceEditor } from '../views/discord-voice.js';
+import { writeDiscordVoiceSource } from '../../engine/discord-voice.js';
 import { editPhonePopup } from './phone-arrivals-editor.js?v=handoff1';
 import { openTicketComposer } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=2';
@@ -19,32 +21,32 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=pbs1';
+import { prepareStory } from '../../engine/story.js?v=dv1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=pbs1';
+import { newGame } from '../../engine/player.js?v=dv1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=pbs1';
+import { createReader } from '../../reader/renderer.js?v=dv1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=pbs1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=pbs1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=dv1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=pbs1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=pbs1';
-import { studioEditKey } from '../studio.js?v=pbs1';
+import { randomWorkId } from '../model.js?v=dv1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=dv1';
+import { studioEditKey } from '../studio.js?v=dv1';
 import { infoView } from '../views/info.js?v=pbs1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
 import { publishView } from '../views/publish.js?v=pbs1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=pbs1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=pb1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=dv1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=dv1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -54,11 +56,11 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=pbs1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=pbs1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=dv1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=pbs1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=pbs1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=dv1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=pbs1';
@@ -886,7 +888,7 @@ function openBoardDetail(unit) {
     type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
-  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오' }[unit.type] ?? '';
+  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오' }[unit.type] ?? '';
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -901,6 +903,14 @@ function openBoardDetail(unit) {
       : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw)
       : unit.type === 'dm' && !unit.blocked ? dmVisualFields(unit.raw)
       : unit.type === 'paperboard' && !unit.blocked ? paperboardVisualFields(unit.raw) : null;
+    if (unit.type==='discord_voice' && !unit.blocked) {
+      const node=el('div',{class:'dv-editor'});
+      const edited=structuredClone(unit.block);
+      let dirty=false;
+      mountDiscordVoiceEditor(node,edited,()=>{dirty=true;});
+      fields=[node];
+      value=()=>dirty?writeDiscordVoiceSource(edited):unit.raw;
+    }
     if (liveUi) {
       value = liveUi.value;
       fields = [liveUi.node];

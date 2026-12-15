@@ -1,4 +1,5 @@
 // @ts-check
+import { normalizeDiscordVoice, VOICE_LIMITS } from '../engine/discord-voice.js';
 import { phoneArrivalSetting, PHONE_ARRIVAL_LIMITS } from "../engine/phone-arrivals.js";
 import { ticketColor, ticketColorKey, TICKET_LIMITS } from "../engine/ticket.js";
 import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie.js';
@@ -125,6 +126,7 @@ import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeInlineText } from '../engine/inline-text.js?v=authorstyle1';
 import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
 import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
@@ -135,22 +137,24 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pbs1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=dv1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
-// @ts-expect-error TypeScript does not resolve browser cache keys.
 import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneModeEffect } from '../engine/scene-mode.js';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js?v=meteor1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=pbs1';
+// @ts-expect-error TypeScript does not resolve browser cache keys.
+import { hashAnswer } from '../engine/player.js?v=dv1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -260,7 +264,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', '3D종이': 'paperboard', 종이보드: 'paperboard' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1455,11 +1459,11 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코|디스코드|서버채팅|3D\s?종이|종이보드)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
-      const word = scr[1].toUpperCase() === 'DM' ? 'DM' : /^3d\s?종이$/i.test(scr[1]) ? '3D종이' : scr[1];
+      const word = scr[1].toUpperCase() === 'DM' ? 'DM' : /^3d\s?종이$/i.test(scr[1]) ? '3D종이' : scr[1].replace(/\s/g, '');
       screen = startScreen(SCREEN_WORDS[/** @type {keyof typeof SCREEN_WORDS} */ (word)], (scr[2] ?? '').trim(), line, cond, scr[1]);
       return;
     }
@@ -1896,6 +1900,12 @@ export function parseStory(source, options = {}) {
       block = { type: 'receipt', style: 'ticket', title: arg, rows: [] };
       push(block, cond);
       return { kind, block, line, loose: true };
+    }
+    if (kind === 'discord_voice') {
+      const [channelName, serverName] = arg.split('|').map((v) => v.trim());
+      block = { type: 'discord_voice', channelName, serverName, initialSeconds: 0, playMode: 'auto', members: [], lines: [] };
+      push(block, cond);
+      return { kind, block, line };
     }
     if (kind === 'guild') {
       // [디코: 서버 | #채널]
@@ -2473,6 +2483,48 @@ export function parseStory(source, options = {}) {
     if (kind === 'sport') return addSportLine(t, line, screen);
     if (kind === 'live') return addLiveLine(t, line);
     if (kind === 'guild') return addGuildLine(t, line);
+    if (kind === 'discord_voice') {
+      const m = /^(@)?([^:：]{1,48})\s*[:：]\s*(.*)$/.exec(t);
+      if (!m) return warn(line, '디코통화는 “켄마: 대사 (3초)”처럼 써 주세요.');
+      const [, at, nameRaw, value] = m;
+      const name = nameRaw.trim();
+      if (!at && name === '구성') {
+        try {
+          const parsed=JSON.parse(value);
+          if(!parsed || typeof parsed!=='object' || !Array.isArray(parsed.members) || !Array.isArray(parsed.lines))throw new Error();
+          for(const k of ['channelName','serverName','initialSeconds','playMode','members','lines','workSounds'])block[k]=parsed[k];
+        } catch { fail(line,'디스코드 통화 구성을 읽을 수 없어요. 블록 편집에서 다시 저장해 주세요.'); }
+        return;
+      }
+      if (!at && name === '재생') {
+        if (!['탭','자동'].includes(value.trim())) return warn(line, '재생은 탭 또는 자동으로 써 주세요.');
+        block.playMode=value.trim()==='탭'?'tap':'auto'; return;
+      }
+      if (!at && name === '시작시간') {
+        const timer = /^(?:(\d+):)?(\d+)(?:초)?$/.exec(value.trim());
+        if (!timer) return warn(line, '시작시간은 “02:14” 또는 “134초”로 써 주세요.');
+        block.initialSeconds=Number(timer[1]||0)*60+Number(timer[2]);return;
+      }
+      const newMember = (who) => {
+        if (block.members.length >= VOICE_LIMITS.members) { warn(line,'디코통화에는 참가자를 4명까지 넣을 수 있어요.');return null; }
+        const member={id:'member-'+(block.members.length+1),name:who};
+        block.members.push(member);return member;
+      };
+      if (!at && name==='참가자') {
+        const [who, icon, color, mic]=value.split('|').map(s=>s.trim());
+        if (!who) return warn(line,'참가자에 이름을 써 주세요.');
+        const member=block.members.find(x=>x.name===who)||newMember(who);
+        if (member) Object.assign(member,{icon,color,muted:mic==='음소거'});
+        return;
+      }
+      if (block.lines.length>=VOICE_LIMITS.lines) return warn(line,'디코통화 대사가 너무 많아요.');
+      const timing=/^(.*?)\s*\((\d+(?:\.\d+)?)초\)$/.exec(value.trim());
+      const text=(timing?timing[1]:value).trim();
+      if (!text) return warn(line,'대사 내용을 써 주세요.');
+      const member=block.members.find(x=>x.name===name)||newMember(name);
+      if (member) block.lines.push({id:'line-'+(block.lines.length+1),memberId:member.id,text,delay:timing?Number(timing[2]):2.2});
+      return;
+    }
     if (kind === 'ticket') {
       const parts = t.match(/^([^:：]{1,30})[:：]\s*(.*)$/);
       if (!parts) return warn(line, '티켓 항목은 “좌석: B 07”처럼 써 주세요. 다음 본문 전엔 한 줄을 비워 주세요.');
@@ -2876,6 +2928,11 @@ export function parseStory(source, options = {}) {
       if (!block.before || !block.after || !block.clue) fail(line, '[기록비교] 아래에 이전:, 이후:, 단서:를 한 줄씩 써 주세요.');
       return;
     }
+    if (screen.kind === 'discord_voice') {
+      if (!block.lines.some(l=>l.text)) warn(line,'[디코통화] 아래에 대사를 한 줄 이상 써 주세요.');
+      normalizeDiscordVoice(block);
+      return;
+    }
     if (screen.kind === 'guild') {
       if (!block.items.some((it) => it.from)) warn(line, '[디코] 아래에 2칸 들여쓴 줄로 "닉네임: 말"을 써 주세요.');
       return;
@@ -3160,7 +3217,7 @@ export function parseStory(source, options = {}) {
       id: options.id ?? 'draft',
       title: options.title ?? scenes[0].title ?? '제목 없음',
       author: options.author ?? '',
-      ...(scenes.some((s) => s.blocks.some((b) => typeof b.sfx === 'string' || (b.type === 'ambient' && b.mode === 'rain'))) ? { hasSound: true } : {}),
+      ...(scenes.some((s) => s.blocks.some((b) => typeof b.sfx === 'string' || b.type === 'discord_voice' || (b.type === 'ambient' && b.mode === 'rain'))) ? { hasSound: true } : {}),
     },
     reader: { fields: { 이름: { label: '이름', default: options.nameDefault ?? '서윤' } } },
     characters: Object.fromEntries([...people].map(([name, id], i) => [id, { name, messengerName: name, color: CHARACTER_COLORS[i % CHARACTER_COLORS.length] }])),

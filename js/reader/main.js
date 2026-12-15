@@ -11,18 +11,18 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=pbs1';
-import { newGame } from '../engine/player.js?v=pbs1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=dv1';
+import { newGame } from '../engine/player.js?v=dv1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=pbs1';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=pbs1';
 import { openBoard } from './board.js?v=pbs1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=pbs1';
+import { createReader } from './renderer.js?v=dv1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=entry1';
-import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=1';
+import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=dv1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
@@ -35,7 +35,7 @@ import { endingExtras, safeLinks } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
-import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=dep1';
+import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=dv1';
 import { recordRecent } from '../platform/recent.js';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 

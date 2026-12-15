@@ -193,6 +193,41 @@ export function proseTypingTick() {
   } catch { /* audio can be suspended by the device mid-line */ }
 }
 
+// An original, low-pass desk texture, independent of message typing or microphone state.
+export function playDeskCallTransient(kind) {
+  const a = audio;
+  if (!unlocked || a?.state !== 'running') return null;
+  const sources = [];
+  let bus;
+  let stopped = false;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    for (const source of sources) { try { source.stop(); } catch { /* ended */ } }
+    try { bus?.disconnect(); } catch { /* disconnected */ }
+  }
+  try {
+    const filter = a.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = kind === 'mouse' ? 2300 : 1750;
+    bus = a.createGain();
+    bus.gain.value = kind === 'mouse' ? 0.30 : 0.24;
+    bus.connect(filter).connect(a.destination);
+    const keys = kind === 'mouse' ? 2 : 3 + Math.floor(Math.random() * 5);
+    let start = a.currentTime;
+    for (let i = 0; i < keys; i++) {
+      const source = a.createBufferSource();
+      source.buffer = makeProseKey(a, (kind === 'mouse' ? 1020 : 600) + Math.random() * 280, 0x6472 + i * 103);
+      source.connect(bus);
+      sources.push(source);
+      if (i === keys - 1) source.onended = () => { stop(); filter.disconnect(); };
+      source.start(start);
+      start += kind === 'mouse' ? 0.095 : 0.045 + Math.random() * 0.075;
+    }
+    return { stop };
+  } catch { stop(); return null; }
+}
+
 // 한글 모음 번호(0~20) → [소리 높이 배율, 울림(필터)] : ㅏ는 밝게, ㅜ·ㅗ는 둥글게, ㅣ는 높게
 const VOWELS = [
   [1.0, 1900], [1.0, 1800], [1.05, 1700], [1.05, 1700], [0.95, 1300], [1.05, 1700], [0.95, 1300], [1.05, 1700],
