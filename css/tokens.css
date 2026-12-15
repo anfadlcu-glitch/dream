@@ -2168,3 +2168,12 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-phone-live-pressed: rgba(66,72,88,.83);
   --color-phone-live-time: #e1e2ec;
 }
+
+/* 작가 편집기의 연출 보관함 */
+.write-page {
+  --color-library-pill: #f3f4f6;
+  --color-library-pill-text: #4b5563;
+  --color-library-pill-active: #111827;
+  --color-library-pill-active-text: #ffffff;
+  --color-library-caption: #6b7280;
+}

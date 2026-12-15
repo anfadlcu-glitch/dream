@@ -13,7 +13,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
-import { cardArt } from './card-art.js?v=guild1';
+import { cardArt } from './card-art.js?v=shelves9';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -25,21 +25,32 @@ export const EFFECT_CATEGORIES = [
 
 // A single visible shelf per effect. Legacy paths can still open their corresponding shelf.
 export const LIBRARY_SHELVES = [
-  ['home', '추천'], ['conversation', '대화·폰'], ['props', '소품·기록'],
-  ['visual', '화면·글자'], ['sound', '소리'], ['branch', '분기·게임'],
+  ['home', '추천'], ['messenger', '메신저'], ['notification', '알림'], ['community', '방송·커뮤니티'],
+  ['props', '소품'], ['interaction', '상호작용'], ['visual', '화면연출'], ['sound', '소리'], ['branch', '분기점'],
 ];
 const specificShelves = {
-  'device:walkie': 'conversation', 'device:phone': 'conversation', 'device:flipphone': 'conversation', 'device:desktop': 'conversation', 'device:deposit': 'conversation', 'device:clock': 'conversation',
-  'notice:시계': 'conversation', 'fx:teary': 'visual', 'device:youtubeMusic': 'sound', 'device:tapscore': 'visual',
-  'paper:managerNote': 'props', 'paper:wipeFog': 'props', 'device:mvpnote': 'props',
+  'talk:fictionForum': 'community', 'talk:anon': 'community', 'talk:school': 'community',
+  'talk:market': 'community', 'talk:story': 'community', 'talk:delivery': 'community',
+  'talk:guild': 'community', 'talk:live': 'community',
+  'notice:시계': 'props', 'paper:poster': 'notification', 'fx:link': 'interaction',
+  'fx:rainStart': 'sound', 'fx:ambienceCut': 'sound', 'fx:sound': 'sound',
+  'device:youtubeMusic': 'sound', 'device:courtCall': 'sound', 'flow:matchclock': 'interaction',
+  'screen:cabinet-dark': 'interaction', 'screen:cabinet-bright': 'interaction',
+  'paper:impression': 'interaction', 'paper:ink': 'interaction', 'paper:redact': 'interaction',
+  'paper:evidence': 'interaction', 'paper:recordCompare': 'interaction',
+  'paper:managerNote': 'props', 'device:mvpnote': 'props', 'paper:wipeFog': 'interaction',
+  'device:vaultPuzzle': 'interaction', 'device:lock': 'interaction', 'device:dial': 'interaction',
+  'device:tune': 'interaction', 'device:walkie': 'interaction', 'device:jigsaw': 'interaction',
+  'device:deduce': 'interaction', 'device:flashlight': 'interaction',
+  'flow:courtLook': 'branch', 'device:eyecontact': 'interaction',
 };
 export const shelfFor = (item) => specificShelves[item.id] ?? ({
-  talk: 'conversation', notice: 'conversation', paper: 'props', device: 'props',
-  screen: 'visual', fx: 'visual', flow: 'branch', court: 'branch', sound: 'sound',
+  talk: 'messenger', notice: 'notification', paper: 'props', device: 'props',
+  screen: 'visual', fx: 'visual', flow: 'branch', court: 'interaction', sound: 'sound',
 })[item.category];
 const drawerCategory = (category) => LIBRARY_SHELVES.some(([id]) => id === category) ? category :
-  { talk: 'conversation', notice: 'conversation', paper: 'props', device: 'props',
-    screen: 'visual', fx: 'visual', flow: 'branch', court: 'branch' }[category] ?? 'home';
+  { conversation: 'messenger', talk: 'messenger', notice: 'notification', paper: 'props', device: 'props',
+    screen: 'visual', fx: 'visual', flow: 'branch', court: 'interaction' }[category] ?? 'home';
 
 // Keep recent-use IDs and customized insertion forms stable when a tool moves.
 const formerGroup = { managerNote: 'paper', wipeFog: 'paper', courtLook: 'flow', matchclock: 'flow' };
@@ -152,7 +163,8 @@ export function effectResults(category, query, recent = []) {
   if (words.length) return EFFECTS.filter((item) => {
     if (item.shortcut) return false;
     const categoryLabel = EFFECT_CATEGORIES.find(([id]) => id === item.category)?.[1];
-    const fields = [item.label, categoryLabel, item.desc, SYNONYMS[item.id], ...(item.forms ?? []).flatMap(({ label, lines }) => [label, ...lines])].map(fold);
+    const shelfLabel = LIBRARY_SHELVES.find(([id]) => id === shelfFor(item))?.[1];
+    const fields = [item.label, categoryLabel, shelfLabel, item.desc, SYNONYMS[item.id], ...(item.forms ?? []).flatMap(({ label, lines }) => [label, ...lines])].map(fold);
     return words.every((word) => fields.some((field) => field.includes(word)));
   });
   if (category === 'fx') {
@@ -170,7 +182,7 @@ export function effectResults(category, query, recent = []) {
 export function libraryItems(category, query, recent = []) {
   if (fold(query)) return effectResults(category, query, recent);
   if (category === 'home') return effectResults('home', '', recent).filter((item) => !item.shortcut);
-  return EFFECTS.filter((item) => !item.shortcut && shelfFor(item) === category);
+  return EFFECTS.filter((item) => !item.shortcut && shelfFor(item) === drawerCategory(category));
 }
 
 /** Put a cut before the current line, rather than inserting example copy into someone's sentence. */
@@ -283,8 +295,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     const searching = Boolean(fold(search.value));
     repeatRow.hidden = !selected?.audio;
     for (const button of filters.children) button.setAttribute('aria-pressed', String(!searching && button.dataset.category === category));
-    counter.textContent = searching ? `전체 검색 · ${matches.length}개` : category === 'home'
-      ? '최근 사용한 효과와 자주 쓰는 효과부터 보여 줘요.' : `${matches.length}개 연출`;
+    counter.textContent = searching ? `전체 검색 · ${matches.length}개` : `${matches.length}개 연출`;
     const renderItem = (item) => {
       const acts = [];
       const isBlackout = item.id === 'fx:blackout';
@@ -392,6 +403,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       const item = EFFECTS.find((x) => x.id === id || x.id === noticeIds[id]);
       return item ? [el('button', { type: 'button', class: 'line-chip', text: item.label, onclick: () => show(item) })] : [];
     }));
+    recentRow.hidden ||= !recentRow.childElementCount;
     filters.hidden = search.hidden = Boolean(selected);
     counter.hidden = Boolean(selected);
     results.classList.toggle('w-library-cards', !selected);
@@ -443,6 +455,10 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   });
   draw();
+  const active = filters.querySelector('[aria-pressed="true"]');
+  if (active && active.offsetLeft + active.offsetWidth > filters.offsetLeft + filters.clientWidth) {
+    filters.scrollLeft = active.offsetLeft + active.offsetWidth - filters.offsetLeft - filters.clientWidth;
+  }
   // The shared sheet also closes via Escape/backdrop. Don't leave audio running off-screen.
   const watcher = new MutationObserver(() => {
     if (results.isConnected) return;

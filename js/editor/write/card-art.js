@@ -136,7 +136,7 @@ const ART = {
 
 /** 흩날림 자리 (가로 %, 세로 %, 기울기) */
 const SPOTS = [[10, 18, -12], [30, 60, 20], [50, 22, 8], [70, 64, -18], [88, 30, 14], [20, 82, 6], [60, 86, -6], [42, 44, 24], [82, 84, -20]];
-const shelfIcon = { sound: '🔊', props: '📄', branch: '🔀', conversation: '💬', visual: '✨' };
+const shelfIcon = { sound: '🔊', props: '📄', branch: '🔀', messenger: '💬', notification: '🔔', community: '💬', interaction: '🧩', visual: '✨' };
 
 /** @param {any} item @param {string} shelf @param {string} [sample] */
 export function cardArt(item, shelf, sample) {
