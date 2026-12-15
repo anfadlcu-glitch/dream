@@ -41,7 +41,7 @@ import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=dv1';
 import { studioEditKey } from '../studio.js?v=dv1';
 import { infoView } from '../views/info.js?v=pbs1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=pbs1';
+import { publishView } from '../views/publish.js?v=dv2';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
