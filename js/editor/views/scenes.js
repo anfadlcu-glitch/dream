@@ -2,11 +2,11 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textInput, selectBox, smallButton, toast, fold } from '../ui.js';
-import { blockCard, sceneOptions } from './blocks.js?v=live3';
+import { blockCard, sceneOptions } from './blocks.js?v=gvv1';
 import { pairedWithPrevious } from '../../engine/block-pair.js?v=cinema1';
-import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=live3';
-import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js?v=live3';
-import { openPasteSheet } from './paste.js?v=live3';
+import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=gvv1';
+import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js?v=gvv1';
+import { openPasteSheet } from './paste.js?v=gvv1';
 
 function addFromLibrary(ctx, scene, at) {
   const menu = blockMenu(ctx.story.meta.genre);

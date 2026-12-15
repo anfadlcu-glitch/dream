@@ -12,6 +12,7 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *   @나: 대사               내 말풍선 (오른쪽)
  *   [대화: 은우] 대사       대화방 없는 대면 대사 (상대 왼쪽 / 나는 오른쪽)
  *   [느림] [빠름]           다음 말풍선이 늦게/빨리 도착 (줄 앞에 붙여도 됨: [느림] @은우: …)
+ *   [2.5초 뒤]              다음 말풍선이 앞 말풍선에서 2.5초 뒤에 도착 (0.1~60초)
  *   [망설임]                다음 말풍선 전에 썼다 지웠다 '...' (1.2초)
  *   [링크: 추리하러 가기 | mystery.html?case=043]  우리 사이트 안 페이지로 가는 단추
  *   [다음 날] [날짜: 3월 2일]  대화창 가운데 날짜 구분선 (대화 밖이면 시간 흐름 구분선)
@@ -133,7 +134,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=live3';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=gvv1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -148,7 +149,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=live3';
+import { hashAnswer } from '../engine/player.js?v=gvv1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1177,7 +1178,7 @@ export function parseStory(source, options = {}) {
 
     const together = t.match(/^\[동시\s*발송\]\s*(.*)$/);
     if (together) {
-      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각)[^\]]*\]\s*)*@/.test(together[1])) {
+      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(together[1])) {
         warn(line, '[동시 발송]은 바로 위 말풍선과 함께 보낼 @이름: 줄에 붙여 주세요.');
         if (together[1]) handle(together[1], line, cond);
         return;
@@ -1185,6 +1186,16 @@ export function parseStory(source, options = {}) {
       pending.withPrevious = true;
       handle(together[1], line, cond);
       delete pending.withPrevious;
+      return;
+    }
+
+    // [2.5초 뒤] — 다음 말풍선이 앞 말풍선에서 몇 초 뒤에 오는지 직접 정해요 (0.1~60초)
+    const wait = t.match(/^\[\s*(\d+(?:\.\d+)?)\s*초(?:\s*(?:뒤|후))?\s*\]\s*(.*)$/);
+    if (wait && (!wait[2] || /^(?:\[[^\]]*\]\s*)*@/.test(wait[2]))) {
+      const n = Number(wait[1]);
+      if (n >= 0.1 && n <= 60) pending.delay = Math.round(n * 1000);
+      else warn(line, '말풍선 기다리는 시간은 [0.1초 뒤]~[60초 뒤] 사이로 써 주세요.');
+      if (wait[2]) handle(wait[2], line, cond);
       return;
     }
 
@@ -1210,7 +1221,7 @@ export function parseStory(source, options = {}) {
 
     // 한 말풍선의 시각. 꾸미기 서식과 중첩해도 메시지 본문에는 남지 않아요.
     const sentTime = t.match(/^\[보낸 시각\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*\]\s*(.*)$/);
-    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음)[^\]]*\]\s*)*@/.test(sentTime[2])) {
+    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(sentTime[2])) {
       pending.time = sentTime[1];
       handle(sentTime[2], line, cond);
       delete pending.time;
@@ -1291,7 +1302,7 @@ export function parseStory(source, options = {}) {
       delete pending.room;
     }
     if (pending.delay !== undefined || pending.hesitate) {
-      warn(line, '[느림]·[빠름]·[망설임]은 바로 다음 @줄(말풍선)에 적용돼요.');
+      warn(line, '[느림]·[빠름]·[N초 뒤]·[망설임]은 바로 다음 @줄(말풍선)에 적용돼요.');
       delete pending.delay;
       delete pending.hesitate;
     }

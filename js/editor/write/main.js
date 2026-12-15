@@ -19,49 +19,50 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=live3';
+import { prepareStory } from '../../engine/story.js?v=gvv1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=live3';
+import { newGame } from '../../engine/player.js?v=gvv1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=live3';
+import { createReader } from '../../reader/renderer.js?v=gvv1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=live3';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=gvv1';
 import { openSheet } from '../../reader/screens.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=live3';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=gvv1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=live3';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=live3';
-import { studioEditKey } from '../studio.js?v=live3';
-import { infoView } from '../views/info.js?v=live3';
+import { randomWorkId } from '../model.js?v=gvv1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=gvv1';
+import { studioEditKey } from '../studio.js?v=gvv1';
+import { infoView } from '../views/info.js?v=gvv1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=live3';
+import { publishView } from '../views/publish.js?v=gvv1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=live3';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=gvv1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=live3';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=live3';
-import { lineRange, reviewDraft } from './draft-review.js?v=live3';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=live3';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=gvv1';
+import { lineRange, reviewDraft } from './draft-review.js?v=gvv1';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=gvv1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=live3';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=gvv1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=live3';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=gvv1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=live3';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=gvv1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=bvv2';
-import { kakaoVisualFields } from './kakao-visual.js?v=kvv1';
+import { kakaoVisualFields } from './kakao-visual.js?v=gvv1';
+import { guildVisualFields } from './guild-visual.js?v=gvv1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -845,7 +846,7 @@ function openBoardDetail(unit) {
     type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
-  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기' }[unit.type] ?? '';
+  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기' }[unit.type] ?? '';
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -856,7 +857,8 @@ function openBoardDetail(unit) {
     }
     const liveUi = unit.type === 'live' && !unit.blocked ? liveVisualFields(unit.raw)
       : unit.type === 'board' && !unit.blocked ? boardVisualFields(unit.raw)
-      : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw) : null;
+      : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw)
+      : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw) : null;
     if (liveUi) {
       value = liveUi.value;
       fields = [liveUi.node];
@@ -1705,6 +1707,7 @@ const SYNTAX = [
   ['[보낸 시각: 22:04] @이름: 대사', '말풍선에 보낸 시각을 직접 넣어요.'],
   ['@나: 자?(3초 뒤 읽음)', '이 말풍선 옆 1이 3초 뒤 사라짐 (내 말풍선만)'],
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],
+  ['[2.5초 뒤] @은우: …', '다음 말풍선이 2.5초 뒤에 와요 (0.1~60초)'],
   ['[시스템] 내용 / [경고] 내용', '시스템창 / 붉은 경고창'],
   ['[스포] 내용', '눌러야 보이는 글'],
   ['[타자] 내용', '소리 없이 한 글자씩 보여요'],

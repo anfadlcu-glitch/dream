@@ -1,0 +1,68 @@
+/* [디코] 서버 채팅 보며 고치기 (편집기 전용)
+ * 채팅방 모양은 읽기 화면(css/guild.css)의 .b-guild / .gd-* 를 그대로 쓰고, 편집 표시만 더해요.
+ * 색은 모두 tokens.css (--color-guild-*, --color-kvv-*, --color-lvv-edit-*) */
+.sheet:has(.gvv) { max-height: 94dvh; padding-left: 6px; padding-right: 6px; }
+.sheet:has(.gvv) .sheet-head { padding-left: 10px; padding-right: 6px; }
+.sheet:has(.gvv) .wb-detail-actions, .sheet:has(.gvv) .form-error { margin-left: 8px; margin-right: 8px; }
+.gvv.b-guild { margin: 0; border: 0; border-radius: 14px; box-shadow: 0 0 0 1px var(--color-guild-line); font-size: 13px; line-height: 1.45; }
+.gvv-btn { font: inherit; cursor: pointer; }
+.gvv-btn:focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 1px; }
+
+/* 블록 머리 */
+.gvv-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--color-guild-head); border-bottom: 1px solid var(--color-guild-line); }
+.gvv-head-title { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; font-weight: 700; color: var(--color-guild-dim); }
+.gvv-head-icon { font-weight: 800; }
+.gvv-head-btn { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--color-guild-line); background: var(--color-guild-input); color: var(--color-guild-text); font-size: 12px; }
+.gvv-head-btn.is-on { border-color: var(--color-lvv-edit-focus); color: var(--color-lvv-edit-focus); }
+.gvv-mono { font-family: ui-monospace, monospace; }
+
+/* 스타일 팝오버 */
+.gvv-pop { display: grid; gap: 8px; padding: 10px 12px; background: var(--color-guild-head); border-bottom: 1px solid var(--color-guild-line); font-size: 12px; }
+.gvv-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gvv-pop-row > span:first-child { white-space: nowrap; }
+.gvv-pop-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.gvv-pill { min-height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--color-guild-line); background: var(--color-guild-input); color: var(--color-guild-text); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.gvv-pill.is-on { background: var(--color-guild-cme); border-color: var(--color-guild-cme); font-weight: 700; }
+.gvv-pop-hint { margin: 0; color: var(--color-guild-dim); font-size: 11px; }
+
+/* 고칠 수 있는 글자: 연한 점선, 누르면 진하게 */
+.gvv-ed { outline: 1px dashed var(--color-lvv-edit-soft); outline-offset: 1px; border-radius: 4px; min-width: 1.5em; cursor: text; }
+.gvv-ed:focus { outline: 1.5px solid var(--color-lvv-edit-focus); }
+.gvv-ed:empty::before { content: attr(data-ph); opacity: 0.5; }
+.gvv-chan { gap: 6px; }
+.gvv-channel { display: inline-block; font-size: 14px; }
+.gvv-server { max-width: 45%; }
+
+/* 메시지 */
+.gvv-area { padding: 4px 0 12px; }
+.gvv-list { display: grid; padding-bottom: 10px; }
+.gvv-item { border-radius: 8px; }
+.gvv-item.is-on { background: var(--color-guild-hover); box-shadow: inset 2px 0 0 var(--color-lvv-edit-focus); }
+.gvv-msg.gd-msg { margin-top: 10px; }
+.gvv-msg.grouped { margin-top: 2px; }
+.gvv-who { display: inline-block; }
+.gvv-text { display: block; }
+.gvv-reply-mark { width: 22px; height: 9px; margin-top: 6px; border-left: 2px solid var(--color-guild-dim); border-top: 2px solid var(--color-guild-dim); border-top-left-radius: 6px; flex: none; }
+.gvv-to { font-weight: 600; }
+.gvv-react { cursor: default; }
+.gvv-react.is-edit { gap: 4px; padding-right: 3px; }
+.gvv-react-step { min-width: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 6px; background: var(--color-guild-input); color: var(--color-guild-text); font-size: 13px; }
+.gvv-react-count { font-weight: 700; color: var(--color-guild-dim); }
+.gvv-divider { margin-top: 12px; }
+.gvv-mark { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 10px 14px 0; color: var(--color-guild-dim); font-size: 11px; white-space: nowrap; }
+.gvv-mark-val { color: var(--color-guild-text); padding: 0 4px; }
+.gvv-raw { display: flex; align-items: baseline; gap: 6px; margin: 8px 14px 0; font-size: 12px; }
+.gvv-raw-tag { flex-shrink: 0; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: var(--color-guild-input); color: var(--color-guild-dim); font-size: 10px; }
+
+/* 줄을 눌렀을 때만: 미니 바 */
+.gvv-mini { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 10px 4px 58px; padding: 6px; border-radius: 10px; background: var(--color-guild-head); }
+.gvv-chip { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 0; background: var(--color-guild-input); color: var(--color-guild-text); font-size: 12px; white-space: nowrap; }
+.gvv-chip.is-on { background: var(--color-guild-cme); font-weight: 700; }
+.gvv-del { min-width: 30px; background: var(--color-kvv-del); color: var(--color-kvv-bar-text); }
+
+/* 아래 추가 버튼 */
+.gvv-adds { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; padding: 0 12px; }
+.gvv-add { min-height: 36px; padding: 0 4px; border-radius: 8px; border: 1px dashed var(--color-guild-dim); background: var(--color-guild-input); color: var(--color-guild-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gvv-add.is-main { border-color: var(--color-guild-cme); color: var(--color-guild-mention-text); }
+
+.sheet .gvv textarea.gvv-code { margin: 8px; width: calc(100% - 16px); min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px; }

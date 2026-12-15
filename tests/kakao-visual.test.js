@@ -46,3 +46,18 @@ test('카톡 보며 고치기: 말풍선이 없으면 열지 않아요, 색은 �
     for (const [, name] of src.matchAll(/var\((--color-[a-z0-9-]+)/g)) assert.match(tokens, new RegExp(`${name}:`), name);
   }
 });
+
+test('카톡 말풍선 초: [2.5초 뒤]가 엔진 대기 시간이 되고, 보며 고치기도 그대로 지켜요', () => {
+  const raw = '[카톡: 켄마]\n@켄마: 안녕\n[2.5초 뒤] [망설임] @나: 응\n[0.5초 뒤]\n@켄마: 왜';
+  const b = Object.values(parse(raw).story.scenes)[0].blocks.find((x) => x.type === 'messenger');
+  assert.deepEqual(b.messages.map((x) => x.delay), [undefined, 2500, 500]);
+  assert.equal(b.messages[1].hesitate, true);
+  assert.match(parse('[카톡]\n[99초 뒤] @은우: 자?').issues.map((i) => i.message).join(), /0\.1초 뒤/);
+  const m = readKakaoSource(raw);
+  assert.deepEqual(m.rows.map((r) => r.speed), ['', 2.5, 0.5]);
+  m.rows[0].speed = 1.25;
+  const out = writeKakaoSource(m);
+  assert.match(out, /^\[1\.3초 뒤\] @켄마: 안녕$/m);
+  assert.match(out, /^\[2\.5초 뒤\] \[망설임\] @나: 응$/m);
+  assert.equal(blocks(writeKakaoSource(readKakaoSource(raw))), blocks(raw));
+});

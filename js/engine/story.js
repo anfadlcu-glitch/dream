@@ -625,6 +625,9 @@ export function prepareStory(raw) {
       if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
         if (b.type === 'messenger') normalizeMessengerLook(b);
+        if (b.type === 'messenger' && Array.isArray(b.messages)) { // 말풍선 대기 시간 [N초 뒤] = 0.1~60초
+          for (const m of b.messages) if (m && m.delay !== undefined) m.delay = clampInt(m.delay, 100, 60000, 1000);
+        }
         if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
       }
       if (b.type !== 'messenger' && b.type !== 'call' && b.sfx !== undefined) {

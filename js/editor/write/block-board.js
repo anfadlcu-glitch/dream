@@ -1,5 +1,5 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=live3';
+import { parseStory } from '../parser.js?v=gvv1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
@@ -11,7 +11,7 @@ export const BOARD_NAMES = {
   music: '음악', sound: '효과음', ambient: '배경음', cut: '화면 전환',
 };
 const lockType = new Set(['goto', 'memory', 'pause', 'rename', 'mood', 'timer', 'ending', 'call', 'callend', 'silence', 'matchclock', 'tapscore']);
-const modifier = /^\[(?:느림|빠름|망설임)\]$/;
+const modifier = /^\[(?:느림|빠름|망설임|\s*\d+(?:\.\d+)?\s*초(?:\s*(?:뒤|후))?\s*)\]$/;
 const conditional = /^\[(?:조건\s*:|아니면|그\s?외|침묵했다면)/;
 const newline = (text) => text.match(/\r\n|\n|\r/)?.[0] ?? '\n';
 
