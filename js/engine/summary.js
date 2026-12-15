@@ -39,6 +39,14 @@ export function sceneChars(scene) {
       for (const item of node) visit(item, depth + 1);
       return;
     }
+    if (node.type === 'discord_voice' && Array.isArray(node.lines)) {
+      for (const line of node.lines) {
+        for (const chunk of [line?.text, line?.cue, line?.cueAfter]) {
+          if (typeof chunk === 'string') n += chunk.replace(/\{[^{}]*\}/g, '이름').length;
+        }
+      }
+      return;
+    }
     for (const [key, value] of Object.entries(node)) {
       if (key === 'pages' && node.type === 'managerNote' && Array.isArray(value)) {
         for (const page of value) if (typeof page === 'string') n += page.replace(/\{[^{}]*\}/g, '이름').length;
