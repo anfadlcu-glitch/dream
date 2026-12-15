@@ -90,8 +90,8 @@ export function drawLive(block, ctx) {
   }
 
   /** 채팅 한 줄 올리기 */
-  function chat(from, text, kind = '') {
-    const row = el('li', { class: `lv-row${kind ? ` ${kind}` : ''}${ctx.instant ? '' : ' in'}` },
+  function chat(from, text, kind = '', history = false) {
+    const row = el('li', { class: `lv-row${kind ? ` ${kind}` : ''}${ctx.instant || history ? '' : ' in'}` },
       kind === 'mine' ? null : el('b', { class: `lv-nick lv-n${nickTone(from)}`, text: from }),
       kind === 'mine' ? el('b', { class: 'lv-nick lv-me', text: me }) : null,
       el('span', { class: 'lv-text', text }));
@@ -137,6 +137,18 @@ export function drawLive(block, ctx) {
     return options.length;
   }
 
+  // 이미 오간 채팅은 첫 화면에 그려 두고, 이후 줄만 원래 템포로 재생해요.
+  const start = items[0]?.screen !== undefined && items[0].delay === undefined ? 1 : 0;
+  let liveStart = 0;
+  if (items[start]?.history) {
+    if (start) setScene(ctx.text(items[0].screen));
+    liveStart = start;
+    while (items[liveStart]?.history) {
+      const it = items[liveStart++];
+      chat(ctx.text(it.from), ctx.text(it.text), '', true);
+    }
+  }
+
   // ── 실시간: 군중 채팅이 계속 섞여 올라가요
   let alive = true;
   let crowdTimer = 0;
@@ -162,7 +174,7 @@ export function drawLive(block, ctx) {
     // 작가가 정한 시간은 탭해도 줄지 않게 자체 시계로 (연출 효과 끄기면 짧게)
     const hold = (ms) => new Promise((done) => setTimeout(done, ctx.reduceMotion || ctx.skipping?.() ? Math.min(ms, 300) : ms));
     const showSub = (text) => { sub.textContent = text; sub.classList.remove('show'); void sub.offsetWidth; sub.classList.add('show'); };
-    for (let i = 0; i < items.length; i++) {
+    for (let i = liveStart; i < items.length; i++) {
       if (!card.isConnected) break;
       const it = items[i];
       // (2초)누구: … → 앞 줄에서 2초 뒤에

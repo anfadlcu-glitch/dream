@@ -2642,15 +2642,20 @@ export function parseStory(source, options = {}) {
     // (2초)누구: 채팅 → 앞 줄에서 2초 뒤에 올라와요
     const lead = t.match(/^[(（]\s*(\d+(?:\.\d+)?)\s*초\s*[)）]\s*(.*)$/);
     let delay = NaN;
-    if (lead) {
+    const history = Boolean(lead && Number(lead[1]) === 0);
+    if (lead && !history) {
       delay = liveSeconds(lead[1]);
       if (Number.isNaN(delay)) return warn(line, '기다리는 시간은 (0.1초)~(60초) 사이로 써 주세요.');
-      t = lead[2];
     }
+    if (lead) t = lead[2];
     const m = t.match(/^(@)?([^:：]{1,20})\s*[:：]\s*(.*)$/);
     if (!m) return warn(line, '방송에는 "닉네임: 채팅", "화면: 장면", "스트리머: 말"처럼 써 주세요.');
     const name = m[2].trim(), value = m[3].trim();
     const key = m[1] ? null : LIVE_KEYS[/** @type {keyof typeof LIVE_KEYS} */ (name.replace(/\s/g, ''))];
+    const isOpeningScreen = (item, i) => i === 0 && item.screen !== undefined && item.delay === undefined;
+    if (history && (key || !block.items.every((item, i) => item.history || isOpeningScreen(item, i)))) {
+      return warn(line, '(0초)는 방송 맨 앞의 채팅에만 쓸 수 있어요. 화면 설명 바로 다음에도 넣을 수 있어요.');
+    }
     const room = () => (block.items.length >= LIVE_LIMITS.items ? (warn(line, `방송 줄은 ${LIVE_LIMITS.items}줄까지예요.`), false) : true);
     if (key === 'game') block.game = value.slice(0, LIVE_LIMITS.game);
     else if (key === 'viewers') {
@@ -2704,7 +2709,7 @@ export function parseStory(source, options = {}) {
       block.items.push({ poll: true });
     } else {
       if (!value) return warn(line, `${name}의 채팅이 비어 있어요.`);
-      if (room()) block.items.push({ from: name.slice(0, LIVE_LIMITS.nick), text: value.slice(0, LIVE_LIMITS.text), ...(Number.isNaN(delay) ? {} : { delay }) });
+      if (room()) block.items.push({ from: name.slice(0, LIVE_LIMITS.nick), text: value.slice(0, LIVE_LIMITS.text), ...(history ? { history: true } : Number.isNaN(delay) ? {} : { delay }) });
     }
     chars += value.length;
   };
