@@ -125,7 +125,7 @@ import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeInlineText } from '../engine/inline-text.js?v=authorstyle1';
 import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
-import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper } from '../engine/paperboard.js?v=pb1';
+import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
@@ -135,7 +135,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pb1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pbs1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -150,7 +150,7 @@ import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
-import { hashAnswer } from '../engine/player.js?v=pb1';
+import { hashAnswer } from '../engine/player.js?v=pbs1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -2161,7 +2161,9 @@ export function parseStory(source, options = {}) {
     } else if (screen.field === 'body') paper.body += `\n${cont[1]}`;
     else return warn(line, '"> 다음 줄"은 "본문:" 줄 아래에 써요. (제목은 한 줄이에요)');
     const max = screen.field === 'title' ? PAPERBOARD_LIMITS.title : PAPERBOARD_LIMITS.body;
-    if (paper[screen.field].length > max) warn(line, `종이 ${screen.field === 'title' ? '제목' : '본문'}은 ${max}자까지만 보여요.`);
+    const styled = decodePaperStyles(tx ? tx.text : cont?.[1] ?? '');
+    if (styled.unknown.length) warn(line, `글꾸미기에서 모르는 이름: ${styled.unknown.join(', ')} (타자·떨림·빛남·굵게·빨강·노란 형광펜처럼 써요)`);
+    if (decodePaperStyles(paper[screen.field]).text.length > max) warn(line, `종이 ${screen.field === 'title' ? '제목' : '본문'}은 ${max}자까지만 보여요.`);
   };
 
   /** "#장면 이름" → 끝에서 장면 id로 연결 */

@@ -15,7 +15,7 @@ import { cleanAmbient } from './ambient.js?v=meteor1';
 import { cleanNarrationBox } from './narration-box.js?v=1';
 import { blackoutHold } from './blackout.js';
 import { normalizePostitNote } from './postit.js';
-import { normalizePaperboard } from './paperboard.js?v=pb1';
+import { normalizePaperboard } from './paperboard.js?v=pbs1';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';

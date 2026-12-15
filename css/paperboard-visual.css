@@ -120,3 +120,24 @@
 .pbv-u { height: 24px; padding: 0 9px; border-radius: 6px; font-size: 10px !important; font-weight: 600 !important; background: var(--color-pbv-tab); color: var(--color-pbv-tab-ink); }
 .pbv-del { background: var(--color-pbv-del-bg); color: var(--color-pbv-del-ink); }
 .pbv-readwrap .pbd-top { display: none; }
+
+/* 드래그해서 고른 글 꾸미기 풍선 (흰 카드, 고른 글 바로 위) */
+.pbv { position: relative; }
+.pbv-style {
+  position: absolute; left: 8px; right: 8px; top: var(--pbv-style-top, 44px); z-index: 30; display: grid; gap: 6px;
+  padding: 8px 10px; background: var(--color-pbv-card); border: 1px solid var(--color-pbv-line); border-radius: 14px;
+  box-shadow: 0 8px 20px var(--color-pbv-seg-shadow);
+}
+.pbv-style[hidden] { display: none; }
+.pbv-style-title { font-size: 10px; font-weight: 700; color: var(--color-pbv-accent); white-space: nowrap; }
+.pbv-style-row { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pbv-style-group { flex: none; margin-left: 4px; font-size: 9px; font-weight: 700; color: var(--color-pbv-muted); white-space: nowrap; }
+.pbv-style-group:first-child { margin-left: 0; }
+.pbv-style-chip {
+  flex: none; height: 26px; padding: 0 9px; border-radius: 9999px; font-size: 10px !important; font-weight: 600 !important;
+  background: var(--color-pbv-tab); color: var(--color-pbv-tab-ink);
+}
+.pbv-style-chip.is-on { background: var(--color-pbv-accent); color: var(--color-pbv-accent-ink); }
+.pbv-style-clear { background: var(--color-pbv-del-bg); color: var(--color-pbv-del-ink); }
+/* 편집기에서 '타자'로 꾸민 글은 점선 밑줄로 표시 (독자 화면에서는 한 글자씩 나와요) */
+.pbv .pbd-editing .fmt-anim-typewriter, .pbv .pbd-editing .fmt-anim-typewriterSound { text-decoration: underline dotted var(--color-pbv-accent); text-underline-offset: 3px; }

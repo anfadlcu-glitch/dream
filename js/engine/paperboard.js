@@ -16,10 +16,12 @@
  *     > 다음 줄
  */
 
+import { TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS } from './text-style-presets.js?v=authorstyle1';
+
 /** 보드 크기 (작가 편집기와 독자 화면이 같은 칸으로 맞춰요) */
 export const PAPERBOARD_SIZE = Object.freeze({ width: 356, height: 390 });
 export const PAPERBOARD_LIMITS = Object.freeze({
-  papers: 12, name: 60, title: 100, body: 600,
+  papers: 12, name: 60, title: 100, body: 600, titleRaw: 400, bodyRaw: 2400,
   width: [120, 360], height: [100, 280], tilt: [-10, 10], fold: [0, 46], size: [11, 24],
   x: [-240, 356], y: [-60, 390], z: [1, 99],
 });
@@ -77,9 +79,9 @@ export function normalizePaper(raw, i = 0) {
     fold: Object.fromEntries(PAPER_CORNERS.map((k) => [k, int(f[k], L.fold, 0)])),
     flutter: r.flutter === true, dropOnTap: r.dropOnTap === true,
     pin: pick(r.pin, PAPER_PINS, d.pin), color: pick(r.color, PAPER_COLORS, d.color),
-    title: text(r.title, L.title).replace(/\n+/g, ' '), titleFont: pick(r.titleFont, PAPER_FONTS, d.titleFont),
+    title: text(r.title, L.titleRaw).replace(/\n+/g, ' '), titleFont: pick(r.titleFont, PAPER_FONTS, d.titleFont),
     titleSize: int(r.titleSize, L.size, d.titleSize), titleItalic: r.titleItalic === true, titleAlign: pick(r.titleAlign, PAPER_ALIGNS, 'left'),
-    body: text(r.body, L.body), bodyFont: pick(r.bodyFont, PAPER_FONTS, d.bodyFont),
+    body: text(r.body, L.bodyRaw), bodyFont: pick(r.bodyFont, PAPER_FONTS, d.bodyFont),
     bodySize: int(r.bodySize, L.size, d.bodySize), bodyItalic: r.bodyItalic === true, bodyAlign: pick(r.bodyAlign, PAPER_ALIGNS, 'left'),
   };
 }
@@ -192,3 +194,99 @@ export function paperTextParts(s) {
 
 /** 모서리 접기 → clip-path (종이 본체에만, 선택 테두리는 바깥 래퍼에) */
 export const paperClip = (f) => `polygon(${f.tl}px 0, calc(100% - ${f.tr}px) 0, 100% ${f.tr}px, 100% calc(100% - ${f.br}px), calc(100% - ${f.br}px) 100%, ${f.bl}px 100%, 0 calc(100% - ${f.bl}px), 0 ${f.tl}px)`;
+
+// ─────────────── 종이 글 꾸미기 (드래그해서 고른 글에만) ───────────────
+// 원고 문법은 본문과 같아요: {{글꾸: 떨림, 빨강}}글{{/글꾸}}. 종이에서는 등장 연출(타자·떨림·빛남…)도 글 일부에 쓸 수 있어요.
+
+const MOTION_GROUP = TEXT_STYLE_GROUPS.find((g) => g.options.some((o) => o.key === 'anim'));
+/** 종이 글에 쓸 수 있는 꾸미기 묶음 (글꼴·독백은 종이 글꼴과 겹쳐서 빼요) */
+export const PAPER_STYLE_GROUPS = [MOTION_GROUP, ...INLINE_STYLE_GROUPS.filter((g) => !g.options.some((o) => o.key === 'face' || o.key === 'delivery'))]
+  .filter(Boolean).map((g) => ({ label: g.label, options: g.options }));
+const PAPER_STYLE_OPTIONS = PAPER_STYLE_GROUPS.flatMap((g) => g.options);
+const PAPER_STYLE_KEYS = [...new Set(PAPER_STYLE_OPTIONS.map((o) => o.key))];
+const STYLED = /\{\{글꾸:[ \t]*([^{}\n]{1,160})\}\}([^\n]*?)\{\{\/글꾸\}\}/g;
+
+/** "떨림, 빨강" → { anim: 'tremble', tone: 'red' } (모르는 이름은 unknown) */
+export function paperStyleLabels(labels) {
+  const format = {};
+  const unknown = [];
+  for (const raw of String(labels).split(/[,，|]/)) {
+    const label = raw.trim().replace(/\s+/g, ' ');
+    if (!label) continue;
+    const o = PAPER_STYLE_OPTIONS.find((x) => x.label === label);
+    if (o) format[o.key] = o.value;
+    else unknown.push(label);
+  }
+  return { format, unknown };
+}
+const labelsOf = (format) => PAPER_STYLE_OPTIONS.filter((o) => format?.[o.key] === o.value).map((o) => o.label);
+const sameFormat = (a, b) => PAPER_STYLE_KEYS.every((k) => (a?.[k] ?? null) === (b?.[k] ?? null));
+
+/**
+ * 원고 글 → 꾸미기 없는 글 + 꾸민 구간들 (모르는 이름이 든 꾸미기는 글자 그대로 둬요)
+ * @returns {{ text: string, spans: Array<{ start: number, end: number, format: Record<string, any> }>, unknown: string[] }}
+ */
+export function decodePaperStyles(source) {
+  const src = String(source ?? '');
+  const spans = [];
+  const unknown = [];
+  let text = '';
+  let at = 0;
+  for (const m of src.matchAll(STYLED)) {
+    const { format, unknown: bad } = paperStyleLabels(m[1]);
+    if (bad.length || !Object.keys(format).length) { unknown.push(...bad); continue; }
+    text += src.slice(at, m.index);
+    if (m[2]) spans.push({ start: text.length, end: text.length + m[2].length, format });
+    text += m[2];
+    at = m.index + m[0].length;
+  }
+  text += src.slice(at);
+  return { text, spans, unknown };
+}
+
+/** 글 + 구간 → 원고 글 */
+export function encodePaperStyles(text, spans) {
+  return paperStyleChunks(text, spans).map(({ text: t, format }) => {
+    const labels = labelsOf(format);
+    return labels.length ? t.split('\n').map((line) => (line ? `{{글꾸: ${labels.join(', ')}}}${line}{{/글꾸}}` : line)).join('\n') : t;
+  }).join('');
+}
+
+/** 글을 꾸미기가 같은 조각으로 나눠요 */
+export function paperStyleChunks(text, spans) {
+  const per = Array.from({ length: text.length }, () => ({}));
+  for (const s of spans ?? []) for (let i = Math.max(0, s.start); i < Math.min(text.length, s.end); i++) Object.assign(per[i], s.format);
+  const out = [];
+  for (let i = 0; i < text.length; i++) {
+    const last = out.at(-1);
+    if (last && sameFormat(last.format, per[i])) last.text += text[i];
+    else out.push({ text: text[i], format: per[i] });
+  }
+  return out.map((c) => ({ text: c.text, format: Object.fromEntries(Object.entries(c.format).filter(([, v]) => v !== undefined && v !== null)) }));
+}
+
+/** 고른 구간 [start,end)에 꾸미기 하나 켜기/끄기 (value가 null이면 끄기). 새 구간 목록을 돌려줘요 */
+export function setPaperStyle(text, spans, start, end, key, value) {
+  const per = Array.from({ length: text.length }, () => ({}));
+  for (const s of spans ?? []) for (let i = Math.max(0, s.start); i < Math.min(text.length, s.end); i++) Object.assign(per[i], s.format);
+  for (let i = Math.max(0, start); i < Math.min(text.length, end); i++) {
+    if (key === null) per[i] = {};
+    else if (value === null) delete per[i][key];
+    else per[i][key] = value;
+  }
+  const out = [];
+  per.forEach((f, i) => {
+    if (!Object.keys(f).length || text[i] === '\n') return;
+    const last = out.at(-1);
+    if (last && last.end === i && sameFormat(last.format, f)) last.end = i + 1;
+    else out.push({ start: i, end: i + 1, format: { ...f } });
+  });
+  return out;
+}
+
+/** 구간 전체가 이 꾸미기인지 */
+export function hasPaperStyle(spans, start, end, key, value) {
+  if (end <= start) return false;
+  for (let i = start; i < end; i++) if (!(spans ?? []).some((s) => s.start <= i && s.end > i && s.format[key] === value)) return false;
+  return true;
+}

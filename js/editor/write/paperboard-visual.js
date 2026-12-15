@@ -13,12 +13,12 @@
  * 꾸미기는 정해진 값만 (CSS를 넣을 수 없어요).
  */
 import { el } from '../../reader/dom.js';
-import { paperNode, setFlap, fitBoard, ensurePaperFonts, drawPaperboard } from '../../reader/blocks/paperboard.js?v=pb1';
+import { paperNode, setFlap, fitBoard, ensurePaperFonts, drawPaperboard, readEditable, fillEditable } from '../../reader/blocks/paperboard.js?v=pbs1';
 import {
   PAPERBOARD_LIMITS, PAPERBOARD_BGS, PAPERBOARD_BG_NAMES, PAPER_PINS, PAPER_PIN_NAMES, PAPER_COLORS, PAPER_COLOR_NAMES,
   PAPER_FONTS, PAPER_FONT_NAMES, paperboardBgWord, readPaperMeta, readPaperText, writePaperMeta, writePaperText,
-  normalizePaper, blankPaper, paperClip,
-} from '../../engine/paperboard.js?v=pb1';
+  normalizePaper, blankPaper, paperClip, PAPER_STYLE_GROUPS, encodePaperStyles, setPaperStyle, hasPaperStyle,
+} from '../../engine/paperboard.js?v=pbs1';
 
 const HEAD = /^(\s*)\[(3D\s?종이|종이보드)\s*(?:[:：]\s*([^\]]*))?\]\s*$/i;
 const L = PAPERBOARD_LIMITS;
@@ -122,6 +122,94 @@ export function paperboardVisualFields(raw) {
   let disposers = [];
 
   const root = el('div', { class: 'pbv' });
+  /** 드래그해서 고른 글: 꾸미기 풍선이 이 구간에 꾸미기를 켜고 꺼요 */
+  /** @type {{ node: HTMLElement, p: Paper, f: 'title'|'body', start: number, end: number } | null} */
+  let picked = null;
+  const bubble = el('div', { class: 'pbv-style', role: 'toolbar', 'aria-label': '고른 글 꾸미기', hidden: true });
+  bubble.addEventListener('pointerdown', (e) => e.preventDefault()); // 눌러도 고른 글이 풀리지 않게
+
+  /** 글 칸 → 원고 글 ({{글꾸: …}} 포함) */
+  function editedText(n, f) {
+    const { text, spans } = readEditable(n);
+    const flat = f === 'title' ? text.replace(/\n/g, ' ') : text;
+    return encodePaperStyles(flat, spans).slice(0, f === 'title' ? L.titleRaw : L.bodyRaw);
+  }
+  /** 글 칸 안 (노드, 칸) 자리 → 글자 번호 */
+  function offsetOf(n, container, offset) {
+    const r = document.createRange();
+    r.setStart(n, 0);
+    r.setEnd(container, offset);
+    const box = document.createElement('div');
+    box.append(r.cloneContents());
+    return readEditable(box, false).text.length;
+  }
+  /** 글자 번호 → (글자 노드, 칸) */
+  function pointAt(n, index) {
+    let left = index;
+    const walker = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    /** @type {Text | null} */
+    let last = null;
+    while (walker.nextNode()) {
+      last = /** @type {Text} */ (walker.currentNode);
+      if (left <= last.data.length) return [last, left];
+      left -= last.data.length;
+    }
+    return last ? [last, last.data.length] : [n, n.childNodes.length];
+  }
+  function trackSelection() {
+    if (!root.isConnected) { document.removeEventListener('selectionchange', trackSelection); return; }
+    const sel = document.getSelection();
+    const r = sel?.rangeCount ? sel.getRangeAt(0) : null;
+    const n = /** @type {HTMLElement | null} */ (r && !r.collapsed ? (r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement)?.closest('.pbv [data-field]') : null);
+    const wrap = n?.closest('.pbd-pw');
+    if (!r || !n || !wrap || !root.contains(n)) { picked = null; drawBubble(); return; }
+    const sheet = model.sheets[Number(/** @type {HTMLElement} */ (wrap).dataset.i)];
+    const f = /** @type {'title'|'body'} */ (n.dataset.field);
+    const start = offsetOf(n, r.startContainer, r.startOffset), end = offsetOf(n, r.endContainer, r.endOffset);
+    picked = end > start && sheet ? { node: n, p: sheet.paper, f, start, end } : null;
+    drawBubble();
+  }
+  document.addEventListener('selectionchange', trackSelection);
+  function applyStyle(key, value) {
+    if (!picked) return;
+    const { node: n, p, f, start, end } = picked;
+    const { text, spans } = readEditable(n);
+    const on = key !== null && hasPaperStyle(spans, start, end, key, value);
+    const next = setPaperStyle(text, spans, start, end, key, on ? null : value);
+    p[f] = encodePaperStyles(text, next);
+    fillEditable(n, p[f]);
+    const [a, ao] = pointAt(n, start), [b, bo] = pointAt(n, end);
+    const r = document.createRange();
+    r.setStart(a, ao);
+    r.setEnd(b, bo);
+    const sel = document.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+    trackSelection();
+  }
+  function drawBubble() {
+    if (!picked || reading || codeOpen) { bubble.hidden = true; return; }
+    const { text, spans } = readEditable(picked.node);
+    const { start, end } = picked;
+    const chips = PAPER_STYLE_GROUPS.flatMap((g) => [
+      el('span', { class: 'pbv-style-group', text: g.label }),
+      ...g.options.map((o) => {
+        const on = hasPaperStyle(spans, start, end, o.key, o.value);
+        return btn(o.label, () => applyStyle(o.key, o.value), `pbv-style-chip${on ? ' is-on' : ''}`, { 'aria-pressed': String(on) });
+      }),
+    ]);
+    bubble.replaceChildren(
+      el('span', { class: 'pbv-style-title', text: `글 꾸미기 · ${Array.from(text.slice(start, end)).length}자` }),
+      el('div', { class: 'pbv-style-row' }, ...chips, btn('꾸미기 지우기', () => applyStyle(null, null), 'pbv-style-chip pbv-style-clear')));
+    bubble.hidden = false;
+    // 고른 글 바로 위에, 자리가 없으면 바로 아래에 (고른 글을 가리지 않게)
+    const sel = document.getSelection();
+    const rect = (sel?.rangeCount ? sel.getRangeAt(0) : null)?.getBoundingClientRect() ?? picked.node.getBoundingClientRect();
+    const base = root.getBoundingClientRect();
+    const above = rect.top - base.top - bubble.offsetHeight - 8;
+    bubble.style.setProperty('--pbv-style-top', `${above >= 44 ? above : rect.bottom - base.top + 8}px`);
+  }
+
   const code = el('textarea', { class: 'pbv-code', rows: 12, spellcheck: false, 'aria-label': '3D 종이 블록 원문' });
   const codeNote = el('p', { class: 'form-error', role: 'alert', hidden: true });
   const btn = (text, onclick, cls = '', more = {}) => el('button', { type: 'button', class: cls, text, onclick, ...more });
@@ -170,10 +258,7 @@ export function paperboardVisualFields(raw) {
         n.setAttribute('data-ph', f === 'title' ? '제목 (비워도 됨)' : '내용을 입력하세요');
         n.setAttribute('aria-label', `종이 ${i + 1} ${f === 'title' ? '제목' : '본문'}`);
         n.dataset.field = f;
-        n.addEventListener('input', () => {
-          const v = (n.innerText ?? '').replace(/\n$/, '');
-          p[f] = f === 'title' ? v.replace(/\n/g, ' ').slice(0, L.title) : v.slice(0, L.body);
-        });
+        n.addEventListener('input', () => { p[f] = editedText(n, f); });
         if (f === 'title') n.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
       } });
       node.dataset.i = String(i);
@@ -390,12 +475,14 @@ export function paperboardVisualFields(raw) {
     disposers = [];
     ensurePaperFonts(papers());
     root.classList.toggle('is-reading', reading);
+    picked = null;
     if (codeOpen) { root.replaceChildren(head(), code, codeNote); return; }
     if (reading) { root.replaceChildren(head(), boardRead()); return; }
     chipsBox = chips();
     const boardWrap = boardEdit();
     toolsBox = tools();
-    root.replaceChildren(head(), chipsBox, boardWrap, toolsBox);
+    root.replaceChildren(head(), chipsBox, boardWrap, toolsBox, bubble);
+    drawBubble();
     if (fitBox) fitBoard(fitBox, fitBox.firstElementChild, (fn) => disposers.push(fn));
   }
   draw();

@@ -6,10 +6,10 @@
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=pb1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=pbs1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
-import { blankPaper } from '../engine/paperboard.js?v=pb1';
+import { blankPaper } from '../engine/paperboard.js?v=pbs1';
 
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },

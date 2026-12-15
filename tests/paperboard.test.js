@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseStory } from '../js/editor/parser.js';
 import { prepareStory } from '../js/engine/story.js';
-import { normalizePaperboard, normalizePaper, readPaperMeta, writePaperMeta, readPaperText, writePaperText, paperTextParts, paperClip } from '../js/engine/paperboard.js';
+import { decodePaperStyles, encodePaperStyles, setPaperStyle, hasPaperStyle, PAPER_STYLE_GROUPS, normalizePaperboard, normalizePaper, readPaperMeta, writePaperMeta, readPaperText, writePaperText, paperTextParts, paperClip } from '../js/engine/paperboard.js';
 import { readPaperboardSource, writePaperboardSource } from '../js/editor/write/paperboard-visual.js';
 import { TOOL_GROUPS } from '../js/editor/write/groups.js';
 
@@ -145,4 +145,33 @@ test('3D 종이 코드: 색 값은 tokens.css에만, 쓰는 변수는 모두 있
   assert.equal(/\.pbd-paper[^{]*\{[^}]*outline/.test(visual), false);
   assert.match(visual, /\.pbd-pw\.is-sel \{ outline: 2\.5px solid var\(--color-pbv-select\); outline-offset: 4px;/);
   assert.equal(/el\('input', \{ type: 'text'/.test(read('js/editor/write/paperboard-visual.js')), false);
+});
+
+test('3D 종이 글꾸미기: 드래그한 구간에 떨림·타자 같은 등장 연출과 글 모양을 켜고 끈다', () => {
+  const groups = PAPER_STYLE_GROUPS.map((g) => g.label);
+  assert.deepEqual(groups, ['등장', '모양', '크기', '글자색', '형광펜']);
+  const { text, spans } = decodePaperStyles('밤 {{글꾸: 떨림, 빨강}}10시{{/글꾸}} 이후');
+  assert.equal(text, '밤 10시 이후');
+  assert.deepEqual(spans, [{ start: 2, end: 5, format: { anim: 'tremble', tone: 'red' } }]);
+  let next = setPaperStyle(text, spans, 0, 5, 'anim', 'typewriter');
+  assert.equal(encodePaperStyles(text, next), '{{글꾸: 타자}}밤 {{/글꾸}}{{글꾸: 타자, 빨강}}10시{{/글꾸}} 이후');
+  assert.equal(hasPaperStyle(next, 0, 5, 'anim', 'typewriter'), true);
+  next = setPaperStyle(text, next, 0, 5, 'anim', null);
+  assert.equal(encodePaperStyles(text, next), '밤 {{글꾸: 빨강}}10시{{/글꾸}} 이후');
+  assert.equal(encodePaperStyles(text, setPaperStyle(text, next, 0, 8, null, null)), '밤 10시 이후');
+  // 여러 줄에 걸치면 줄마다 따로 감싸요 (원고 한 줄 문법)
+  const two = '가나\n다라';
+  assert.equal(encodePaperStyles(two, setPaperStyle(two, [], 1, 4, 'bold', true)), '가{{글꾸: 굵게}}나{{/글꾸}}\n{{글꾸: 굵게}}다{{/글꾸}}라');
+  // 모르는 이름은 꾸미지 않고 글자 그대로
+  assert.equal(decodePaperStyles('{{글꾸: 반짝반짝}}가{{/글꾸}}').text, '{{글꾸: 반짝반짝}}가{{/글꾸}}');
+});
+
+test('3D 종이 글꾸미기: 원고에 쓰면 그대로 읽히고, 모르는 이름은 경고', () => {
+  const { r, block } = parse('[3D 종이: 보드]\n  [종이 · 노랑]\n  본문: {{글꾸: 타자 소리, 노란 형광펜}}쾅{{/글꾸}} 문이 닫혔다\n  > {{글꾸: 반짝}}x{{/글꾸}}');
+  assert.equal(block.papers[0].body, '{{글꾸: 타자 소리, 노란 형광펜}}쾅{{/글꾸}} 문이 닫혔다\n{{글꾸: 반짝}}x{{/글꾸}}');
+  assert.match(r.issues.map((i) => i.message).join('\n'), /모르는 이름: 반짝/);
+  const story = prepareStory(r.story).story;
+  assert.equal(Object.values(story.scenes)[0].blocks[0].papers[0].body, block.papers[0].body);
+  const m = readPaperboardSource('[3D 종이: 보드]\n  [종이 · 노랑 · 위치 24,24 · 크기 200×130 · 층 1]\n  본문: {{글꾸: 떨림}}가{{/글꾸}}나');
+  assert.equal(m.sheets[0].paper.body, '{{글꾸: 떨림}}가{{/글꾸}}나');
 });
