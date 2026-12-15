@@ -9,7 +9,7 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 /**
  * 텍스트 에디터 (write.html) — 기본 에디터
  *
- *   휴대폰: [쓰기] [미리보기] [작품 정보] [발행] 탭
+ *   휴대폰: 한 번에 한 화면, 상단 버튼과 더보기에서 이동
  *   데스크톱(넓은 화면): 왼쪽 쓰기 / 오른쪽 미리보기·정보·발행
  *
  * 저장 (이 브라우저에만, 저장소는 try/catch + 메모리 대체):
@@ -30,6 +30,7 @@ import { previewBeat, previewSettings, previewStopIndex } from '../preview-effec
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=blind3';
 import { openSheet } from '../../reader/screens.js';
+import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=blind3';
 import { replaceDreamName } from '../dream.js';
@@ -74,12 +75,6 @@ const storage = createStorage();
 const docKey = (id) => `write:doc:${id}`;
 const snapKey = (id) => `write:snaps:${id}`;
 
-const TABS = [
-  { id: 'write', label: '쓰기' },
-  { id: 'preview', label: '미리보기' },
-  { id: 'info', label: '작품 정보' },
-  { id: 'publish', label: '발행' },
-];
 const WIDE = window.matchMedia('(min-width: 960px)');
 
 const state = {
@@ -231,50 +226,93 @@ const refs = { text: null, status: null, info: null, issues: null, chips: null, 
 const ignored = new Set();
 
 function setStatus(text) {
-  if (refs.status) refs.status.textContent = text;
+  if (refs.status) {
+    refs.status.textContent = text;
+    refs.status.title = text;
+  }
+}
+
+const serialWriting = () => state.doc.plain && ['ongoing', 'complete'].includes(state.doc.meta.installmentMode);
+
+function episodeJump(index) {
+  if (state.tab !== 'write') go('write');
+  const field = document.querySelectorAll('.w-plain-write textarea')[index];
+  field?.scrollIntoView({ block: 'center' });
+  field?.focus({ preventScroll: true });
+}
+
+function headerStructure() {
+  if (!state.doc.plain) return openStructure();
+  openSheet('작품 구조', (close) => (plainEpisodes(state.parsed.story) ?? []).map((ep, index) =>
+    el('button', { class: 'btn', type: 'button', text: serialWriting()
+      ? `${ep.no}화${ep.title ? ` · ${ep.title}` : ''}` : '본문', onclick: () => { close(); episodeJump(index); } })));
 }
 
 function render(activation) {
   document.body.dataset.theme = 'default';
   refs.title = el('span', { class: 'w-title', text: state.doc.meta.title || '제목 없음' });
-  refs.status = el('span', { class: 'ed-status', 'aria-live': 'polite', text: storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' });
-  const top = el('header', { class: 'w-top' },
-    el('a', { class: 'icon-btn', href: './', 'aria-label': '사이트 첫 화면으로', text: '‹' }),
-    el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
-      refs.title, refs.status),
-    el('div', { class: 'wb-top-tools' },
-      state.doc.plain ? null : el('button', { type: 'button', text: '구조 보기', onclick: openStructure }),
-      el('button', { type: 'button', text: '전체 미리보기', onclick: (event) => {
+  const status = storage.isPersistent() ? '저장됨 ✓' : '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)';
+  refs.status = el('span', { class: 'w-save-status', 'aria-live': 'polite', title: status, text: status });
+  const backToWrite = state.tab !== 'write';
+  const back = el('a', { class: 'w-header-back', href: './', 'aria-label': backToWrite ? '원고 편집으로 돌아가기' : '사이트 첫 화면으로',
+    text: '‹', onclick: (event) => {
+      if (!backToWrite || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      state.side = 'preview';
+      go('write');
+    } });
+  const work = el('button', { class: 'w-titles', type: 'button', 'aria-label': '내 글 목록 열기', onclick: openDocList },
+    refs.title, el('span', { class: 'w-title-caret', 'aria-hidden': 'true', text: '▾' }));
+  const trigger = el('button', { class: 'w-header-more', type: 'button', 'aria-label': '더보기', 'aria-expanded': 'false', 'aria-controls': 'writer-header-menu', text: '⋮' });
+  const menu = el('div', { class: 'w-header-menu', id: 'writer-header-menu', role: 'group', 'aria-label': '더보기 기능', hidden: true });
+  const showMenu = (open, focus = false) => {
+    menu.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    if (focus) (open ? menu.querySelector('button') : trigger)?.focus({ preventScroll: true });
+  };
+  trigger.addEventListener('click', () => showMenu(menu.hidden, true));
+  const item = (text, onclick) => el('button', { type: 'button', text, onclick: () => { showMenu(false, true); onclick(); } });
+  menu.append(
+    item('작품 정보 수정', () => go('info')),
+    item('구조 보기 (전체 목차)', headerStructure),
+    item('지금 저장하기', () => { if (saveNow(true)) toast('이 브라우저에 원고를 저장했어요.'); }),
+    el('a', { href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
+      const saved = saveNow();
+      if (saved === false || !storage.isPersistent()) {
+        event.preventDefault();
+        toast('현재 원고를 이 브라우저에 저장하지 못했어요. 먼저 JSON 백업으로 보관해 주세요.');
+      }
+      showMenu(false, true);
+    } }),
+    item('JSON 백업(내보내기)', () => { reparse(); openWriterBackup(state.parsed.story, state.parsed.issues?.length > 0); }),
+  );
+  const tools = el('div', { class: 'w-header-right' },
+    el('button', { class: 'w-header-preview', type: 'button', 'aria-current': state.tab === 'preview' ? 'page' : null,
+      text: '미리보기', onclick: (event) => {
         state.previewAt = state.returnToEdit = null;
         go('preview', event);
       } }),
-      el('button', { type: 'button', text: '저장', onclick: () => {
-        if (saveNow(true)) toast('이 브라우저에 원고를 저장했어요.');
-      } })),
-  );
-  const importJump = el('a', { class: 'line-btn w-json-import', href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
-    const saved = saveNow();
-    if (saved === false || !storage.isPersistent()) {
-      event.preventDefault();
-      toast('현재 원고를 이 브라우저에 저장하지 못했어요. 먼저 원고를 복사해 보관해 주세요.');
-    }
-  } });
-  const tabs = el('nav', { class: 'w-tabs', 'aria-label': '에디터 화면' }, TABS.map((t) => el('button', {
-    class: `w-tab w-tab-${t.id}`, type: 'button', 'aria-current': isShown(t.id) ? 'page' : null, text: t.label,
-    onclick: (event) => go(t.id, event),
-  })));
-  const tabsShell = el('div', { class: 'w-tabs-shell' }, tabs, state.doc.plain ? null : importJump);
+    el('button', { class: 'w-header-publish', type: 'button', 'aria-current': state.tab === 'publish' ? 'page' : null,
+      text: '발행', onclick: () => go('publish') }),
+    el('div', { class: 'w-header-overflow' }, trigger, menu));
+  function outside(event) {
+    if (!menu.hidden && event.target instanceof Element && !event.target.closest('.w-header-overflow')) showMenu(false);
+  }
+  app.onclick = outside;
+  app.onkeydown = (event) => {
+    if (event.key === 'Escape' && !menu.hidden) { event.stopPropagation(); showMenu(false, true); }
+  };
+  const top = el('header', { class: 'w-top' }, el('div', { class: 'w-header-left' }, back, work, refs.status), tools);
+  const sub = serialWriting() ? el('div', { class: 'w-header-sub' },
+    el('select', { 'aria-label': '편집할 회차', onchange: (event) => episodeJump(event.target.selectedIndex) },
+      (plainEpisodes(state.parsed.story) ?? []).map((ep) => el('option', { value: ep.id, text: `${ep.no}화` }))),
+    el('button', { type: 'button', text: '구조 보기', onclick: headerStructure })) : null;
   refs.side = el('section', { class: 'w-pane w-side' });
   const body = el('div', { class: 'w-body', 'data-tab': state.tab }, writePane(), refs.side);
-  app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, tabsShell), body));
+  app.replaceChildren(el('div', { class: 'editor write' }, el('div', { class: 'w-head' }, top, sub), body));
   renderSide(activation);
 }
 
-/** 지금 보이는 칸인지 (넓은 화면에서는 쓰기 + 오른쪽 칸) */
-function isShown(id) {
-  if (WIDE.matches) return id === 'write' || id === state.side;
-  return id === state.tab;
-}
 function go(id, activation) {
   saveNow();
   if (id !== 'write') state.side = id;

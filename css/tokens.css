@@ -2177,3 +2177,19 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-library-pill-active-text: #ffffff;
   --color-library-caption: #6b7280;
 }
+
+
+/* 작가 편집기의 상단 바 */
+.write-page {
+  --color-writer-head-border: #e5e7eb;
+  --color-writer-head-muted: #6b7280;
+  --color-writer-head-menu: #ffffff;
+  --color-writer-head-sub: #fafafa;
+  --color-writer-head-ink: #111827;
+  --color-writer-head-hover: #f3f4f6;
+  --shadow-writer-head-menu: 0 10px 25px rgba(0,0,0,0.12);
+}
+:root[data-mode='dark'] .write-page {
+  --color-writer-head-border: var(--color-border);
+  --color-writer-head-muted: var(--color-text-muted);
+}
