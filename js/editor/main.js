@@ -17,7 +17,7 @@ import { createEmptyStory, randomWorkId } from './model.js?v=dv1';
 import { genrePicker } from './views/genre.js?v=pbs1';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=dv1';
 import { homeView } from './views/home.js?v=pbs1';
-import { scenesView } from './views/scenes.js?v=dv2';
+import { scenesView } from './views/scenes.js?v=dv3';
 import { charactersView } from './views/characters.js?v=pbs1';
 import { endingsView } from './views/endings.js?v=pbs1';
 import { infoView } from './views/info.js?v=pbs1';
@@ -25,9 +25,9 @@ import { variablesView } from './views/variables.js?v=pbs1';
 import { checkView } from './views/check.js?v=dv2';
 import { backupView } from './views/backup.js?v=dv1';
 import { draftReadingStory } from '../engine/series.js?v=proseserial1';
-import { publishView } from './views/publish.js?v=dv2';
+import { publishView } from './views/publish.js?v=dv3';
 import { openPreviewSheet } from './views/preview.js?v=pbs1';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=dv1';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=dv3';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },

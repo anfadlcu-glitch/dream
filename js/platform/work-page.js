@@ -9,7 +9,7 @@ import { createStorage } from '../engine/storage.js';
 import { plainEpisodes, resumeProseEpisode, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
 import { prepareStory } from '../engine/story.js?v=dv1';
 import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { episodeList, endingProgress } from '../engine/summary.js?v=proseserial1';
+import { episodeList, endingProgress, storyChars } from '../engine/summary.js?v=dv3';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { metaBar, coverArt, readingTime } from './work-row.js';
@@ -223,7 +223,7 @@ async function boot() {
   const total = story && installmentMode(story) === 'standalone' ? Object.keys(story.endings).length : 0;
   const statsText = [
     work.genres?.[0],
-    readingTime(work),
+    readingTime(story && Object.values(story.scenes).some(scene => scene.blocks.some(block => block.type === "discord_voice")) ? { ...work, chars: storyChars(story) } : work),
     work.format !== 'general' && total ? `엔딩 ${total}개` : null,
   ].filter(Boolean).join(' · ');
   document.title = `${work.title} · DREAM`;
