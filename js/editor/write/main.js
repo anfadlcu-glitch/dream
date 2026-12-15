@@ -59,6 +59,7 @@ import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=live3'
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=live3';
 import { drawBoard } from './block-board-view.js?v=box1';
+import { liveVisualFields } from './live-visual.js?v=lvv1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -842,13 +843,18 @@ function openBoardDetail(unit) {
     type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
-  openSheet(`${unit.label} 수정`, (close) => {
+  openSheet(unit.type === 'live' && !unit.blocked ? '방송 보며 고치기' : `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
     const chatUi = unit.type === 'messenger' && !unit.blocked ? chatBlockFields(unit, field, button) : null;
     if (chatUi) {
       value = chatUi.value;
       fields = chatUi.fields;
+    }
+    const liveUi = unit.type === 'live' && !unit.blocked ? liveVisualFields(unit.raw) : null;
+    if (liveUi) {
+      value = liveUi.value;
+      fields = [liveUi.node];
     }
     const apply = (keep = false) => {
       if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }

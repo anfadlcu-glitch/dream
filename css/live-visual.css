@@ -1,0 +1,128 @@
+/* [방송] 보며 고치기 (편집기 전용). 색은 모두 tokens.css의 방송 색을 써요 */
+.sheet:has(.lvv) { max-height: 94dvh; }
+.lvv {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--color-live-bg);
+  color: var(--color-live-text);
+  border: 1px solid var(--color-live-line);
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.lvv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lvv-hint { color: var(--color-live-dim); font-size: 0.78rem; }
+
+.lvv-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-live-line);
+  background: var(--color-live-panel);
+  color: var(--color-live-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.lvv-btn.is-on { background: var(--color-live-accent); border-color: var(--color-live-accent); color: var(--color-live-bg); font-weight: 700; }
+.lvv-btn:focus-visible { outline: 2px solid var(--color-live-accent); outline-offset: 2px; }
+.lvv-danger { color: var(--color-live-red); }
+.lvv-round { min-width: 34px; padding: 0; font-weight: 700; }
+.lvv-code-btn { font-family: ui-monospace, monospace; }
+
+/* 고칠 수 있는 글자: 평소엔 얇은 점선만, 누르면 진하게 */
+.sheet .lvv .lvv-in, .lvv .lvv-in {
+  line-height: 1.35;
+  min-width: 0;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px dashed var(--color-live-line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.lvv .lvv-in::placeholder { color: var(--color-live-dim); }
+.sheet .lvv .lvv-in:focus, .lvv .lvv-in:focus { outline: none; border-style: solid; border-color: var(--color-live-accent); background: var(--color-live-accent-soft); }
+
+/* 방송 화면 */
+.lvv-stream {
+  position: relative;
+  aspect-ratio: 16 / 8;
+  display: grid;
+  align-content: space-between;
+  padding: 10px;
+  border-radius: 10px;
+  background: radial-gradient(120% 90% at 50% 40%, var(--lv-2), var(--lv-1));
+}
+.lvv-top { display: flex; align-items: center; gap: 6px; }
+.lvv-live { white-space: nowrap; padding: 2px 7px; border-radius: 4px; background: var(--color-live-red); color: var(--color-live-text); font-weight: 800; font-size: 0.72rem; }
+.lvv-eye { white-space: nowrap; color: var(--color-live-dim); font-size: 0.75rem; }
+.sheet .lvv input.lvv-viewers { width: 6.5em; min-height: 28px; padding: 2px 6px; font-size: 14px; }
+.sheet .lvv .lvv-sub {
+  text-align: center;
+  background: var(--color-live-sub-bg);
+  border-color: transparent;
+  color: var(--color-live-scene);
+  font-weight: 700;
+}
+.lvv-silent { margin: 0 0 6px; text-align: center; color: var(--color-live-dim); font-size: 0.82rem; }
+
+/* 자막 순서 칩 */
+.lvv-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.lvv-chip { flex: none; min-height: 32px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--color-live-line);
+  background: var(--color-live-panel); color: var(--color-live-text); font: inherit; font-size: 0.78rem; cursor: pointer; white-space: nowrap; }
+.lvv-chip.is-on { background: var(--color-live-accent); border-color: var(--color-live-accent); color: var(--color-live-bg); font-weight: 700; }
+.lvv-chip-add { border-style: dashed; color: var(--color-live-accent); background: transparent; }
+
+.lvv-tools, .lvv-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lvv-mini { margin-top: 6px; padding: 6px; border-radius: 10px; background: var(--color-live-panel); }
+.lvv-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.lvv-step { display: inline-flex; align-items: center; gap: 4px; }
+.lvv-step-label { color: var(--color-live-dim); font-size: 0.75rem; }
+.lvv-step-value { min-width: 4.6em; text-align: center; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.lvv-row-tools { display: inline-flex; gap: 4px; margin-left: auto; }
+
+/* 스트리머 정보 */
+.lvv-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.lvv-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--color-live-accent); color: var(--color-live-bg); font-weight: 800; }
+.lvv-info-text { display: grid; gap: 4px; min-width: 0; }
+.lvv input.lvv-title { font-weight: 700; }
+.lvv-info-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+.lvv input.lvv-channel { color: var(--color-live-accent); }
+.lvv input.lvv-game { color: var(--color-live-dim); }
+.lvv-options { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* 채팅 */
+.lvv-chat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--color-live-line); padding-top: 8px; }
+.lvv-chat-head span { color: var(--color-live-dim); font-size: 0.75rem; }
+.lvv-chat { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lvv-item { padding: 2px; border-radius: 10px; }
+.lvv-item.is-on { background: var(--color-live-accent-soft); }
+.lvv-line { display: grid; grid-template-columns: minmax(4.5em, 32%) minmax(0, 1fr) auto; gap: 4px; align-items: center; }
+.lvv-line:has(.lvv-raw-tag) { grid-template-columns: auto minmax(0, 1fr); }
+.lvv input.lvv-nick { font-weight: 700; }
+.lvv-pill { padding: 1px 7px; border-radius: 999px; background: var(--color-live-panel); color: var(--color-live-coin); font-size: 0.72rem; white-space: nowrap; }
+.lvv-raw-tag { padding: 1px 6px; border-radius: 4px; background: var(--color-live-donate-row); color: var(--color-live-coin); font-size: 0.72rem; }
+.lvv-mark { text-align: center; }
+.lvv-mark-btn { min-height: 28px; font-size: 0.72rem; color: var(--color-live-dim); background: transparent; border-style: dashed; }
+.lvv-mark-btn.is-on { color: var(--color-live-bg); }
+.lvv-add { width: 100%; border-style: dashed; color: var(--color-live-accent); background: transparent; }
+
+.sheet .lvv textarea.lvv-code { width: 100%; min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px;
+  background: var(--color-live-panel); color: var(--color-live-text); border: 1px solid var(--color-live-line); border-radius: 8px; padding: 8px; }
+.sheet .lvv input.lv-n0 { color: var(--color-live-nick-0); }
+.sheet .lvv input.lv-n1 { color: var(--color-live-nick-1); }
+.sheet .lvv input.lv-n2 { color: var(--color-live-nick-2); }
+.sheet .lvv input.lv-n3 { color: var(--color-live-nick-3); }
+.sheet .lvv input.lv-n4 { color: var(--color-live-nick-4); }
+.sheet .lvv input.lv-n5 { color: var(--color-live-nick-5); }
+.sheet .lvv input.lv-n6 { color: var(--color-live-nick-6); }
+.sheet .lvv input.lv-n7 { color: var(--color-live-nick-7); }
+
+.sheet .lvv textarea.lvv-wrap { resize: none; overflow: hidden; field-sizing: content; min-height: 34px; }
+.lvv-line { grid-template-columns: minmax(4.5em, 30%) minmax(0, 1fr) auto; align-items: start; }
