@@ -17,8 +17,8 @@ test('꺼진 폰 원고는 순서·이전 카톡·방 이름을 따로 저장한
   assert.deepEqual(phone.arrivals.map(({text,delayMs})=>[text,delayMs]),[['야',550],['자?',850],['자냐고',850]]);
   assert.equal(phone.apps[0].text,'이준: 집 도착하면 말해.\n나: 응, 먼저 자.');
   assert.equal(next.text,'다음 문장');
-  assert.ok(libraryItems('conversation','').some(i=>i.id==='device:phone'));
-  assert.ok(!libraryItems('conversation','').some(i=>i.id==='device:phone-arrivals'));
+  assert.ok(libraryItems('props','').some(i=>i.id==='device:phone'));
+  assert.ok(!libraryItems('props','').some(i=>i.id==='device:phone-arrivals'));
 });
 test('알림 간격과 개수를 제한하고 폴더폰은 기존 방식 그대로다',()=>{
   assert.equal(phoneArrivalSetting('0.1초 | 이준 | 야',1),null);

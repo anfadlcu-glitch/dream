@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EFFECTS, effectResults, wrapCutLine } from '../js/editor/write/effect-library.js';
+import { EFFECTS, effectResults, LIBRARY_SHELVES, libraryItems, wrapCutLine } from '../js/editor/write/effect-library.js';
 import { applyTool } from '../js/editor/write/doc.js';
 import { parseStory } from '../js/editor/parser.js';
 import { prepareStory } from '../js/engine/story.js';
@@ -71,4 +71,26 @@ test('시스템창과 경고는 공지와 연출에서 같은 카드로 나오�
     assert.equal(effectResults('home', '', [oldId])[0], card);
     assert.deepEqual(effectResults('home', query).map((item) => item.id), [id]);
   }
+});
+
+test('보관함은 9개 탭과 각 연출의 실제 용도에 맞는 분류를 제공한다', () => {
+  assert.deepEqual(LIBRARY_SHELVES.map(([, label]) => label),
+    ['추천', '메신저', '알림', '방송·커뮤니티', '소품', '상호작용', '화면연출', '소리', '분기점']);
+  const examples = {
+    messenger: ['talk:kakao', 'talk:dm', 'talk:call', 'talk:teamChat'],
+    notification: ['notice:카톡', 'notice:푸시', 'notice:기본', 'notice:경고'],
+    community: ['talk:live', 'talk:anon', 'talk:story', 'talk:fictionForum'],
+    props: ['paper:journal', 'paper:album', 'device:phone', 'notice:시계'],
+    interaction: ['device:lock', 'paper:wipeFog', 'device:scoreboard', 'device:tapscore'],
+    visual: ['fx:teary', 'effect:meteor', 'fx:spoiler'],
+    sound: ['sound:knock', 'fx:rainStart', 'fx:ambienceCut'],
+    branch: ['flow:choice', 'flow:memory', 'flow:courtLook'],
+  };
+  for (const [tab, ids] of Object.entries(examples)) {
+    const actual = new Set(libraryItems(tab, '').map(({ id }) => id));
+    for (const id of ids) assert.ok(actual.has(id), `${id} → ${tab}`);
+  }
+  assert.equal(libraryItems('home', '', ['talk:anon'])[0].id, 'talk:anon');
+  assert.deepEqual(libraryItems('notice', ''), libraryItems('notification', ''));
+  assert.ok(libraryItems('messenger', '게임 방송').some(({ id }) => id === 'talk:live'));
 });

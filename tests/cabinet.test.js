@@ -10,7 +10,7 @@ import { libraryItems } from '../js/editor/write/effect-library.js';
 test('두 캐비닛을 화면 연출에서 골라 작가 문구로 넣고 이어 읽을 수 있다', () => {
   for(const m of ['dark','bright']){
     const id = 'screen:cabinet-' + m;
-    assert.ok(libraryItems('visual','').some(x=>x.id===id));
+    assert.ok(libraryItems('interaction','').some(x=>x.id===id));
     const rows = puzzleCopyLines(id,{ seven:'파란 메모', eight:'작은 열쇠', text:'서랍은 가만히 있다.'});
     const draft = parseStory(['# 보관실', ...rows, '성공: #밖', '', '# 밖', '나왔다.','[엔딩: 완료]'].join('\n'));
     assert.deepEqual(draft.issues, []);

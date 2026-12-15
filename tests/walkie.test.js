@@ -32,5 +32,5 @@ test('정답 채널·작가 입력을 제한하고 교신 힌트에 전체 정�
   assert.notEqual(walkieFragment('세 번째 문은 열지 마.'), '세 번째 문은 열지 마.');
   assert.equal(puzzleCopyLines('device:walkie', { target: ' 05 ', line: '돌아가.' })[0], '[무전기: 5]');
   assert.equal(puzzleCopyLines('device:walkie', { target: '0', line: '돌아가.' }), null);
-  assert.equal(shelfFor(effectResults('home', '무전기').find(item => item.id === 'device:walkie')), 'conversation');
+  assert.equal(shelfFor(effectResults('home', '무전기').find(item => item.id === 'device:walkie')), 'interaction');
 });
