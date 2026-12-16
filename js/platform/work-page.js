@@ -102,7 +102,7 @@ function interactiveActions(story) {
       resume
         ? el('a', { class: 'btn primary big', href: readHref('&continue=1'), text: '이어 읽기' })
         : el('a', { class: 'btn primary big', href: readHref('&start=1'), text: stale ? '처음부터 읽기' : auto ? '다시 읽기' : '읽기 시작' }),
-      resume ? el('a', { class: 'btn', href: readHref(), text: '처음부터 읽기' }) : null,
+      resume ? el('a', { class: 'btn', href: readHref('&start=1'), text: '처음부터 읽기' }) : null,
       hasSaves ? el('a', { class: 'btn', href: readHref(), text: '저장한 곳 불러오기' }) : null,
     ),
     stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
