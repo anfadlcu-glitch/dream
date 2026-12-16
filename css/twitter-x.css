@@ -1,0 +1,127 @@
+/* X 타임라인 (twitter_x) — 독자 화면 · 편집기 공용. 색은 tokens.css의 --color-x-* 만 */
+.b-x { margin: 18px 0; }
+.xx {
+  --x-bg: var(--color-x-light-bg); --x-hover: var(--color-x-light-hover); --x-subtle: var(--color-x-light-subtle);
+  --x-border: var(--color-x-light-border); --x-quote: var(--color-x-light-quote); --x-text: var(--color-x-light-text);
+  --x-sub: var(--color-x-light-sub); --x-thread: var(--color-x-light-thread); --x-head: var(--color-x-light-head);
+  --x-active: var(--color-x-active-light);
+  max-width: 448px; margin: 0 auto; border-radius: 16px; border: 1px solid var(--x-border); overflow: hidden;
+  background: var(--x-bg); color: var(--x-text); text-align: left;
+  font-family: Pretendard, var(--font-sans); font-size: 15px; line-height: 1.42;
+}
+.xx.is-dim {
+  --x-bg: var(--color-x-dim-bg); --x-hover: var(--color-x-dim-hover); --x-subtle: var(--color-x-dim-subtle);
+  --x-border: var(--color-x-dim-border); --x-quote: var(--color-x-dim-quote); --x-text: var(--color-x-dim-text);
+  --x-sub: var(--color-x-dim-sub); --x-thread: var(--color-x-dim-thread); --x-head: var(--color-x-dim-head);
+  --x-active: var(--color-x-active-deep);
+}
+.xx.is-dark {
+  --x-bg: var(--color-x-dark-bg); --x-hover: var(--color-x-dark-hover); --x-subtle: var(--color-x-dark-subtle);
+  --x-border: var(--color-x-dark-border); --x-quote: var(--color-x-dark-quote); --x-text: var(--color-x-dark-text);
+  --x-sub: var(--color-x-dark-sub); --x-thread: var(--color-x-dark-thread); --x-head: var(--color-x-dark-head);
+  --x-active: var(--color-x-active-deep);
+}
+.xx button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+.xx-ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.xx-ic-mark { stroke-width: 2; }
+.xx-ic-back { stroke-width: 2.2; }
+
+/* 위 막대 */
+.xx-top {
+  position: sticky; top: 0; z-index: 2; height: 44px; padding: 0 14px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--x-head); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--x-border);
+}
+.xx-me { width: 24px; height: 24px; border-radius: 9999px; box-sizing: border-box; display: grid; place-items: center;
+  background: var(--x-subtle); border: 1px solid var(--x-border); color: var(--x-sub); font-size: 10px; font-weight: 700; }
+.xx-tabs { display: flex; gap: 16px; height: 44px; font-size: 13px; }
+.xx-tab { display: flex; align-items: center; color: var(--x-sub); font-weight: 500; white-space: nowrap; box-sizing: border-box; }
+.xx-tab.is-on { color: var(--x-text); font-weight: 700; border-bottom: 3px solid var(--color-x-blue); padding-top: 3px; }
+.xx-topl { display: flex; align-items: center; gap: 6px; }
+.xx-back { width: 32px; height: 32px; margin-left: -6px; border-radius: 9999px; display: grid; place-items: center; }
+.xx-back:hover { background: var(--x-hover); }
+.xx-toptitle { font-size: 16px; }
+
+/* 아바타: 색 동그라미만 */
+.xx-av { display: block; flex-shrink: 0; border-radius: 9999px; box-shadow: 0 1px 2px var(--color-x-av-shadow); background: var(--av); }
+.xx-av-40 { width: 40px; height: 40px; }
+.xx-av-36 { width: 36px; height: 36px; }
+.xx-av-20 { width: 20px; height: 20px; }
+.xx-av.c-blue { --av: var(--color-x-av-blue); }
+.xx-av.c-red { --av: var(--color-x-av-red); }
+.xx-av.c-black { --av: var(--color-x-av-black); }
+.xx-av.c-amber { --av: var(--color-x-av-amber); }
+.xx-av.c-green { --av: var(--color-x-av-green); }
+.xx-av.c-violet { --av: var(--color-x-av-violet); }
+.xx-av.c-pink { --av: var(--color-x-av-pink); }
+.xx-av.c-slate { --av: var(--color-x-av-slate); }
+.xx-badge { flex-shrink: 0; }
+.xx-badge .xx-seal { fill: var(--color-x-blue); }
+.xx-badge.is-gold .xx-seal { fill: var(--color-x-gold); }
+.xx-badge .xx-check { fill: none; stroke: var(--color-x-check); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 이름 줄 */
+.xx-line { display: flex; align-items: center; gap: 3px; min-width: 0; margin-bottom: 2px; line-height: 1.25; white-space: nowrap; }
+.xx-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 1; }
+.xx-n14 { font-size: 14px; } .xx-n15 { font-size: 15px; } .xx-n13 { font-size: 13px; } .xx-n13h { font-size: 13.5px; }
+.xx-handle, .xx-time { color: var(--x-sub); }
+.xx-handle { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 2; }
+.xx-time { flex-shrink: 0; }
+.xx-sub-13 { font-size: 13px; } .xx-sub-12 { font-size: 12.5px; }
+.xx-ac { color: var(--color-x-blue); word-break: keep-all; }
+.xx-text15, .xx-text17, .xx-text14 { white-space: pre-wrap; overflow-wrap: anywhere; }
+.xx-text15 { font-size: 15px; line-height: 1.42; }
+.xx-text17 { font-size: 17px; line-height: 1.45; }
+.xx-text14 { font-size: 14.5px; line-height: 1.42; }
+
+/* 타임라인 */
+.xx-row { display: flex; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.xx-row + .xx-row { border-top: 1px solid var(--x-border); }
+.xx-row:hover { background: var(--x-hover); }
+.xx-row.is-active { background: var(--x-active); }
+.xx-rbody { min-width: 0; flex: 1; }
+
+/* 인용 카드 */
+.xx .xx-quote { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 12px; border-radius: 16px; border: 1px solid var(--x-quote); text-align: left; }
+.xx .xx-quote:hover { background: var(--x-hover); }
+.xx-qhead { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; min-width: 0; white-space: nowrap; }
+.xx-qtext { display: block; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 버튼 줄 */
+.xx-acts { margin-top: 10px; padding-right: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--x-sub); }
+.xx .xx-act, .xx-views { display: flex; align-items: center; gap: 4px; min-height: 28px; font-size: 12px; white-space: nowrap; }
+.xx .xx-act { color: var(--x-sub); }
+.xx .xx-act-repost.is-on { color: var(--color-x-repost); }
+.xx .xx-act-like.is-on { color: var(--color-x-like); }
+.xx .xx-act-bookmark.is-on { color: var(--color-x-blue); }
+.xx .xx-act-like.is-on path, .xx .xx-act-bookmark.is-on path { fill: currentColor; }
+.xx .xx-act:focus-visible, .xx .xx-quote:focus-visible, .xx .xx-back:focus-visible { outline: 2px solid var(--color-x-blue); outline-offset: 2px; border-radius: 8px; }
+
+/* 상세 + 답글 */
+.xx-main { padding: 12px 14px 0; }
+.xx-author { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.xx-authorl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.xx-stack { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.xx-stack > .xx-handle { font-size: 13px; white-space: nowrap; }
+.xx-follow { padding: 4px 12px; border-radius: 9999px; background: var(--color-x-follow-bg); color: var(--color-x-follow-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.xx.is-dim .xx-follow, .xx.is-dark .xx-follow { background: var(--color-x-follow-deep-bg); color: var(--color-x-follow-deep-text); }
+.xx-stamp { margin-top: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--x-border); font-size: 13px; color: var(--x-sub); }
+.xx-stamp b, .xx-stats b { color: var(--x-text); }
+.xx-stats { padding: 10px 0; border-bottom: 1px solid var(--x-border); display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--x-sub); }
+.xx-stats span { white-space: nowrap; }
+.xx-bar { padding: 8px 0; border-bottom: 1px solid var(--x-border); display: flex; justify-content: space-around; }
+.xx-men { display: flex; gap: 10px; padding: 12px 14px; }
+.xx-men + .xx-men { border-top: 1px solid var(--x-border); }
+.xx-men.after-line { border-top: 0; padding-top: 2px; }
+.xx-men.has-line { padding-bottom: 0; }
+.xx-men.has-line > .xx-rbody { padding-bottom: 12px; }
+.xx-mcol { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.xx-thread { margin-top: 4px; flex: 1; min-height: 16px; width: 2px; border-radius: 9999px; background: var(--x-thread); }
+.xx-macts { margin-top: 8px; display: flex; gap: 24px; font-size: 12px; color: var(--x-sub); }
+.xx-macts span { display: flex; align-items: center; gap: 4px; }
+.xx-empty { margin: 0; padding: 28px 14px; text-align: center; font-size: 13px; color: var(--x-sub); }
+
+/* 편집기에서 바로 고치는 칸 */
+.xx.is-edit .xx-ed { outline: 1px dashed var(--color-x-edit-line); outline-offset: 1px; border-radius: 3px; cursor: text; min-width: 1ch; }
+.xx.is-edit .xx-ed:focus { outline-style: solid; outline-color: var(--color-x-blue); }
+.xx.is-edit .xx-ed:empty::before { content: '…'; color: var(--x-sub); }

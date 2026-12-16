@@ -18,6 +18,7 @@ import { blackoutHold } from './blackout.js';
 import { normalizePostitNote } from './postit.js';
 import { normalizePaperboard } from './paperboard.js?v=pbs1';
 import { normalizePassport } from './passport.js?v=pp3';
+import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
@@ -41,7 +42,7 @@ import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
 import { normalizeVaultPuzzle } from './vault.js';
 
-export const CURRENT_SCHEMA_VERSION = 22;
+export const CURRENT_SCHEMA_VERSION = 23;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -65,6 +66,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   'paperboard',
   // 22버전: 여권 도장 (여권이 열리고 비자 면에 도장 쾅 → 비자 카드)
   'passport',
+  'twitter_x',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
   'callend', 'deduce',
   // 15버전: 읽은 글 바꾸기(rewrite), 이름 바꾸기(rename)
@@ -322,6 +324,8 @@ const MIGRATIONS = {
   20: (story) => story,
   // 21 → 22: 여권 도장(passport) 블록. 예전 작품은 그대로.
   21: (story) => story,
+  // 22 → 23: X 타임라인(twitter_x) 커뮤 블록. 예전 작품은 그대로.
+  22: (story) => story,
 };
 
 import { readTapScore } from './tapscore.js';
@@ -870,7 +874,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard', 'discord_voice', 'passport'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard', 'discord_voice', 'passport', 'twitter_x'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -1196,6 +1200,7 @@ function normalizeScreen(b) {
   }
   if (b.type === 'discord_voice') normalizeDiscordVoice(b);
   if (b.type === 'passport') normalizePassport(b);
+  if (b.type === 'twitter_x') normalizeTwitterX(b);
   if (b.type === 'guild') {
     const G = GUILD_LIMITS;
     b.server = str(b.server, G.server);

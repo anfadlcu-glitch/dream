@@ -1,0 +1,61 @@
+/* X 타임라인 보며 고치기 — X 카드는 twitter-x.css 그대로, 아래 밝은 편집 카드만. 색은 tokens.css */
+.xv { display: grid; gap: 10px; }
+.xv .b-x { margin: 0; }
+.xv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.xv-title { font-size: 12px; font-weight: 700; color: var(--color-xv-muted); white-space: nowrap; }
+.xv-topr { display: flex; gap: 6px; flex-shrink: 0; }
+.xv-code-btn, .xv-mode {
+  height: 32px; padding: 0 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.xv-code-btn { min-width: 40px; border: 1px solid var(--color-xv-line-strong); background: var(--color-xv-card); color: var(--color-xv-strong); font-family: ui-monospace, Menlo, monospace; }
+.xv-code-btn.is-on, .xv-mode { border: 1px solid var(--color-xv-strong); background: var(--color-xv-strong); color: var(--color-xv-on-text); }
+.xv-code {
+  margin: 0; max-height: 260px; overflow: auto; padding: 12px; border-radius: 12px;
+  background: var(--color-xv-code-bg); color: var(--color-xv-code-text); font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;
+}
+.xv-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px;
+  background: var(--color-xv-card); border: 1px solid var(--color-xv-line); box-shadow: 0 1px 2px var(--color-xv-shadow);
+  font-size: 11px; color: var(--color-xv-text);
+}
+.xv-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.xv-row.xv-wrap { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+.xv-col { display: flex; flex-direction: column; gap: 6px; }
+.xv-label { font-weight: 700; white-space: nowrap; }
+.xv-segs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9999px; background: var(--color-xv-seg); }
+.xv-seg {
+  height: 26px; padding: 0 10px; border: 0; border-radius: 9999px; background: transparent; color: var(--color-xv-muted);
+  font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.xv-seg.is-on { background: var(--color-xv-card); color: var(--color-xv-strong); box-shadow: 0 1px 2px var(--color-xv-seg-shadow); }
+.xv-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.xv-scroll::-webkit-scrollbar { display: none; }
+.xv-pill {
+  flex-shrink: 0; height: 28px; padding: 0 10px; border-radius: 9999px; border: 1px solid var(--color-xv-line); background: var(--color-xv-card);
+  color: var(--color-xv-text); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+}
+.xv-pill.is-on { border-color: var(--color-xv-strong); background: var(--color-xv-strong); color: var(--color-xv-on-text); }
+.xv-pill:disabled { opacity: 0.4; cursor: default; }
+.xv-add { border-style: dashed; border-color: var(--color-xv-muted); }
+.xv-blue { border-color: var(--color-x-blue); background: var(--color-x-blue); color: var(--color-xv-on-text); }
+.xv-danger { border-color: var(--color-xv-danger-line); color: var(--color-xv-danger); }
+.xv-active { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 12px; background: var(--color-xv-soft); border: 1px solid var(--color-xv-line); }
+.xv-swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.xv-sw { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 9999px; cursor: pointer; background: var(--av); box-shadow: 0 1px 2px var(--color-x-av-shadow); }
+.xv-sw.is-on { box-shadow: 0 0 0 2px var(--color-xv-card), 0 0 0 4px var(--color-x-blue); }
+.xv-dot { width: 10px; height: 10px; border-radius: 9999px; background: var(--av); flex-shrink: 0; }
+.xv-sw.c-blue, .xv-dot.c-blue { --av: var(--color-x-av-blue); }
+.xv-sw.c-red, .xv-dot.c-red { --av: var(--color-x-av-red); }
+.xv-sw.c-black, .xv-dot.c-black { --av: var(--color-x-av-black); }
+.xv-sw.c-amber, .xv-dot.c-amber { --av: var(--color-x-av-amber); }
+.xv-sw.c-green, .xv-dot.c-green { --av: var(--color-x-av-green); }
+.xv-sw.c-violet, .xv-dot.c-violet { --av: var(--color-x-av-violet); }
+.xv-sw.c-pink, .xv-dot.c-pink { --av: var(--color-x-av-pink); }
+.xv-sw.c-slate, .xv-dot.c-slate { --av: var(--color-x-av-slate); }
+.xv-badge {
+  height: 26px; padding: 0 9px; border-radius: 9999px; border: 1px solid var(--color-xv-line-strong); background: var(--color-xv-card);
+  color: var(--color-xv-text); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.xv-badge.is-blue { color: var(--color-x-blue); }
+.xv-badge.is-gold { color: var(--color-xv-gold-text); }
+.xv-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-xv-muted); }

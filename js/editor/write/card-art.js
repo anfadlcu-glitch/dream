@@ -112,7 +112,7 @@ const ART = {
   'talk:face': ['b', '🗨', '#f1eefb', null, '너 지금 웃었지?|아닌데'], 'talk:kakao': ['b', '💬', KAKAO, null, '자?|아니 왜'], 'talk:teamChat': ['b', '👥', '#eaf4ff', null, '다들 수고했어|(개인톡) 잠깐 볼래?'],
   'talk:call': ['i', '📞', '#e8f7ee'], 'talk:dm': ['b', '✉', '#fdeef6', null, '저기요,|누구세요?'], 'talk:slow': ['b', '🐢', '#eef6ee', null, '……|입력 중'],
   'talk:fast': ['b', '⚡', '#fff6db', null, '야야야야|왜왜왜'], 'talk:hesitate': ['b', '…', '#f3f3f6', null, '그게 있잖아|…'], 'talk:nextday': ['b', '🌅', '#fff1e3', null, '잘 잤어?|응 너는?'],
-  'talk:readWait': ['b', '1', '#fff9d6', null, '보고 싶어|1'], 'talk:fictionForum': ['i', '📰', '#eef0f6'], 'talk:anon': ['i', '🎭', '#f0eef6'],
+  'talk:readWait': ['b', '1', '#fff9d6', null, '보고 싶어|1'], 'talk:fictionForum': ['i', '📰', '#eef0f6'], 'talk:anon': ['i', '🎭', '#f0eef6'], 'talk:xTimeline': ['i', '@', '#eef4fa'],
   'talk:school': ['i', '🏫', '#eef5ee'], 'talk:market': ['i', '🥕', '#fff1e1'], 'talk:story': ['i', '⭕', '#fdeef6'],
   'talk:delivery': ['i', '🛵', '#eaf7f4'], 'talk:live': ['i', '▶', '#ede7fb'], 'talk:guild': ['i', '#', '#e6e8fb'], 'device:phone': ['i', '📱', '#eef0f7'], 'device:flipphone': ['i', '📟', '#ecebf5'], 'device:desktop': ['i', '💻', '#e9eef8'], 'device:deposit': ['i', '₩', '#eaf3ee', '#1f5a48'],
   // ── 소품·기록 ──

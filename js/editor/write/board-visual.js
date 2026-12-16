@@ -13,7 +13,7 @@
  * 모르는 줄은 건드리지 않고 '원문' 줄로 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { readBoardCommentMeta } from '../parser.js?v=pp3';
+import { readBoardCommentMeta } from '../parser.js?v=tx2';
 
 const HEAD = /^(\s*)\[(익명게시판|학교게시판|커뮤게시판|팬게시판)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const POST_KEYS = ['제목', '본문', '작성자', '말머리', '모양', '공감', '조회'];

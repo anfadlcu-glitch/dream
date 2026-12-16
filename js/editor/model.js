@@ -7,11 +7,12 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=pp3';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=tx2';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
+import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';
 
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },
@@ -67,6 +68,7 @@ export const BLOCK_LABELS = {
   poster: { icon: '📄', label: '안내문·벽보' },
   paperboard: { icon: '📌', label: '3D 종이' },
   passport: { icon: '🛂', label: '여권 도장' },
+  twitter_x: { icon: '@', label: 'X 타임라인' },
   memory: { icon: '🧠', label: '기억 저장' },
   callend: { icon: '📴', label: '통화 끝' },
   deduce: { icon: '🧩', label: '추리 조합' },
@@ -282,6 +284,7 @@ export function newBlock(type, story) {
     case 'board': return { type, style: 'anon', title: '', body: '', pages: [{ comments: [{ name: '익명1', text: '' }] }] };
     case 'postit': return { type, notes: [{ color: 'yellow', text: '' }] };
     case 'passport': return defaultPassport();
+    case 'twitter_x': return Object.assign(defaultTwitterX(), { tweets: [Object.assign(defaultTweet(1), { text: '' })] });
     case 'paperboard': return { type, name: '', boardBg: 'cork', papers: [{ ...blankPaper(), pin: 'tape', color: 'yellow' }] };
     case 'market': return { type, item: { name: '', price: '', status: 'selling' }, messages: [{ from: firstChar || 'me', text: '' }] };
     case 'dm': return { type, account: '', messages: [{ from: firstChar || 'me', text: '' }] };
