@@ -149,7 +149,7 @@ function generalActions(story) {
   return [
     el('div', { class: 'detail-actions' },
       el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : isSerial ? '1화 읽기' : stale ? '처음부터 읽기' : '읽기 시작' }),
-      resume ? el('a', { class: 'btn', href: readHref(isSerial ? '&start=1' : ''), text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
+      resume ? el('a', { class: 'btn', href: readHref('&start=1'), text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
     stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     isSerial || eps.length > 1
       ? el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
