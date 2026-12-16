@@ -10,13 +10,14 @@
  * - cont: true  → 받기/거절 없이, 열려 있는 통화 화면에 대사만 이어 붙임 (없으면 새 통화 화면)
  * - outgoing    → 내가 건 전화: "연결 중…" 뒤에 저절로 연결
  * - number      → 발신자 아래 전화번호
+ * - theme: 'light' → 밝은 통화 화면 (원고: 화면: 밝게)
  * - 통화 줄: { text } 대사 / { note } 통화 속 지문 / { fx: 'noise'|'cut' } 잡음·끊김 / { pause: ms } 정적
  * - callend 블록 → 열린 통화 화면을 '통화 종료'(cut이면 '통화가 끊겼어요')로
  */
 import { el, avatar, typeText } from '../dom.js';
 import { fillRich, hasRich, typeRich } from '../styled-text.js?v=cv2';
 import { voicePitch } from '../sfx.js';
-import { visibleOptions } from '../../engine/player.js?v=cv2';
+import { visibleOptions } from '../../engine/player.js?v=cvl1';
 
 /** 지금 열려 있는(통화 중인) 통화 화면 */
 export function openCallCard(ctx) {
@@ -37,7 +38,7 @@ export function closeCallCard(card, cut = false) {
 function makeCard(block, ctx, statusText) {
   const caller = ctx.character(block.from);
   const status = el('p', { class: 'call-status', text: statusText });
-  const card = el('section', { class: 'b-call', 'aria-label': `${caller.name}와(과)의 통화`, vars: { '--c': caller.color } },
+  const card = el('section', { class: block.theme === 'light' ? 'b-call is-light' : 'b-call', 'aria-label': `${caller.name}와(과)의 통화`, vars: { '--c': caller.color } },
     el('div', { class: 'call-top' },
       el('div', { class: 'call-avatar' }, avatar(caller)),
       el('strong', { class: 'call-name', text: caller.name }),

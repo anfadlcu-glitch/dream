@@ -7,6 +7,7 @@
  * 원고:
  *   [전화: 해원]            ([전화: 해원, 발신] = 내가 건 전화)
  *   번호: 010-0000-0000
+ *   화면: 밝게             (없으면 어두운 화면)
  *   거절: 불가 / 거절: #장면 / 기억: … (모르는 설정 줄은 그대로 둬요)
  *   @해원: 대사 / @나: 대사 / 그냥 글 = 통화 속 지문
  *   [잡음] [끊김] [정적: 3초]
@@ -15,7 +16,7 @@ import { el } from '../../reader/dom.js';
 import { styleBubble, fillEditable, richMarkup } from './style-bubble.js?v=cv2';
 
 const HEAD = /^(\s*)\[(전화|통화)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
-const SET = /^\s*(번호|상태|거절|거절하면|기억|받으면|거절기억)\s*[:：]\s*(.*)$/;
+const SET = /^\s*(번호|화면|상태|거절|거절하면|기억|받으면|거절기억)\s*[:：]\s*(.*)$/;
 const SAY = /^\s*@\s*([^:：]{1,20})[:：]\s?(.*)$/;
 const FX = /^\s*\[(잡음|노이즈|끊김|정적|망설임)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const PAUSES = [1, 2, 3, 5];
@@ -28,7 +29,7 @@ const ME = '나';
  *   | { kind: 'fx', fx: 'noise'|'cut' }
  *   | { kind: 'pause', sec: number }
  *   | { kind: 'raw', text: string }} CallItem
- * @typedef {{ name: string, outgoing: boolean, cont: boolean, number: string, noDecline: boolean,
+ * @typedef {{ name: string, outgoing: boolean, cont: boolean, number: string, light: boolean, noDecline: boolean,
  *   keep: string[], items: CallItem[], indent: string, word: string }} CallModel
  */
 
@@ -41,7 +42,7 @@ export function readCallSource(raw) {
   /** @type {CallModel} */
   const m = {
     name: parts.find((p) => !MODE.test(p)) ?? '', outgoing: parts.includes('발신'),
-    cont: parts.some((p) => p === '이어서' || p === '계속'), number: '', noDecline: false,
+    cont: parts.some((p) => p === '이어서' || p === '계속'), number: '', light: false, noDecline: false,
     keep: [], items: [], indent: '', word: head[2],
   };
   let settings = !m.cont;
@@ -53,6 +54,8 @@ export function readCallSource(raw) {
     if (set) {
       const [, key, value] = set;
       if (key === '번호') m.number = value.trim();
+      else if (key === '화면' && /^(밝게|밝은|라이트|light)$/i.test(value.trim())) m.light = true;
+      else if (key === '화면' && /^(어둡게|어두운|다크|dark)$/i.test(value.trim())) m.light = false;
       else if (key === '상태' && /발신/.test(value)) m.outgoing = true;
       else if (key === '상태' && /수신/.test(value)) { /* 기본 */ }
       else if ((key === '거절' || key === '거절하면') && /^(불가|안\s*됨|없음|아니오)$/.test(value.trim())) m.noDecline = true;
@@ -82,6 +85,7 @@ export function writeCallSource(m) {
   const p = m.indent;
   if (!m.cont) {
     if (m.number.trim()) out.push(`${p}번호: ${m.number.trim()}`);
+    if (m.light) out.push(`${p}화면: 밝게`);
     if (m.noDecline && !m.outgoing) out.push(`${p}거절: 불가`);
     for (const k of m.keep) {
       if (m.outgoing && /^(거절|거절하면|거절기억)\s*[:：]/.test(k)) continue; // 내가 건 전화는 거절이 없어요
@@ -180,7 +184,7 @@ export function callVisualFields(raw) {
 
   function draw() {
     const name = model.name.trim() || '상대';
-    const card = el('section', { class: `b-call cv-card connected${model.outgoing ? ' dialing' : ''}`, 'aria-label': '통화 화면 고치기' },
+    const card = el('section', { class: `b-call cv-card connected${model.outgoing ? ' dialing' : ''}${model.light ? ' is-light' : ''}`, 'aria-label': '통화 화면 고치기' },
       el('div', { class: 'call-top' },
         el('div', { class: 'call-avatar cv-avatar', 'aria-hidden': 'true', text: Array.from(name)[0] ?? '?' }),
         line(model.name, '전화 건 사람 이름', (v) => {
@@ -209,7 +213,13 @@ export function callVisualFields(raw) {
           seg('보이기', !model.noDecline, () => { model.noDecline = false; draw(); }),
           seg('숨기기', model.noDecline, () => { model.noDecline = true; draw(); }))),
       model.keep.length ? el('p', { class: 'cv-keep', text: `그대로 두는 설정: ${model.keep.join(' · ')}` }) : null);
+    const theme = model.cont ? null : el('div', { class: 'cv-top' },
+      el('span', { class: 'cv-top-label', text: '통화 화면' }),
+      el('span', { class: 'cv-segs', role: 'group', 'aria-label': '통화 화면 밝기' },
+        seg('라이트', model.light, () => { model.light = true; draw(); }),
+        seg('다크', !model.light, () => { model.light = false; draw(); })));
     root.replaceChildren(
+      theme,
       el('p', { class: 'cv-hint', text: '말풍선을 눌러 고치고, 글을 드래그하면 떨림·타자 같은 꾸미기를 줄 수 있어요. 이름 칩을 누르면 말한 사람이 바뀌어요.' }),
       card, adds, opts, bubble.node);
     bubble.reset();

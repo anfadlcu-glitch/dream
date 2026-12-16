@@ -56,3 +56,18 @@ test('통화 편집기 파일: 색 글자(#hex) 없이 tokens만, 인라인 styl
   for (const v of readFileSync('css/call-visual.css', 'utf8').match(/var\(--color-[a-z0-9-]+/g)) assert.ok(tokens.includes(v.slice(4) + ':'), v);
   assert.doesNotMatch(readFileSync('js/editor/views/discord-voice.js', 'utf8'), /style="/);
 });
+
+test('통화 화면 밝기: 화면: 밝게 → 밝은 통화 화면 (이어지는 대사도), 토글로 넣고 빼요', () => {
+  const src = '# 1화\n[전화: 해원]\n화면: 밝게\n@해원: 안녕\n? 누구야\n  @해원: 나야\n@해원: 끊을게\n[전화종료]\n';
+  const r = parseStory(src);
+  assert.deepEqual(r.issues.filter((i) => i.severity === 'error'), []);
+  const calls = Object.values(r.story.scenes)[0].blocks.filter((b) => b.type === 'call');
+  assert.ok(calls.length >= 2);
+  assert.ok(calls.every((b) => b.theme === 'light'));
+  assert.match(parseStory('# 1화\n[전화: 해원]\n화면: 보라\n@해원: 안녕\n[전화종료]\n').issues.map((i) => i.message).join(), /밝게 또는 어둡게/);
+  const m = readCallSource('[전화: 해원]\n번호: 010\n@해원: 안녕');
+  assert.equal(m.light, false);
+  m.light = true;
+  assert.equal(writeCallSource(m), '[전화: 해원]\n번호: 010\n화면: 밝게\n@해원: 안녕');
+  assert.equal(readCallSource(writeCallSource(m)).light, true);
+});

@@ -4607,3 +4607,18 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 .ty-veil.ty-gl { opacity: 0 !important; }
 .br-vignette.br-gl { opacity: 0 !important; animation: none; }
 .vc-wave.vc-3d span { visibility: hidden; }
+
+/* 전화: 밝은 화면 (화면: 밝게) — 같은 칸, 색만 바꿔요 */
+.b-call.is-light {
+  --color-screen-phone-call-bg: var(--color-call-light-bg);
+  --color-screen-phone-call-bg-2: var(--color-call-light-bg-2);
+  --color-screen-phone-call-text: var(--color-call-light-text);
+  --color-screen-phone-call-status-text: var(--color-call-light-status);
+  --color-screen-phone-call-line-bg: var(--color-call-light-line-bg);
+  --color-screen-phone-mine-bg: var(--color-call-light-mine-bg);
+  --color-screen-phone-ended-bg: var(--color-call-light-ended-bg);
+  --color-screen-phone-ended-bg-2: var(--color-call-light-ended-bg-2);
+  border: 1px solid var(--color-call-light-edge);
+}
+.b-call.is-light .call-line, .b-call.is-light .call-pause { box-shadow: 0 1px 2px var(--color-call-light-edge); }
+.b-call.is-light .call-speaker { color: color-mix(in srgb, var(--c) 75%, var(--color-call-light-speaker-mix)); }

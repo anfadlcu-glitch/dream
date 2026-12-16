@@ -21,54 +21,54 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=cv2';
+import { prepareStory } from '../../engine/story.js?v=cvl1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=cv2';
+import { newGame } from '../../engine/player.js?v=cvl1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=cv2';
+import { createReader } from '../../reader/renderer.js?v=cvl1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=cv2';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=cvl1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=cv2';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=cvl1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=cv2';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=cv2';
-import { studioEditKey } from '../studio.js?v=cv2';
-import { infoView } from '../views/info.js?v=cv2';
+import { randomWorkId } from '../model.js?v=cvl1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=cvl1';
+import { studioEditKey } from '../studio.js?v=cvl1';
+import { infoView } from '../views/info.js?v=cvl1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=cv2';
+import { publishView } from '../views/publish.js?v=cvl1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=cv2';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=cvl1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=dv1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cv2';
-import { lineRange, reviewDraft } from './draft-review.js?v=cv2';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=cv2';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cvl1';
+import { lineRange, reviewDraft } from './draft-review.js?v=cvl1';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=cvl1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=cv2';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=cvl1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=cv2';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=cvl1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=cv2';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=cvl1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
-import { boardVisualFields } from './board-visual.js?v=cv2';
-import { kakaoVisualFields } from './kakao-visual.js?v=cv2';
+import { boardVisualFields } from './board-visual.js?v=cvl1';
+import { kakaoVisualFields } from './kakao-visual.js?v=cvl1';
 import { guildVisualFields } from './guild-visual.js?v=gvv1';
 import { dmVisualFields } from './dm-visual.js?v=dvv1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=cv2';
-import { callVisualFields } from './call-visual.js?v=cv2';
+import { callVisualFields } from './call-visual.js?v=cvl1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -1799,7 +1799,7 @@ const SYNTAX = [
   ['[잠금장치: 사물함]', '번호 자물쇠 퍼즐. 설명: · 정답: (여러 개 가능) · 힌트: (차례로 하나씩) · 최대시도: 3 · 성공: #장면 · 실패: #장면 · 획득: 아이템 · 가리기: 예 · 모양: 다이얼 (숫자 바퀴를 돌려서 맞춤, 정답은 같은 자리 수 숫자만). 정답은 글자 그대로 저장되지 않아요. 풀면 「사물함_열림」, 틀린 횟수는 「사물함_오답」 기억'],
   ['[침묵: 10초, 해원]', '바로 아래 ? 선택지를 안 고르고 시간이 지나면 침묵. 재촉: 5초 | 글 · 시간초과: #장면 · 기억: … · 버튼: 예(침묵 단추 보이기) · 자동: 아니오(시간 대신 단추만). 침묵횟수·침묵_해원 기억이 1씩 늘어요'],
   ['[침묵했다면] 글', '바로 위 [침묵]에서 아무 말도 안 한 독자에게만'],
-  ['[전화: 해원] … [전화종료]', '전화 화면. 바로 아래 번호: · 거절: #장면(또는 불가) · 기억: … · 거절기억: … · 상태: 발신. 그 아래 @해원: 대사, @나: 대사, 그냥 글은 통화 속 지문, ? 선택지는 통화 화면 안 질문. 받으면 「전화_해원_받음」, 거절하면 「전화_해원_거절」 기억'],
+  ['[전화: 해원] … [전화종료]', '전화 화면. 바로 아래 번호: · 화면: 밝게(밝은 통화 화면) · 거절: #장면(또는 불가) · 기억: … · 거절기억: … · 상태: 발신. 그 아래 @해원: 대사, @나: 대사, 그냥 글은 통화 속 지문, ? 선택지는 통화 화면 안 질문. 받으면 「전화_해원_받음」, 거절하면 「전화_해원_거절」 기억'],
   ['[잡음] [끊김] [정적: 3초]', '통화 중 지지직 / 신호가 잠깐 끊김 / 상대가 말을 잇지 못함. [전화종료: 끊김]은 뚝 끊기며 끝'],
   ['[전화: 해원, 이어서]', '다른 장면에서 받기 없이 통화를 이어 감'],
   ['@해원: {{글꾸: 떨림}}여보세요{{/글꾸}}?', '통화 대사 일부 꾸미기 (디코 통화 대사도). 블록 보드에서 전화 카드를 눌러 통화 보며 고치기 → 대사를 드래그하면 글 꾸미기 풍선'],

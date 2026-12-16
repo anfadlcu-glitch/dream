@@ -2336,3 +2336,17 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --dvc-tone-57: #f4f4fb;
   --dvc-tone-58: #c1c5ce;
 }
+
+/* 전화: 밝은 화면 ([전화] 아래 화면: 밝게) */
+:root {
+  --color-call-light-bg: #f8f9fc;
+  --color-call-light-bg-2: #e8ecf4;
+  --color-call-light-text: #1d2030;
+  --color-call-light-status: #5f6478;
+  --color-call-light-line-bg: #ffffff;
+  --color-call-light-mine-bg: #dbe6ff;
+  --color-call-light-ended-bg: #eef0f4;
+  --color-call-light-ended-bg-2: #e1e4ea;
+  --color-call-light-edge: rgba(29, 32, 48, 0.1);
+  --color-call-light-speaker-mix: #1d2030;
+}

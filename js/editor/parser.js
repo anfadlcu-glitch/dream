@@ -137,7 +137,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=cv2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=cvl1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -154,7 +154,7 @@ import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=cv2';
+import { hashAnswer } from '../engine/player.js?v=cvl1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -534,7 +534,7 @@ export function parseStory(source, options = {}) {
   const callTarget = (cond) => {
     const key = condKey(cond);
     if (call.cur && call.cur.key === key) return call.cur.block;
-    const block = push({ type: 'call', from: call.from, cont: true, open: true, lines: [] }, callCond(cond));
+    const block = push({ type: 'call', from: call.from, cont: true, open: true, lines: [], ...(call.theme ? { theme: call.theme } : {}) }, callCond(cond));
     call.cur = { block, key };
     return block;
   };
@@ -545,11 +545,16 @@ export function parseStory(source, options = {}) {
    */
   const callLine = (t, line, cond) => {
     if (call.settings) {
-      const kv = t.match(/^(번호|상태|거절|거절하면|기억|받으면|거절기억)\s*[:：]\s*(.*)$/);
+      const kv = t.match(/^(번호|화면|상태|거절|거절하면|기억|받으면|거절기억)\s*[:：]\s*(.*)$/);
       if (kv) {
         const [, key, value] = kv;
         const block = call.block;
         if (key === '번호') block.number = value.trim().slice(0, 20);
+        else if (key === '화면') {
+          if (/^(밝게|밝은|라이트|light)$/i.test(value.trim())) { block.theme = 'light'; call.theme = 'light'; }
+          else if (/^(어둡게|어두운|다크|dark)$/i.test(value.trim())) { delete block.theme; delete call.theme; }
+          else warn(line, '화면은 밝게 또는 어둡게로 써 주세요.');
+        }
         else if (key === '상태') {
           if (/발신/.test(value)) { block.outgoing = true; delete block.decline; }
           else if (!/수신/.test(value)) warn(line, '상태는 수신(걸려 온 전화) 또는 발신(내가 건 전화)으로 써 주세요.');

@@ -921,6 +921,7 @@ export function earnedEvidenceNames(items, catalog) {
 function normalizeCall(b) {
   for (const k of ['open', 'cont', 'outgoing']) if (b[k] !== undefined && b[k] !== true) delete b[k];
   if (b.number !== undefined) b.number = str(b.number, 20);
+  if (b.theme !== 'light') delete b.theme; // 밝은 통화 화면
   if (b.accept !== undefined) b.accept = isObject(b.accept) ? { effects: Array.isArray(b.accept.effects) ? b.accept.effects.filter(isObject) : [] } : undefined;
   if (b.accept === undefined) delete b.accept;
   b.lines = (Array.isArray(b.lines) ? b.lines : []).filter(isObject).slice(0, 200).map((l) => {

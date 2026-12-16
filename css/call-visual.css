@@ -50,3 +50,5 @@
 .dv-rich { outline: none; white-space: pre-wrap; word-break: break-word; }
 .cv .fmt-anim-typewriter, .cv .fmt-anim-typewriterSound,
 .dv-rich .fmt-anim-typewriter, .dv-rich .fmt-anim-typewriterSound { text-decoration: underline dotted; }
+.cv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cv-top-label { font-size: 12px; font-weight: 700; color: var(--color-pbv-label); }
