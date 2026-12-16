@@ -7,10 +7,11 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=cvl1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=pp3';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';
+import { defaultPassport } from '../engine/passport.js?v=pp3';
 
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },
@@ -65,6 +66,7 @@ export const BLOCK_LABELS = {
   guild: { icon: '#', label: '서버 채팅' },
   poster: { icon: '📄', label: '안내문·벽보' },
   paperboard: { icon: '📌', label: '3D 종이' },
+  passport: { icon: '🛂', label: '여권 도장' },
   memory: { icon: '🧠', label: '기억 저장' },
   callend: { icon: '📴', label: '통화 끝' },
   deduce: { icon: '🧩', label: '추리 조합' },
@@ -279,6 +281,7 @@ export function newBlock(type, story) {
     // 화면 블록: 내용은 글쓰기 에디터의 「추가 도구」에서 고쳐요
     case 'board': return { type, style: 'anon', title: '', body: '', pages: [{ comments: [{ name: '익명1', text: '' }] }] };
     case 'postit': return { type, notes: [{ color: 'yellow', text: '' }] };
+    case 'passport': return defaultPassport();
     case 'paperboard': return { type, name: '', boardBg: 'cork', papers: [{ ...blankPaper(), pin: 'tape', color: 'yellow' }] };
     case 'market': return { type, item: { name: '', price: '', status: 'selling' }, messages: [{ from: firstChar || 'me', text: '' }] };
     case 'dm': return { type, account: '', messages: [{ from: firstChar || 'me', text: '' }] };

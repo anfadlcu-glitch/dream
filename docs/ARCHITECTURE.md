@@ -94,6 +94,7 @@ tests/                node --test
 | `[스포] 내용` | 눌러야 보이는 글 |
 | `[암전]` `[흔들림]` `[크게]` `[작게]` 문장 · `[글자바뀜: A \| B]` | narration.fx = blackout / shake / big / small / swap(+after) (스키마 12). 화면용 클래스는 tx- (effect.js의 fx-와 겹치지 않게) |
 | `[3D 종이: 이름 \| 코르크]` + 들여쓴 `[종이 · …]` / `제목(…):` / `본문(…):` / `> 줄` | paperboard 블록 { name, boardBg, papers: [{ x, y, z, widthPx, minHeight, tilt, fold{tl,tr,bl,br}, flutter, dropOnTap, pin, color, title·body + Font/Size/Italic/Align }] } (스키마 21, `js/engine/paperboard.js`) |
+| `[여권 도장]` + 들여쓴 `표지:`·`머리:`·`본문:`·`도장:`·`날짜:`·`도장색:`·`비자:`·`비자색:`·`칸:`·`아래줄:`·`찍기:`·`색종이:` | passport 블록 { cover, head, body, stamp{word,country,bottom,date,color}, visa{on,…,color,rows}, mrz, tap, confetti } (스키마 22, `js/engine/passport.js`, 독자 `reader/blocks/passport.js`, 편집 `editor/write/passport-visual.js`) |
 | `[안내문: 제목]` `[벽보]` `[공지]` (+ `낡은`) | poster 블록 { label, style: clean/old, title, lines } · 포스트잇처럼 빈 줄까지 들여쓰기 없이 써도 됨 (loose) |
 | `[타자]` / `[피]` / `[창문]` 내용 | narration.fx = type / blood / window (스키마 11). 읽기 화면이 한 글자씩 그림, 탭하면 바로 완성 |
 | `[접힌쪽지: 방향] 겉면 제목 \| 안쪽 내용` | 정한 방향(위/아래/왼쪽/오른쪽)으로 끌어야 3D로 펼쳐지는 쪽지 |

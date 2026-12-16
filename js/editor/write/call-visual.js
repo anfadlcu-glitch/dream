@@ -218,10 +218,10 @@ export function callVisualFields(raw) {
       el('span', { class: 'cv-segs', role: 'group', 'aria-label': '통화 화면 밝기' },
         seg('라이트', model.light, () => { model.light = true; draw(); }),
         seg('다크', !model.light, () => { model.light = false; draw(); })));
-    root.replaceChildren(
+    root.replaceChildren(...[
       theme,
       el('p', { class: 'cv-hint', text: '말풍선을 눌러 고치고, 글을 드래그하면 떨림·타자 같은 꾸미기를 줄 수 있어요. 이름 칩을 누르면 말한 사람이 바뀌어요.' }),
-      card, adds, opts, bubble.node);
+      card, adds, opts, bubble.node].filter(Boolean));
     bubble.reset();
   }
   draw();

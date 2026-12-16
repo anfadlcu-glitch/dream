@@ -2350,3 +2350,68 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-call-light-edge: rgba(29, 32, 48, 0.1);
   --color-call-light-speaker-mix: #1d2030;
 }
+
+/* 여권 도장 (passport) — 쿼카 근거노트 입국심사 색 그대로 */
+:root {
+  --color-pp-desk-glow: rgba(255, 220, 160, 0.25);
+  --color-pp-desk-1: #5a3d26;
+  --color-pp-desk-2: #5f4129;
+  --color-pp-desk-3: #553923;
+  --color-pp-desk-base: #4a321f;
+  --color-pp-cover-1: #33549a;
+  --color-pp-cover-2: #1d3263;
+  --color-pp-cover-3: #13224a;
+  --color-pp-cover-deep: #0f1a32;
+  --color-pp-cover-spine: rgba(0, 0, 0, 0.28);
+  --color-pp-cover-grain: rgba(255, 255, 255, 0.025);
+  --color-pp-gold: #e3c36f;
+  --color-pp-gold-hi: #f8e6a8;
+  --color-pp-gold-lo: #6d521a;
+  --color-pp-foil-1: rgba(255, 240, 190, 0.32);
+  --color-pp-foil-2: rgba(255, 255, 255, 0.55);
+  --color-pp-page-1: #efe6d3;
+  --color-pp-page-2: #f7f1e4;
+  --color-pp-edge: #d9cfbb;
+  --color-pp-stack-1: #e6dcc8;
+  --color-pp-stack-2: #ddd2bc;
+  --color-pp-stack-3: #d3c7af;
+  --color-pp-guilloche-1: rgba(43, 95, 150, 0.06);
+  --color-pp-guilloche-2: rgba(214, 93, 60, 0.05);
+  --color-pp-fold: rgba(0, 0, 0, 0.12);
+  --color-pp-shadow: rgba(0, 0, 0, 0.5);
+  --color-pp-ink: #2b2218;
+  --color-pp-muted: #7a6a55;
+  --color-pp-rule: #cbbfa8;
+  --color-pp-tap-bg: rgba(43, 34, 24, 0.82);
+  --color-pp-tap-ink: #fff7ea;
+  --color-pp-focus: #e8742c;
+  --color-pp-stamp-green: #2f7d4a;
+  --color-pp-stamp-amber: #b8781a;
+  --color-pp-stamp-red: #b8322a;
+  --color-pp-stamp-blue: #2a5aa8;
+  --color-pp-stamp-black: #2b2b2b;
+  --color-pp-ink-spread: rgba(150, 30, 30, 0.18);
+  --color-pp-visa-ink: #ffffff;
+  --color-pp-visa-shadow: rgba(0, 0, 0, 0.2);
+  --color-pp-visa-rule: rgba(255, 255, 255, 0.25);
+  --color-pp-visa-green-1: #0e6b45;
+  --color-pp-visa-green-2: #00843d;
+  --color-pp-visa-green-3: #c8a200;
+  --color-pp-visa-gold-1: #7a4a0a;
+  --color-pp-visa-gold-2: #c48a1d;
+  --color-pp-visa-gold-3: #f0c85a;
+  --color-pp-visa-wine-1: #3b0f2a;
+  --color-pp-visa-wine-2: #8c1c3a;
+  --color-pp-visa-wine-3: #d4a03a;
+  --color-pp-visa-navy-1: #0f1f45;
+  --color-pp-visa-navy-2: #23407e;
+  --color-pp-visa-navy-3: #6f9bd8;
+  --color-pp-holo-1: rgba(255, 120, 200, 0.25);
+  --color-pp-holo-2: rgba(120, 220, 255, 0.3);
+  --color-pp-holo-3: rgba(255, 255, 160, 0.3);
+  --color-pp-conf-0: #ffcd00;
+  --color-pp-conf-1: #00843d;
+  --color-pp-conf-2: #e8742c;
+  --color-pp-conf-3: #ffffff;
+  --color-pp-conf-4: #2f6fb5;
+}

@@ -11,15 +11,15 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=cvl1';
-import { newGame } from '../engine/player.js?v=cvl1';
-import { restoreReplayCheckpoint } from '../engine/replay.js?v=cvl1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=pp3';
+import { newGame } from '../engine/player.js?v=pp3';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=pp3';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
-import { ITEM_LABELS } from './blocks/item.js?v=cvl1';
-import { openBoard } from './board.js?v=cvl1';
+import { ITEM_LABELS } from './blocks/item.js?v=pp3';
+import { openBoard } from './board.js?v=pp3';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=cvl1';
+import { createReader } from './renderer.js?v=pp3';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=entry1';
 import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=dv1';

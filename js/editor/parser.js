@@ -127,6 +127,7 @@ import { youtubeClip } from '../engine/youtube-music.js';
 import { decodeInlineText } from '../engine/inline-text.js?v=authorstyle1';
 import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/postit.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
+import { defaultPassport, readPassportLine, PASSPORT_LIMITS } from '../engine/passport.js?v=pp3';
 import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
@@ -137,7 +138,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=cvl1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pp3';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -154,7 +155,7 @@ import { IMAGE_ID } from '../engine/image-assets.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=cvl1';
+import { hashAnswer } from '../engine/player.js?v=pp3';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -264,7 +265,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard', 여권도장: 'passport', 여권: 'passport', 입국심사: 'passport', 입국도장: 'passport' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1464,7 +1465,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드|여권\s*도장|여권|입국\s*심사|입국\s*도장)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -2044,6 +2045,12 @@ export function parseStory(source, options = {}) {
       return { kind, block, line, loose: true };
     }
     // [3D 종이: 이름 | 코르크] → 아래 2칸 들여쓴 줄에 [종이 · …] / 제목: / 본문: / > 이어 쓰기
+    // [여권 도장] → 아래 2칸 들여쓴 줄에 표지: · 도장: · 비자: …
+    if (kind === 'passport') {
+      block = defaultPassport();
+      push(block, cond);
+      return { kind, block, line, pp: { field: null } };
+    }
     if (kind === 'paperboard') {
       const parts = arg.split('|').map((x) => x.trim());
       let boardBg = 'cork';
@@ -2572,6 +2579,15 @@ export function parseStory(source, options = {}) {
     }
     if (block.type === 'postit') return addPostitLine(t, line);
     if (block.type === 'paperboard') return addPaperLine(t, line);
+    if (block.type === 'passport') {
+      const bad = readPassportLine(block, t, screen.pp);
+      if (bad) warn(line, bad);
+      else if (screen.pp.field === 'body') {
+        const bodyText = decodePaperStyles(block.body).text;
+        if (bodyText.length > PASSPORT_LIMITS.body) warn(line, `여권 본문은 ${PASSPORT_LIMITS.body}자까지만 보여요.`);
+      }
+      return;
+    }
     if (kind === 'deposit') {
       const kv = t.match(/^([^:：]{1,8})\s*[:：]\s*(.*)$/);
       const key = kv?.[1].replace(/\s/g, '');
@@ -3008,6 +3024,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (screen.kind === 'deduce') return finishDeduce();
+    if (screen.kind === 'passport') return;
     if (screen.kind === 'paperboard') {
       if (!block.papers.length) warn(line, '[3D 종이] 아래에 2칸 들여쓴 줄로 종이를 써 주세요. (「추가 도구」의 3D 종이 예시를 넣어 보세요)');
       return;

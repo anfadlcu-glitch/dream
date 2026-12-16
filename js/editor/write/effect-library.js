@@ -7,13 +7,13 @@ import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effe
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=walkie1';
-import { TOOL_GROUPS } from './groups.js?v=dv1';
+import { TOOL_GROUPS } from './groups.js?v=pp3';
 import { NOTICE_TEMPLATES } from './notice-templates.js';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
-import { cardArt } from './card-art.js?v=pb1';
+import { cardArt } from './card-art.js?v=pp3';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -42,7 +42,7 @@ const specificShelves = {
   'device:vaultPuzzle': 'interaction', 'device:lock': 'interaction', 'device:dial': 'interaction',
   'device:tune': 'interaction', 'device:walkie': 'interaction', 'device:jigsaw': 'interaction',
   'device:deduce': 'interaction', 'device:flashlight': 'interaction',
-  'flow:courtLook': 'branch', 'device:eyecontact': 'interaction',
+  'paper:passport': 'visual', 'flow:courtLook': 'branch', 'device:eyecontact': 'interaction',
 };
 export const shelfFor = (item) => specificShelves[item.id] ?? ({
   talk: 'messenger', notice: 'notification', paper: 'props', device: 'props',

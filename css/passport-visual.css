@@ -1,0 +1,41 @@
+/* 여권 도장 보며 고치기 — 독자 화면(passport.css)을 그대로 쓰고 고치기 도구만 더해요. 색은 tokens.css */
+.ppv { position: relative; display: grid; gap: 10px; }
+.ppv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ppv-segs, .ppv-chips { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--color-pbv-tab); }
+.ppv-seg {
+  height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: none;
+  color: var(--color-pbv-tab-ink); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.ppv-seg.is-on { background: var(--color-pbv-card); color: var(--color-pbv-dark); box-shadow: 0 1px 2px var(--color-pbv-seg-shadow); }
+.ppv-btn {
+  height: 30px; padding: 0 12px; border: 1px solid var(--color-pbv-line); border-radius: 999px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.ppv-play-btn { background: var(--color-pbv-accent); border-color: var(--color-pbv-accent); color: var(--color-pbv-accent-ink); }
+.ppv-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-pbv-muted); }
+.ppv .ppv-cover { pointer-events: auto; }
+.ppv-is-cover .pp-pg { visibility: hidden; }
+.ppv-edit { outline: none; border-radius: 4px; min-width: 2em; }
+.ppv-edit:focus, .ppv-rich:focus { box-shadow: 0 0 0 2px var(--color-pbv-accent); }
+.ppv-edit:empty::before, .ppv-rich:empty::before { content: attr(data-placeholder); opacity: 0.45; }
+.ppv .pp-stamp .ppv-edit { display: block; }
+.ppv .pp-vh .ppv-edit, .ppv .pp-pgh .ppv-edit { display: inline-block; }
+.ppv-rich { min-height: 1.6em; outline: none; border-radius: 4px; }
+.ppv .pp-vrow { align-items: center; }
+.ppv .pp-vrow .ppv-edit:nth-child(2) { flex: 1; text-align: right; }
+.ppv-x {
+  flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--color-pbv-card); color: var(--color-pbv-del-ink); font-size: 12px; line-height: 1; cursor: pointer;
+}
+.ppv-addrow {
+  display: block; width: 100%; margin-top: 6px; padding: 5px 0; border: 1px dashed var(--color-pp-visa-rule); border-radius: 8px;
+  background: none; color: var(--color-pp-visa-ink); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.ppv-opts { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--color-pbv-panel); }
+.ppv-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ppv-label { font-size: 12px; font-weight: 700; color: var(--color-pbv-label); white-space: nowrap; }
+.ppv-date {
+  width: 150px; height: 28px; padding: 0 8px; border: 1px solid var(--color-pbv-line); border-radius: 8px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); font-size: 12px;
+}
+.ppv .fmt-anim-typewriter, .ppv .fmt-anim-typewriterSound { text-decoration: underline dotted; }
