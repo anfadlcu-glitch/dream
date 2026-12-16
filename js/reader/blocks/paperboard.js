@@ -6,12 +6,14 @@
  *   - 종이 글 속 [[스포: 글]]은 눌러서, [[검열: 글]]은 문질러서 보여요.
  * 글은 모두 textContent로만 넣고, 색은 tokens.css 변수(클래스)로만 칠해요.
  */
-import { el, formatClass } from '../dom.js';
+import { el } from '../dom.js';
+import { styledSpan, fillEditable, readEditable } from '../styled-text.js?v=cv2';
+
+export { fillEditable, readEditable };
 import { ensureReaderFont } from '../font-options.js';
 import { PAPERBOARD_SIZE, PAPER_CORNERS, paperClip, paperTextParts, decodePaperStyles, paperStyleChunks } from '../../engine/paperboard.js?v=pbs1';
 
 const TYPING = ['typewriter', 'typewriterSound'];
-const STYLE_LABEL = (format) => Object.entries(format).map(([k, v]) => `${k}:${v}`).join(' ');
 
 const ROUND_CSS = new URL('../../../css/fonts/gowun-dodum/gowun-dodum.css', import.meta.url).href;
 
@@ -67,11 +69,6 @@ export function paperNode(p, opt = {}) {
 }
 
 /** 꾸민 조각 → <span class="fmt-inline fmt-…"> (정해진 꾸미기 이름만 클래스로) */
-function styledSpan(format, extra = '') {
-  const cls = formatClass(format);
-  return el('span', { class: `fmt-inline ${cls}${extra}`.trim() });
-}
-
 /** 독자 화면: {{글꾸: …}} 꾸미기 + [[스포]]·[[검열]] 숨김. 타자 조각은 typers에 넘겨 나중에 한 글자씩 */
 function fillStyled(node, markup, fill, typers) {
   const { text, spans } = decodePaperStyles(markup);
@@ -83,41 +80,6 @@ function fillStyled(node, markup, fill, typers) {
     else for (const part of parts) host.append(part.hide ? hiddenText(part.text, part.hide) : part.text);
     if (styled) node.append(host);
   }
-}
-
-/** 편집기: 꾸민 조각은 보이는 그대로(태그 없이) 칠하고, 고칠 때 다시 원고 글로 읽어요 (readEditable) */
-export function fillEditable(node, markup) {
-  const { text, spans } = decodePaperStyles(markup);
-  node.replaceChildren(...paperStyleChunks(text, spans).map((chunk) => {
-    if (!Object.keys(chunk.format).length) return document.createTextNode(chunk.text);
-    const span = styledSpan(chunk.format, ' pbv-styled');
-    span.dataset.fmt = STYLE_LABEL(chunk.format);
-    span.textContent = chunk.text;
-    return span;
-  }));
-}
-
-/** 편집기 글 칸 DOM → { text, spans } (span[data-fmt]가 꾸민 구간) */
-export function readEditable(node, trim = true) {
-  let text = '';
-  const spans = [];
-  const walk = (parent, fmt) => {
-    for (const c of parent.childNodes) {
-      if (c.nodeType === 3) {
-        const t = /** @type {Text} */ (c).data;
-        if (t && fmt) spans.push({ start: text.length, end: text.length + t.length, format: fmt });
-        text += t;
-      } else if (c.nodeName === 'BR') text += '\n';
-      else if (c.nodeType === 1) {
-        const e = /** @type {HTMLElement} */ (c);
-        if ((e.nodeName === 'DIV' || e.nodeName === 'P') && text && !text.endsWith('\n')) text += '\n';
-        walk(e, e.dataset?.fmt ? { ...(fmt ?? {}), ...Object.fromEntries(e.dataset.fmt.split(' ').map((kv) => kv.split(':')).filter(([k, v]) => k && v).map(([k, v]) => [k, v === 'true' ? true : v])) } : fmt);
-      }
-    }
-  };
-  walk(node, null);
-  if (trim && text.endsWith('\n')) text = text.slice(0, -1);
-  return { text, spans };
 }
 
 /** 독자 화면: 타자 조각을 차례로 한 글자씩 (숨김 칸은 바로) */

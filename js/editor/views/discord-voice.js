@@ -1,3 +1,4 @@
+import { styleBubble, fillEditable, richMarkup } from '../write/style-bubble.js?v=cv2';
 const colors = ['#5865f2','#eb459e','#23a55a','#f0b232','#ed4245','#3b82f6'];
 const icons = ['🎧','🐱','🦊','🌙','⚡','🎮'];
 const delays = [1.5,2.2,3,4];
@@ -8,7 +9,7 @@ function editable(key,text,hint,row=''){return '<span contenteditable="plaintext
 const keyOf = prefix => prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 function safeColor(x){return /^#[0-9a-f]{6}$/i.test(x||'')?x:colors[0];}
 const mountedEditors = new WeakMap();
-export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false}={}){
+export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false,rich=false}={}){
   mountedEditors.get(root)?.abort();
   const events=new AbortController();
   mountedEditors.set(root,events);
@@ -17,6 +18,9 @@ export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false}=
   let layout = 'discord';
   let selected = data.members[0]?.id;
   root.classList.add('dv-editor');
+  // rich: 대사를 드래그해 고르면 글 꾸미기 풍선 (떨림·타자·글자색…) — 원고에는 {{글꾸: …}}로
+  const bubble=rich?styleBubble(root,{field:'.dv-rich',onChange:(n,markup)=>{const l=data.lines.find(x=>same(x.id,n.dataset.id));if(l){l.text=markup;publish();}}}):null;
+  if(rich) root.classList.add('dv-rich-on');
   const memberFor = id => data.members.find(m=>same(m.id,id)) || data.members[0];
   function normalize(){
     if (!data.members.length) data.members.push({id:keyOf('member'),name:'참가자 1',icon:icons[0],color:colors[0],muted:false});
@@ -25,7 +29,10 @@ export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false}=
     if(!data.members.some(m=>same(m.id,selected))) selected=data.members[0].id;
   }
   function publish(){ onChange?.(data); }
-  function render(){
+  // CSP(style-src 'self'): 색은 style 속성 대신 setProperty로
+  function paintColors(){for(const n of root.querySelectorAll('[data-css-member-color]'))n.style.setProperty('--member-color',n.dataset.cssMemberColor);for(const n of root.querySelectorAll('[data-css-swatch]'))n.style.setProperty('--swatch',n.dataset.cssSwatch);for(const n of root.querySelectorAll('[data-css-bg]'))n.style.setProperty('background',n.dataset.cssBg);}
+  function render(){renderBody();paintColors();if(!bubble)return;for(const n of root.querySelectorAll('.dv-rich')){const l=data.lines.find(x=>same(x.id,n.dataset.id));fillEditable(n,l?.text||'');}root.append(bubble.node);bubble.reset();}
+  function renderBody(){
     normalize();
     const person=memberFor(selected);
     const template=!showTemplate?'':'<div class="dv-template"><label for="dv-format">양식 고르기</label><select id="dv-format"><option value="general"'+(layout==='general'?' selected':'')+'>일반 전화</option><option value="discord"'+(layout==='discord'?' selected':'')+'>디스코드 통화</option></select></div>';
@@ -36,15 +43,15 @@ export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false}=
     root.innerHTML=template+
       '<div class="dvc-voice-card dv-edit-card">'+
         '<div class="dvc-voice-top"><div class="dvc-channel-group"><span class="dv-channel-icon">'+svg('sound')+'</span><div><div class="dvc-channel-title">'+editable('channelName',data.channelName,'채널 이름')+'</div><div class="dvc-server-badge">'+editable('serverName',data.serverName,'서버 이름')+'</div></div></div><span class="dvc-status"><i></i> 편집 중</span></div>'+
-        '<div class="dvc-tiles">'+data.members.map(m=>'<div class="dvc-tile dv-edit-tile" style="--member-color:'+safeColor(m.color)+'"><span class="dvc-avatar" style="background:'+safeColor(m.color)+'">'+esc(m.icon)+'</span><span class="dvc-member-name">'+editable('name',m.name,'참가자 이름',m.id)+'</span><span class="dvc-mute-badge" aria-label="'+(m.muted?'음소거 상태':'마이크 켜짐')+'">'+svg(m.muted?'off':'mic')+'</span></div>').join('')+'</div>'+
-        '<div class="dvc-feed-wrap"><div class="dvc-feed-box"><div class="dvc-feed-head"><span>통화 내용</span><span>'+data.lines.length+'줄</span></div><div class="dv-lines">'+data.lines.map((line,i)=>{const m=memberFor(line.memberId);return '<div class="dv-dvc-line" data-line="'+esc(line.id)+'"><button type="button" class="dv-speaker" data-action="speaker" style="--member-color:'+safeColor(m.color)+'" title="다음 참가자로 바꾸기"><i></i>'+esc(m.name||'참가자')+' <span aria-hidden="true">↻</span></button>'+editable('text',line.text,'대사 입력',line.id)+'<button type="button" class="dv-delay" data-action="delay" aria-label="대사 '+(i+1)+' 시간 '+line.delay+'초, 바꾸기">'+Number(line.delay).toFixed(1)+'초</button><button type="button" class="dv-remove" data-action="remove-line" aria-label="대사 '+(i+1)+' 삭제"'+(data.lines.length===1?' disabled':'')+'>×</button></div>';}).join('')+'</div><button type="button" class="dv-add-dvc-line" data-action="add-line">＋ 대사 추가</button></div></div>'+
+        '<div class="dvc-tiles">'+data.members.map(m=>'<div class="dvc-tile dv-edit-tile" data-css-member-color="'+safeColor(m.color)+'"><span class="dvc-avatar" data-css-bg="'+safeColor(m.color)+'">'+esc(m.icon)+'</span><span class="dvc-member-name">'+editable('name',m.name,'참가자 이름',m.id)+'</span><span class="dvc-mute-badge" aria-label="'+(m.muted?'음소거 상태':'마이크 켜짐')+'">'+svg(m.muted?'off':'mic')+'</span></div>').join('')+'</div>'+
+        '<div class="dvc-feed-wrap"><div class="dvc-feed-box"><div class="dvc-feed-head"><span>통화 내용</span><span>'+data.lines.length+'줄</span></div><div class="dv-lines">'+data.lines.map((line,i)=>{const m=memberFor(line.memberId);return '<div class="dv-line" data-line="'+esc(line.id)+'"><button type="button" class="dv-speaker" data-action="speaker" data-css-member-color="'+safeColor(m.color)+'" title="다음 참가자로 바꾸기"><i></i>'+esc(m.name||'참가자')+' <span aria-hidden="true">↻</span></button>'+(rich?'<span contenteditable="true" class="dv-editable dv-rich" spellcheck="false" role="textbox" aria-label="대사 입력 · 드래그하면 글 꾸미기" data-edit="text" data-id="'+esc(line.id)+'" data-placeholder="대사 입력"></span>':editable('text',line.text,'대사 입력',line.id))+'<button type="button" class="dv-delay" data-action="delay" aria-label="대사 '+(i+1)+' 시간 '+line.delay+'초, 바꾸기">'+Number(line.delay).toFixed(1)+'초</button><button type="button" class="dv-remove" data-action="remove-line" aria-label="대사 '+(i+1)+' 삭제"'+(data.lines.length===1?' disabled':'')+'>×</button></div>';}).join('')+'</div><button type="button" class="dv-add-line" data-action="add-line">＋ 대사 추가</button></div></div>'+
       '</div>'+
       '<section class="dv-tools"><header><div><span class="dv-section-label">편집 옵션</span><h2>통화 설정</h2></div><span class="dv-extra">독자 화면에는 보이지 않아요</span></header>'+
       '<div class="dv-play"><span>대사 재생</span><div class="dv-segment" role="group" aria-label="대사 재생">'+[['tap','탭으로 진행'],['auto','자동 재생']].map(([k,label])=>'<button type="button" data-action="mode" data-value="'+k+'" aria-pressed="'+(data.playMode===k)+'">'+label+'</button>').join('')+'</div></div>'+
       '<label class="dv-seconds">표시할 통화 시간 <span><input type="number" min="0" max="359999" inputmode="numeric" id="dv-seconds" value="'+esc(data.initialSeconds||0)+'"> 초부터</span></label>'+
       '<div class="dv-play"><span>키보드 · 마우스 작업음</span><button type="button" data-action="work-sound" aria-pressed="'+(data.workSounds!==false)+'">'+(data.workSounds===false?'꺼짐':'켜짐')+'</button></div>'+
-      '<div class="dv-members-label"><strong>참가자</strong><span>'+data.members.length+' / 4</span></div><div class="dv-members">'+data.members.map(m=>'<button type="button" data-action="select-member" data-value="'+esc(m.id)+'" aria-pressed="'+(same(m.id,selected))+'"><i style="background:'+safeColor(m.color)+'">'+esc(m.icon)+'</i>'+esc(m.name||'참가자')+'</button>').join('')+'<button type="button" data-action="add-member"'+(data.members.length===4?' disabled':'')+'>＋ 추가</button></div>'+
-      '<div class="dv-person"><div><span>아이콘</span><div class="dv-icons">'+icons.map(k=>'<button type="button" data-action="icon" data-value="'+esc(k)+'" aria-pressed="'+(k===person.icon)+'">'+esc(k)+'</button>').join('')+'</div></div><div><span>컬러</span><div class="dv-swatches">'+colors.map((k,i)=>'<button type="button" data-action="color" data-value="'+k+'" aria-label="색상 '+(i+1)+'" aria-pressed="'+(k===person.color)+'" style="--swatch:'+k+'"></button>').join('')+'</div></div><footer><button type="button" data-action="mute" aria-pressed="'+person.muted+'">'+svg(person.muted?'off':'mic')+' 시작 시 '+(person.muted?'음소거':'마이크 켜짐')+'</button><button type="button" data-action="remove-member"'+(data.members.length===1?' disabled':'')+'>참가자 삭제</button></footer></div></section>';
+      '<div class="dv-members-label"><strong>참가자</strong><span>'+data.members.length+' / 4</span></div><div class="dv-members">'+data.members.map(m=>'<button type="button" data-action="select-member" data-value="'+esc(m.id)+'" aria-pressed="'+(same(m.id,selected))+'"><i data-css-bg="'+safeColor(m.color)+'">'+esc(m.icon)+'</i>'+esc(m.name||'참가자')+'</button>').join('')+'<button type="button" data-action="add-member"'+(data.members.length===4?' disabled':'')+'>＋ 추가</button></div>'+
+      '<div class="dv-person"><div><span>아이콘</span><div class="dv-icons">'+icons.map(k=>'<button type="button" data-action="icon" data-value="'+esc(k)+'" aria-pressed="'+(k===person.icon)+'">'+esc(k)+'</button>').join('')+'</div></div><div><span>컬러</span><div class="dv-swatches">'+colors.map((k,i)=>'<button type="button" data-action="color" data-value="'+k+'" aria-label="색상 '+(i+1)+'" aria-pressed="'+(k===person.color)+'" data-css-swatch="'+k+'"></button>').join('')+'</div></div><footer><button type="button" data-action="mute" aria-pressed="'+person.muted+'">'+svg(person.muted?'off':'mic')+' 시작 시 '+(person.muted?'음소거':'마이크 켜짐')+'</button><button type="button" data-action="remove-member"'+(data.members.length===1?' disabled':'')+'>참가자 삭제</button></footer></div></section>';
   }
   listen('change',e=>{
     if(e.target.id==='dv-format'){layout=e.target.value;render();root.querySelector('#dv-format').focus(); }
@@ -53,7 +60,7 @@ export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false}=
   listen('input',e=>{
     const field=e.target.closest('[data-edit]'); if(!field)return;
     const {edit,id}=field.dataset;
-    const content=field.textContent;
+    const content=field.classList.contains('dv-rich')?richMarkup(field,true):field.textContent;
     if(edit==='text'){const l=data.lines.find(x=>same(x.id,id));if(l)l.text=content;}
     else if(edit==='name'){const m=memberFor(id);if(m)m.name=content;}
     else data[edit]=content;
@@ -107,5 +114,5 @@ export function mountDiscordVoiceEditor(root,data,onChange,{showTemplate=false}=
     if(action!=='select-member')publish();
   });
   render();
-  return ()=>events.abort();
+  return ()=>{events.abort();bubble?.dispose();};
 }

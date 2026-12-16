@@ -1,5 +1,5 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=dv1';
+import { parseStory } from '../parser.js?v=cv2';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
@@ -73,18 +73,27 @@ export function boardUnits(parsed, text) {
     const controlled = (authored.get(row.line) ?? []).some((entry) => lockType.has(blockAt(entry)?.type));
     const unsafe = section || conditional.test(trimmed) || paired || (Boolean(block?.if) && !indented)
       || Boolean(block?.withPrevious) || controlled || !a || lockType.has(type);
+    // 전화 머리 줄 [전화: 해원]: 아래 대사·지문(블록이 따로 없는 줄)까지 한 카드로 묶어 '보며 고치기'
+    const callHead = type === 'call' && /^\[(?:전화|통화)(?:\s*[:：][^\]]*)?\]$/.test(trimmed);
+    const callOk = callHead && !(section || paired || block?.if || block?.withPrevious || block?.cont);
+    if (!a && !isScene && prev?.callBody && !conditional.test(trimmed)) {
+      prev.end = row.end;
+      prev.lastLine = row.line;
+      continue;
+    }
     if (owner && prev?.owner === owner) {
       prev.end = row.end;
       prev.lastLine = row.line;
       prev.blocked ||= unsafe;
     } else {
       units.push({ sceneId, type, owner, block, anchor: a, start: row.start, end: row.end,
-        line: row.line, lastLine: row.line, blocked: unsafe });
+        line: row.line, lastLine: row.line, blocked: unsafe, ...(callHead ? { callBody: true, visual: callOk } : {}) });
     }
   }
   const counts = new Map();
   for (const u of units) if (u.owner) counts.set(u.owner, (counts.get(u.owner) ?? 0) + 1);
-  return units.map((u) => ({ ...u, blocked: u.blocked || counts.get(u.owner) > 1,
+  return units.map(({ callBody, ...u }) => ({ ...u, blocked: u.blocked || counts.get(u.owner) > 1,
+    ...(u.visual ? { visual: counts.get(u.owner) === 1 } : {}),
     raw: text.slice(u.start, u.end),
     label: u.type === 'scene' ? '장면' : u.block?.cabinet ? '캐비닛' : u.type === 'receipt' && u.block?.style === 'ticket' ? '티켓' : BOARD_NAMES[u.type] ?? (text.slice(u.start, u.end).match(/^\s*\[([^\]:|]+)/)?.[1] || '원고 설정'),
   }));

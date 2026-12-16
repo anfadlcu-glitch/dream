@@ -16,3 +16,5 @@
 
 JSON은 `discord_voice` 타입, `channelName`, `serverName`, `initialSeconds`, `playMode`(`auto`/`tap`), `members` (`id`, `name`, `icon`, `color`, `muted`), `lines` (`id`, `memberId`, `text`, `delay`)를 씁니다.
 `delay`는 이 대사가 나온 다음 대사나 종료까지의 초입니다. 대사에 `cue`(위에 표시)·`cueAfter`(아래에 표시)를 지정하면 지문을 최대 2,500자로 보관합니다. `pauseWork: true`는 이 줄에서 다음 대사까지 키보드·마우스 소리를 멈춥니다. `cueSound`는 선택적 `heartbeat` 또는 `click`입니다. 블록의 `workSounds:false`는 작업 소리만 끄며, 독자의 전체 소리 설정이 언제나 우선합니다.
+
+대사에는 `{{글꾸: 떨림, 빨강}}글{{/글꾸}}`로 글 일부 꾸미기(등장 연출 포함)를 쓸 수 있어요. 글쓰기의 「디스코드 통화 보며 고치기」에서 대사를 드래그하면 「글 꾸미기」 풍선이 떠요.

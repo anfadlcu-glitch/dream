@@ -1,4 +1,4 @@
-import { normalizeDiscordVoice } from './discord-voice.js';
+import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
 import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';
 import { cleanTicketColors } from './ticket.js';
 import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';

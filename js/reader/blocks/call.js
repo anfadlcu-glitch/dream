@@ -14,8 +14,9 @@
  * - callend 블록 → 열린 통화 화면을 '통화 종료'(cut이면 '통화가 끊겼어요')로
  */
 import { el, avatar, typeText } from '../dom.js';
+import { fillRich, hasRich, typeRich } from '../styled-text.js?v=cv2';
 import { voicePitch } from '../sfx.js';
-import { visibleOptions } from '../../engine/player.js?v=pbs1';
+import { visibleOptions } from '../../engine/player.js?v=cv2';
 
 /** 지금 열려 있는(통화 중인) 통화 화면 */
 export function openCallCard(ctx) {
@@ -52,7 +53,7 @@ function makeCard(block, ctx, statusText) {
 function staticLine(block, ctx, linesBox, line) {
   if (line.pause) return linesBox.append(el('p', { class: 'call-pause done', 'aria-label': '말이 없다', text: '……' }));
   if (line.fx) return linesBox.append(el('p', { class: `call-fx fx-${line.fx}`, text: line.fx === 'noise' ? '치지직…' : '— 뚝, 뚜… 신호가 잠깐 끊겼다 —' }));
-  if (line.note !== undefined) return linesBox.append(el('p', { class: 'call-note', text: ctx.text(line.note) }));
+  if (line.note !== undefined) return linesBox.append(noteLine(ctx, line.note));
   if (line.text) showLine(block, ctx, linesBox, line, false);
 }
 
@@ -91,8 +92,10 @@ async function playLines(block, ctx, linesBox, card, live) {
     }
     if (line.note !== undefined) {
       if (live) await ctx.wait(350);
-      linesBox.append(el('p', { class: 'call-note', text: ctx.text(line.note) }));
+      const typers = [];
+      linesBox.append(noteLine(ctx, line.note, live && !ctx.reduceMotion ? typers : undefined));
       if (live) ctx.scroll();
+      if (typers.length) await typeRich(typers, ctx);
       continue;
     }
     if (!line.text) continue;
@@ -102,16 +105,26 @@ async function playLines(block, ctx, linesBox, card, live) {
   }
 }
 
+/** 통화 속 지문 ({{글꾸: …}} 꾸미기 가능) */
+function noteLine(ctx, note, typers) {
+  return fillRich(el('p', { class: 'call-note' }), note, ctx.text, typers);
+}
+
 async function showLine(block, ctx, linesBox, line, live) {
   const mine = line.from === 'me';
   const id = line.from || block.from;
   const speaker = ctx.character(id);
-  const typing = live && block.typing;
-  const words = el('span', { class: 'call-words', text: typing ? '' : ctx.text(line.text ?? '') });
+  const rich = hasRich(line.text);
+  const typing = live && block.typing && !rich;
+  /** @type {Array<any>} */
+  const typers = [];
+  const words = rich ? fillRich(el('span', { class: 'call-words' }), line.text, ctx.text, live && !ctx.reduceMotion ? typers : undefined)
+    : el('span', { class: 'call-words', text: typing ? '' : ctx.text(line.text ?? '') });
   linesBox.append(el('p', { class: `call-line${mine ? ' mine' : ''}${typing && !ctx.reduceMotion ? ' pop' : ''}`, vars: { '--c': speaker.color } },
     el('span', { class: 'call-speaker', text: speaker.name }),
     words,
   ));
+  if (typers.length) { ctx.scroll(); await typeRich(typers, ctx); }
   if (!typing) return;
   ctx.scroll();
   const sound = block.sfx ? ctx.sound?.() : null;

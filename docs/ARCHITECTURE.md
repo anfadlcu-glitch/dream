@@ -137,6 +137,8 @@ tests/                node --test
 - 전화: parser가 `[전화: 이름]`~`[전화종료]`를 '통화 구역'으로 읽음. 첫 블록 `call {open, accept.effects, decline}`, 대사는 `call {cont}`(멈추지 않음), 질문은 `choice {style:'call'}`, 끝은 `callend {cut?}`. 구역 안 모든 블록에 숨은 플래그 `l{n}`(받음) 조건이 붙어서 거절하면 통째로 건너뜀
 - 통화 화면은 `.b-call.open` 하나를 계속 씀(call.js `openCallCard`). 선택지도 그 안에 그림. 장면이 바뀌면 renderer가 닫음
 - 통화 기록: `choose`가 `game.calls`에 추가 → 휴대폰 통화 앱(phone.js `callLog`)
+- 글 일부 꾸미기 공용: reader/styled-text.js(`fillRich`·`typeRich`·`fillEditable`·`readEditable`), editor/write/style-bubble.js(드래그 → 글 꾸미기 풍선). 3D 종이·기본 통화·디코 통화가 같이 써요. 원고는 `{{글꾸: …}}` 그대로, 독자 화면에서 풀어 그림
+- 통화 보며 고치기: block-board가 `[전화: …]` 머리 카드에 아래 대사 줄(블록 없는 줄)을 묶고 `visual`을 표시(순서·삭제는 계속 잠금). editor/write/call-visual.js `readCallSource`/`writeCallSource`
 - 증거: `item {kind:'evidence', category, place, image}`. 처음 모을 때만 effects 적용. `evidenceList(story)`가 보드의 전체 칸(미확인 포함)
 - 추리: `deduce {need[], conclusion, failText, hint, maxTries, correct, wrong}` 멈추는 블록, 0번 성공 / 1번 포기(늘 있음). `judgeDeduction`은 집합 비교. 성공하면 `items`에 `{kind:'deduction', name, from}`. 화면은 `reader/board.js`(시트 + SVG 실)
 

@@ -1,5 +1,5 @@
-import { mountDiscordVoiceEditor } from '../views/discord-voice.js';
-import { writeDiscordVoiceSource } from '../../engine/discord-voice.js';
+import { mountDiscordVoiceEditor } from '../views/discord-voice.js?v=cv2';
+import { writeDiscordVoiceSource } from '../../engine/discord-voice.js?v=cv2';
 import { editPhonePopup } from './phone-arrivals-editor.js?v=handoff1';
 import { openTicketComposer } from './ticket-editor.js';
 import { previewDragControl } from './preview-scroll.js?v=2';
@@ -21,53 +21,54 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=dv1';
+import { prepareStory } from '../../engine/story.js?v=cv2';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=dv1';
+import { newGame } from '../../engine/player.js?v=cv2';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=dv1';
+import { createReader } from '../../reader/renderer.js?v=cv2';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=pbs1';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=cv2';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=dv1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=cv2';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=dv1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=dv1';
-import { studioEditKey } from '../studio.js?v=dv1';
-import { infoView } from '../views/info.js?v=pbs1';
+import { randomWorkId } from '../model.js?v=cv2';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=cv2';
+import { studioEditKey } from '../studio.js?v=cv2';
+import { infoView } from '../views/info.js?v=cv2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=dv3';
+import { publishView } from '../views/publish.js?v=cv2';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=dv1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=cv2';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=dv1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=pbs1';
-import { lineRange, reviewDraft } from './draft-review.js?v=pbs1';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=pbs1';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=cv2';
+import { lineRange, reviewDraft } from './draft-review.js?v=cv2';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=cv2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=dv1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=cv2';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=pbs1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=cv2';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=dv1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=cv2';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
-import { boardVisualFields } from './board-visual.js?v=pbs1';
-import { kakaoVisualFields } from './kakao-visual.js?v=pbs1';
+import { boardVisualFields } from './board-visual.js?v=cv2';
+import { kakaoVisualFields } from './kakao-visual.js?v=cv2';
 import { guildVisualFields } from './guild-visual.js?v=gvv1';
 import { dmVisualFields } from './dm-visual.js?v=dvv1';
-import { paperboardVisualFields } from './paperboard-visual.js?v=pbs1';
+import { paperboardVisualFields } from './paperboard-visual.js?v=cv2';
+import { callVisualFields } from './call-visual.js?v=cv2';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -888,7 +889,8 @@ function openBoardDetail(unit) {
     type: 'button', class: primary ? 'btn primary' : 'btn ghost', text, onclick,
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
-  const visualTitle = unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오' }[unit.type] ?? '';
+  const callVisual = unit.type === 'call' && unit.visual === true;
+  const visualTitle = callVisual ? '통화 보며 고치기' : unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오' }[unit.type] ?? '';
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -902,12 +904,13 @@ function openBoardDetail(unit) {
       : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw)
       : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw)
       : unit.type === 'dm' && !unit.blocked ? dmVisualFields(unit.raw)
-      : unit.type === 'paperboard' && !unit.blocked ? paperboardVisualFields(unit.raw) : null;
+      : unit.type === 'paperboard' && !unit.blocked ? paperboardVisualFields(unit.raw)
+      : callVisual ? callVisualFields(unit.raw) : null;
     if (unit.type==='discord_voice' && !unit.blocked) {
       const node=el('div',{class:'dv-editor'});
       const edited=structuredClone(unit.block);
       let dirty=false;
-      mountDiscordVoiceEditor(node,edited,()=>{dirty=true;});
+      mountDiscordVoiceEditor(node,edited,()=>{dirty=true;},{rich:true});
       fields=[node];
       value=()=>dirty?writeDiscordVoiceSource(edited):unit.raw;
     }
@@ -918,9 +921,9 @@ function openBoardDetail(unit) {
     const apply = (keep = false) => {
       if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }
       const nextRaw = value();
-      if (nextRaw == null) { warnHere('보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
+      if (nextRaw == null) { warnHere(callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
       if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
-      if (unit.blocked && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
+      if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
       const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);
       if (!next) { warnHere('원고에 새 문법 오류가 생겨요. 바뀐 내용을 확인해 주세요.'); return null; }
       close();
@@ -1799,6 +1802,7 @@ const SYNTAX = [
   ['[전화: 해원] … [전화종료]', '전화 화면. 바로 아래 번호: · 거절: #장면(또는 불가) · 기억: … · 거절기억: … · 상태: 발신. 그 아래 @해원: 대사, @나: 대사, 그냥 글은 통화 속 지문, ? 선택지는 통화 화면 안 질문. 받으면 「전화_해원_받음」, 거절하면 「전화_해원_거절」 기억'],
   ['[잡음] [끊김] [정적: 3초]', '통화 중 지지직 / 신호가 잠깐 끊김 / 상대가 말을 잇지 못함. [전화종료: 끊김]은 뚝 끊기며 끝'],
   ['[전화: 해원, 이어서]', '다른 장면에서 받기 없이 통화를 이어 감'],
+  ['@해원: {{글꾸: 떨림}}여보세요{{/글꾸}}?', '통화 대사 일부 꾸미기 (디코 통화 대사도). 블록 보드에서 전화 카드를 눌러 통화 보며 고치기 → 대사를 드래그하면 글 꾸미기 풍선'],
   ['[증거수집: 해원의 사진]', '증거 카드. 설명: · 이미지: (사진 설명) · 분류: 사진/문서/물건/기록/증언 · 위치:. 모으면 「증거_해원의_사진」, 「증거수」가 1 늘어요. 메뉴 → 추리 보드'],
   ['[추리조합: 이름]', '추리 보드에서 증거를 실로 이어야 넘어가요. 필요한증거: A, B · 결론: · 성공: #장면 · 실패: 글 또는 #장면 · 힌트: (두 번 틀리면) · 최대시도: 3. 맞히면 「추리_이름」 기억'],
   ['[타이머: 폭탄해제]', '바로 아래 ? 선택지나 [잠금장치]에 제한 시간. 시간: 30초 / 1분 30초 · 시간초과: #장면 · 완료: #장면 · 경고: 10초(붉게) · 진행: 실시간/일시정지 · 시작: 자동/직접 · 기억: … · 초과기억: …. 「타이머_폭탄해제_성공」/「_초과」 기억. 실시간은 새로고침·탭 전환에도 실제 시간대로 흘러요'],

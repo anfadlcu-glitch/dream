@@ -1,0 +1,52 @@
+/* 통화 보며 고치기 (기본 통화 [전화: 해원]) + 디코 통화 대사 꾸미기
+   통화 화면 모양은 reader.css의 .b-call을 그대로 쓰고, 고치기 도구만 더해요. 색은 tokens.css */
+.cv { position: relative; display: grid; gap: 10px; }
+.cv-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-pbv-muted); }
+.cv-card { text-align: center; }
+.cv-card .call-line { --c: var(--color-pbv-accent); animation: none; }
+.cv-avatar {
+  display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 6px; border-radius: 50%;
+  background: var(--color-pbv-accent); color: var(--color-pbv-accent-ink); font-size: 22px; font-weight: 700;
+}
+.cv-line-edit { display: block; min-width: 4em; margin: 0 auto; padding: 1px 6px; border-radius: 6px; outline: none; }
+.cv-line-edit:focus { box-shadow: 0 0 0 2px var(--color-pbv-accent); }
+.cv-line-edit:empty::before, .cv-rich:empty::before, .dv-rich:empty::before { content: attr(data-placeholder); opacity: 0.45; }
+.cv-line-edit.call-number { font-size: 0.8rem; opacity: 0.85; }
+.cv-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; text-align: left; }
+.cv-row { display: flex; align-items: flex-start; gap: 4px; }
+.cv-row.is-mine { justify-content: flex-end; }
+.cv-row.is-center { justify-content: center; align-items: center; }
+.cv-row .call-line { max-width: 78%; }
+.cv-row .call-note, .cv-row .call-fx { margin: 0; }
+.cv-speaker { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+.cv-rich { display: block; min-height: 1.4em; outline: none; white-space: pre-wrap; word-break: break-word; }
+.cv-rich:focus { box-shadow: 0 0 0 2px var(--color-pbv-accent); border-radius: 4px; }
+.cv-pause { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cv-raw { padding: 2px 6px; border-radius: 4px; background: var(--color-pbv-panel); color: var(--color-pbv-dark); font-size: 11px; }
+.cv-tools { display: flex; flex: none; gap: 2px; }
+.cv-tool {
+  width: 22px; height: 22px; padding: 0; border: 1px solid var(--color-pbv-line); border-radius: 6px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); font-size: 11px; line-height: 1; cursor: pointer;
+}
+.cv-tool:disabled { opacity: 0.35; cursor: default; }
+.cv-del { color: var(--color-pbv-del-ink); }
+.cv-empty { margin: 12px 0 0; font-size: 12px; opacity: 0.7; }
+.cv-adds { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-btn {
+  height: 28px; padding: 0 10px; border: 1px solid var(--color-pbv-line); border-radius: 999px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.cv-opts { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--color-pbv-panel); }
+.cv-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--color-pbv-label); }
+.cv-segs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--color-pbv-tab); }
+.cv-seg {
+  height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: none;
+  color: var(--color-pbv-tab-ink); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.cv-seg.is-on { background: var(--color-pbv-card); color: var(--color-pbv-dark); box-shadow: 0 1px 2px var(--color-pbv-seg-shadow); }
+.cv-keep { margin: 0; font-size: 11px; color: var(--color-pbv-muted); word-break: break-all; }
+/* 디코 통화 편집기: 대사 드래그 꾸미기 */
+.dv-rich-on { position: relative; }
+.dv-rich { outline: none; white-space: pre-wrap; word-break: break-word; }
+.cv .fmt-anim-typewriter, .cv .fmt-anim-typewriterSound,
+.dv-rich .fmt-anim-typewriter, .dv-rich .fmt-anim-typewriterSound { text-decoration: underline dotted; }

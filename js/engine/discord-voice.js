@@ -26,7 +26,7 @@ export function normalizeDiscordVoice(block) {
   const usedLines = new Set();
   block.lines = (Array.isArray(block.lines) ? block.lines : []).filter(l=>l && typeof l==='object').slice(0,VOICE_LIMITS.lines)
     .map((l,i)=>({id:distinct(l.id,'line-',i,usedLines),memberId:used.has(id(l.memberId))?id(l.memberId):block.members[0].id,
-      text:text(l.text,VOICE_LIMITS.text),delay: count(l.delay,0,120,2.2),
+      text:text(l.text,/\{\{글꾸/.test(l.text||'')?VOICE_LIMITS.text*4:VOICE_LIMITS.text),delay: count(l.delay,0,120,2.2),
       ...(rich(l.cue)?{cue:rich(l.cue)}:{}),...(rich(l.cueAfter)?{cueAfter:rich(l.cueAfter)}:{}),...(l.pauseWork===true?{pauseWork:true}:{}),...(['heartbeat','click'].includes(l.cueSound)?{cueSound:l.cueSound}:{})}));
   if (!block.lines.length) block.lines.push({id:'line-1',memberId:block.members[0].id,text:'',delay:2.2});
   return block;
