@@ -75,6 +75,14 @@ export function clockText(date = new Date()) {
   return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
+// Stories can deliberately show the sender’s unread counter on an incoming bubble.
+export function messengerReceipt(message, { explicitRead = false, show = true, instant = false } = {}) {
+  const mine = message.from === 'me';
+  const held = message.keepUnread === true;
+  const readAfter = !held && !explicitRead && mine && typeof message.readAfter === 'number' ? message.readAfter : null;
+  return { visible: show && (mine || held) && !(readAfter !== null && instant), held, readAfter };
+}
+
 export async function drawMessenger(block, ctx) {
   const list = el('div', { class: 'm-list' });
   const look = block.look ?? {};
@@ -145,7 +153,7 @@ export async function drawMessenger(block, ctx) {
     }
 
     // 상대가 말하면 내 메시지들은 '읽음' 처리 → 1 사라짐
-    if (!mine && !explicitRead) for (const n of list.querySelectorAll('.unread')) n.remove();
+    if (!mine && !explicitRead) for (const n of list.querySelectorAll('.unread:not([data-keep-unread])')) n.remove();
 
     const who = mine ? null : ctx.character(msg.from);
     const continued = lastFrom === msg.from; // 같은 사람이 연달아 보내면 이름 생략
@@ -154,9 +162,9 @@ export async function drawMessenger(block, ctx) {
     const bubble = el('span', { class: 'm-bubble', text: block.typing ? '' : text });
     if (block.typing && (group || ready || msg.phoneArrival)) setMarkedText(bubble, text);
     // 안 읽음 '1': 방에서 숨겼으면 없음. (3초 뒤 읽음)이면 그 시간 뒤 사라짐 (불러오기·빨리감기에서는 이미 읽은 것으로)
-    const readAfter = !explicitRead && mine && typeof msg.readAfter === 'number' ? msg.readAfter : null;
-    const unread = mine && look.read !== false && !(readAfter !== null && ctx.instant)
-      ? el('span', { class: 'unread', 'aria-label': '안 읽음', text: '1' }) : null;
+    const { visible, held, readAfter } = messengerReceipt(msg, { explicitRead, show: look.read !== false, instant: ctx.instant });
+    const unread = visible
+      ? el('span', { class: 'unread', 'aria-label': '안 읽음', 'data-keep-unread': held || null, text: '1' }) : null;
     const popping = block.typing && !ready && !ctx.reduceMotion;
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
     cut.message(

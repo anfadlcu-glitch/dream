@@ -23,23 +23,23 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=menu1';
+import { prepareStory } from '../../engine/story.js?v=held1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=tx2';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=menu1';
+import { createReader } from '../../reader/renderer.js?v=held1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=tx2';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=held1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=menu1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=menu1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=menu1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=held1';
 import { studioEditKey } from '../studio.js?v=tx2';
 import { infoView } from '../views/info.js?v=tx2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';

@@ -135,6 +135,8 @@ export interface MessengerMessage {
   withPrevious?: true;
   /** 내 메시지만: 이만큼(ms) 뒤 '1'이 사라짐. 글에서는 "(3초 뒤 읽음)" */
   readAfter?: number;
+  /** 받거나 보낸 말풍선에 안 읽음 1을 남김. 명시적인 읽음 지점에서 해제. */
+  keepUnread?: true;
 }
 
 /** 메신저 방 꾸미기: 정해진 이름만 (engine/story.js MESSENGER_LOOK) */

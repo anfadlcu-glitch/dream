@@ -9,7 +9,7 @@ import { ticketColorControls } from '../write/ticket-editor.js';
  *   ▸ 고급: 보이는 조건
  */
 import { openBoxPicker } from '../write/box-picker.js?v=1';
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=menu1';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=held1';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
@@ -35,7 +35,7 @@ import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=dep1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=menu1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=held1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -2358,6 +2358,13 @@ function messenger(ctx, block, body) {
       else delete msg.withPrevious;
       ctx.changed();
     });
+    const held = el('input', { type: 'checkbox' });
+    held.checked = msg.keepUnread === true;
+    held.addEventListener('change', () => {
+      if (held.checked) msg.keepUnread = true;
+      else delete msg.keepUnread;
+      ctx.changed();
+    });
     list.append(el('div', { class: `msg${msg.from === 'me' ? ' mine' : ''}` },
       el('div', { class: 'msg-head' },
         selectBox(speakerOptions(ctx.story, { blank: '— 보낸 사람 —' }), msg.from ?? '', (v) => {
@@ -2370,6 +2377,7 @@ function messenger(ctx, block, body) {
       ),
       textArea(msg.text, (v) => { msg.text = v; ctx.changed(); }, { rows: 1, placeholder: '메시지', 'aria-label': '메시지' }),
       el('label', { class: 'w-copy-check' }, together, el('span', { text: '바로 위 메시지와 동시 발송' })),
+      el('label', { class: 'w-copy-check' }, held, el('span', { text: '안 읽음 1 남기기' })),
       fold('고급: 시간', el('div', { class: 'inline' },
         textInput(msg.time, (v) => { msg.time = v || undefined; ctx.changed(); }, { placeholder: '표시 시각 (예: 오후 3:41)', 'aria-label': '표시 시각' }),
         numberInput(typeof msg.delay === 'number' ? msg.delay / 1000 : '', (v) => {
@@ -2381,7 +2389,7 @@ function messenger(ctx, block, body) {
     ));
   });
   const latestRead = block.messages.findLastIndex((msg) => msg.readAll === true);
-  const canRead = block.look?.read !== false && block.messages.slice(latestRead + 1).some((msg) => msg.from === 'me');
+  const canRead = block.look?.read !== false && block.messages.slice(latestRead + 1).some((msg) => msg.from === 'me' || msg.keepUnread === true);
   body.append(list, smallButton('+ 메시지', () => {
     const last = block.messages.findLast((msg) => typeof msg.text === 'string');
     // 보통 대화는 번갈아 하니까, 마지막 사람과 반대쪽으로
