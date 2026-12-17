@@ -49,8 +49,8 @@ export function mountDocumentSheetEditor(root, block, changed) {
   const field = (key) => {
     const [label, limit] = DOCUMENT_FIELDS[key];
     const isLong = ['body', 'note'].includes(key);
-    const input = isLong ? el('textarea', { rows: 2, maxlength: limit }, block[key])
-      : el('input', { type: 'text', maxlength: limit, value: block[key], placeholder: key === 'title' ? '예: 동봉 물품 명세서' : '선택' });
+    const input = isLong ? el('textarea', { rows: 2, maxlength: limit, placeholder: key === 'body' ? '본문을 입력하세요' : '선택' }, block[key])
+      : el('input', { type: 'text', maxlength: limit, value: block[key], placeholder: key === 'title' ? '제목을 입력하세요' : '선택' });
     input.addEventListener('input', () => { block[key] = input.value; update(); });
     return el('label', { class: 'doc-editor-field' }, el('span', { text: label }), input);
   };

@@ -28,13 +28,21 @@ test('서류 표 크기 제한과 비어 있는 칸의 형태 유지',()=>{
   assert.equal(b.rows.length,20);
   assert.deepEqual(b.rows[0],['한 칸','','','','','','','']);
 });
-test('서류가 소품 선반에 있고, 예시와 빈 표 문서를 파싱한다',()=>{
+test('서류 양식은 작품 내용을 복사하지 않고 표 유무만 고른다',()=>{
   const item=libraryItems('props','').find(x=>x.id==='paper:document_sheet');
   assert.ok(item);
-  for(const form of item.forms??[]) {
+  assert.deepEqual(item.forms.map(form=>form.label), ['표 있는 서류', '표 없는 서류']);
+  for(const [index,form] of item.forms.entries()) {
     const result=parseStory(form.lines.join('\n'));
     assert.deepEqual(result.issues,[]);
-    assert.equal(blocks(result.story)[0].type,'document_sheet');
+    const b=blocks(result.story)[0];
+    assert.equal(b.type,'document_sheet');
+    assert.equal(b.visible,index===0);
+    for(const key of ['title','issuer','tag','subtitle','left','right','body','total','note']) assert.equal(b[key],'');
+    if (b.visible) {
+      assert.deepEqual(b.headers,['','']);
+      assert.deepEqual(b.rows,[['','']]);
+    } else assert.deepEqual(b.rows,[]);
   }
 });
 
