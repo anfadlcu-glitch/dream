@@ -18,7 +18,8 @@ import { sceneHeading } from './scene-heading.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=held1';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=tx2';
-import { DRAWERS } from './blocks/index.js?v=held1';
+import { openDocumentDate } from './document-dates.js';
+import { DRAWERS } from './blocks/index.js?v=reservation1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=tx2';
@@ -62,6 +63,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
   const scrollBox = scroller ?? window;
   const scrollY = () => (scroller ? scroller.scrollTop : window.scrollY);
+  const documentDate = openDocumentDate(story, { preview: authorPreview });
   let state = game;
   const serial = installmentMode(story);
   const episodes = serial === 'standalone' ? [] : orderedEpisodeIds(story);
@@ -499,6 +501,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     };
     return {
       story,
+      documentDate,
       names,
       vars: state.vars,
       instant: false,

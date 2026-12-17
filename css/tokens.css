@@ -2517,3 +2517,12 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --doc-cover-gold: #ba9a7d;
   --doc-cover-ink: #fbefe0;
 }
+
+:root {
+  --doc-reservation-paper: #fdfdfb;
+  --doc-reservation-ink: #172332;
+  --doc-flight-accent: #304c68;
+  --doc-flight-band: #eaf0f5;
+  --doc-hotel-accent: #395a50;
+  --doc-hotel-band: #eaf1ed;
+}

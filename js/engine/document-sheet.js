@@ -3,6 +3,7 @@ export const DOCUMENT_FIELDS = {
   left: ['왼쪽 정보', 100], right: ['오른쪽 정보', 100], body: ['본문', 1800],
   total: ['합계', 70], note: ['하단 안내', 400], cover: ['표지', 70],
 };
+export const DOCUMENT_LAYOUTS = Object.freeze({ paper: '기본', menu: '메뉴판', flight: '항공권', hotel: '숙소 예약' });
 export const DOCUMENT_LIMITS = { rows: 20, columns: 8, cell: 100 };
 const chars = (s, limit) => Array.from(typeof s === 'string' ? s : '').slice(0, limit).join('');
 
@@ -14,7 +15,7 @@ export function defaultDocumentSheet() {
 export function normalizeDocumentSheet(block) {
   for (const [key, [, limit]] of Object.entries(DOCUMENT_FIELDS)) block[key] = chars(block[key], limit);
   block.visible = block.visible === true;
-  if (block.layout != null) block.layout = block.layout === 'menu' ? 'menu' : 'paper';
+  if (block.layout != null) block.layout = Object.hasOwn(DOCUMENT_LAYOUTS, block.layout) ? block.layout : 'paper';
   const headers = Array.isArray(block.headers) ? block.headers.slice(0, DOCUMENT_LIMITS.columns) : [];
   block.headers = headers.length ? Array.from(headers, (value) => chars(value, DOCUMENT_LIMITS.cell)) : ['항목', '내용'];
   const rows = Array.isArray(block.rows) ? block.rows.slice(0, DOCUMENT_LIMITS.rows) : [];
@@ -47,8 +48,9 @@ export function readDocumentSheetLine(block, line) {
   if (key) { block[key] = decode(value); return; }
   switch (label.trim()) {
     case '양식':
-      if (!['기본', '메뉴판'].includes(value.trim())) return '서류 양식은 기본 또는 메뉴판으로 적어 주세요.';
-      block.layout = value.trim() === '메뉴판' ? 'menu' : 'paper';
+      const layout = Object.keys(DOCUMENT_LAYOUTS).find(k => DOCUMENT_LAYOUTS[k] === value.trim());
+      if (!layout) return '서류 양식은 기본, 메뉴판, 항공권, 숙소 예약 중에서 적어 주세요.';
+      block.layout = layout;
       return;
     case '표':
       if (!['표시', '숨김'].includes(value.trim())) return '서류의 표는 표시 또는 숨김으로 적어 주세요.';
@@ -75,7 +77,7 @@ export function writeDocumentSheetSource(block) {
   const b = normalizeDocumentSheet({ ...block });
   return ['[서류]', ...[...Object.entries(DOCUMENT_FIELDS)
     .filter(([k]) => b[k]).map(([k, [label]]) => label + ': ' + escape(b[k])),
-    ...(b.layout === 'menu' ? ['양식: 메뉴판'] : []),
+    ...(b.layout && b.layout !== 'paper' ? ['양식: ' + DOCUMENT_LAYOUTS[b.layout]] : []),
     '표: ' + (b.visible ? '표시' : '숨김'),
     '열: ' + b.headers.map(escape).join(' | '),
     ...b.rows.map(row => '행: ' + row.map(escape).join(' | '))].map(line => '  ' + line)].join('\n');

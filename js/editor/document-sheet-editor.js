@@ -1,6 +1,6 @@
 import { el } from '../reader/dom.js';
-import { DOCUMENT_FIELDS, DOCUMENT_LIMITS, normalizeDocumentSheet } from '../engine/document-sheet.js?v=menu1';
-import { documentSheetNode } from '../reader/blocks/document-sheet.js?v=menu1';
+import { DOCUMENT_FIELDS, DOCUMENT_LIMITS, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
+import { documentSheetNode } from '../reader/blocks/document-sheet.js?v=reservation1';
 
 export function mountDocumentSheetEditor(root, block, changed) {
   normalizeDocumentSheet(block);
@@ -56,12 +56,13 @@ export function mountDocumentSheetEditor(root, block, changed) {
   };
   const pair = (a, b) => el('div', { class: 'doc-editor-pair' }, field(a), field(b));
   const layout = el('select', {}, el('option', { value: 'paper', text: '기본 서류' }),
-    el('option', { value: 'menu', text: '메뉴판' }));
+    el('option', { value: 'menu', text: '메뉴판' }), el('option', { value: 'flight', text: '항공권' }),
+    el('option', { value: 'hotel', text: '숙소 예약' }));
   layout.value = block.layout ?? 'paper';
   layout.addEventListener('change', () => { block.layout = layout.value; drawGrid(); update(); });
   root.append(el('div', { class: 'doc-editor' }, el('div', { class: 'doc-editor-pair' },
     el('label', { class: 'doc-editor-field' }, el('span', { text: '양식' }), layout), field('cover')), field('title'), pair('issuer', 'tag'), field('subtitle'), pair('left', 'right'), field('body'),
     el('div', { class: 'doc-editor-tools doc-editor-bar' }, el('strong', { text: '표' }), toggle),
-    tableFields, field('total'), field('note'), el('p', { class: 'doc-editor-preview-label', text: '독자 화면' }), preview));
+    tableFields, el('small', { text: '날짜에 {날짜+7일}을 쓰면 독자가 처음 읽은 날의 7일 뒤로 표시돼요.' }), field('total'), field('note'), el('p', { class: 'doc-editor-preview-label', text: '독자 화면' }), preview));
   drawGrid(); paint();
 }
