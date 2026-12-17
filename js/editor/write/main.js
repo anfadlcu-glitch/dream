@@ -63,8 +63,9 @@ import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=tx2';
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=menu1';
-import { drawBoard } from './block-board-view.js?v=visualedit1';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=visualedit1';
+import { drawBoard } from './block-board-view.js?v=commerce1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=commerce1';
+import { commerceVisualFields } from './commerce-visual.js?v=1';
 import { notificationVisualFields } from './notification-visual.js';
 import { liveVisualFields } from './live-visual.js?v=visualedit1';
 import { boardVisualFields } from './board-visual.js?v=tx2';
@@ -909,6 +910,7 @@ function openBoardDetail(unit) {
       : unit.type === 'board' && !unit.blocked ? boardVisualFields(unit.raw)
       : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw)
       : unit.type === 'guild' && !unit.blocked ? guildVisualFields(unit.raw)
+      : ['market', 'delivery'].includes(unit.type) && !unit.blocked ? commerceVisualFields(unit.raw)
       : unit.type === 'dm' && !unit.blocked ? dmVisualFields(unit.raw)
       : unit.type === 'paperboard' && !unit.blocked ? paperboardVisualFields(unit.raw)
       : unit.type === 'passport' && !unit.blocked ? passportVisualFields(unit.raw)
@@ -942,7 +944,7 @@ function openBoardDetail(unit) {
     const apply = (keep = false) => {
       if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }
       const nextRaw = value();
-      if (nextRaw == null) { warnHere(unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
+      if (nextRaw == null) { warnHere(['market', 'delivery'].includes(unit.type) ? '이름·숫자 칸이나 |, ] 기호를 확인해 주세요.' : unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
       if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
       if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
       const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);

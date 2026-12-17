@@ -548,9 +548,9 @@ export async function drawDm(block, ctx) {
 
 const DELIVERY_TITLES = ['주문을 접수했어요', '맛있게 조리 중이에요', '배달 출발했어요', '배달 완료! 맛있게 드세요'];
 
-export function drawDelivery(block, ctx) {
+export function drawDelivery(block, ctx, { previewStep, onStep } = {}) {
   const last = DELIVERY_STEPS.length - 1;
-  let step = ctx.instant ? last : Math.min(block.step ?? 0, last);
+  let step = previewStep ?? (ctx.instant ? last : Math.min(block.step ?? 0, last));
   const items = Array.isArray(block.items) ? block.items : [];
   const total = items.reduce((n, it) => n + it.qty * it.price, 0) + (block.fee ?? 0);
 
@@ -560,6 +560,7 @@ export function drawDelivery(block, ctx) {
   const rider = block.rider ? el('p', { class: 'dv-rider', hidden: true }, el('b', { text: '라이더 메모 ' }), ctx.text(block.rider)) : null;
   const button = el('button', { class: 'bd-refresh', type: 'button', onclick: () => {
     if (step < last) step += 1;
+    onStep?.(step);
     paint();
     ctx.scroll();
   } }, icon(REFRESH_ICON, 16), '새로고침');

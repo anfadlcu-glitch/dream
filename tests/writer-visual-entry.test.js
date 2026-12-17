@@ -16,7 +16,7 @@ test('제목이 없는 DM·서버 채팅·방송도 원문 대신 시각 편집 
 });
 
 test('선택한 채팅·게시판·방송·종이 양식은 새 원고에서 추가한 블록을 곧바로 편집할 수 있다', () => {
-  for (const term of ['DM 쪽지','익명게시판','게임 방송','X 타임라인','카톡 알림','서버 채팅','서류','여권 도장','3D 종이','실시간 게시판','전화 수신','학교게시판']) {
+  for (const term of ['중고거래','배달 주문','DM 쪽지','익명게시판','게임 방송','X 타임라인','카톡 알림','서버 채팅','서류','여권 도장','3D 종이','실시간 게시판','전화 수신','학교게시판']) {
     const actionable = libraryItems('home', term).filter(item => openVisualAfterInsert(item, 'form', false));
     assert.ok(actionable.length, term);
     for (const item of actionable) {
