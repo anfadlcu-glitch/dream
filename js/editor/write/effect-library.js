@@ -1,4 +1,4 @@
-import { defaultStoryVn, storyVnDemo, writeStoryVnSource } from '../../engine/story-vn.js?v=1';
+import { defaultStoryVn, storyVnDemo, writeStoryVnSource } from '../../engine/story-vn.js?v=2';
 import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=gentlecopy1';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { enablePreviewScroll, previewDragControl } from './preview-scroll.js?v=2';

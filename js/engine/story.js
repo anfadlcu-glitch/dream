@@ -1,4 +1,4 @@
-import { normalizeStoryVn } from './story-vn.js?v=1';
+import { normalizeStoryVn } from './story-vn.js?v=2';
 import { normalizeDocumentSheet } from './document-sheet.js?v=reservation1';
 import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
 import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';

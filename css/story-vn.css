@@ -1,3 +1,4 @@
+@import url("./story-vn-ring.css?v=1");
 .b-story-vn{width:100%;max-width:520px;min-width:0;margin:12px auto;color:var(--color-vn-ink);font-size:1rem}
 .vn-frame{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:var(--vn-ratio,3/4);border:1px solid var(--color-vn-frame-border);border-radius:16px;background:radial-gradient(ellipse at 70% 20%,var(--color-vn-frame-top),var(--color-vn-frame-bottom) 75%);box-shadow:0 12px 28px var(--color-vn-shadow)}
 .vn-bg,.vn-light,.vn-dim{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}

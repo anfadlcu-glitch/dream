@@ -1,4 +1,7 @@
 // Native DREAM visual-novel scene form; static markup only, authored content uses DOM text nodes.
+import { makeStoryVnRing } from '../../reader/story-vn-ring.js?v=1';
+import { STORY_VN_REJECT_MSG } from '../../engine/story-vn.js?v=2';
+
 const MARKUP = `<header class="top"><div class="top-inner"><div class="identity"><h1>스토리형 블럭</h1></div><div class="actions"><button id="mode" class="btn" type="button">👁 미리보기 모드</button></div></div></header>
 <main id="workspace">
 <section class="stage-pane" aria-label="스토리 무대">
@@ -21,7 +24,7 @@ const MARKUP = `<header class="top"><div class="top-inner"><div class="identity"
 </section>
 <section class="panel"><div class="panel-head"><h2>3. 글박스 투명도 &amp; 위치</h2><span class="muted-badge">위치는 씬별</span></div><div id="box-ranges" class="fields"></div><div class="positions" id="positions" style="margin-top:11px"><span class="field-label">빠른 위치</span></div></section>
 <section class="panel"><div class="panel-head"><h2>4. 씬 옵션 &amp; 선택지</h2><button id="delete-scene" class="btn danger" type="button">씬 삭제</button></div>
-<div class="fields"><label class="check"><input id="italic" type="checkbox"> 이 씬 본문 전체를 기울임 지문 스타일로 표시</label><div class="row choice-head"><span class="field-label">선택지 목록</span><button id="add-choice" class="btn" type="button">+ 선택지 추가</button></div><div id="choice-list" class="fields"></div></div>
+<div class="fields"><label class="field-label">씬 유형<select id="scene-type"><option value="">일반 씬</option><option value="ring">전화 착신</option></select></label><label id="reject-field" class="field-label" hidden>거절 경고 문구<input id="reject-msg" type="text" maxlength="240" placeholder="허가되지 않은 행동입니다."></label><p id="ring-tip" class="help" hidden>무대에서 발신 정보를 편집하고 첫 번째 선택지의 이동 씬을 지정하세요. 착신 화면에서는 문구가 ‘통화 연결’로 표시돼요.</p><label class="check"><input id="italic" type="checkbox"> 이 씬 본문 전체를 기울임 지문 스타일로 표시</label><div class="row choice-head"><span class="field-label">선택지 목록</span><button id="add-choice" class="btn" type="button">+ 선택지 추가</button></div><div id="choice-list" class="fields"></div></div>
 </section>
 </aside>
 </main>
@@ -75,14 +78,18 @@ export function mountStoryVnEditor(container, block, onChange, options={}) {
   const shadow=host.attachShadow({mode:'open'});
   shadow.innerHTML=MARKUP;
   const style=document.createElement('style');
-  style.textContent=STYLE;shadow.prepend(style);container.append(host);
+  style.textContent=STYLE;
+  const ringStyle=document.createElement('link');
+  ringStyle.rel='stylesheet';
+  ringStyle.href=new URL('../../../css/story-vn-ring.css?v=1',import.meta.url).href;
+  shadow.prepend(style,ringStyle);container.append(host);
   const $ = id => shadow.getElementById(id);
   const make = (tag, cls='', text) => { const n=document.createElement(tag); if(cls)n.className=cls; if(text!==undefined)n.textContent=text; return n; };
   const presets=[['따뜻한 스탠드','#f5b041'],['붉은 비상등','#ef4444'],['차가운 새벽','#38bdf8'],['형광등 초록','#a3e635'],['몽환적인 보라','#c084fc']];
   const data=structuredClone(block);
   const emit=()=>onChange?.(structuredClone(data));
   const maxScenes=options.maxScenes??12,maxChoices=options.maxChoices??8;
-  let active=0, editBeforePreview=0, isPreview=false, toastTimer, drag=null;
+  let active=0, editBeforePreview=0, isPreview=false, toastTimer, drag=null, ringPreview=null;
   const scene=()=>data.scenes[active];
   const stage=$('story-stage'), box=$('draggable-box'), img=$('stage-bg'), lightLayer=$('stage-light-layer'), speaker=$('speaker'), body=$('narrative');
   const inline=[], side=[], sliders=[];
@@ -124,9 +131,20 @@ export function mountStoryVnEditor(container, block, onChange, options={}) {
   function sizeBox(){box.style.setProperty('--dsb-half-h',(box.offsetHeight/2+2)+'px');}
   const resize=typeof ResizeObserver==='function'?new ResizeObserver(sizeBox):null;resize?.observe(box);
   function applyLook(){styleScene(scene(),data.config,{stage,box,img,light:lightLayer});sizeBox();$('coords').textContent='X: '+Math.round(scene().posX)+'% · Y: '+Math.round(scene().posY)+'%';}
-  function go(i,focus=false){shadow.activeElement?.blur();active=clamp(i,0,data.scenes.length-1);render();if(focus){$('stage-content').tabIndex=-1;$('stage-content').focus({preventScroll:true});}}
+  function go(i,focus=false){shadow.activeElement?.blur();active=clamp(i,0,data.scenes.length-1);render();if(focus){if(ringPreview)ringPreview.focus();else{$('stage-content').tabIndex=-1;$('stage-content').focus({preventScroll:true});}}}
   function render(){
    const s=scene(), settings=data.config;
+   const isRing=s.type==='ring';
+   ringPreview?.node.remove();
+   ringPreview=null;
+   box.hidden=isPreview&&isRing;
+   if(box.hidden){
+    ringPreview=makeStoryVnRing(s,{onConnect:target=>go(target,true)});
+    stage.append(ringPreview.node);
+   }
+   $('scene-type').value=isRing?'ring':'';
+   $('reject-field').hidden=$('ring-tip').hidden=!isRing;
+   $('reject-msg').value=s.rejectMsg || '';
    $('controls').hidden=$('strip').hidden=$('scene-nav').hidden=$('drag-handle').hidden=isPreview;
    $('preview-nav').hidden=!isPreview;
    $('workspace').classList.toggle('previewing',isPreview);
@@ -141,7 +159,7 @@ export function mountStoryVnEditor(container, block, onChange, options={}) {
    inline.length=0;side.length=0;
    const stageChoices=$('stage-choices'), choiceList=$('choice-list'); stageChoices.replaceChildren();choiceList.replaceChildren();
    s.choices.forEach((c,i)=>{
-    if(isPreview){stageChoices.append(button(c.label||'다음 장면',()=>go(c.target,true),'dsb-choice'));return;}
+    if(isPreview){if(!isRing)stageChoices.append(button(c.label||'다음 장면',()=>go(c.target,true),'dsb-choice'));return;}
     const label=make('div','dsb-choice',c.label);label.dataset.placeholder='선택지 문구';label.setAttribute('aria-label','선택지 '+(i+1)+' 문구');inline[i]=label;
     editable(label,v=>{c.label=v;if(side[i]&&shadow.activeElement!==side[i])side[i].value=v;emit();},true);
     const jump=button('S'+(c.target+1)+'로 이동 →',()=>go(c.target),'jump');
@@ -183,6 +201,16 @@ export function mountStoryVnEditor(container, block, onChange, options={}) {
   $('add-scene').onclick=()=>{if(data.scenes.length>=maxScenes)return;const s=scene();data.scenes.push({speaker:'',text:'',italicAll:false,bgSrc:s.bgSrc,light:{...s.light},posX:s.posX,posY:s.posY,choices:[]});emit();go(data.scenes.length-1);speaker.focus();};
   $('delete-scene').onclick=()=>{if(data.scenes.length<2)return;const removed=active;data.scenes.splice(removed,1);data.scenes.forEach(s=>s.choices.forEach(c=>{c.target=c.target===removed?0:c.target>removed?c.target-1:c.target;if(c.target>=data.scenes.length)c.target=0;}));emit();go(removed);toast('씬을 삭제했어요. 삭제된 씬으로 향하던 선택지는 S1로 연결돼요.');};
   $('add-choice').onclick=()=>{if(scene().choices.length>=maxChoices)return;scene().choices.push({label:'',target:Math.min(active+1,data.scenes.length-1)});emit();render();side.at(-1)?.focus();};
+  $('scene-type').onchange=e=>{
+    const s=scene();
+    if(e.target.value==='ring'){
+     s.type='ring';
+     s.rejectMsg ||= STORY_VN_REJECT_MSG;
+     if(!s.choices.length)s.choices.push({label:'통화 연결',target:Math.min(active+1,data.scenes.length-1)});
+    }else{delete s.type;delete s.rejectMsg;}
+    emit();render();
+  };
+  $('reject-msg').oninput=e=>{scene().rejectMsg=e.target.value;emit();};
   $('italic').onchange=e=>{scene().italicAll=e.target.checked;body.style.fontStyle=e.target.checked?'italic':'normal';emit();};
   $('ratio').onchange=e=>{data.config.ratio=e.target.value;applyLook();emit();};
   $('light-toggle').onclick=()=>{scene().light.on=!scene().light.on;emit();render();};

@@ -1,5 +1,6 @@
 import { IMAGE_ID } from './image-assets.js?v=storyvn1';
 
+export const STORY_VN_REJECT_MSG = '허가되지 않은 행동입니다.';
 export const STUDIO_BG = 'assets/story-vn/radio-booth.svg';
 export const STORY_VN_LIMITS = Object.freeze({ scenes: 16, choices: 6, speaker: 100, text: 2400, label: 140 });
 const trim = (v, n) => typeof v === 'string' ? Array.from(v).slice(0, n).join('') : '';
@@ -18,7 +19,8 @@ export function cleanStoryVnScene(s, count = 1) {
     label: trim(c?.label, STORY_VN_LIMITS.label),
     target: Number.isInteger(c?.target) && c.target >= 0 && c.target < count ? c.target : 0,
   })) : [];
-  return { speaker: trim(s?.speaker, STORY_VN_LIMITS.speaker), text: trim(s?.text, STORY_VN_LIMITS.text),
+  return { ...(s?.type === 'ring' ? { type:'ring', rejectMsg:trim(s.rejectMsg,240).trim() || STORY_VN_REJECT_MSG } : {}),
+    speaker: trim(s?.speaker, STORY_VN_LIMITS.speaker), text: trim(s?.text, STORY_VN_LIMITS.text),
     italicAll: s?.italicAll === true,
     bgSrc: background === STUDIO_BG || IMAGE_ID.test(background) ? background : '',
     posX: num(s?.posX,10,90,50), posY: num(s?.posY,10,90,52),
