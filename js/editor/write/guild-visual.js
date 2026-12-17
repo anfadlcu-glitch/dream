@@ -14,7 +14,7 @@
  */
 import { el } from '../../reader/dom.js';
 
-const HEAD = /^(\s*)\[(디코|디스코드|서버\s?채팅)\s*[:：]\s*([^\]]*)\]\s*$/;
+const HEAD = /^(\s*)\[(디코|디스코드|서버\s?채팅)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const LINE = /^(@)?([^:：]{1,45}?)\s*[:：]\s*(.*)$/;
 const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
 /** 닉네임에 문법 글자(: > @)가 들어가지 않게 */
@@ -35,7 +35,7 @@ export function readGuildSource(raw) {
   const lines = raw.split(/\r\n|\n|\r/);
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
-  const [server = '', ...rest] = h[3].split('|').map((x) => x.trim());
+  const [server = '', ...rest] = (h[3] ?? '').split('|').map((x) => x.trim());
   /** @type {GuildModel} */
   const m = { nl, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], server, channel: rest.join(' ').replace(/^#+/, '').trim(), orig: lines[0], dirty: false }, rows: [] };
   const body = lines.slice(1).find((l) => l.trim());

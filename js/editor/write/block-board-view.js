@@ -1,6 +1,7 @@
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
+import { visualBlockTitle } from './visual-blocks.js?v=visualedit1';
 
 function tool(label, icon, run, disabled) {
   return el('button', {
@@ -30,6 +31,7 @@ export function drawBoard(container, units, story, callbacks, selected) {
       return;
     }
     const prose = u.type === 'narration';
+    const visual = visualBlockTitle(u);
     const boxPrefix = prose ? u.raw.match(BOX_TAG)?.[0] ?? '' : '';
     const proseSource = u.raw.slice(boxPrefix.length);
     const plain = prose && !u.blocked && proseSource === u.block?.text;
@@ -45,14 +47,14 @@ export function drawBoard(container, units, story, callbacks, selected) {
       onblur: () => callbacks.reconcile(),
     }) : el('button', {
       type: 'button', class: prose ? 'wb-prose' : 'wb-edit',
-      'aria-label': `${u.label} 상세 수정`, onclick: () => callbacks.detail(u),
+      'aria-label': visual || `${u.label} 상세 수정`, onclick: () => callbacks.detail(u),
     }, prose ? [
       el('span', { text: u.block.text }),
       u.block.fx || u.block.screenFx || u.block.sfx ? el('span', { class: 'wb-caption',
         text: [u.raw.match(/^\s*\[([^\]]+)\]/)?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
     ] : [
       el('strong', { text: u.label }),
-      el('span', { text: String(boardSummary(u, story)).replace(/\s+/g, ' ').trim() || '내용을 써 주세요' }),
+      el('span', { text: [visual ? '보며 고치기' : null, String(boardSummary(u, story)).replace(/\s+/g, ' ').trim() || '내용을 써 주세요'].filter(Boolean).join(' · ') }),
     ]);
     if (prose && u.block.box) paintNarrationBox(main, u.block.box);
     const stylePick = plain ? el('button', { class: 'line-btn wb-style-pick', type: 'button',
