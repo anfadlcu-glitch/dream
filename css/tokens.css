@@ -2506,3 +2506,14 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --doc-editor-head: #e4dcef;
   --doc-preview: #eeebe3;
 }
+
+:root {
+  --doc-menu-paper: #fbf6e9;
+  --doc-menu-ink: #302620;
+  --doc-menu-mute: #68594b;
+  --doc-menu-accent: #813e37;
+  --doc-menu-rule: #c7b79a;
+  --doc-cover-leather: #432c2a;
+  --doc-cover-gold: #ba9a7d;
+  --doc-cover-ink: #fbefe0;
+}

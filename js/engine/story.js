@@ -1,4 +1,4 @@
-import { normalizeDocumentSheet } from './document-sheet.js';
+import { normalizeDocumentSheet } from './document-sheet.js?v=menu1';
 import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
 import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';
 import { cleanTicketColors } from './ticket.js';

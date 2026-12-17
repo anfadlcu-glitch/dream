@@ -1,4 +1,4 @@
-import { defaultDocumentSheet } from '../engine/document-sheet.js';
+import { defaultDocumentSheet } from '../engine/document-sheet.js?v=menu1';
 import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
 /**
  * 에디터 데이터 도우미 (화면 없음 → 테스트 가능)
@@ -8,7 +8,7 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=sheet1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=menu1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';

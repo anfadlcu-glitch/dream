@@ -1,6 +1,6 @@
 import { el } from '../reader/dom.js';
-import { DOCUMENT_FIELDS, DOCUMENT_LIMITS, normalizeDocumentSheet } from '../engine/document-sheet.js';
-import { documentSheetNode } from '../reader/blocks/document-sheet.js';
+import { DOCUMENT_FIELDS, DOCUMENT_LIMITS, normalizeDocumentSheet } from '../engine/document-sheet.js?v=menu1';
+import { documentSheetNode } from '../reader/blocks/document-sheet.js?v=menu1';
 
 export function mountDocumentSheetEditor(root, block, changed) {
   normalizeDocumentSheet(block);
@@ -20,9 +20,13 @@ export function mountDocumentSheetEditor(root, block, changed) {
   const addColumn = control('+ 열', () => { block.headers.push(''); for (const row of block.rows) row.push(''); return '0,' + (block.headers.length - 1); });
   const removeRow = control('마지막 행 빼기', () => { block.rows.pop(); });
   const removeColumn = control('마지막 열 빼기', () => { block.headers.pop(); for (const row of block.rows) row.pop(); });
-  const tableFields = el('div', {}, el('p', { class: 'hint', text: '칸을 눌러 고쳐요. 첫 줄은 표의 머리글이에요.' }),
+  const menuHint = el('p', { class: 'hint' });
+  const tableFields = el('div', {}, menuHint,
     grid, el('div', { class: 'doc-editor-tools' }, addRow, addColumn, removeRow, removeColumn));
   function drawGrid(focus) {
+    menuHint.textContent = block.layout === 'menu' && block.headers.length === 2
+      ? '메뉴명과 가격을 넣어요. 두 열에서 가격이 비어 있는 행은 구역 제목이 돼요.'
+      : '칸을 눌러 고쳐요. 첫 줄은 표의 머리글이에요.';
     toggle.textContent = block.visible ? '표 숨기기' : '+ 표 추가';
     toggle.setAttribute('aria-expanded', String(block.visible));
     tableFields.hidden = !block.visible;
@@ -51,7 +55,12 @@ export function mountDocumentSheetEditor(root, block, changed) {
     return el('label', { class: 'doc-editor-field' }, el('span', { text: label }), input);
   };
   const pair = (a, b) => el('div', { class: 'doc-editor-pair' }, field(a), field(b));
-  root.append(el('div', { class: 'doc-editor' }, field('title'), pair('issuer', 'tag'), field('subtitle'), pair('left', 'right'), field('body'),
+  const layout = el('select', {}, el('option', { value: 'paper', text: '기본 서류' }),
+    el('option', { value: 'menu', text: '메뉴판' }));
+  layout.value = block.layout ?? 'paper';
+  layout.addEventListener('change', () => { block.layout = layout.value; drawGrid(); update(); });
+  root.append(el('div', { class: 'doc-editor' }, el('div', { class: 'doc-editor-pair' },
+    el('label', { class: 'doc-editor-field' }, el('span', { text: '양식' }), layout), field('cover')), field('title'), pair('issuer', 'tag'), field('subtitle'), pair('left', 'right'), field('body'),
     el('div', { class: 'doc-editor-tools doc-editor-bar' }, el('strong', { text: '표' }), toggle),
     tableFields, field('total'), field('note'), el('p', { class: 'doc-editor-preview-label', text: '독자 화면' }), preview));
   drawGrid(); paint();
