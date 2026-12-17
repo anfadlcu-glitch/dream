@@ -1,5 +1,5 @@
-import { mountDocumentSheetEditor } from '../document-sheet-editor.js';
-import { writeDocumentSheetSource } from '../../engine/document-sheet.js';
+import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=menu1';
+import { writeDocumentSheetSource } from '../../engine/document-sheet.js?v=menu1';
 import { mountDiscordVoiceEditor } from '../views/discord-voice.js?v=cv2';
 import { writeDiscordVoiceSource } from '../../engine/discord-voice.js?v=cv2';
 import { editPhonePopup } from './phone-arrivals-editor.js?v=handoff1';
@@ -23,23 +23,23 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=sheet1';
+import { prepareStory } from '../../engine/story.js?v=menu1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=tx2';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=sheet1';
+import { createReader } from '../../reader/renderer.js?v=menu1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=tx2';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=sheet1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=menu1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=sheet1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=sheet1';
+import { randomWorkId } from '../model.js?v=menu1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=menu1';
 import { studioEditKey } from '../studio.js?v=tx2';
 import { infoView } from '../views/info.js?v=tx2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
@@ -47,7 +47,7 @@ import { publishView } from '../views/publish.js?v=sheet1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=sheet1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=menu1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=sheet1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
@@ -62,7 +62,7 @@ import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } f
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=tx2';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=sheet1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=menu1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=tx2';

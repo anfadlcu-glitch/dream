@@ -37,3 +37,17 @@ test('서류가 소품 선반에 있고, 예시와 빈 표 문서를 파싱한�
     assert.equal(blocks(result.story)[0].type,'document_sheet');
   }
 });
+
+test('메뉴판 양식·열리는 표지·코스 구분이 원고와 JSON에서 보존된다', () => {
+  const source = '[서류: 炭火と旬菜]\n  양식: 메뉴판\n  표지: 다다미 룸 메뉴판\n  표: 표시\n  열: 메뉴 | 가격\n  행: コース / 코스 · 1인 | \n  행: 숯불 고기 코스 | ¥8,800\n';
+  const first = parseStory(source);
+  assert.deepEqual(first.issues, []);
+  const sheet = blocks(first.story)[0];
+  const restored = prepareStory(first.story);
+  assert.deepEqual(restored.errors, []);
+  assert.equal(blocks(restored.story)[0].cover, '다다미 룸 메뉴판');
+  const round = blocks(parseStory(writeDocumentSheetSource(sheet)).story)[0];
+  assert.equal(round.layout, 'menu');
+  assert.equal(round.cover, '다다미 룸 메뉴판');
+  assert.deepEqual(round.rows, [['コース / 코스 · 1인', ''], ['숯불 고기 코스', '¥8,800']]);
+});
