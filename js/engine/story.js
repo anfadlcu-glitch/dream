@@ -1296,10 +1296,11 @@ function normalizeMessengerLook(b) {
     const bubble = m.divider === undefined && typeof m.text === 'string';
     if (m.withPrevious !== true || !bubble || !previousIsBubble) delete m.withPrevious;
     previousIsBubble = bubble;
-    if (bubble && m.from === 'me') mineSinceRead = true;
+    if (!bubble || m.keepUnread !== true) delete m.keepUnread;
+    if (bubble && (m.from === 'me' || m.keepUnread === true)) mineSinceRead = true;
     if (m.cutAmbience !== true || !bubble) delete m.cutAmbience;
     if (m.readAfter !== undefined) {
-      if (bubble && m.from === 'me') m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
+      if (bubble && m.from === 'me' && !m.keepUnread) m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
       else delete m.readAfter;
     }
     return true;

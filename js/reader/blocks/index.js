@@ -13,7 +13,7 @@ import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=six3';
 import { drawDialogue } from './dialogue.js?v=tx2';
 import { drawChoice } from './choice.js?v=tx2';
-import { drawMessenger } from './messenger.js?v=tx2';
+import { drawMessenger } from './messenger.js?v=held1';
 import { drawSystem } from './system.js?v=tx2';
 import { drawEnding } from './ending.js?v=tx2';
 import { drawSns } from './sns.js';
