@@ -19,6 +19,7 @@ import { markCover, readCard } from './transition.js';
 import { commentSection } from './comments.js?v=anoncomment1';
 import * as online from './reader-online.js';
 import * as api from './api.js';
+import { publishedSeries, publicEpisodeRows, publishedEpisodeUrl, getPublicEpisodeInfo } from './published-series.js';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -65,9 +66,9 @@ function cover(work, page) {
 }
 
 // ── 화면 조각 ──
-function hero(work, page, { stats = null } = {}) {
+function hero(work, page, { stats = null, completed = false } = {}) {
   const eyebrow = [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null,
-    installmentMode(work.story) === 'standalone' ? FORMATS[work.format] : '연재'].filter(Boolean).join(' · ');
+    completed ? '완결' : installmentMode(work.story) === 'standalone' ? FORMATS[work.format] : '연재'].filter(Boolean).join(' · ');
   return el('section', { class: 'detail-hero' },
     cover(work, page),
     el('div', { class: 'detail-head' },
@@ -139,25 +140,30 @@ function proseSerialActions(story, episodes) {
   ];
 }
 
-function generalActions(story) {
+function generalActions(story, linked = null) {
   const mode = installmentMode(story);
-  const isSerial = mode !== 'standalone';
-  const eps = episodeList(story);
+  const isSerial = Boolean(linked) || mode !== 'standalone';
+  const eps = linked?.rows ?? episodeList(story);
+  const completed = linked ? linked.complete : mode === 'complete';
+  const first = linked?.rows[0];
+  const firstHref = first ? publishedEpisodeUrl(first.id) : readHref('&start=1');
+  const current = linked?.rows.find(ep => ep.id === id);
+  const startHref = current ? publishedEpisodeUrl(current.id) : firstHref;
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
   const stale = !auto && loadAuto(storage, `w-${id}`);
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref(resume ? '&continue=1' : '&start=1'), text: resume ? '이어 읽기' : isSerial ? '1화 읽기' : stale ? '처음부터 읽기' : '읽기 시작' }),
-      resume ? el('a', { class: 'btn', href: readHref('&start=1'), text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
+      el('a', { class: 'btn primary big', href: resume ? readHref('&continue=1') : startHref, text: resume ? '이어 읽기' : isSerial ? `${current?.no ?? 1}화 읽기` : stale ? '처음부터 읽기' : '읽기 시작' }),
+      (resume || (current?.no ?? 1) > 1) ? el('a', { class: 'btn', href: firstHref, text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
     stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     isSerial || eps.length > 1
       ? el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
-        el('h2', { class: 'section-label', text: isSerial ? `회차 ${eps.length} · ${mode === 'complete' ? '완결' : '연재 중'}` : `회차 ${eps.length}` }),
+        el('h2', { class: 'section-label', text: isSerial ? `회차 ${eps.length} · ${completed ? '완결' : '연재 중'}` : `회차 ${eps.length}` }),
         el('ol', { class: 'ep-list' }, eps.map((ep) => el('li', {},
-          el('a', { class: 'ep-row', href: readHref(`&ep=${encodeURIComponent(ep.id)}`) },
+          el('a', { class: 'ep-row', href: linked ? publishedEpisodeUrl(ep.id) : readHref(`&ep=${encodeURIComponent(ep.id)}`), 'aria-current': linked && ep.id === id ? 'true' : null },
             el('span', { class: 'ep-no', text: `EP.${String(ep.no).padStart(2, '0')}` }),
-            el('span', { class: 'ep-title', text: ep.title }),
+            el('span', { class: 'ep-title', text: linked ? `${ep.no}화` : ep.title }),
             el('span', { class: 'ep-chars', text: `${ep.chars.toLocaleString('ko-KR')}자` }),
           ))),
         ))
@@ -212,9 +218,11 @@ async function boot() {
   } catch (e) {
     return errorPage(e.message || '작품을 불러오지 못했어요.');
   }
-  const [counts, me] = await Promise.all([
+  const series = work.visibility === 'public' && !work.blinded ? publishedSeries(id) : null;
+  const [counts, me, seriesRows] = await Promise.all([
     api.workCounts(id).catch(() => null),
     api.getMe().catch(() => ({ user: null, profile: null })),
+    series ? getPublicEpisodeInfo(series.ids).catch(() => null) : null,
   ]);
   Object.assign(work, counts ?? { plays: 0, likes: 0, reposts: 0, bookmarks: 0 });
   const mine = me?.user ? await api.myReactions([id]).catch(() => null) : null;
@@ -235,17 +243,18 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
+  const linked = seriesRows ? { rows: publicEpisodeRows(series, work, seriesRows), complete: series.complete } : null;
   const prose = plainEpisodes(story);
   const [entryAction, resumeNotice, readerExtras] = prose
     ? (story.meta.installmentMode ? proseSerialActions(story, prose) : plainActions(prose[0].text)) : story
-    ? (work.format === 'general' || installmentMode(story) !== 'standalone' ? generalActions(story) : interactiveActions(story))
+    ? (work.format === 'general' || linked || installmentMode(story) !== 'standalone' ? generalActions(story, linked) : interactiveActions(story))
     : [el('p', { class: 'form-error', text: '작품 파일에 문제가 있어 읽을 수 없어요. 작가에게 알려 주세요.' }), null, null];
 
   page.replaceChildren(...[
     el('div', { class: 'detail-top' },
       el('a', { class: 'link-back detail-brand', href: './', 'aria-label': 'DREAM 작품 목록으로', text: '← DREAM' }),
       work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null),
-    hero(work, page, { stats: statsText }),
+    hero(work, page, { stats: statsText, completed: linked?.complete }),
     work.warnings?.length ? el('p', { class: 'detail-warn', role: 'note' },
       el('strong', { text: '읽기 전에 확인하세요' }),
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,

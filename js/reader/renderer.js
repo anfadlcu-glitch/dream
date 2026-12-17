@@ -706,11 +706,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       finished = false;
       drawSceneTitle();
       advance();
-    } }) : null;
+    } }) : actions.nextPublishedEpisode ? el('a', { class: 'btn primary', href: actions.nextPublishedEpisode.href,
+      text: `다음 화 읽기 · ${actions.nextPublishedEpisode.no}화` }) : null;
     const card = el('section', { class: 'episode-finish', 'aria-label': '회차 마무리' },
-      el('h2', { text: nextGame ? `${episodes.indexOf(state.sceneId) + 1}화 끝`
+      el('h2', { text: follow || (actions.publishedEpisodeNo && actions.hasAuthoredNext) ? `${actions.publishedEpisodeNo ?? episodes.indexOf(state.sceneId) + 1}화 끝`
         : serial === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
-      !nextGame && serial === 'ongoing' ? el('p', { class: 'hint', text: '다음 화가 올라오면 여기서 이어 읽을 수 있어요.' }) : null,
+      !follow && !inlineFinishComment && !(actions.publishedEpisodeNo && actions.hasAuthoredNext) && serial === 'ongoing' ? el('p', { class: 'hint', text: '다음 화가 올라오면 여기서 이어 읽을 수 있어요.' }) : null,
       el('div', { class: 'episode-finish-actions' }, follow,
         actions.episodeList ? el('a', { class: 'btn ghost', href: actions.episodeList, text: '회차 목록' })
           : el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title })),
