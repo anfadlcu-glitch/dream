@@ -1,3 +1,5 @@
+import { mountDocumentSheetEditor } from '../document-sheet-editor.js';
+import { writeDocumentSheetSource } from '../../engine/document-sheet.js';
 import { mountDiscordVoiceEditor } from '../views/discord-voice.js?v=cv2';
 import { writeDiscordVoiceSource } from '../../engine/discord-voice.js?v=cv2';
 import { editPhonePopup } from './phone-arrivals-editor.js?v=handoff1';
@@ -21,32 +23,32 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=tx2';
+import { prepareStory } from '../../engine/story.js?v=sheet1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=tx2';
 import { resolveNames } from '../../engine/names.js';
-import { formatStats } from '../../engine/summary.js?v=proseserial1';
-import { createReader } from '../../reader/renderer.js?v=heading1';
+import { formatStats } from '../../engine/summary.js?v=sheet1';
+import { createReader } from '../../reader/renderer.js?v=sheet1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=tx2';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=tx2';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=sheet1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=tx2';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=tx2';
+import { randomWorkId } from '../model.js?v=sheet1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=sheet1';
 import { studioEditKey } from '../studio.js?v=tx2';
 import { infoView } from '../views/info.js?v=tx2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=tx2';
+import { publishView } from '../views/publish.js?v=sheet1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=tx2';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=tx2';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=sheet1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=sheet1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -60,7 +62,7 @@ import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } f
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=tx2';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=tx2';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=sheet1';
 import { drawBoard } from './block-board-view.js?v=box1';
 import { liveVisualFields } from './live-visual.js?v=lvv4';
 import { boardVisualFields } from './board-visual.js?v=tx2';
@@ -892,7 +894,7 @@ function openBoardDetail(unit) {
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
   const callVisual = unit.type === 'call' && unit.visual === true;
-  const visualTitle = callVisual ? '통화 보며 고치기' : unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오', passport: '여권 도장 보며 고치기', twitter_x: 'X 타임라인 보며 고치기' }[unit.type] ?? '';
+  const visualTitle = callVisual ? '통화 보며 고치기' : unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오', passport: '여권 도장 보며 고치기', document_sheet: '서류 보며 고치기', twitter_x: 'X 타임라인 보며 고치기' }[unit.type] ?? '';
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -910,6 +912,14 @@ function openBoardDetail(unit) {
       : unit.type === 'passport' && !unit.blocked ? passportVisualFields(unit.raw)
       : unit.type === 'twitter_x' && !unit.blocked ? xVisualFields(unit.raw)
       : callVisual ? callVisualFields(unit.raw) : null;
+    if (unit.type === 'document_sheet' && !unit.blocked) {
+      const node = el('div');
+      const edited = structuredClone(unit.block);
+      let dirty = false;
+      mountDocumentSheetEditor(node, edited, () => { dirty = true; });
+      fields = [node];
+      value = () => dirty ? writeDocumentSheetSource(edited) : unit.raw;
+    }
     if (unit.type==='discord_voice' && !unit.blocked) {
       const node=el('div',{class:'dv-editor'});
       const edited=structuredClone(unit.block);

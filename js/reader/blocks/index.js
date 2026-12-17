@@ -1,3 +1,4 @@
+import { drawDocumentSheet } from './document-sheet.js';
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
 import { drawNarration } from './narration.js?v=tx2';
 import { drawEcho } from './echo.js';
@@ -163,6 +164,7 @@ export const DRAWERS = {
   discord_voice: drawDiscordVoice,
   poster: drawPoster,
   paperboard: drawPaperboard,
+  document_sheet: drawDocumentSheet,
   passport: drawPassport,
   twitter_x: drawTwitterX,
   phone: (block, ctx) => (block.model === 'flip' ? drawFlipPhone(block, ctx) : drawPhone(block, ctx)),

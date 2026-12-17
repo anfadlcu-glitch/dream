@@ -18,7 +18,7 @@ import { sceneHeading } from './scene-heading.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=tx2';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=tx2';
-import { DRAWERS } from './blocks/index.js?v=tx2';
+import { DRAWERS } from './blocks/index.js?v=sheet1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=tx2';
@@ -28,7 +28,7 @@ import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=dv1';
 import { knockBeats } from './blocks/narration.js?v=tx2';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=tx2';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=sheet1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=meteor1';
@@ -41,7 +41,7 @@ import { applyCutFocus, clearCuts } from './blocks/cut.js?v=meteor1';
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
-const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .tap-score, .paper-zone, .onecut-history';
+const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .tap-score, .paper-zone, .doc-sheet-scroll, .onecut-history';
 
 export function attachReaderTap(root, { awaken, consume, tap }) {
   const controlClicks = new WeakMap();
@@ -259,7 +259,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (!root.isConnected) return;
     if (document.querySelector('.sheet-backdrop')) return; // 메뉴가 열려 있으면 무시
     if (!event.defaultPrevented && (event.key === 'Enter' || event.key === ' ') &&
-        !event.target.closest('button, a, input, textarea, select, summary, [contenteditable], .onecut-history')) {
+        !event.target.closest('button, a, input, textarea, select, summary, [contenteditable], .doc-sheet-scroll, .onecut-history')) {
       event.preventDefault();
       awaken(event);
       tap();
