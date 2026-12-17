@@ -1,4 +1,4 @@
-import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=menu1';
+import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=reservation1';
 import { mountDiscordVoiceEditor } from './discord-voice.js?v=cv2';
 import { phoneArrivalSetting, cleanPhoneArrivals } from '../../engine/phone-arrivals.js';
 import { ticketColorControls } from '../write/ticket-editor.js';

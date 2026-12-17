@@ -6,9 +6,9 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=held1';
+import { prepareStory } from '../engine/story.js?v=reservation1';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=held1';
+import { createReader } from '../reader/renderer.js?v=reservation1';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
@@ -17,7 +17,7 @@ import { createEmptyStory, randomWorkId } from './model.js?v=menu1';
 import { genrePicker } from './views/genre.js?v=tx2';
 import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=held1';
 import { homeView } from './views/home.js?v=tx2';
-import { scenesView } from './views/scenes.js?v=held1';
+import { scenesView } from './views/scenes.js?v=reservation1';
 import { charactersView } from './views/characters.js?v=tx2';
 import { endingsView } from './views/endings.js?v=tx2';
 import { infoView } from './views/info.js?v=tx2';
@@ -320,6 +320,7 @@ function startPreview(options = {}, activation, mute) {
   const settings = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches, mute);
   const restart = (event) => startPreview(options, event, settings.sfxMuted);
   previewReader = createReader({
+    persistDocumentDate: false,
     story, names: resolveNames(story, {}), game, settings,
     onMenu: () => openSheet('미리보기 메뉴', (closeSheet) => [
       el('button', { class: 'btn', type: 'button', text: '같은 위치·조건으로 다시', onclick: (event) => { closeSheet(); restart(event); } }),

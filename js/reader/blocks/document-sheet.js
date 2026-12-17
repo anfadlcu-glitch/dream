@@ -1,5 +1,6 @@
+import { resolveDocumentDates } from '../document-dates.js';
 import { el } from '../dom.js';
-import { normalizeDocumentSheet } from '../../engine/document-sheet.js?v=menu1';
+import { normalizeDocumentSheet } from '../../engine/document-sheet.js?v=reservation1';
 
 export function documentSheetNode(block, resolve = value => value) {
   const sheet = normalizeDocumentSheet({ ...block });
@@ -22,7 +23,8 @@ export function documentSheetNode(block, resolve = value => value) {
   const table = sheet.visible && el('div', { class: 'doc-sheet-scroll', tabindex: '0', role: 'region',
     'aria-label': '서류 표, 필요하면 가로로 스크롤', vars: { '--doc-width': sheet.headers.length > 4 ? (275 + (sheet.headers.length - 4) * 80) + 'px' : '0px' },
   }, el('table', { class: menuTable ? 'doc-menu-table' : undefined }, header, body));
-  return el('article', { class: isMenu ? 'b-document-sheet doc-menu' : 'b-document-sheet', 'aria-label': '서류' },
+  const layoutClass = isMenu ? ' doc-menu' : ['flight', 'hotel'].includes(sheet.layout) ? ' doc-reservation doc-' + sheet.layout : '';
+  return el('article', { class: 'b-document-sheet' + layoutClass, 'aria-label': '서류' },
     pair('doc-sheet-letterhead', sheet.issuer, sheet.tag),
     isMenu ? el('span', { class: 'doc-menu-crest', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')) : null,
     text('h3', 'doc-sheet-title', sheet.title || '제목 없는 서류'),
@@ -33,7 +35,7 @@ export function documentSheetNode(block, resolve = value => value) {
 }
 
 export function drawDocumentSheet(block, ctx) {
-  const page = documentSheetNode(block, value => ctx.text(value));
+  const page = documentSheetNode(block, value => ctx.text(resolveDocumentDates(value, ctx.documentDate)));
   const cover = typeof block.cover === 'string' ? ctx.text(block.cover).trim() : '';
   if (!cover) { ctx.append(page); return; }
   const summary = el('summary', { class: 'doc-sheet-cover' },

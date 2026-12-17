@@ -58,3 +58,18 @@
 .doc-menu .doc-menu-section-mark{font-family:var(--doc-menu-serif);color:var(--doc-menu-accent);margin-right:8px}
 .doc-menu .doc-sheet-note{text-align:center;line-height:1.6;border-color:var(--doc-menu-rule);color:var(--doc-menu-mute)}
 .doc-editor select{box-sizing:border-box;width:100%;min-width:0;background:var(--surface,var(--doc-input));color:var(--ink,var(--doc-editor-ink));font:inherit;border:1px solid var(--line,var(--doc-editor-line));border-radius:7px;padding:7px 8px}
+
+.b-document-sheet.doc-reservation{background:var(--doc-reservation-paper);color:var(--doc-reservation-ink);border-top:5px solid var(--doc-reservation-accent);padding:clamp(12px,4vw,24px);font-size:.95rem}
+.doc-reservation.doc-flight{--doc-reservation-accent:var(--doc-flight-accent);--doc-reservation-band:var(--doc-flight-band)}
+.doc-reservation.doc-hotel{--doc-reservation-accent:var(--doc-hotel-accent);--doc-reservation-band:var(--doc-hotel-band)}
+.doc-reservation .doc-sheet-letterhead{align-items:center;min-height:24px;color:var(--doc-reservation-accent)}
+.doc-reservation .doc-sheet-letterhead span:last-child{border:1px solid currentColor;padding:3px 6px;font-size:.74rem;color:var(--doc-reservation-accent);flex:none}
+.b-document-sheet.doc-reservation .doc-sheet-title{text-align:left;font-size:clamp(1.13rem,5.5vw,1.45rem);margin-top:12px}
+.b-document-sheet.doc-reservation .doc-sheet-subtitle{text-align:left;font-size:.7rem;letter-spacing:.08em;margin-top:5px}
+.doc-reservation .doc-sheet-meta{font-size:.73rem;background:var(--doc-reservation-band);padding:7px 8px}
+.doc-reservation .doc-sheet-body{font-weight:650}
+.doc-reservation table{table-layout:fixed;font-size:.85em}
+.doc-reservation :is(td,th):is(:first-child,:last-child){text-align:left}
+.doc-reservation :is(td,th):first-child{width:27%;font-weight:680}
+.doc-reservation th{background:var(--doc-reservation-band)}
+.doc-reservation .doc-sheet-note{font-size:.78em}

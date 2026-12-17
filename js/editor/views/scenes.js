@@ -2,7 +2,7 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textInput, selectBox, smallButton, toast, fold } from '../ui.js';
-import { blockCard, sceneOptions } from './blocks.js?v=held1';
+import { blockCard, sceneOptions } from './blocks.js?v=reservation1';
 import { pairedWithPrevious } from '../../engine/block-pair.js?v=cinema1';
 import { BLOCK_LABELS, GENRE_INFO, blockMenu, newBlock, addScene, removeScene, sceneUsage, sceneLabel } from '../model.js?v=menu1';
 import { blockSummary, indexLabel, sceneRows, studioMatches } from '../studio.js?v=tx2';
