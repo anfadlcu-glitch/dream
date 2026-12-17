@@ -18,7 +18,7 @@ const MOODS = [['fun', '웃김'], ['scary', '공포'], ['hype', '흥분'], ['cal
 const MOOD_OF = { 웃김: 'fun', 웃음: 'fun', 공포: 'scary', 무서움: 'scary', 흥분: 'hype', 열광: 'hype', 평온: 'calm', 잔잔: 'calm' };
 const ON = /^(켜기|켬|on|네|예)$/i;
 const OFF = /^(끄기|끔|off|아니요)$/i;
-const HEAD = /^(\s*)\[(방송|라이브|인방)\s*[:：]\s*([^\]]*)\]\s*$/;
+const HEAD = /^(\s*)\[(방송|라이브|인방)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const LEAD = /^[(（]\s*(\d+(?:\.\d+)?)\s*초\s*[)）]\s*(.*)$/;
 const TAIL = /^(.*?)\s*[(（]\s*(\d+(?:\.\d+)?)\s*초\s*[)）]$/;
 const SILENT = /^[(（]\s*(정적|침묵)\s*[)）]$/;
@@ -44,7 +44,7 @@ export function readLiveSource(raw) {
   const lines = raw.split(/\r\n|\n|\r/);
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
-  const [channel = '', ...rest] = h[3].split('|').map((x) => x.trim());
+  const [channel = '', ...rest] = (h[3] ?? '').split('|').map((x) => x.trim());
   /** @type {LiveModel} */
   const model = { nl, indent: '  ', head: { indent: h[1], word: h[2], channel, title: rest.join(' | ') },
     game: null, viewers: null, mood: null, input: null, crowd: null, rows: [] };

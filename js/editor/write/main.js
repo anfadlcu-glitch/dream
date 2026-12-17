@@ -63,12 +63,14 @@ import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=tx2';
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=menu1';
-import { drawBoard } from './block-board-view.js?v=box1';
-import { liveVisualFields } from './live-visual.js?v=lvv4';
+import { drawBoard } from './block-board-view.js?v=visualedit1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=visualedit1';
+import { notificationVisualFields } from './notification-visual.js';
+import { liveVisualFields } from './live-visual.js?v=visualedit1';
 import { boardVisualFields } from './board-visual.js?v=tx2';
 import { kakaoVisualFields } from './kakao-visual.js?v=tx2';
-import { guildVisualFields } from './guild-visual.js?v=gvv1';
-import { dmVisualFields } from './dm-visual.js?v=dvv1';
+import { guildVisualFields } from './guild-visual.js?v=visualedit1';
+import { dmVisualFields } from './dm-visual.js?v=visualedit1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=cv2';
 import { passportVisualFields } from './passport-visual.js?v=pp3';
 import { xVisualFields } from './x-visual.js?v=tx2';
@@ -894,7 +896,7 @@ function openBoardDetail(unit) {
   });
   const field = (title, input) => el('label', { class: 'field' }, el('span', { class: 'field-label', text: title }), input);
   const callVisual = unit.type === 'call' && unit.visual === true;
-  const visualTitle = callVisual ? '통화 보며 고치기' : unit.blocked ? '' : { live: '방송 보며 고치기', board: '게시판 보며 고치기', messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기', discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오', passport: '여권 도장 보며 고치기', document_sheet: '서류 보며 고치기', twitter_x: 'X 타임라인 보며 고치기' }[unit.type] ?? '';
+  const visualTitle = visualBlockTitle(unit);
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
@@ -920,6 +922,11 @@ function openBoardDetail(unit) {
       fields = [node];
       value = () => dirty ? writeDocumentSheetSource(edited) : unit.raw;
     }
+    if (unit.type === 'notify' && visualTitle) {
+      const notice = notificationVisualFields(unit.block);
+      fields = [notice.node];
+      value = () => notice.value(unit.raw);
+    }
     if (unit.type==='discord_voice' && !unit.blocked) {
       const node=el('div',{class:'dv-editor'});
       const edited=structuredClone(unit.block);
@@ -935,7 +942,7 @@ function openBoardDetail(unit) {
     const apply = (keep = false) => {
       if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }
       const nextRaw = value();
-      if (nextRaw == null) { warnHere(callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
+      if (nextRaw == null) { warnHere(unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
       if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
       if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
       const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);
@@ -1194,6 +1201,7 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
         }
         return openRoomSheet();
       }
+      const showEditor = openVisualAfterInsert(item, mode, refs.raw?.open);
       const apply = (text, start, end) => {
         if (mode === 'sound') {
           if (insertAt !== null) {
@@ -1219,7 +1227,7 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
           return wrapScreenLine(text, start, end, item.cinematic, tail ? ` ${tail}` : '');
         }
         if (item.sceneMode && editBlock) return insertBoardBlock(text, editBlock.start, lines.join('\n'));
-        if (item.id === 'paper:document_sheet' && !refs.raw?.open) {
+        if (showEditor) {
           return insertBoardBlock(text, insertAt ?? editBlock?.end ?? boardInsertionPoint(), lines.join('\n'));
         }
         if (insertAt !== null || editBlock) return insertBoardBlock(text, insertAt ?? editBlock.end, lines.join('\n'));
@@ -1229,9 +1237,9 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
       if (next.text === range.original) return toast('이미 적용되어 있거나 이 줄에는 넣을 수 없어요.');
       if (!applyBoardEdit(next)) return;
       storage.set(recentKey, [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
-      if (item.id === 'paper:document_sheet' && !refs.raw?.open) {
-        const doc = refs.boardUnits?.find(unit => unit.start === next.begin && unit.type === 'document_sheet');
-        if (doc && !doc.blocked) return openBoardDetail(doc);
+      if (showEditor) {
+        const unit = refs.boardUnits?.find(unit => unit.start === next.begin);
+        if (unit && visualBlockTitle(unit)) return openBoardDetail(unit);
       }
       toast(`${item.label} 연출을 넣었어요.`);
     },

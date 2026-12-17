@@ -14,7 +14,7 @@
  */
 import { el } from '../../reader/dom.js';
 
-const HEAD = /^(\s*)\[(DM|디엠)\s*[:：]\s*([^\]]*)\]\s*$/i;
+const HEAD = /^(\s*)\[(DM|디엠)(?:\s*[:：]\s*([^\]]*))?\]\s*$/i;
 const AT = /^@\s*([^:：]{1,20})[:：]\s?(.*)$/;
 const PHOTO = /^\[사진(?:\s*:\s*([^\]]*))?\]$/;
 const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
@@ -32,7 +32,7 @@ export function readDmSource(raw) {
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   /** @type {DmModel} */
-  const m = { nl, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], account: h[3].trim(), orig: lines[0], dirty: false }, rows: [] };
+  const m = { nl, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], account: (h[3] ?? '').trim(), orig: lines[0], dirty: false }, rows: [] };
   const body = lines.slice(1).find((l) => l.trim());
   if (body) m.indent = body.match(/^\s*/)?.[0] ?? m.indent;
   for (const line of lines.slice(1)) {

@@ -1,0 +1,23 @@
+const TITLES = {
+  live: '방송 보며 고치기', board: '게시판 보며 고치기',
+  messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기',
+  discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오',
+  passport: '여권 도장 보며 고치기', document_sheet: '서류 보며 고치기', twitter_x: 'X 타임라인 보며 고치기',
+};
+
+export function visualBlockTitle(unit) {
+  if (unit.type === 'call' && unit.visual === true) return '통화 보며 고치기';
+  if (unit.blocked) return '';
+  if (unit.type === 'notify' && unit.block?.app === '카톡' && /^\s*\[알림\s*[:：]\s*(?:카톡|카카오톡)\s*\]/.test(unit.raw)) return '카톡 알림 보며 고치기';
+  return TITLES[unit.type] ?? '';
+}
+
+const OPEN_AFTER_INSERT = new Set([
+  'paper:document_sheet', 'paper:paperboard', 'paper:passport',
+  'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡',
+]);
+
+export function openVisualAfterInsert(item, mode, raw) {
+  return !raw && mode === 'form' && OPEN_AFTER_INSERT.has(item.id);
+}
