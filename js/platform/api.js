@@ -398,14 +398,36 @@ export async function setAfterglow(workId, keyword, on) {
 const COMMENT_COLUMNS = 'id, body, created_at, user_id, author:profiles!comments_user_id_fkey(nickname)';
 export const COMMENTS_PAGE = 30;
 export async function listComments(workId, page = 0) {
-  return check(await need().from('comments').select(COMMENT_COLUMNS).eq('work_id', workId)
-    .order('created_at', { ascending: false }).range(page * COMMENTS_PAGE, page * COMMENTS_PAGE + COMMENTS_PAGE - 1)) ?? [];
+  const query = columns => need().from('comments').select(columns).eq('work_id', workId)
+    .order('created_at', { ascending: false }).range(page * COMMENTS_PAGE, page * COMMENTS_PAGE + COMMENTS_PAGE - 1);
+  const result = await query(COMMENT_COLUMNS + ', anonymous_nickname');
+  return check(result.error?.code === '42703' ? await query(COMMENT_COLUMNS) : result) ?? [];
 }
 export async function addComment(workId, body) {
   return check(await need().from('comments').insert({ work_id: workId, body }).select(COMMENT_COLUMNS).single());
 }
 export async function deleteComment(id) {
   check(await need().from('comments').delete().eq('id', id));
+}
+
+let anonymousCommentProbe;
+export function anonymousCommentsAvailable() {
+  return anonymousCommentProbe ??= Promise.resolve().then(async () => {
+    const { data, error } = await need().rpc('dream_anonymous_comments_available');
+    return !error && data === true;
+  }).catch(() => false);
+}
+export async function addAnonymousComment(workId, body) {
+  const row = check(await need().rpc('dream_add_anonymous_comment', { p_work: workId, p_body: body }).single());
+  return { ...row, user_id: null };
+}
+export async function myAnonymousComments(workId) {
+  return check(await need().rpc('dream_my_anonymous_comments', { p_work: workId })) ?? [];
+}
+export async function deleteMyAnonymousComment(id) {
+  if (!check(await need().rpc('dream_delete_my_anonymous_comment', { p_comment: id }))) {
+    throw new Error('댓글을 지우지 못했어요.');
+  }
 }
 
 export const AUTHOR_FEEDBACK_PAGE = 16;
@@ -415,12 +437,15 @@ export async function listReceivedComments({ workId, page = 0 } = {}) {
   const user = await getUser();
   if (!user?.id) throw new Error('로그인한 작가만 확인할 수 있어요.');
   const first = page * AUTHOR_FEEDBACK_PAGE;
-  let query = need().from('comments')
-    .select('id, work_id, body, created_at, author:profiles!comments_user_id_fkey(nickname), work:works!comments_work_id_fkey!inner(author_id)')
-    .eq('work.author_id', user.id);
-  if (workId) query = query.eq('work_id', workId);
-  return check(await query.order('created_at', { ascending: false }).order('id', { ascending: false })
-    .range(first, first + AUTHOR_FEEDBACK_PAGE)) ?? [];
+  const fields = 'id, work_id, body, created_at, author:profiles!comments_user_id_fkey(nickname), work:works!comments_work_id_fkey!inner(author_id)';
+  const fetchPage = (columns) => {
+    let query = need().from('comments').select(columns).eq('work.author_id', user.id);
+    if (workId) query = query.eq('work_id', workId);
+    return query.order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(first, first + AUTHOR_FEEDBACK_PAGE);
+  };
+  const result = await fetchPage(fields + ', anonymous_nickname');
+  return check(result.error?.code === '42703' ? await fetchPage(fields) : result) ?? [];
 }
 
 // ── 응원 쪽지 (작가만 읽음, 보낸 사람은 작가에게 익명) ──

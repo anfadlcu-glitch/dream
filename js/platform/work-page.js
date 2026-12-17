@@ -16,7 +16,7 @@ import { metaBar, coverArt, readingTime } from './work-row.js';
 import { siteHeader } from './header.js?v=import2';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
-import { commentSection } from './comments.js';
+import { commentSection } from './comments.js?v=anoncomment1';
 import * as online from './reader-online.js';
 import * as api from './api.js';
 

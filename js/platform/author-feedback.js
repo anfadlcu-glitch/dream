@@ -36,7 +36,7 @@ export function authorFeedback(api, worksRequest) {
     const when = formatDate(new Date(row.created_at).getTime());
     const title = el('span', { class: 'feedback-work', text: work.title });
     const meta = el('p', { class: 'note-meta' },
-      ownerOnly ? '익명 응원' : (row.author?.nickname ?? '알 수 없는 독자'), when ? ` · ${when}` : '');
+      ownerOnly ? '익명 응원' : row.author === null ? (row.anonymous_nickname || '익명') : (row.author?.nickname ?? '알 수 없는 독자'), when ? ` · ${when}` : '');
     const item = el('li', { class: 'note feedback-row' }, title, meta,
       el('p', { class: 'note-body', text: row.body }));
     if (!ownerOnly && link) {

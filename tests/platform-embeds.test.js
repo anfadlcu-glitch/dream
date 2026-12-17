@@ -23,7 +23,7 @@ test('작품과 댓글에서 각각 작성자 관계를 명시하고 응답 별�
     assert.equal((await listComments('111'))[0].author.nickname, '작가');
     assert.deepEqual(requests, [
       ['works','*, author:profiles!works_author_id_fkey(nickname)'],
-      ['comments','id, body, created_at, user_id, author:profiles!comments_user_id_fkey(nickname)'],
+      ['comments','id, body, created_at, user_id, author:profiles!comments_user_id_fkey(nickname), anonymous_nickname'],
     ]);
     assert.match(friendlyError({code:'PGRST201',message:'multiple relationships'}), /작품 정보를/);
   } finally {

@@ -1,0 +1,13 @@
+.episode-finish .anonymous-comment-action, .reader-next-work .anonymous-comment-action {
+  margin-top: .55rem;
+  text-align: center;
+}
+.reader-next-work .b-link { margin-bottom: 0; }
+.anonymous-comment-trigger { min-height: 44px; }
+.anonymous-comment-option[hidden], .anonymous-comment-option [hidden] { display: none; }
+.anonymous-comment-option { display: grid; gap: .2rem; }
+.anonymous-comment-toggle {
+  display: flex; align-items: center; gap: .45rem; cursor: pointer; width: fit-content;
+  min-height: 44px;
+}
+.anonymous-comment-toggle input { width: 1rem; height: 1rem; margin: 0; }

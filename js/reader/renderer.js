@@ -19,7 +19,7 @@ import { refreshMessengerCuts } from './blocks/messenger.js?v=held1';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=tx2';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=reservation1';
+import { DRAWERS } from './blocks/index.js?v=anoncomment1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=tx2';
@@ -40,6 +40,11 @@ import { createAmbient } from './ambient-fx.js?v=meteor5';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=meteor1';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
+export function isFinalAuthoredLink(blocks, block) {
+  if (block?.type !== 'link' || !blocks) return false;
+  return blocks.at(-1) === block || (blocks.at(-1)?.type === 'ending' && blocks.at(-2) === block);
+}
+
 export const AUTO_DELAYS = { slow: 3600, normal: 2300, fast: 1300 };
 
 const READER_CONTROL = 'button:not(:disabled), a, input:not(:disabled), label, select, textarea, summary, .tap-score, .paper-zone, .doc-sheet-scroll, .onecut-history';
@@ -73,6 +78,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   let resumedPair = null;
   let waitingChoice = null; // 기다리는 선택지 블록 번호
   let finished = false;
+  let inlineFinishComment = false;
   let fast = false; // 빨리감기 중인지
   /** 블록이 '다음 탭에 보여 줄 것'으로 남겨 둔 일 (여러 줄 문단의 다음 줄) */
   const pending = [];
@@ -502,6 +508,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     return {
       story,
       documentDate,
+      commentAfterNextWork: serial !== 'standalone' && !inlineFinishComment && actions.finishedComment
+        && isFinalAuthoredLink(story.scenes[state.sceneId]?.blocks, block)
+        ? () => { inlineFinishComment = true; return actions.finishedComment(); } : null,
       names,
       vars: state.vars,
       instant: false,
@@ -705,6 +714,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       el('div', { class: 'episode-finish-actions' }, follow,
         actions.episodeList ? el('a', { class: 'btn ghost', href: actions.episodeList, text: '회차 목록' })
           : el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title })),
+      !inlineFinishComment ? actions.finishedComment?.() : null,
     );
     cutLog.append(card, cutLog.newUnit());
     scroll();
