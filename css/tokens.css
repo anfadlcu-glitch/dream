@@ -2482,3 +2482,27 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-xv-code-bg: #18181b;
   --color-xv-code-text: #e4e4e7;
 }
+
+/* 서류 블록은 테마와 무관하게 밝은 종이로 표현해요. */
+:root{
+  --doc-paper: #fffefa;
+  --doc-ink: #242a25;
+  --doc-edge: #e3dfd4;
+  --doc-top: #a7aca1;
+  --doc-shadow: #201b1515;
+  --doc-rule: #343b36;
+  --doc-meta: #515a52;
+  --doc-sub: #546057;
+  --doc-scroll: #a4a69e;
+  --doc-focus: #6b538e;
+  --doc-grid: #aeb4ab;
+  --doc-grid-head: #e7ece8;
+  --doc-note: #505951;
+  --doc-input: #fff;
+  --doc-editor-ink: #252333;
+  --doc-editor-line: #dad6ce;
+  --doc-editor-cell: #eeeae3;
+  --doc-editor-grid: #d7d1c9;
+  --doc-editor-head: #e4dcef;
+  --doc-preview: #eeebe3;
+}

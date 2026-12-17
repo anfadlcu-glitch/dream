@@ -39,6 +39,15 @@ export function sceneChars(scene) {
       for (const item of node) visit(item, depth + 1);
       return;
     }
+    if (node.type === 'document_sheet') {
+      const fields = [node.title, node.issuer, node.tag, node.subtitle, node.left, node.right, node.body, node.total, node.note];
+      if (node.visible === true) {
+        if (Array.isArray(node.headers)) fields.push(...node.headers);
+        if (Array.isArray(node.rows)) for (const row of node.rows) if (Array.isArray(row)) fields.push(...row);
+      }
+      for (const text of fields) if (typeof text === 'string') n += text.replace(/\{[^{}]*\}/g, '이름').length;
+      return;
+    }
     if (node.type === 'discord_voice' && Array.isArray(node.lines)) {
       for (const line of node.lines) {
         for (const chunk of [line?.text, line?.cue, line?.cueAfter]) {

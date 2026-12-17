@@ -3,7 +3,7 @@
  * 데이터베이스(schema.sql)의 규칙과 똑같이 맞춰서, 서버에 보내기 전에 미리 알려 줘요.
  */
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
-import { storyChars, storyHook } from '../engine/summary.js?v=dv3';
+import { storyChars, storyHook } from '../engine/summary.js?v=sheet1';
 import { plainEpisodes } from '../engine/plain-prose.js?v=proseserial1';
 import { withInstallmentMode } from '../engine/series.js?v=proseserial1';
 import { normalizeStoryImages } from '../engine/image-assets.js';

@@ -1,3 +1,4 @@
+import { normalizeDocumentSheet } from './document-sheet.js';
 import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
 import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';
 import { cleanTicketColors } from './ticket.js';
@@ -65,6 +66,7 @@ export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'sys
   // 21버전: 3D 자유 종이 보드 (안내문·포스트잇을 하나로)
   'paperboard',
   // 22버전: 여권 도장 (여권이 열리고 비자 면에 도장 쾅 → 비자 카드)
+  'document_sheet',
   'passport',
   'twitter_x',
   // 14버전: 통화 끝(callend), 추리 조합(deduce)
@@ -874,7 +876,7 @@ export function prepareStory(raw) {
   return { story: errors.length ? null : story, errors, warnings };
 }
 
-const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard', 'discord_voice', 'passport', 'twitter_x'];
+const SCREEN_TYPES = ['board', 'postit', 'market', 'dm', 'story', 'delivery', 'poster', 'live', 'guild', 'paperboard', 'discord_voice', 'passport', 'twitter_x', 'document_sheet'];
 /** 글 칸: 문자열로, 길이 제한 */
 const str = (v, max = 2000) => (v === undefined || v === null ? '' : String(v).slice(0, max));
 /** 화면 블록: 정해진 칸·값만 남김 (작가가 CSS·HTML을 넣을 수 없게, 글은 글자로만) */
@@ -1199,6 +1201,7 @@ function normalizeScreen(b) {
     b.lines = (Array.isArray(b.lines) ? b.lines : []).filter((s) => typeof s === 'string').slice(0, L.lines).map((s) => str(s, 300));
   }
   if (b.type === 'discord_voice') normalizeDiscordVoice(b);
+  if (b.type === 'document_sheet') normalizeDocumentSheet(b);
   if (b.type === 'passport') normalizePassport(b);
   if (b.type === 'twitter_x') normalizeTwitterX(b);
   if (b.type === 'guild') {
