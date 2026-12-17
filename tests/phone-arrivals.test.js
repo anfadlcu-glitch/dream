@@ -14,8 +14,8 @@ test('꺼진 폰 원고는 순서·이전 카톡·방 이름을 따로 저장한
   const ready=prepareStory(p.story);assert.deepEqual(ready.errors,[]);
   const [phone,next]=ready.story.scenes[ready.story.start].blocks;
   assert.equal(phone.chatRoom,'이준');
-  assert.deepEqual(phone.arrivals.map(({text,delayMs})=>[text,delayMs]),[['야',550],['자?',850],['자냐고',850]]);
-  assert.equal(phone.apps[0].text,'이준: 집 도착하면 말해.\n나: 응, 먼저 자.');
+  assert.deepEqual(phone.arrivals.map(({text,delayMs})=>[text,delayMs]),[['두 장',550],['잠깐',850],['세 장',850]]);
+  assert.equal(phone.apps[0].text,'이준: 바질에 새잎이 났어.\n나: 몇 장?');
   assert.equal(next.text,'다음 문장');
   assert.ok(libraryItems('props','').some(i=>i.id==='device:phone'));
   assert.ok(!libraryItems('props','').some(i=>i.id==='device:phone-arrivals'));
@@ -66,7 +66,7 @@ test('알림 선택은 같은 이름의 바로 다음 카톡에서만 이전·�
   const state=choose(story,newGame(story),0,0,{opened:[],phoneArrived:1}).game;
   assert.equal(state.trail[0].phoneArrived,1);
   assert.deepEqual(phonePopupMessages(phone,state.trail[0].phoneArrived,story.characters).map(r=>[r.text,r.preloaded]), [
-    ['집 도착하면 말해.',true], ['응, 먼저 자.',true], ['야',true], ['자?',false], ['자냐고',false],
+    ['바질에 새잎이 났어.',true], ['몇 장?',true], ['두 장',true], ['잠깐',false], ['세 장',false],
   ]);
   assert.equal(choose(story,newGame(story),0,0,{opened:[]}).game.trail[0].phoneArrived,undefined);
 });

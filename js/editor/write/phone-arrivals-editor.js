@@ -7,11 +7,11 @@ export const PHONE_ARRIVAL_EXAMPLE = Object.freeze([
   '  시간: 01:20',
   '  날짜: 4월 1일 (화)',
   '  카톡방: 이준',
-  '  이전메시지: 이준: 집 도착하면 말해.',
-  '  이전메시지: 나: 응, 먼저 자.',
-  '  알림도착: 0.55초 | 이준 | 야',
-  '  알림도착: 0.85초 | 이준 | 자?',
-  '  알림도착: 0.85초 | 이준 | 자냐고',
+  '  이전메시지: 이준: 바질에 새잎이 났어.',
+  '  이전메시지: 나: 몇 장?',
+  '  알림도착: 0.55초 | 이준 | 두 장',
+  '  알림도착: 0.85초 | 이준 | 잠깐',
+  '  알림도착: 0.85초 | 이준 | 세 장',
 ]);
 
 export function phoneArrivalLines({ room, sender, history, messages, interval }) {
@@ -37,8 +37,8 @@ export function openPhoneArrivals(onInsert) {
   const room=input('카톡방 이름','',{ placeholder:'비워 두면 보낸 사람 이름', maxlength:48 });
   const sender=input('보낸 사람','이준',{ maxlength:32 });
   const interval=input('알림 간격 (초)','0.85',{ type:'number', step:'0.05',min:'0.3',max:'12',inputmode:'decimal' });
-  const history=area('이미 와 있던 대화','이준: 집 도착하면 말해.\n나: 응, 먼저 자.');
-  const messages=area('새 알림','야\n자?\n자냐고');
+  const history=area('이미 와 있던 대화','이준: 바질에 새잎이 났어.\n나: 몇 장?');
+  const messages=area('새 알림','두 장\n잠깐\n세 장');
   const error=el('p',{ class:'form-error',role:'status' });
   return openSheet('스마트폰 · 알림 팝업',close=>{
     const form=el('form',{class:'stack',novalidate:true},
@@ -78,7 +78,7 @@ export function patchPhonePopup(source, { room, rows }) {
 export function editPhonePopup({ source, block, onSave }) {
   return openSheet('스마트폰 · 알림 팝업', close => {
     const room = el('input', { type:'text', maxlength:48, 'aria-label':'카톡방 이름', value:block.chatRoom || '' });
-    const rows = el('textarea', { rows:4, 'aria-label':'알림 팝업 메시지', placeholder:'0.55초 | 이준 | 야\n0.85초 | 이준 | 자?\n0.85초 | 이준 | 자냐고' });
+    const rows = el('textarea', { rows:4, 'aria-label':'알림 팝업 메시지', placeholder:'0.55초 | 이준 | 야\n0.85초 | 이준 | 자?\n0.85초 | 이준 | 세 장' });
     rows.value = cleanPhoneArrivals(block.arrivals).map(m => `${m.delayMs / 1000}초 | ${m.from} | ${m.text}`).join('\n');
     const field = (label, input) => el('label', { class:'field' }, el('span', { class:'field-label', text:label }), input);
     const error = el('p', { class:'form-error', role:'status' });

@@ -48,7 +48,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=reservation1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=emptydoc1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=gentlecopy1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -1137,11 +1137,11 @@ function showLibraryPreview(item, screen, event, settings, line = '') {
   if (item.id === 'fx:blackout') {
     const { hold, timing, color } = settings?.() ?? {};
     const tag = blackoutTagFor(hold ?? 420, color);
-    rows = timing === 'together' ? [`${tag} ${plain || '불이 꺼졌다.'}`] : [tag, plain || '불이 꺼졌다.'];
+    rows = timing === 'together' ? [`${tag} ${plain || '베란다 불을 끄고 달을 봤다.'}`] : [tag, plain || '베란다 불을 끄고 달을 봤다.'];
   } else if (item.sceneMode) {
     rows = item.sceneMode === 'scene-dark'
-      ? ['[장면 다크]', plain || '복도에 들어서자 불빛이 끊겼다.', '[원래 모드로]', '문을 열자 다시 환해졌다.']
-      : ['[장면 다크]', '불 꺼진 복도를 지나갔다.', '[원래 모드로]', plain || '문을 열자 다시 환해졌다.'];
+      ? ['[장면 다크]', plain || '불을 끄니 창밖 별이 보였다.', '[원래 모드로]', '아침 볕이 화분까지 들어왔다.']
+      : ['[장면 다크]', '고양이는 불을 끈 뒤에도 창가에 앉아 있었다.', '[원래 모드로]', plain || '아침 볕이 화분까지 들어왔다.'];
   } else if (item.cinematic) {
     // 고른 색·길이로 미리 보기
     const tag = `[화면: ${item.cinematic}${fxOptionsTail(settings?.() ?? {})}]`;

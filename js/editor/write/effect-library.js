@@ -1,4 +1,4 @@
-import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=handoff1';
+import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=gentlecopy1';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { enablePreviewScroll, previewDragControl } from './preview-scroll.js?v=2';
 import { el } from '../../reader/dom.js';
@@ -13,7 +13,8 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
-import { cardArt } from './card-art.js?v=sheet1';
+import { cardArt } from './card-art.js?v=gentlecopy1';
+import { withPreviewCopy } from './preview-copy.js';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -60,7 +61,7 @@ const legacyNotice = Object.fromEntries(TOOL_GROUPS.find(({ id }) => id === 'fx'
 const noticeIds = { 'fx:system': 'notice:기본', 'fx:warning': 'notice:경고' };
 
 const PHONE_HANDOFF_EXAMPLE = [...PHONE_ARRIVAL_EXAMPLE, '', '[카톡: 이준]',
-  '@나: 안 자. 무슨 일이야?', '@이준: 아까 네가 우산 없다고 했잖아.', '@이준: 현관 앞에 두고 갈게.'];
+  '@나: 그새 한 장이 늘었다고?', '@이준: 작은 건 처음에 못 봤어.', '@이준: 물은 어제 줬어.'];
 
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
@@ -110,7 +111,7 @@ export const EFFECTS = [
     .map((item) => ({ ...item, id: `${id === 'court' ? formerGroup[item.id] ?? 'device' : id}:${item.id}`,
       category: id, ...(item.id === 'walkie' ? { fresh: true } : {}),
       ...(item.id === 'phone' ? { forms: [...item.forms, { label:'알림에서 카톡 이어가기 예시', lines:PHONE_HANDOFF_EXAMPLE }] } : {}), shortcut: item.id === 'sound' }))),
-];
+].map(withPreviewCopy);
 
 const SYNONYMS = {
   'device:phone': '스마트폰 가상 휴대폰 핸드폰 꺼진 폰 잠금화면 팝업 카톡 알림 새 메시지',
@@ -376,7 +377,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         if (item.audio) return;
         stopDemo?.();
         demo.hidden = false;
-        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound, ...(phonePopup ? { rows: PHONE_HANDOFF_EXAMPLE } : {}) })) ?? null;
+        stopDemo = onPreview?.(item, demo, event, () => ({ ...demoSettings(), sound, ...(phonePopup ? { rows: item.forms?.find(form => form.label === '알림에서 카톡 이어가기 예시')?.lines ?? PHONE_HANDOFF_EXAMPLE } : {}) })) ?? null;
       };
       let demoSettings = () => ({});
       const seconds = acts.find((node) => node.querySelector?.('input[type=number]'))?.querySelector('input');
