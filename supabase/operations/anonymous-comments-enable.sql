@@ -3,6 +3,9 @@
 begin;
 
 alter table public.comments alter column user_id drop not null;
+alter table public.comments add column if not exists anonymous_nickname text;
+-- Existing grants permit authenticated INSERT on (work_id, body) only.
+-- The nickname column is written only by the function below.
 
 create table if not exists public.anonymous_comment_senders (
   comment_id bigint primary key references public.comments(id) on delete cascade,
@@ -22,12 +25,15 @@ revoke all on function public.dream_anonymous_comments_available() from public;
 grant execute on function public.dream_anonymous_comments_available() to anon, authenticated;
 
 create or replace function public.dream_add_anonymous_comment(p_work uuid, p_body text)
-returns table(id bigint, body text, created_at timestamptz)
+returns table(id bigint, body text, created_at timestamptz, anonymous_nickname text)
 language plpgsql security definer set search_path = '' as $$
 declare
   sender uuid := auth.uid();
   message text := btrim(coalesce(p_body, ''));
   added public.comments%rowtype;
+  adjs text[] := array['달리는','춤추는','졸고 있는','간식 찾는','산책하는','뒹구는','웃는','책 읽는','박수치는','두리번대는'];
+  animals text[] := array['쿼카','수달','고양이','펭귄','다람쥐','여우','토끼','햄스터','벨루가','고슴도치'];
+  display_name text;
 begin
   if sender is null or not exists(select 1 from public.profiles p where p.id = sender) then
     raise exception '로그인하면 댓글을 남길 수 있어요.' using errcode = '42501';
@@ -48,11 +54,13 @@ begin
   if not found then
     raise exception '댓글을 남길 수 없는 작품이에요.' using errcode = '42501';
   end if;
-  insert into public.comments(work_id, user_id, body)
-    values (p_work, null, message) returning * into added;
+  display_name := adjs[1+floor(random()*cardinality(adjs))::int] || ' ' ||
+    animals[1+floor(random()*cardinality(animals))::int];
+  insert into public.comments(work_id, user_id, body, anonymous_nickname)
+    values (p_work, null, message, display_name) returning * into added;
   insert into public.anonymous_comment_senders(comment_id, sender_id)
     values (added.id, sender);
-  return query select added.id, added.body, added.created_at;
+  return query select added.id, added.body, added.created_at, added.anonymous_nickname;
 end $$;
 revoke all on function public.dream_add_anonymous_comment(uuid,text) from public, anon;
 grant execute on function public.dream_add_anonymous_comment(uuid,text) to authenticated;

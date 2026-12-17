@@ -20,7 +20,7 @@ import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { openBoard } from './board.js?v=tx2';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
 import { createReader } from './renderer.js?v=anoncomment1';
-import { anonymousCommentAction, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
+import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=entry1';
 import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=dv1';
@@ -306,16 +306,13 @@ function startReading(game, activation = null) {
     picked: pickedStore(story.meta.id),
     onQuote: openQuote,
     posterShare: shareableRules ? (block) => block === shareableRules.poster ? rulesShareControl(shareableRules) : null : null,
-    endingExtras: (info) => [
-      ...endingExtras({ ...info, story, work, names, shareableRules, me: () => meReady }),
-      makeAnonymousComment(),
-    ].filter(Boolean),
+    endingExtras: (info) => endingExtras({ ...info, story, work, names, shareableRules, me: () => meReady }),
     onProgress: (g) => { if (epoch === readingEpoch) autoSave(storage, story.meta.id, { game: g, names, story }); },
     facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
       collection: openCollection,
       nextEpisode: startReading,
-      finishedComment: anonymousCommentsAllowed(work) ? makeAnonymousComment : null,
+      finishedComment: anonymousCommentsAllowed(work) ? makeCommentLink : null,
       episodeList: work ? `work.html?id=${encodeURIComponent(work.id)}#episodes` : null,
       restart: () => restartReading(),
       replay: replayFromLastChoice,
@@ -448,8 +445,8 @@ function showError(title, details = []) {
   ));
 }
 
-function makeAnonymousComment() {
-  return anonymousCommentAction({ work, me: () => meReady });
+function makeCommentLink() {
+  return finishedCommentLink(work);
 }
 
 function showPlainPost(body, resume, episode = null, next = null) {
@@ -477,11 +474,9 @@ function showPlainPost(body, resume, episode = null, next = null) {
       el('h2', { text: next ? `${episode.no}화 끝` : story.meta.installmentMode === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
       el('div', { class: 'episode-finish-actions' },
         next ? el('a', { class: 'btn primary', href: readEpisode(next), text: `다음 화 읽기 · ${next.no}화` }) : null,
-        work ? el('a', { class: 'btn ghost', href: details + '#episodes', text: '회차 목록' }) : null), makeAnonymousComment()) : null,
+        work ? el('a', { class: 'btn ghost', href: details + '#episodes', text: '회차 목록' }) : null), makeCommentLink()) : null,
     work ? el('footer', { class: 'plain-prose-footer' },
-      !episode ? makeAnonymousComment() : null,
-      el('a', { class: 'btn ghost', href: work.comments_off ? details : details + '#comments',
-        text: work.comments_off ? '작품 정보' : '댓글 보기' }),
+      !episode ? (makeCommentLink() ?? el('a', { class: 'btn ghost', href: details, text: '작품 정보' })) : null,
       safeLinks(work.links).map((link) => el('a', { class: 'btn ghost', href: link.url,
         target: '_blank', rel: 'noopener noreferrer nofollow ugc', text: link.label }))) : null);
   const present = (activation) => {

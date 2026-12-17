@@ -8,7 +8,7 @@
 import { pageHere } from './validate.js';
 import { el, confirmButton } from '../reader/dom.js';
 import * as api from './api.js?v=anoncomment1';
-import { anonymousCommentAction } from './anonymous-comments.js?v=anoncomment1';
+import { anonymousCheckbox, anonymousCommentsAllowed } from './anonymous-comments.js?v=anoncomment1';
 
 export const COMMENT_MAX = 500;
 
@@ -59,8 +59,6 @@ export function commentSection(work, me, onCount = () => {}) {
       onCount(1);
     };
     section.append(writeBox(work, me, added));
-    const anonymous = anonymousCommentAction({ work, me: () => me, onAdded: added });
-    if (anonymous) section.append(anonymous);
   }
 
   function row(c) {
@@ -68,7 +66,7 @@ export function commentSection(work, me, onCount = () => {}) {
     const mine = ownAnonymous || (myId && c.user_id === myId);
     const item = el('li', { class: 'comment' },
       el('p', { class: 'comment-head' },
-        el('span', { class: 'comment-name', text: c.user_id === null ? '익명' : c.author?.nickname ?? '알 수 없음' }),
+        el('span', { class: 'comment-name', text: c.user_id === null ? (c.anonymous_nickname || '익명') : c.author?.nickname ?? '알 수 없음' }),
         c.user_id && c.user_id === work.author_id ? el('span', { class: 'comment-badge', text: '작가' }) : null,
         el('span', { class: 'comment-time', text: when(c.created_at) })),
       el('p', { class: 'comment-body', text: c.body }),
@@ -120,25 +118,31 @@ function writeBox(work, me, onAdded) {
     return el('p', { class: 'hint' }, '댓글은 로그인하면 쓸 수 있어요. ', el('a', { href: `account.html?next=${next}`, text: '로그인 →' }));
   }
   const input = el('textarea', { rows: 2, maxlength: COMMENT_MAX, placeholder: '감상을 남겨 주세요 (스포일러는 조심!)', 'aria-label': '댓글 쓰기' });
+  const anon = anonymousCommentsAllowed(work) ? anonymousCheckbox(api.anonymousCommentsAvailable) : null;
   const count = el('small', { class: 'hint', text: `0 / ${COMMENT_MAX}` });
   const error = el('p', { class: 'form-error', role: 'alert' });
   const send = el('button', { class: 'line-btn', type: 'submit', text: '등록' });
   input.addEventListener('input', () => { count.textContent = `${input.value.length} / ${COMMENT_MAX}`; });
-  const form = el('form', { class: 'comment-form' }, input, el('div', { class: 'comment-form-row' }, count, send), error);
+  const form = el('form', { class: 'comment-form' }, input, anon?.wrap, el('div', { class: 'comment-form-row' }, count, send), error);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const body = input.value.trim();
-    if (!body) return;
+    if (!body || send.disabled) return;
+    const useAnonymous = Boolean(anon && !anon.wrap.hidden && anon.input.checked);
     send.disabled = true;
+    input.readOnly = true;
+    if (anon) anon.input.disabled = true;
     error.textContent = '';
     try {
-      onAdded(await api.addComment(work.id, body));
+      onAdded(await (useAnonymous ? api.addAnonymousComment(work.id, body) : api.addComment(work.id, body)));
       input.value = '';
       count.textContent = `0 / ${COMMENT_MAX}`;
     } catch (err) {
       error.textContent = err.message;
     }
     send.disabled = false;
+    input.readOnly = false;
+    if (anon) anon.input.disabled = false;
   });
   return form;
 }

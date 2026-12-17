@@ -24,7 +24,7 @@ test('Only a terminal next-work link can show the action above the end card', ()
 test('Anonymous writer mapping is not exposed by the public RPC schema', () => {
   const sql = readFileSync(new URL('../supabase/operations/anonymous-comments-enable.sql', import.meta.url), 'utf8');
   assert.match(sql, /revoke all on table public\.anonymous_comment_senders from public, anon, authenticated/i);
-  assert.match(sql, /returns table\(id bigint, body text, created_at timestamptz\)/i);
-  assert.match(sql, /values \(p_work, null, message\)/i);
+  assert.match(sql, /returns table\(id bigint, body text, created_at timestamptz, anonymous_nickname text\)/i);
+  assert.match(sql, /values \(p_work, null, message, display_name\)/i);
   assert.match(sql, /w\.visibility = 'public'\s+and not w\.blinded and not w\.comments_off/i);
 });
