@@ -19,7 +19,7 @@ import { refreshMessengerCuts } from './blocks/messenger.js?v=held1';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=tx2';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=storyvn1';
+import { DRAWERS } from './blocks/index.js?v=storyvn2';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=tx2';
@@ -27,9 +27,9 @@ import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
-import * as sfx from './sfx.js?v=dv1';
+import * as sfx from './sfx.js?v=vnring1';
 import { knockBeats } from './blocks/narration.js?v=tx2';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=storyvn1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=storyvn2';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=meteor1';
@@ -543,6 +543,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         if (!extra.instant && !settings.sfxMuted && !settings.reduceMotion) {
           sfx.prefetchSceneSounds({ blocks: [{ type: 'highfive' }] });
         }
+      },
+      playStoryVnReject: (event) => {
+        if (extra.instant || destroyed || finished || document.hidden || settings.sfxMuted ||
+            settings.reduceMotion || settings.readAll || !event?.isTrusted) return;
+        awaken(event);
+        sfx.storyVnRejectBeep();
       },
       playDesktopClick: (event) => {
         const allowed = () => !extra.instant && !destroyed && !document.hidden && !settings.sfxMuted && !settings.reduceMotion;

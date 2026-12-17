@@ -9,7 +9,7 @@ import { boardUnits, changeBoardSource, insertBoardBlock } from '../js/editor/wr
 import { openVisualAfterInsert, visualBlockTitle } from '../js/editor/write/visual-blocks.js';
 import { libraryItems, shelfFor } from '../js/editor/write/effect-library.js';
 import { DRAWERS } from '../js/reader/blocks/index.js';
-import { drawStoryVn } from '../js/reader/blocks/story-vn.js?v=1';
+import { drawStoryVn } from '../js/reader/blocks/story-vn.js?v=2';
 
 test('연출 보관함은 빈 씬과 예시를 넣고 곧바로 스토리형 시각 편집을 열 수 있다', () => {
   const item=libraryItems('home','스토리형 블럭').find(i=>i.id==='screen:story-vn');
@@ -61,4 +61,21 @@ test('임의 이미지 주소와 범위 밖 타깃은 렌더 전에 정리한다
   assert.equal(block.scenes[0].posX,10);
   assert.equal(block.scenes[0].bgSrc,'');
   assert.equal(block.scenes[0].choices[0].target,0);
+});
+
+test('착신 씬의 유형·거절 문구·연결 대상은 원문과 준비된 작품에서 유지된다',()=>{
+  const block = normalizeStoryVn({type:'story_vn',scenes:[
+    {type:'ring',speaker:'LINE 02 · 수신 대기',text:'발신자 미상',rejectMsg:'연결을 끊을 수 없습니다.',choices:[{label:'통화 연결',target:1}]},
+    {text:'연결됐다.'},
+  ]});
+  const saved=parseStory(writeStoryVnSource(block));
+  assert.deepEqual(saved.issues,[]);
+  const p=prepareStory(saved.story);
+  assert.deepEqual(p.errors,[]);
+  const scene=p.story.scenes[p.story.start].blocks[0].scenes[0];
+  assert.equal(scene.type,'ring');
+  assert.equal(scene.rejectMsg,'연결을 끊을 수 없습니다.');
+  assert.equal(scene.choices[0].target,1);
+  assert.equal(block.scenes[1].type,undefined);
+  assert.equal(normalizeStoryVn({scenes:[{type:'ring'}]}).scenes[0].rejectMsg,'허가되지 않은 행동입니다.');
 });

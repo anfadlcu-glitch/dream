@@ -2550,3 +2550,24 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-vn-light-glass-rgb: 250 247 240;
 
 }
+
+/* Story VN ring card: intentionally dark in either reader theme. */
+:root {
+  --color-vn-ring-border: #46545b;
+  --color-vn-ring-ink: #f5faf8;
+  --color-vn-ring-top: #253b38;
+  --color-vn-ring-bottom: #11191e;
+  --color-vn-ring-shadow: #0008;
+  --color-vn-ring-icon-border: #54988080;
+  --color-vn-ring-icon-bg: #213d35;
+  --color-vn-ring-icon-ink: #e2fff0;
+  --color-vn-ring-label: #a5cfbf;
+  --color-vn-ring-answer-bg: #a6e6bf;
+  --color-vn-ring-answer-ink: #12261b;
+  --color-vn-ring-answer-border: #b5eac9;
+  --color-vn-ring-reject-bg: #28252a;
+  --color-vn-ring-reject-ink: #ffe7e7;
+  --color-vn-ring-reject-border: #a45e64;
+  --color-vn-ring-focus: #f6fff9;
+  --color-vn-ring-warning: #ffabab;
+}

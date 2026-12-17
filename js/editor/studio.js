@@ -2,7 +2,7 @@
 import { matchClockBefore } from '../engine/matchclock.js';
 import { newGame } from '../engine/player.js?v=storyvn1';
 import { previewBeat } from './preview-effects.js?v=cinema1';
-import { BLOCK_LABELS, sceneLabel } from './model.js?v=storyvn1';
+import { BLOCK_LABELS, sceneLabel } from './model.js?v=storyvn2';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
 export const studioPositionKey = (id) => `editor:studio-position:${id}`;

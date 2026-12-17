@@ -1,5 +1,6 @@
+import { makeStoryVnRing } from '../story-vn-ring.js?v=1';
 import { el } from '../dom.js';
-import { normalizeStoryVn, STUDIO_BG } from '../../engine/story-vn.js?v=1';
+import { normalizeStoryVn, STUDIO_BG } from '../../engine/story-vn.js?v=2';
 import { validateImageAsset } from '../../engine/image-assets.js?v=storyvn1';
 
 export function drawStoryVn(block, ctx) {
@@ -15,6 +16,7 @@ export function drawStoryVn(block, ctx) {
   const dim = el('div', { class:'vn-dim','aria-hidden':'true' });
   const box = el('div', { class:'vn-box'+(c.boxColor==='light'?' vn-light-box':''),
     vars:{'--vn-width':c.width+'%','--vn-opacity':c.opacity/100,'--vn-blur':c.blur+'px'} });
+  let ring = null;
   const speaker = el('p', { class:'vn-speaker' });
   const content = el('p', { class:'vn-text' });
   const choices = el('div', { class:'vn-options' });
@@ -29,6 +31,7 @@ export function drawStoryVn(block, ctx) {
     finish.hidden = true;
     light.classList.remove('vn-flicker');
     choices.replaceChildren();
+    ring?.setInactive();
     ctx.onChoose(0,{storyVnScene:index});
   }
   finish.addEventListener('click',complete);
@@ -45,12 +48,31 @@ export function drawStoryVn(block, ctx) {
     light.style.opacity = s.light.on ? '1' : '0';
     light.classList.toggle('vn-flicker', s.light.on && s.light.flicker && !ended && !ctx.reduceMotion);
     dim.style.opacity = String(c.dim/100);
+    box.hidden = s.type === 'ring';
+    ring?.node.remove();
+    ring = null;
+    counter.textContent = `S${index+1} / S${scenes.length}`;
+    if (box.hidden) {
+      ring = makeStoryVnRing(s,{
+        text:safeText, active:!ended, reduceMotion:ctx.reduceMotion,
+        onConnect:target => {
+          if (ended || ticket!==generation) return;
+          index = target;
+          paint(true);
+        },
+        onReject:event => {
+          if (!ended && ticket===generation) ctx.playStoryVnReject?.(event);
+        },
+      });
+      frame.append(ring.node);
+      if (moveFocus) ring.focus();
+      return;
+    }
     speaker.textContent = safeText(s.speaker);
     speaker.hidden = !s.speaker;
     content.textContent = safeText(s.text);
     content.hidden = !s.text;
     content.classList.toggle('vn-italic', s.italicAll);
-    counter.textContent = `S${index+1} / S${scenes.length}`;
     choices.replaceChildren(...(ended ? [] : s.choices.map((opt,i) => el('button', {
       type:'button',text:safeText(opt.label.trim() || `선택지 ${i+1}`),onclick:event=>{
         event.stopPropagation();
@@ -86,6 +108,6 @@ export function drawStoryVn(block, ctx) {
     ro.observe(box);
     ctx.onDispose?.(()=>ro.disconnect());
   }
-  ctx.onDispose?.(()=>{ended=true;});
+  ctx.onDispose?.(()=>{ended=true;ring?.setInactive();});
   return 1;
 }

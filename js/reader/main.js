@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=storyvn1';
+import { prepareStory, evidenceList } from '../engine/story.js?v=storyvn2';
 import { newGame } from '../engine/player.js?v=storyvn1';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=tx2';
 import { notebookEntries } from './notebook.js';
@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { openBoard } from './board.js?v=tx2';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=storyvn1';
+import { createReader } from './renderer.js?v=storyvn2';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';
@@ -36,7 +36,7 @@ import { endingExtras, safeLinks } from '../platform/ending-extras.js';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
-import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=dv1';
+import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=vnring1';
 import { recordRecent } from '../platform/recent.js';
 import { publishedSeries, isPublishedSequel, publishedEpisodeUrl, getPublicEpisodeInfo } from '../platform/published-series.js';
 import { isNextWorkLink } from './blocks/link.js?v=anoncomment1';

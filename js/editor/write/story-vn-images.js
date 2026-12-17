@@ -1,5 +1,5 @@
 import { encodeWriterImage, newImageId, putImageAsset } from './image-assets.js?v=album1';
-import { STUDIO_BG, STORY_VN_LIMITS } from '../../engine/story-vn.js?v=1';
+import { STUDIO_BG, STORY_VN_LIMITS } from '../../engine/story-vn.js?v=2';
 
 export function storyVnImageOptions(getAssets, setAssets) {
   return {
