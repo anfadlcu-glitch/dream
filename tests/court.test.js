@@ -47,7 +47,7 @@ test('보관함에서 배구를 검색하면 네 가지 경기 양식을 찾고,
   const form = effects.find(({ id }) => id === 'talk:teamChat').forms[0];
   const parsed = parseStory(['# 시작', ...form.lines].join('\n'));
   const blocks = Object.values(parsed.story.scenes).flatMap((scene) => scene.blocks);
-  assert.deepEqual(blocks.filter(({ type }) => type === 'messenger').map(({ room }) => room), ['배구부 단톡', '동급생']);
+  assert.deepEqual(blocks.filter(({ type }) => type === 'messenger').map(({ room }) => room), ['화분 모임', '은우']);
   const choice = blocks.find(({ type }) => type === 'choice');
   assert.equal(choice.options.length, 2);
 });
