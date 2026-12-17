@@ -2,7 +2,7 @@ import { drawDocumentSheet } from './document-sheet.js?v=reservation1';
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
 import { drawNarration } from './narration.js?v=tx2';
 import { drawEcho } from './echo.js';
-import { drawLink } from './link.js?v=tx2';
+import { drawLink } from './link.js?v=anoncomment1';
 import { drawDesktop } from './desktop.js?v=tx2';
 import { drawDeposit } from './deposit.js?v=p3i';
 import { drawCompare } from './compare.js?v=p3i';

@@ -408,6 +408,26 @@ export async function deleteComment(id) {
   check(await need().from('comments').delete().eq('id', id));
 }
 
+let anonymousCommentProbe;
+export function anonymousCommentsAvailable() {
+  return anonymousCommentProbe ??= Promise.resolve().then(async () => {
+    const { data, error } = await need().rpc('dream_anonymous_comments_available');
+    return !error && data === true;
+  }).catch(() => false);
+}
+export async function addAnonymousComment(workId, body) {
+  const row = check(await need().rpc('dream_add_anonymous_comment', { p_work: workId, p_body: body }).single());
+  return { ...row, user_id: null };
+}
+export async function myAnonymousComments(workId) {
+  return check(await need().rpc('dream_my_anonymous_comments', { p_work: workId })) ?? [];
+}
+export async function deleteMyAnonymousComment(id) {
+  if (!check(await need().rpc('dream_delete_my_anonymous_comment', { p_comment: id }))) {
+    throw new Error('댓글을 지우지 못했어요.');
+  }
+}
+
 export const AUTHOR_FEEDBACK_PAGE = 16;
 
 /** Comment inbox for the signed-in author. The ownership filter is part of the DB query. */

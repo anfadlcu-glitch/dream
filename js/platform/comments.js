@@ -7,7 +7,8 @@
  */
 import { pageHere } from './validate.js';
 import { el, confirmButton } from '../reader/dom.js';
-import * as api from './api.js';
+import * as api from './api.js?v=anoncomment1';
+import { anonymousCommentAction } from './anonymous-comments.js?v=anoncomment1';
 
 export const COMMENT_MAX = 500;
 
@@ -33,6 +34,7 @@ export function commentSection(work, me, onCount = () => {}) {
   const more = el('button', { class: 'line-btn wide', type: 'button', text: '댓글 더 보기', hidden: true });
   const section = el('section', { class: 'comments', id: 'comments', 'aria-label': '댓글' }, heading);
   let page = 0;
+  const mineAnonymous = new Set();
   let total = Number(work.comments ?? 0);
   const setTotal = (n) => {
     total = Math.max(0, n);
@@ -49,20 +51,25 @@ export function commentSection(work, me, onCount = () => {}) {
     if (!isAuthor) return section;
     section.append(el('p', { class: 'hint', text: '(작가인 나에게만 지난 댓글이 보여요)' }));
   } else {
-    section.append(writeBox(work, me, (c) => {
+    const added = (c) => {
+      if (c.user_id === null) mineAnonymous.add(String(c.id));
       list.prepend(row(c));
       status.textContent = '';
       setTotal(total + 1);
       onCount(1);
-    }));
+    };
+    section.append(writeBox(work, me, added));
+    const anonymous = anonymousCommentAction({ work, me: () => me, onAdded: added });
+    if (anonymous) section.append(anonymous);
   }
 
   function row(c) {
-    const mine = myId && c.user_id === myId;
+    const ownAnonymous = c.user_id === null && mineAnonymous.has(String(c.id));
+    const mine = ownAnonymous || (myId && c.user_id === myId);
     const item = el('li', { class: 'comment' },
       el('p', { class: 'comment-head' },
-        el('span', { class: 'comment-name', text: c.author?.nickname ?? '알 수 없음' }),
-        c.user_id === work.author_id ? el('span', { class: 'comment-badge', text: '작가' }) : null,
+        el('span', { class: 'comment-name', text: c.user_id === null ? '익명' : c.author?.nickname ?? '알 수 없음' }),
+        c.user_id && c.user_id === work.author_id ? el('span', { class: 'comment-badge', text: '작가' }) : null,
         el('span', { class: 'comment-time', text: when(c.created_at) })),
       el('p', { class: 'comment-body', text: c.body }),
     );
@@ -71,7 +78,8 @@ export function commentSection(work, me, onCount = () => {}) {
         label: '지우기', confirmLabel: '한 번 더 누르면 지워요', className: 'comment-del',
         onConfirm: async () => {
           try {
-            await api.deleteComment(c.id);
+            if (ownAnonymous) await api.deleteMyAnonymousComment(c.id);
+            else await api.deleteComment(c.id);
             item.remove();
             setTotal(total - 1);
             onCount(-1);
@@ -98,7 +106,11 @@ export function commentSection(work, me, onCount = () => {}) {
   }
   more.addEventListener('click', load);
   section.append(list, status, more);
-  load();
+  const own = myId && !work.comments_off ? api.myAnonymousComments(work.id).catch(() => []) : [];
+  Promise.resolve(own).then(ids => {
+    for (const row of ids) mineAnonymous.add(String(row.id));
+    load();
+  });
   return section;
 }
 
