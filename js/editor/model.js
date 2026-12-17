@@ -1,3 +1,4 @@
+import { defaultStoryVn } from '../engine/story-vn.js?v=1';
 import { defaultDocumentSheet } from '../engine/document-sheet.js?v=menu1';
 import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
 /**
@@ -8,7 +9,7 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=menu1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=storyvn1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';
@@ -68,6 +69,7 @@ export const BLOCK_LABELS = {
   guild: { icon: '#', label: '서버 채팅' },
   poster: { icon: '📄', label: '안내문·벽보' },
   paperboard: { icon: '📌', label: '3D 종이' },
+  story_vn: { icon: '🎞️', label: '스토리형 블럭' },
   document_sheet: { icon: '📄', label: '서류' },
   passport: { icon: '🛂', label: '여권 도장' },
   twitter_x: { icon: '@', label: 'X 타임라인' },
@@ -285,6 +287,7 @@ export function newBlock(type, story) {
     // 화면 블록: 내용은 글쓰기 에디터의 「추가 도구」에서 고쳐요
     case 'board': return { type, style: 'anon', title: '', body: '', pages: [{ comments: [{ name: '익명1', text: '' }] }] };
     case 'postit': return { type, notes: [{ color: 'yellow', text: '' }] };
+    case 'story_vn': return defaultStoryVn();
     case 'document_sheet': return defaultDocumentSheet();
     case 'passport': return defaultPassport();
     case 'twitter_x': return Object.assign(defaultTwitterX(), { tweets: [Object.assign(defaultTweet(1), { text: '' })] });

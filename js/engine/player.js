@@ -25,7 +25,7 @@ import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=tx2';
+import { PLACE_MOODS } from './story.js?v=storyvn1';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
 
@@ -135,7 +135,7 @@ export function step(story, game) {
 }
 
 /** 독자가 골라야 넘어가는 블록: 선택지, 전화(받기/거절), 정답 입력(맞음/틀림) */
-export const PAUSING_BLOCKS = ['choice', 'call', 'discord_voice', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'desktop', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', 'deposit', ...SPORT_BLOCKS];
+export const PAUSING_BLOCKS = ['choice', 'call', 'discord_voice', 'story_vn', 'input', 'investigate', 'dice', 'qte', 'random', 'phone', 'desktop', 'note', 'crumple', 'ink', 'deduce', 'redact', 'tune', 'flashlight', 'jigsaw', 'breath', 'clock', 'compare', 'tactile', 'receiptWait', 'managerNote', 'scoreboard', 'courtTaping', 'vaultPuzzle', 'journal', 'teary', 'album', 'deposit', ...SPORT_BLOCKS];
 
 /** 스토리: 투표가 있으면 투표(=선택지)를 고를 때까지 멈춤 */
 const storyPoll = (block) => ((block?.type === 'story' || block?.type === 'live') && Array.isArray(block.poll?.options) && block.poll.options.length ? block.poll.options : null);
@@ -192,6 +192,7 @@ function baseOptions(block) {
   }
   if (block?.type === 'choice' || block?.type === 'random') return Array.isArray(block.options) ? block.options : [];
   if (block?.type === 'story' || block?.type === 'live') return storyPoll(block) ?? [];
+  if (block?.type === 'story_vn') return [{ text: '본문 이어 읽기' }];
   if (block?.type === 'discord_voice') return [{ text: '통화 나가기' }];
   if (block?.type === 'call') {
     const options = [{ text: '받기', effects: block.accept?.effects }];
@@ -394,6 +395,7 @@ export function choose(story, game, blockIndex, optionIndex, extra = {}) {
 
   let items = game.items;
   const entry = { index: blockIndex, option: optionIndex };
+  if (block.type === 'story_vn' && Number.isInteger(extra.storyVnScene) && block.scenes?.[extra.storyVnScene]) entry.storyVnScene = extra.storyVnScene;
   if ((block.type === 'phone' && !option.phoneLimit) || block.type === 'desktop') {
     const apps = memoryHolders(block);
     const opened = Array.isArray(extra.opened) ? extra.opened.filter((i) => Number.isInteger(i) && apps[i]) : apps.map((_, i) => i);

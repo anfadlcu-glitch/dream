@@ -1,7 +1,7 @@
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
-import { visualBlockTitle } from './visual-blocks.js?v=commerce1';
+import { visualBlockTitle } from './visual-blocks.js?v=storyvn1';
 
 function tool(label, icon, run, disabled) {
   return el('button', {
@@ -13,6 +13,7 @@ function tool(label, icon, run, disabled) {
 export function boardSummary(u, story) {
   const b = u.block;
   if (!b) return u.raw;
+  if (b.type === 'story_vn') return [`씬 ${b.scenes?.length ?? 0}개`, b.scenes?.[0]?.speaker || b.scenes?.[0]?.text].filter(Boolean).join(' · ');
   if (b.type === 'messenger') {
     const messages = b.messages?.filter((m) => typeof m.text === 'string' && m.text.trim()).length ?? 0;
     return [b.room || '이름 없는 채팅창', `메시지 ${messages}개`].join(' · ');

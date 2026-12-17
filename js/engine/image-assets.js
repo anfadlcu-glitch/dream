@@ -31,6 +31,7 @@ export function usedImageIds(story) {
   for (const scene of Object.values(story?.scenes ?? {})) {
     for (const b of Array.isArray(scene?.blocks) ? scene.blocks : []) {
       const refs = b?.type === 'imageScene' ? [b.asset]
+        : b?.type === 'story_vn' && Array.isArray(b.scenes) ? b.scenes.map(v => v?.bgSrc)
         : b?.type === 'compare' ? [b.beforeImage,b.afterImage]
           : b?.type === 'album' && Array.isArray(b.photos) ? b.photos.map((photo) => photo?.asset)
             // 가상 컴퓨터 공문서의 "그림: img-…" 줄

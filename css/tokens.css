@@ -2526,3 +2526,27 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --doc-hotel-accent: #395a50;
   --doc-hotel-band: #eaf1ed;
 }
+
+:root {
+  /* 스토리형 블럭 무대 */
+  --color-vn-light-border: #11182748;
+  --color-vn-shadow: #05080f42;
+  --color-vn-frame-border: #384458;
+  --color-vn-frame-top: #334252;
+  --color-vn-frame-bottom: #0b0e14;
+  --color-vn-ink: #f8fafc;
+  --color-vn-btn: #151a24;
+  --color-vn-btn-border: #a77a2d;
+  --color-vn-focus: #fbbf24;
+  --color-vn-speaker: #fde68a;
+  --color-vn-light-speaker: #78350f;
+  --color-vn-light-ink: #111827;
+  --color-vn-light-btn: #fff8e6;
+  --color-vn-light-btn-ink: #20180e;
+  --color-vn-light-btn-border: #ae7a2b;
+  --color-vn-glass-border: #fff3;
+  --color-vn-scrim: #000;
+  --color-vn-glass-rgb: 10 12 16;
+  --color-vn-light-glass-rgb: 250 247 240;
+
+}

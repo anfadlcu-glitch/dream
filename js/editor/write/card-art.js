@@ -13,6 +13,7 @@ const KAKAO = '#fee500', COURT = '#f3e7d3';
 
 /** @type {Record<string, [string, string, string?, string?, string?]>} */
 const ART = {
+  'screen:story-vn': ['o', '내가 고른 장면', NIGHT, '#fbbf24'],
   'paper:ticket': ['d', '', PAPER],
   'device:walkie': ['d', '', '#e7e7dc'],
   // ── 화면 효과 (빛) ──

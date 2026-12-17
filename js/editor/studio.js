@@ -1,8 +1,8 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
 import { matchClockBefore } from '../engine/matchclock.js';
-import { newGame } from '../engine/player.js?v=tx2';
+import { newGame } from '../engine/player.js?v=storyvn1';
 import { previewBeat } from './preview-effects.js?v=cinema1';
-import { BLOCK_LABELS, sceneLabel } from './model.js?v=tx2';
+import { BLOCK_LABELS, sceneLabel } from './model.js?v=storyvn1';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
 export const studioPositionKey = (id) => `editor:studio-position:${id}`;
@@ -53,11 +53,13 @@ export function blockSummary(block, story) {
   if (block.type === 'call') excerpt = story.characters[block.from]?.name || block.from || '';
   if (block.type === 'market') excerpt = [block.item?.name, block.item?.price].filter(Boolean).join(' · ');
   if (block.type === 'dm' || block.type === 'story') excerpt = block.account ? `@${block.account}` : '';
+  if (block.type === 'story_vn') excerpt = [block.scenes?.[0]?.speaker, block.scenes?.[0]?.text].filter(Boolean).join(' · ');
   if (block.type === 'delivery') excerpt = block.store || '';
   if (block.type === 'guild') excerpt = [block.server, block.channel && `#${block.channel}`].filter(Boolean).join(' · ');
   if (block.type === 'live') excerpt = [block.channel, block.title].filter(Boolean).join(' · ');
   if ((block.type === 'market' || block.type === 'dm') && !excerpt) excerpt = block.messages?.find((m) => m.text)?.text ?? '';
   const details = [];
+  if (block.type === 'story_vn') details.push(`씬 ${block.scenes?.length ?? 0}개`);
   if (block.type === 'choice' || block.type === 'random') details.push(`${block.options?.length ?? 0}갈래`);
   if (['messenger', 'market', 'dm'].includes(block.type)) details.push(`말풍선 ${block.messages?.length ?? 0}개`);
   if (block.type === 'goto' && !excerpt) details.push('연결 없음');

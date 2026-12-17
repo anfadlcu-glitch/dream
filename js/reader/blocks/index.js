@@ -1,3 +1,4 @@
+import { drawStoryVn } from './story-vn.js?v=1';
 import { drawDocumentSheet } from './document-sheet.js?v=reservation1';
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
 import { drawNarration } from './narration.js?v=tx2';
@@ -158,6 +159,7 @@ export const DRAWERS = {
   market: drawMarket,
   dm: drawDm,
   story: drawStory,
+  story_vn: drawStoryVn,
   delivery: drawDelivery,
   live: drawLive,
   guild: drawGuild,
