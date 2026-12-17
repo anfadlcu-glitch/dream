@@ -1,4 +1,4 @@
-import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=reservation1';
+import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=emptydoc1';
 import { writeDocumentSheetSource } from '../../engine/document-sheet.js?v=reservation1';
 import { mountDiscordVoiceEditor } from '../views/discord-voice.js?v=cv2';
 import { writeDiscordVoiceSource } from '../../engine/discord-voice.js?v=cv2';
@@ -48,7 +48,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=reservation1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=sheet1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=emptydoc1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -1219,6 +1219,9 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
           return wrapScreenLine(text, start, end, item.cinematic, tail ? ` ${tail}` : '');
         }
         if (item.sceneMode && editBlock) return insertBoardBlock(text, editBlock.start, lines.join('\n'));
+        if (item.id === 'paper:document_sheet' && !refs.raw?.open) {
+          return insertBoardBlock(text, insertAt ?? editBlock?.end ?? boardInsertionPoint(), lines.join('\n'));
+        }
         if (insertAt !== null || editBlock) return insertBoardBlock(text, insertAt ?? editBlock.end, lines.join('\n'));
         return insertScreenTemplate(text, start, lines);
       };
@@ -1226,6 +1229,10 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
       if (next.text === range.original) return toast('이미 적용되어 있거나 이 줄에는 넣을 수 없어요.');
       if (!applyBoardEdit(next)) return;
       storage.set(recentKey, [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
+      if (item.id === 'paper:document_sheet' && !refs.raw?.open) {
+        const doc = refs.boardUnits?.find(unit => unit.start === next.begin && unit.type === 'document_sheet');
+        if (doc && !doc.blocked) return openBoardDetail(doc);
+      }
       toast(`${item.label} 연출을 넣었어요.`);
     },
   });
