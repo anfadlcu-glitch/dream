@@ -1,4 +1,5 @@
 const TITLES = {
+  market: '중고거래 보며 고치기', delivery: '배달 주문 보며 고치기',
   live: '방송 보며 고치기', board: '게시판 보며 고치기',
   messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기',
   discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오',
@@ -14,7 +15,7 @@ export function visualBlockTitle(unit) {
 
 const OPEN_AFTER_INSERT = new Set([
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
-  'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
+  'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
   'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡',
 ]);
 
