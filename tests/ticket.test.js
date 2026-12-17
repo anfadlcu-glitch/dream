@@ -43,3 +43,19 @@ test('왼쪽·오른쪽 색을 독립적으로 확인하고 배경 대비에 맞
   assert.deepEqual(ticketRowsFromEditor('일시: 21:30\n좌석: B 07'), [{ label:'일시',value:'21:30' },{ label:'좌석',value:'B 07' }]);
   assert.ok(parseStory('# 시작\n[티켓]\n왼쪽색: invalid').issues.some(x=>x.severity==='error'));
 });
+
+test('여행 예약 TXT은 일반 티켓과 구분되고 뒤의 지문은 보존한다', () => {
+  const source = '# 시작\n[여행 예약: 귀국 항공권]\n  귀국편: 도쿄 → 한국\n  숙박: 도쿄 호텔\n  숙박 기간: 일주일\n\n다음 문단.';
+  const p = parseStory(source);
+  assert.deepEqual(p.issues, []);
+  const { story, errors } = prepareStory(p.story);
+  assert.deepEqual(errors, []);
+  const [travel, next] = story.scenes[story.start].blocks;
+  assert.deepEqual(travel, { type: 'receipt', style: 'travel', title: '귀국 항공권', rows: [
+    { label: '귀국편', value: '도쿄 → 한국' },
+    { label: '숙박', value: '도쿄 호텔' },
+    { label: '숙박 기간', value: '일주일' },
+  ] });
+  assert.equal(boardUnits(p, source).find(x => x.type === 'receipt').label, '여행 예약');
+  assert.equal(next.text, '다음 문단.');
+});

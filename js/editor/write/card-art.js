@@ -14,6 +14,7 @@ const KAKAO = '#fee500', COURT = '#f3e7d3';
 /** @type {Record<string, [string, string, string?, string?, string?]>} */
 const ART = {
   'paper:ticket': ['d', '', PAPER],
+  'paper:travel': ['p', '✈', LEAF, '항공권 → 호텔'],
   'device:walkie': ['d', '', '#e7e7dc'],
   // ── 화면 효과 (빛) ──
   'screen:scene-dark': ['t', 'plain', NIGHT, '#e9e0d5', '불이 꺼졌다.'],

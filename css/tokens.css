@@ -2517,3 +2517,17 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --doc-cover-gold: #ba9a7d;
   --doc-cover-ink: #fbefe0;
 }
+
+/* 여행 예약 소품: 밝은 종이색은 독자 테마와 무관하게 유지. */
+:root {
+  --color-travel-border: #a49986;
+  --color-travel-hotel: #e0e9e4;
+  --color-travel-hotel-border: #899e95;
+  --color-travel-hotel-ink: #223b33;
+  --color-travel-paper: #faf3e5;
+  --color-travel-ink: #33282a;
+  --color-travel-shadow: #2d252442;
+  --color-travel-seam: #715354;
+  --color-travel-stub: #733c4a;
+  --color-travel-stub-ink: #faebd7;
+}

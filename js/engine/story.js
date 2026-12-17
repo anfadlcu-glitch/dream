@@ -166,7 +166,7 @@ const BAD_VAR_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 /** 사진 모양: 폴라로이드 / 필름 */
 export const PHOTO_STYLES = ['polaroid', 'film'];
 /** 영수증 모양: 영수증 / 티켓 */
-export const RECEIPT_STYLES = ['receipt', 'ticket'];
+export const RECEIPT_STYLES = ['receipt', 'ticket', 'travel'];
 /** 작품 장르: 에디터의 '블록 추가' 메뉴에 장르에 맞는 블록이 먼저 떠요 */
 export const GENRES = ['free', 'romance', 'thriller', 'horror', 'fantasy', 'daily'];
 /** 수집 블록 종류: 단서 / 아이템 / 추억 / 업적 */
