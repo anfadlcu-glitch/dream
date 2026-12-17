@@ -320,6 +320,7 @@ function startPreview(options = {}, activation, mute) {
   const settings = previewSettings(saved, window.matchMedia('(prefers-reduced-motion: reduce)').matches, mute);
   const restart = (event) => startPreview(options, event, settings.sfxMuted);
   previewReader = createReader({
+    persistDocumentDate: false,
     story, names: resolveNames(story, {}), game, settings,
     onMenu: () => openSheet('미리보기 메뉴', (closeSheet) => [
       el('button', { class: 'btn', type: 'button', text: '같은 위치·조건으로 다시', onclick: (event) => { closeSheet(); restart(event); } }),
