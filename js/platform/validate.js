@@ -3,10 +3,10 @@
  * 데이터베이스(schema.sql)의 규칙과 똑같이 맞춰서, 서버에 보내기 전에 미리 알려 줘요.
  */
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
-import { storyChars, storyHook } from '../engine/summary.js?v=sheet1';
+import { storyChars, storyHook } from '../engine/summary.js?v=storyvn1';
 import { plainEpisodes } from '../engine/plain-prose.js?v=proseserial1';
 import { withInstallmentMode } from '../engine/series.js?v=proseserial1';
-import { normalizeStoryImages } from '../engine/image-assets.js';
+import { normalizeStoryImages } from '../engine/image-assets.js?v=storyvn1';
 import { normalizeReadingMode } from '../reader/mode.js?v=reading1';
 
 /** @returns 문제 설명 또는 null(괜찮음) */
@@ -36,7 +36,7 @@ export function validateCoverFile(file) {
 /** 선택지나 장면 이동이 있으면 인터랙티브, 아니면 일반 글로 추천 */
 export function suggestFormat(story) {
   for (const scene of Object.values(story.scenes ?? {})) {
-    for (const b of scene.blocks ?? []) if (['choice','goto','compare','tactile','receiptWait'].includes(b.type) || (b.type === 'imageScene' && b.style !== 'plain')) return 'interactive';
+    for (const b of scene.blocks ?? []) if (['choice','goto','compare','tactile','receiptWait','story_vn'].includes(b.type) || (b.type === 'imageScene' && b.style !== 'plain')) return 'interactive';
   }
   return 'general';
 }

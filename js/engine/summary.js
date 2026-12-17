@@ -39,6 +39,14 @@ export function sceneChars(scene) {
       for (const item of node) visit(item, depth + 1);
       return;
     }
+    if (node.type === 'story_vn' && Array.isArray(node.scenes)) {
+      for (const scene of node.scenes) {
+        for (const chunk of [scene?.speaker,scene?.text,...(Array.isArray(scene?.choices) ? scene.choices.map(c=>c?.label) : [])]) {
+          if (typeof chunk === 'string') n += chunk.replace(/\{[^{}]*\}/g, '이름').length;
+        }
+      }
+      return;
+    }
     if (node.type === 'document_sheet') {
       const fields = [node.title, node.issuer, node.tag, node.subtitle, node.left, node.right, node.body, node.total, node.note];
       if (node.visible === true) {

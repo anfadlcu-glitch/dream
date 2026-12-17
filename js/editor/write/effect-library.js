@@ -1,3 +1,4 @@
+import { defaultStoryVn, storyVnDemo, writeStoryVnSource } from '../../engine/story-vn.js?v=1';
 import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=gentlecopy1';
 import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js';
 import { enablePreviewScroll, previewDragControl } from './preview-scroll.js?v=2';
@@ -13,7 +14,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
-import { cardArt } from './card-art.js?v=gentlecopy1';
+import { cardArt } from './card-art.js?v=storyvn1';
 import { withPreviewCopy } from './preview-copy.js';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
@@ -66,6 +67,10 @@ const PHONE_HANDOFF_EXAMPLE = [...PHONE_ARRIVAL_EXAMPLE, '', '[카톡: 이준]',
 const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', layer: '그 순간, 눈앞이 번쩍였다.', stage: '발밑이 크게 흔들렸다.' };
 
 export const EFFECTS = [
+  { id: 'screen:story-vn', category: 'screen', label: '스토리형 블럭', fresh: true,
+    desc: '배경 위에서 선택지를 눌러 다른 씬으로 넘어가는 미니 비주얼 노벨',
+    forms: [{ label: '빈 스토리 블럭', lines: writeStoryVnSource(defaultStoryVn()).split('\n') },
+      { label: '예시 씬 3개', lines: writeStoryVnSource(storyVnDemo()).split('\n') }] },
   { id: 'paper:ticket', category: 'paper', label: '티켓', desc: '종이 승차권이나 입장권. 왼쪽과 오른쪽의 색을 따로 골라요.',
     forms: [{ label: '예시 넣기', lines: TICKET_EXAMPLE }] },
   { id: 'screen:cabinet-dark', category: 'screen', label: '캐비닛 · 손전등',

@@ -1,3 +1,4 @@
+import { defaultStoryVn, readStoryVnLine, normalizeStoryVn } from '../engine/story-vn.js?v=1';
 import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
 // @ts-check
 import { normalizeDiscordVoice, VOICE_LIMITS } from '../engine/discord-voice.js?v=cv2';
@@ -140,7 +141,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=menu1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=storyvn1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -153,11 +154,11 @@ import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options
 import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js?v=meteor1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
-import { IMAGE_ID } from '../engine/image-assets.js';
+import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=tx2';
+import { hashAnswer } from '../engine/player.js?v=storyvn1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -267,7 +268,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard', 서류: 'document_sheet', 여권도장: 'passport', 여권: 'passport', 입국심사: 'passport', 입국도장: 'passport', X: 'twitter_x', X타임라인: 'twitter_x', 엑스: 'twitter_x', 트위터: 'twitter_x' };
+export const SCREEN_WORDS = { 스토리형블럭: 'story_vn', 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard', 서류: 'document_sheet', 여권도장: 'passport', 여권: 'passport', 입국심사: 'passport', 입국도장: 'passport', X: 'twitter_x', X타임라인: 'twitter_x', 엑스: 'twitter_x', 트위터: 'twitter_x' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1467,7 +1468,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(서류|티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드|여권\s*도장|여권|입국\s*심사|입국\s*도장|X\s*타임라인|X|엑스|트위터)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(서류|티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리형\s*블럭|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드|여권\s*도장|여권|입국\s*심사|입국\s*도장|X\s*타임라인|X|엑스|트위터)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -2055,6 +2056,11 @@ export function parseStory(source, options = {}) {
       push(block, cond);
       return { kind, block, line, tx: { field: null, tweet: null } };
     }
+    if (kind === 'story_vn') {
+      block = { ...defaultStoryVn(), scenes: [] };
+      push(block, cond);
+      return { kind, block, line };
+    }
     if (kind === 'document_sheet') {
       block = { ...defaultDocumentSheet(), title: arg, rows: [] };
       push(block, cond);
@@ -2599,6 +2605,11 @@ export function parseStory(source, options = {}) {
       else if (screen.tx.field === 'text' && screen.tx.tweet.text.length > X_LIMITS.text) warn(line, `트윗 본문은 ${X_LIMITS.text}자까지만 보여요.`);
       return;
     }
+    if (block.type === 'story_vn') {
+      const bad = readStoryVnLine(block, t);
+      if (bad) fail(line, bad);
+      return;
+    }
     if (block.type === 'document_sheet') {
       const bad = readDocumentSheetLine(block, t);
       if (bad) warn(line, bad);
@@ -3050,6 +3061,11 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (screen.kind === 'deduce') return finishDeduce();
+    if (screen.kind === 'story_vn') {
+      normalizeStoryVn(block);
+      chars += block.scenes.reduce((n, s) => n + s.speaker.length + s.text.length + s.choices.reduce((sum, choice) => sum + choice.label.length, 0), 0);
+      return;
+    }
     if (screen.kind === 'document_sheet') { normalizeDocumentSheet(block); return; }
     if (screen.kind === 'passport') return;
     if (screen.kind === 'twitter_x') {

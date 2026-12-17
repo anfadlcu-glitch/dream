@@ -1,3 +1,6 @@
+import { writeStoryVnSource } from '../../engine/story-vn.js?v=1';
+import { mountStoryVnEditor } from './story-vn-editor.js?v=1';
+import { storyVnImageOptions } from './story-vn-images.js?v=1';
 import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=emptydoc1';
 import { writeDocumentSheetSource } from '../../engine/document-sheet.js?v=reservation1';
 import { mountDiscordVoiceEditor } from '../views/discord-voice.js?v=cv2';
@@ -23,32 +26,32 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=reservation1';
+import { prepareStory } from '../../engine/story.js?v=storyvn1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=tx2';
+import { newGame } from '../../engine/player.js?v=storyvn1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=reservation1';
+import { createReader } from '../../reader/renderer.js?v=storyvn1';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=held1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=reservation1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=storyvn1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=menu1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=reservation2';
-import { studioEditKey } from '../studio.js?v=tx2';
+import { randomWorkId } from '../model.js?v=storyvn1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=storyvn1';
+import { studioEditKey } from '../studio.js?v=storyvn1';
 import { infoView } from '../views/info.js?v=tx2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=sheet1';
+import { publishView } from '../views/publish.js?v=storyvn1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=reservation1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=gentlecopy1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=storyvn1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=storyvn1';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -62,9 +65,9 @@ import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } f
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=tx2';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=menu1';
-import { drawBoard } from './block-board-view.js?v=commerce1';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=commerce1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=storyvn1';
+import { drawBoard } from './block-board-view.js?v=storyvn1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=storyvn1';
 import { commerceVisualFields } from './commerce-visual.js?v=1';
 import { notificationVisualFields } from './notification-visual.js';
 import { liveVisualFields } from './live-visual.js?v=visualedit1';
@@ -901,6 +904,7 @@ function openBoardDetail(unit) {
   openSheet(visualTitle || `${unit.label} 수정`, (close) => {
     let value = () => raw.value;
     let fields = [field('블록 내용', raw)];
+    let storyVnAssets = null, storyVnController = null;
     const chatUi = unit.type === 'messenger' && !unit.blocked ? chatBlockFields(unit, field, button) : null;
     if (chatUi) {
       value = chatUi.value;
@@ -916,6 +920,20 @@ function openBoardDetail(unit) {
       : unit.type === 'passport' && !unit.blocked ? passportVisualFields(unit.raw)
       : unit.type === 'twitter_x' && !unit.blocked ? xVisualFields(unit.raw)
       : callVisual ? callVisualFields(unit.raw) : null;
+    if (unit.type === 'story_vn' && !unit.blocked) {
+      const stage = el('div');
+      let edited = null;
+      storyVnAssets = state.doc.assets ?? {};
+      storyVnController = mountStoryVnEditor(stage, unit.block, next => { edited = next; },
+        storyVnImageOptions(() => storyVnAssets, next => { storyVnAssets = next; }));
+      fields = [stage];
+      value = () => {
+        if (!edited) return unit.raw;
+        const prefix = unit.raw.split(/\r?\n/,1)[0].match(/^(.*?)\[스토리형\s*블럭\]/)?.[1] ?? '';
+        const nl = unit.raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
+        return prefix + writeStoryVnSource(edited).replaceAll('\n',nl);
+      };
+    }
     if (unit.type === 'document_sheet' && !unit.blocked) {
       const node = el('div');
       const edited = structuredClone(unit.block);
@@ -949,8 +967,12 @@ function openBoardDetail(unit) {
       if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
       const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);
       if (!next) { warnHere('원고에 새 문법 오류가 생겨요. 바뀐 내용을 확인해 주세요.'); return null; }
+      storyVnController?.destroy();
       close();
-      if (next.text !== original) applyBoardEdit({ ...next, begin: unit.start }, keep ? null : '블록을 수정했어요.');
+      if (next.text !== original) {
+        if (storyVnAssets) state.doc.assets = storyVnAssets;
+        applyBoardEdit({ ...next, begin: unit.start }, keep ? null : '블록을 수정했어요.');
+      }
       return refs.boardUnits?.find((u) => u.start === unit.start) ?? unit;
     };
     const append = (category) => {
@@ -1135,7 +1157,7 @@ function chatBlockFields(unit, field, button) {
 function showLibraryPreview(item, screen, event, settings, line = '') {
   const plain = line.replace(/^(?:\s*\[[^\]]+\]\s*)+/, '').trim();
   let rows = settings?.()?.rows ?? item.forms?.[0]?.lines ?? [];
-  if (item.id === 'device:tapscore') rows = item.forms?.[1]?.lines ?? rows;
+  if (['device:tapscore', 'screen:story-vn'].includes(item.id)) rows = item.forms?.[1]?.lines ?? rows;
   if (item.id === 'fx:blackout') {
     const { hold, timing, color } = settings?.() ?? {};
     const tag = blackoutTagFor(hold ?? 420, color);

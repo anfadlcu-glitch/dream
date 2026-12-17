@@ -1,10 +1,11 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=menu1';
+import { parseStory } from '../parser.js?v=storyvn1';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
   managerNote: '매니저 노트', journal: '일지', system: '공지', notify: '알림',
   board: '게시판', market: '중고거래', dm: 'DM', story: '스토리', delivery: '배달 현황', live: '게임 방송', guild: '서버 채팅', discord_voice: '디코 음성통화',
+  story_vn: '스토리형 블럭',
   postit: '포스트잇', poster: '안내문', paperboard: '3D 종이', passport: '여권 도장', document_sheet: '서류', twitter_x: 'X 타임라인', note: '편지 · 쪽지', redact: '검열 문서',
   blackout: '암전', phone: '폰 화면 훔쳐보기', clock: '폰 시계', image: '사진',
   tapscore: '상단 전자점수판', flashlight: '손전등', scoreboard: '점수판', ending: '엔딩', break: '전환',
