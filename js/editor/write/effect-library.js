@@ -13,7 +13,7 @@ import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
-import { cardArt } from './card-art.js?v=sheet1';
+import { cardArt } from './card-art.js?v=travel1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -67,6 +67,8 @@ const SCREEN_FX_SAMPLE = { particle: '창밖으로 계절이 흩날렸다.', lay
 export const EFFECTS = [
   { id: 'paper:ticket', category: 'paper', label: '티켓', desc: '종이 승차권이나 입장권. 왼쪽과 오른쪽의 색을 따로 골라요.',
     forms: [{ label: '예시 넣기', lines: TICKET_EXAMPLE }] },
+  { id: 'paper:travel', category: 'paper', label: '여행 예약', desc: '항공권을 옆으로 밀면 뒤에 있는 호텔 예약표가 나와요.',
+    forms: [{ label: '예시 넣기', lines: ['[여행 예약: 귀국 항공권]', '  귀국편: 도쿄 → 한국', '  숙박: 도쿄 호텔', '  숙박 기간: 일주일'] }] },
   { id: 'screen:cabinet-dark', category: 'screen', label: '캐비닛 · 손전등',
     desc: '어두운 철제 보관함을 비춰 7번과 8번의 단서를 하나씩 찾아요.',
     forms: [{ label: '예시 넣기', lines: ['[캐비닛: 어둠]', '7번: 접힌 메모 한 장이 있다.', '8번: 흰 실이 묶인 열쇠가 있다.'] }] },
@@ -114,6 +116,7 @@ export const EFFECTS = [
 
 const SYNONYMS = {
   'device:phone': '스마트폰 가상 휴대폰 핸드폰 꺼진 폰 잠금화면 팝업 카톡 알림 새 메시지',
+  'paper:travel': '항공권 호텔 숙소 투숙 예약 여행',
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',

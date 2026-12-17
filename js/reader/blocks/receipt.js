@@ -7,6 +7,7 @@
 import { ticketNode } from './ticket.js?v=2';
 import { mountTicketStock } from '../gl/ticket-stock.js?v=1';
 import { el } from '../dom.js';
+import { drawTravelReveal } from './travel-reveal.js';
 import { RECEIPT_STYLES } from '../../engine/story.js?v=tx2';
 import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=p3i';
 import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, paperBack, greyLike } from '../gl/paper3d-c.js?v=ticket2';
@@ -81,6 +82,7 @@ function ticket3d(box, ctx) {
 }
 
 export function drawReceipt(block, ctx) {
+  if (block.style === 'travel') return drawTravelReveal(block, ctx);
   const style = RECEIPT_STYLES.includes(block.style) ? block.style : 'receipt';
   const rows = (Array.isArray(block.rows) ? block.rows : []).filter((r) => r?.label || r?.value);
   const box = style === 'ticket' ? ticketNode(block, ctx.text, !ctx.instant) : el('section', { class: `b-receipt rc-${style}${ctx.instant ? '' : ' enter'}`, 'aria-label': style === 'ticket' ? '티켓' : '영수증' },

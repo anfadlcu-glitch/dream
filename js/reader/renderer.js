@@ -18,7 +18,7 @@ import { sceneHeading } from './scene-heading.js';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=held1';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=tx2';
-import { DRAWERS } from './blocks/index.js?v=held1';
+import { DRAWERS } from './blocks/index.js?v=travel1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=tx2';

@@ -267,7 +267,7 @@ export const PLACE_WORDS = {
   복도: 'corridor', 지하: 'corridor',
   기본: 'paper', 종이: 'paper',
 };
-export const SCREEN_WORDS = { 티켓: 'ticket', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard', 서류: 'document_sheet', 여권도장: 'passport', 여권: 'passport', 입국심사: 'passport', 입국도장: 'passport', X: 'twitter_x', X타임라인: 'twitter_x', 엑스: 'twitter_x', 트위터: 'twitter_x' };
+export const SCREEN_WORDS = { 티켓: 'ticket', 여행예약: 'travel', 주파수: 'tune', 라디오: 'tune', 무전기: 'tune', 손전등: 'flashlight', 캐비닛: 'flashlight', 보관함: 'flashlight', 조각퍼즐: 'jigsaw', 타이머: 'timer', 제한시간: 'timer', 글리치: 'glitch', 화면변조: 'rewrite', 독자호명: 'address', 잠금장치: 'lock', 자물쇠: 'lock', 침묵: 'silence', 증거수집: 'evidence', 증거: 'evidence', 추리조합: 'deduce', 추리: 'deduce', 안내문: 'poster', 벽보: 'poster', 공지: 'poster', 익명게시판: 'anon', 학교게시판: 'school', 커뮤게시판: 'talk', 팬게시판: 'fan', 포스트잇: 'postit', 중고거래: 'market', DM: 'dm', 디엠: 'dm', 스토리: 'story', 배달: 'delivery', 방송: 'live', 라이브: 'live', 인방: 'live', 디코: 'guild', 디스코드: 'guild', 서버채팅: 'guild', 디코통화: 'discord_voice', 디스코드통화: 'discord_voice', '3D종이': 'paperboard', 종이보드: 'paperboard', 서류: 'document_sheet', 여권도장: 'passport', 여권: 'passport', 입국심사: 'passport', 입국도장: 'passport', X: 'twitter_x', X타임라인: 'twitter_x', 엑스: 'twitter_x', 트위터: 'twitter_x' };
 /** 글리치 세기 낱말 */
 export const GLITCH_WORDS = { 약함: 'weak', 약하게: 'weak', 보통: 'normal', 강함: 'strong', 강하게: 'strong', 세게: 'strong' };
 /** "30" "30초" "1분 30초" "1.5분" → ms (못 읽으면 NaN) */
@@ -1467,7 +1467,7 @@ export function parseStory(source, options = {}) {
       screen = { kind: 'compare', block, line };
       return;
     }
-    const scr = t.match(/^\[(서류|티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드|여권\s*도장|여권|입국\s*심사|입국\s*도장|X\s*타임라인|X|엑스|트위터)(?:\s*:\s*([^\]]*))?\]$/i);
+    const scr = t.match(/^\[(서류|여행\s*예약|티켓|주파수|라디오|무전기|손전등|캐비닛|보관함|조각퍼즐|타이머|제한시간|글리치|화면변조|독자호명|증거수집|증거|추리조합|추리|잠금장치|자물쇠|침묵|안내문|벽보|공지|익명게시판|학교게시판|커뮤게시판|팬게시판|포스트잇|중고거래|DM|디엠|스토리|배달|방송|라이브|인방|디코\s*통화|디스코드\s*통화|디코|디스코드|서버채팅|3D\s?종이|종이보드|여권\s*도장|여권|입국\s*심사|입국\s*도장|X\s*타임라인|X|엑스|트위터)(?:\s*:\s*([^\]]*))?\]$/i);
     if (scr) {
       narr = null;
       chat = null;
@@ -1903,6 +1903,12 @@ export function parseStory(source, options = {}) {
   const startScreen = (kind, arg, line, cond, word = '') => {
     /** @type {any} */
     let block;
+    if (kind === 'travel') {
+      if (arg.length > TICKET_LIMITS.title) fail(line, '여행 예약 제목은 90자까지예요.');
+      block = { type: 'receipt', style: 'travel', title: arg, rows: [] };
+      push(block, cond);
+      return { kind, block, line, loose: true };
+    }
     if (kind === 'ticket') {
       if (arg.length > TICKET_LIMITS.title) fail(line, '티켓 제목은 90자까지예요.');
       block = { type: 'receipt', style: 'ticket', title: arg, rows: [] };
@@ -2551,6 +2557,18 @@ export function parseStory(source, options = {}) {
       if (member) block.lines.push({id:'line-'+(block.lines.length+1),memberId:member.id,text,delay:timing?Number(timing[2]):2.2});
       return;
     }
+    if (kind === 'travel') {
+      const parts = t.match(/^([^:：]{1,30})[:：]\s*(.*)$/);
+      if (!parts) return warn(line, '여행 예약 항목은 “숙박: 도쿄 호텔”처럼 써 주세요.');
+      const label = parts[1].trim(), value = parts[2].trim();
+      if (label === '안내') {
+        if (value.length > TICKET_LIMITS.footer) return fail(line, '아래 안내는 260자까지예요.');
+        block.footer = value;
+      } else if (!label || !value || value.length > TICKET_LIMITS.value || block.rows.length >= TICKET_LIMITS.rows) {
+        return fail(line, '여행 예약 항목은 최대 14줄, 값은 160자까지예요.');
+      } else block.rows.push({ label, value });
+      return;
+    }
     if (kind === 'ticket') {
       const parts = t.match(/^([^:：]{1,30})[:：]\s*(.*)$/);
       if (!parts) return warn(line, '티켓 항목은 “좌석: B 07”처럼 써 주세요. 다음 본문 전엔 한 줄을 비워 주세요.');
@@ -3052,6 +3070,7 @@ export function parseStory(source, options = {}) {
     if (screen.kind === 'deduce') return finishDeduce();
     if (screen.kind === 'document_sheet') { normalizeDocumentSheet(block); return; }
     if (screen.kind === 'passport') return;
+    if (screen.kind === 'travel') return;
     if (screen.kind === 'twitter_x') {
       if (!block.tweets.length) warn(line, '[X] 아래에 2칸 들여쓴 [트윗 · 색] 이름 | @아이디 | 시간 줄을 써 주세요.');
       const ids = new Set(block.tweets.map((x) => x.id));
