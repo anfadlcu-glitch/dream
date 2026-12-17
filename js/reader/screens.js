@@ -122,7 +122,7 @@ export function readingModeNotice(mode, alreadyMatches, onChoose) {
 }
 
 // ── 이름 입력 ──
-export function nameScreen({ story, lastNames, askFor = null, edit = false, onSubmit, onBack }) {
+export function nameScreen({ story, lastNames, askFor = null, edit = false, requiredKey = null, onSubmit, onBack }) {
   const fields = Object.entries(story.reader.fields).filter(([key]) => !askFor || askFor.includes(key));
   const inputs = Object.create(null);
   const preview = el('p', { class: 'name-preview', 'aria-live': 'polite' });
@@ -135,13 +135,14 @@ export function nameScreen({ story, lastNames, askFor = null, edit = false, onSu
     preview.textContent = fillText(sample, { names: n });
   };
 
+  const error = requiredKey ? el('p', { class: 'form-error', role: 'alert', hidden: true, text: '이름을 입력해 주세요.' }) : null;
   const form = el('form', { class: 'screen name-screen', novalidate: true },
     el('h1', { class: 'screen-title', text: edit ? '이름 바꾸기' : '이름을 정해 주세요' }),
-    el('p', { class: 'screen-sub', text: '이 브라우저에서 기억해요. 비워 두면 각 작품의 기본 이름을 써요.' }),
+    el('p', { class: 'screen-sub', text: requiredKey ? '읽기를 시작할 이름을 입력해 주세요. 같은 브라우저에서 기억해요.' : '이 브라우저에서 기억해요. 비워 두면 각 작품의 기본 이름을 써요.' }),
     fields.map(([key, def]) => {
       const input = el('input', {
         type: 'text', name: key, maxlength: NAME_MAX_LENGTH, autocomplete: 'off', enterkeyhint: 'next',
-        placeholder: def.default ?? '', value: lastNames?.[key] ?? '',
+        placeholder: def.default ?? '', value: lastNames?.[key] ?? '', required: key === requiredKey,
       });
       input.addEventListener('input', updatePreview);
       inputs[key] = input;
@@ -150,13 +151,20 @@ export function nameScreen({ story, lastNames, askFor = null, edit = false, onSu
         input,
       );
     }),
+    error,
     el('div', { class: 'preview-box' }, el('span', { class: 'preview-label', text: '미리보기' }), preview),
     el('button', { class: 'btn primary big', type: 'submit', text: edit ? '이 이름 저장' : '이 이름으로 시작' }),
     el('button', { class: 'btn ghost', type: 'button', text: '← 돌아가기', onclick: onBack }),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    onSubmit(current(), e);
+    const raw = current();
+    if (requiredKey && !raw[requiredKey]?.replace(/[{}]/g, '').trim()) {
+      error.hidden = false;
+      inputs[requiredKey].focus();
+      return;
+    }
+    onSubmit(raw, e);
   });
   updatePreview();
   return form;

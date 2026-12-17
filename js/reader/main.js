@@ -19,11 +19,11 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=tx2';
 import { openBoard } from './board.js?v=tx2';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=anoncomment1';
+import { createReader } from './renderer.js?v=serieslist1';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
-import * as screens from './screens.js?v=entry1';
-import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames } from './entry-preferences.js?v=dv1';
+import * as screens from './screens.js?v=opening1';
+import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames, requiresOpeningName, openingNameStory } from './entry-preferences.js?v=opening1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
 import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
@@ -38,6 +38,8 @@ import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=dv1';
 import { recordRecent } from '../platform/recent.js';
+import { publishedSeries, isPublishedSequel, publishedEpisodeUrl, getPublicEpisodeInfo } from '../platform/published-series.js';
+import { isNextWorkLink } from './blocks/link.js?v=anoncomment1';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 
 const app = document.getElementById('app');
@@ -51,6 +53,9 @@ let plainAmbience = null;
 let removeTypographyDock = null;
 let readingEpoch = 0; // 이전 리더의 늦은 저장이 새 진행을 덮지 않게 해요.
 let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
+let nextPublishedEpisode = null;
+let publishedEpisodeNo = null;
+let hasAuthoredNext = false;
 let me = null; // 로그인 정보 (신고 버튼용)
 let meReady = Promise.resolve({ user: null, profile: null }); // 엔딩 화면용 (늦게 도착할 수 있음)
 
@@ -203,25 +208,34 @@ function changeTitleSound() {
   showTitle();
 }
 
-/** 이미 아는 설정은 묻지 않고, 작품별 화면 권장이나 새 이름 칸만 보여 줘요. */
+/** 이름을 고른 뒤 기존 소리 및 화면 권장 설정을 적용해요. */
 function beginReading(fromScene = null, activation = null) {
   if (work) {
     online.countPlayOnce(storage, work.id);
     recordRecent(storage, work); // 첫 화면 '이어 읽던 작품'에 보이게
   }
-  const next = (event) => {
-    const recommended = normalizeReadingMode(story.meta.readingMode);
-    if (!recommended) return showNames(fromScene, event);
-    return screens.readingModeNotice(recommended, effectiveDark() === (recommended === 'dark'), (chosen, choiceEvent) => {
-      if (chosen) {
-        workMode = recommended;
-        storage.set(readingModeKey(), workMode);
-        applySettings();
-      }
-      showNames(fromScene, choiceEvent);
-    });
+  const start = (resolved, event) => {
+    const launch = (activation) => {
+      names = resolved;
+      // 이름 입력에서 돌아가면 기존 진행을 지우지 않아요.
+      clearAuto(storage, story.meta.id);
+      startReading(firstGame(fromScene), activation);
+    };
+    const next = (activation) => {
+      const recommended = normalizeReadingMode(story.meta.readingMode);
+      if (!recommended) return launch(activation);
+      return screens.readingModeNotice(recommended, effectiveDark() === (recommended === 'dark'), (chosen, choiceEvent) => {
+        if (chosen) {
+          workMode = recommended;
+          storage.set(readingModeKey(), workMode);
+          applySettings();
+        }
+        launch(choiceEvent);
+      });
+    };
+    return hasReaderSound(story) ? chooseSoundThen(next, event) : next(event);
   };
-  return hasReaderSound(story) ? chooseSoundThen(next, activation) : next(activation);
+  return showOpeningName(fromScene, start, showTitle, activation);
 }
 
 /** 자동 저장된 자리에서 이어 읽기 (이름도 그때 것으로) */
@@ -243,21 +257,20 @@ function firstGame(fromScene) {
 
 const hasNameFields = () => Object.keys(story.reader.fields).length > 0;
 
-function showNames(fromScene = null, activation = null) {
-  const pick = readerNameSetup(story, storage.get('names', {}));
-  const start = (resolved, event) => {
-    names = resolved;
-    // 설정을 취소하고 돌아갔을 때 읽던 기록을 지우지 않아요.
-    clearAuto(storage, story.meta.id);
-    startReading(firstGame(fromScene), event);
-  };
-  if (!pick.askFor.length) return start(pick.resolved, activation);
+function showOpeningName(fromScene, start, onBack, activation = null) {
+  const serial = story.meta.plainProse ? Boolean(story.meta.installmentMode) : installmentMode(story) !== 'standalone';
+  const required = requiresOpeningName({ serial, scene: fromScene, firstScene: story.start, publishedSequel: isPublishedSequel(work?.id) });
+  const nameStory = required ? openingNameStory(story) : story;
+  const pick = readerNameSetup(nameStory, storage.get('names', {}));
+  if (!required) return start(pick.resolved, activation);
+  const keys = Object.keys(nameStory.reader.fields);
+  const requiredKey = keys.includes('이름') ? '이름' : keys[0];
   show(screens.nameScreen({
-    story,
+    story: nameStory,
     lastNames: pick.lastNames,
-    askFor: pick.askFor,
-    onBack: showTitle,
-    onSubmit: (raw, event) => start(rememberReaderNames(storage, story, raw), event),
+    requiredKey,
+    onBack,
+    onSubmit: (raw, event) => start(rememberReaderNames(storage, nameStory, raw), event),
   }));
 }
 
@@ -312,6 +325,9 @@ function startReading(game, activation = null) {
     actions: {
       collection: openCollection,
       nextEpisode: startReading,
+      nextPublishedEpisode,
+      publishedEpisodeNo,
+      hasAuthoredNext,
       finishedComment: anonymousCommentsAllowed(work) ? makeCommentLink : null,
       episodeList: work ? `work.html?id=${encodeURIComponent(work.id)}#episodes` : null,
       restart: () => restartReading(),
@@ -571,6 +587,17 @@ async function loadRaw(params) {
     work = await online.fetchWork(app, id);
     meReady = getMe().catch(() => ({ user: null, profile: null }));
     meReady.then((m) => { me = m; });
+    const series = work.visibility === 'public' && !work.blinded ? publishedSeries(work.id) : null;
+    const nextId = series?.ids[series.no];
+    publishedEpisodeNo = series?.no ?? null;
+    hasAuthoredNext = Object.values(work.story?.scenes ?? {}).some(scene =>
+      scene.blocks?.some(block => block.type === 'link' && isNextWorkLink(block.href, String(block.label ?? ''))));
+    if (nextId && !hasAuthoredNext) {
+      const rows = await getPublicEpisodeInfo([nextId]).catch(() => []);
+      if (rows?.some(row => row.author_id === work.author_id)) {
+        nextPublishedEpisode = { href: publishedEpisodeUrl(nextId), no: series.no + 1 };
+      }
+    }
     return work.story;
   }
   const file = params.get('story') ?? 'sample';
@@ -610,10 +637,14 @@ async function boot() {
   const prose = plainEpisodes(story);
   if (prose) {
     const resume = params.has('continue');
-    if (!story.meta.installmentMode) { showPlainPost(prose[0].text, resume); return; }
-    const ep = prose.find(item => item.id === params.get('ep'))
-      ?? (resume ? resumeProseEpisode(storage, story.meta.id, prose) : null) ?? prose[0];
-    showPlainPost(ep.text, resume, ep, prose[ep.no] ?? null);
+    const ep = story.meta.installmentMode ? (prose.find(item => item.id === params.get('ep'))
+      ?? (resume ? resumeProseEpisode(storage, story.meta.id, prose) : null) ?? prose[0]) : null;
+    const open = () => showPlainPost((ep ?? prose[0]).text, resume, ep, ep ? prose[ep.no] ?? null : null);
+    if (resume && (savedProsePosition(storage, ep ? proseEpisodeKey(story.meta.id, ep.id) : story.meta.id, (ep ?? prose[0]).text) > 0)) open();
+    else {
+      const back = () => work ? location.assign(`work.html?id=${encodeURIComponent(work.id)}`) : location.assign('./');
+      showOpeningName(ep?.id ?? null, open, back);
+    }
     return;
   }
   const ep = params.get('ep');

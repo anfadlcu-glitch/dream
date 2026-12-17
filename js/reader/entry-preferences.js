@@ -43,3 +43,14 @@ export function rememberReaderNames(storage, story, input) {
   storage.set('names', merged);
   return readerNameSetup(story, merged).resolved;
 }
+
+// The first episode and a standalone opening require an explicit name.
+// Resuming a checkpoint never goes through this gate.
+export function requiresOpeningName({ serial, scene, firstScene, publishedSequel }) {
+  return !publishedSequel && (!serial || !scene || scene === firstScene);
+}
+
+export function openingNameStory(story) {
+  if (Object.keys(story.reader?.fields ?? {}).length) return story;
+  return { ...story, reader: { ...story.reader, fields: { 이름: { label: '이름', default: '' } } } };
+}
