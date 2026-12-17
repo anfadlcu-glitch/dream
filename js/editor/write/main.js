@@ -39,7 +39,7 @@ import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=reservation1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=menu1';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=held1';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=reservation2';
 import { studioEditKey } from '../studio.js?v=tx2';
 import { infoView } from '../views/info.js?v=tx2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
@@ -58,7 +58,7 @@ import { openDraftReview, openSceneDirection } from './draft-panels.js?v=tx2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=tx2';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=reservation2';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=tx2';
 

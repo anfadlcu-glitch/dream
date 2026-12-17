@@ -15,7 +15,7 @@ import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
 import { createEmptyStory, randomWorkId } from './model.js?v=menu1';
 import { genrePicker } from './views/genre.js?v=tx2';
-import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=held1';
+import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=reservation2';
 import { homeView } from './views/home.js?v=tx2';
 import { scenesView } from './views/scenes.js?v=reservation1';
 import { charactersView } from './views/characters.js?v=tx2';
