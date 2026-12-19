@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <!-- 보안: 다른 페이지와 같은 규칙 (우리 사이트 파일만 실행) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://hfgnbuisjyfpkniythbo.supabase.co; img-src 'self' data: blob: https://hfgnbuisjyfpkniythbo.supabase.co; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141414">
+  <title>저승 전화접수처</title>
+  <meta name="description" content="저승 야간 접수처로 첫 출근. 전화를 받고 서류와 말을 견줘 천국과 지옥을 정하세요.">
+  <link rel="stylesheet" href="css/tokens.css?v=gl1">
+  <link rel="stylesheet" href="css/fonts/ibmplexsanskr/face.css">
+  <link rel="stylesheet" href="css/fonts/gowunbatang/face.css">
+  <link rel="stylesheet" href="css/fonts/nanum-pen-script/nanum-pen-script.css">
+  <link rel="stylesheet" href="css/desk.css">
+</head>
+<body>
+<main id="app" class="air">
+<header id="phone"><b id="no">01</b><div id="id"><span id="who">저승 전화접수처</span><span id="stat">야간 당직석</span></div>
+  <div id="lines"><button id="l1" class="on"><i></i>대기 1</button><button id="l2"><i></i>대기 2</button></div></header>
+<div id="scene" aria-hidden="true"><img class="night" src="assets/desk/booth.jpg" alt=""><img class="sign" src="assets/desk/booth.jpg" alt="">
+  <svg id="tel" viewBox="0 0 720 1025" preserveAspectRatio="xMidYMin slice"><g id="telg"><ellipse cx="562" cy="795" rx="106" ry="15" fill="#0007"/><image href="assets/desk/phone-body.png" x="440" y="506" width="232" height="304"/><image id="hs" href="assets/desk/phone-handset.png" x="441" y="560" width="232" height="304"/></g></svg></div>
+
+<section id="ring">
+  <div class="sp"></div>
+  <button id="pick">전화 받기</button><div id="opt"><button id="snd" aria-pressed="true">소리 켜짐</button><button id="zero" type="button" hidden>처음부터</button><button id="out" type="button">나가기</button></div>
+</section>
+
+<section id="call" hidden>
+  <div id="log" aria-live="polite"></div>
+  <article id="paper"><h2>사후 입적 확인서</h2><div id="led"></div><div id="f"></div>
+    <p id="rule">본인이면 예정지로. 본인이 아니거나 거짓을 말하면 지옥으로. 정하지 못하면 대기선으로.</p><canvas id="seal" width="400" height="400" hidden></canvas></article>
+  <div id="act"><div id="r1"><button id="ask"></button><button id="obj" hidden>추궁하기</button><button id="mic">마이크 끄기</button><button id="rec">기록</button></div>
+    <div id="v"><button>천국</button><button>보류</button><button>지옥</button></div><button id="end" hidden>끊기</button></div>
+</section>
+
+<section id="mail" hidden>
+  <button id="env" disabled aria-label="봉투 열기">
+    <svg viewBox="0 0 304 200" preserveAspectRatio="none" aria-hidden="true"><path d="M2 198L118 98M302 198L186 98" fill="none" stroke="#141414" stroke-width="2"/><path class="flap" d="M2 2Q80 66 150 118Q224 64 302 2Z" stroke="#141414" stroke-width="2.5"/><g class="wax"><path d="M150 84q22-3 27 16t-12 30-33 1-9-31 27-16z" fill="#a3261b"/><circle cx="150" cy="108" r="14" fill="none" stroke="#75150e" stroke-width="3"/></g></svg>
+    <span>야간 관리인 친전</span></button>
+  <article id="letter" hidden><div id="lb" tabindex="0">
+    <h2>사후기록원</h2>
+    <dl><dt>수신</dt><dd>야간접수과 관리인</dd><dt>제목</dt><dd id="lt"></dd></dl>
+    <p>1. 아래 통화에서 착오가 확인되어 알려드립니다.</p>
+    <table id="ltb"></table>
+    <p>2. 이송이 끝나 되돌릴 수 없습니다.  끝.</p>
+    <footer><b>사후기록원장</b><div id="ls" hidden>사후기록<br>원장의인</div></footer>
+    <div id="ln"></div></div>
+    <button id="got">확인했습니다</button></article>
+</section>
+
+<section id="book" hidden><div id="sheet"><h1 id="bt">근무 평가서</h1><div id="sc"><b id="pct"></b><div><span>판정 정확도</span><span id="cnt"></span></div><i id="gt"></i></div><p id="gd"></p><div id="rows"></div></div>
+  <button id="re">다시 근무하기</button><small>등장하는 이름과 사건은 모두 지어낸 것입니다.</small></section>
+<section id="past" hidden><div id="pl" tabindex="0"></div><button id="pc">기록 덮기</button></section>
+</main>
+<script type="module" src="js/desk/main.js"></script>
+</body>
+</html>

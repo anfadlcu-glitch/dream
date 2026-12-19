@@ -180,6 +180,7 @@ export const TOOL_GROUPS = [
     items: [
       { id: 'link', label: '링크 단추', desc: '누르면 우리 사이트 안 다른 페이지(추리게임 등)로 가요', more: true, forms: [
         { label: '추리게임으로', lines: ['[링크: 추리하러 가기 | mystery.html?case=043]'] },
+        { label: '저승 전화접수처로', lines: ['[링크: 전화 받으러 가기 | desk.html]'] },
       ] },
       { id: 'system', label: '시스템창', desc: '화면 가운데 뜨는 창. 바로 아래 ? 줄은 창 안의 단추', tool: 'system', forms: [
         { label: '양식1: 알림', lines: ['[시스템] 퀘스트가 도착했습니다.'] },
