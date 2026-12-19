@@ -16,6 +16,10 @@ The five optional Korean webfonts are served by DREAM, not a third-party CDN. Ea
 | --- | --- | --- | --- |
 | 익명게시판 직장인형 (`css/board-blind.css`) | Pretendard (Regular·Medium·SemiBold) | [Pretendard v1.3.9](https://github.com/orioncactus/pretendard) by Kil Hyung-jin. The files are the author's own published KS X 1001 subset WOFF2 builds (npm `pretendard@1.3.9`, `dist/web/static/woff2-subset/`), unmodified, so they keep the reserved name. | [LICENSE](../css/fonts/pretendard/LICENSE) |
 
+## Game font (not OFL)
+
+`desk.html` (저승 전화접수처) uses 조선궁서체 (ChosunGs) by The Chosunilbo for its paper forms. It is free to use, embed and redistribute, but only unmodified and not for sale, so it is kept outside `css/fonts/` in `assets/desk/fonts/` with its own [LICENSE.txt](../assets/desk/fonts/LICENSE.txt) and is loaded by that page alone. The paragraph below is about the OFL fonts above, not this one.
+
 These license permissions allow commercial reading and bundling/redistribution subject to the OFL, not selling a font by itself. The native reading settings, artwork, and manuscripts are not relicensed by the fonts. No endorsement by the original designers is implied.
 
 ## Building the web assets
