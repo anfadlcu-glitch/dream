@@ -711,13 +711,154 @@ body.write-page #app { max-width: none; padding: 0; }
   .commerce-preview { max-height: min(47vh, 460px); }
 }
 
-/* Structured drafts share the writer layout and its block sheets. */
-.w-saved-scene { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:10px; }
-.w-saved-scene select, .w-saved-scene input { min-width:0; max-width:100%; }
-.w-saved-scene input { flex:1; }
-.w-saved-pane .wb-actions .btn { white-space:nowrap; }
-.w-saved-block-form { min-width:0; }
-.w-saved-group { margin-block:6px; padding:6px 8px; border-radius:8px; border:1px solid var(--color-writer-head-border); }
-.w-saved-group > summary { cursor:pointer; }
-.w-saved-preview-tools { display:flex; flex-wrap:wrap; gap:6px; }
-.w-saved-preview { max-height:50vh; overflow-y:auto; }
+/* Structured and text drafts share the same authoring surfaces and spacing. */
+.w-saved-pane .w-title-field > input {
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 750 max(16px, 1.25rem) / 1.35 var(--font-sans);
+}
+.w-saved-scene {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-block: 2px 6px;
+  padding: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.w-saved-scene > :is(select, input) {
+  flex: 1 1 9rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+.w-saved-scene > .btn { min-height: 40px; font-size: .77rem; }
+.w-saved-pane .w-board { gap: 7px; }
+.w-saved-pane .wb-unit { min-height: 57px; padding: 0; }
+.w-saved-pane .wb-unit.wb-text-unit {
+  border: 1px solid transparent;
+  border-block-end-color: var(--color-border);
+  border-radius: 8px;
+}
+.w-saved-pane .wb-edit { min-height: 48px; align-content: center; padding: 7px 10px; }
+.w-saved-pane .wb-edit strong { font-size: .77rem; font-weight: 750; }
+.w-saved-pane .wb-edit > span {
+  color: var(--wb-ink);
+  font-size: .84rem;
+  font-weight: 400;
+}
+.w-saved-pane .wb-text-unit .wb-edit strong { color: var(--color-text-muted); }
+.w-saved-pane :is(.wb-unit, .wb-text-unit:not(.is-picked):not(:focus-within)) > .wb-actions {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2;
+  align-self: stretch;
+  gap: 0;
+}
+.w-saved-pane .wb-actions .btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+.w-saved-pane .wb-actions .btn:is(:hover, :focus-visible) {
+  background: var(--wb-tint);
+  color: var(--wb-accent);
+}
+
+/* The structured form uses studio controls inside the modern writer sheet.
+   Scope these styles here; the old editor page and reader do not inherit them. */
+.sheet:has(.w-saved-block-form) { max-height: 92dvh; padding-inline: clamp(12px, 4vw, 20px); }
+.sheet:has(.w-saved-block-form) .sheet-head { z-index: 2; }
+.sheet:has(.w-saved-block-form) .sheet-head h2 { font-size: 1rem; }
+.sheet:has(.w-saved-block-form) .sheet-body { gap: 10px; }
+.w-saved-block-form { min-width: 0; }
+.w-saved-block-form .studio-block-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.w-saved-block-form :is(.blk-body, .ed-field, .cards, .stack) {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+}
+.w-saved-block-form .ed-field { gap: 4px; }
+.w-saved-block-form .ed-label { color: var(--color-text); font-size: .83rem; font-weight: 700; }
+.w-saved-block-form :is(.inline, .row-tools, .blk-tools) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.w-saved-block-form .inline > :is(.ed-field, input, select) { flex: 1 1 8rem; width: auto; min-width: 0; }
+.w-saved-block-form :is(.blk-body, .fold-body) :is(textarea, select, input:not([type]), input[type=text], input[type=number], input[type=url]) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+.w-saved-block-form :is(textarea, .ed-field > input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), .ed-field > select) { width: 100%; }
+.w-saved-block-form textarea { min-height: 78px; resize: vertical; line-height: 1.55; }
+.w-saved-block-form :is(.hint, small) { color: var(--color-text-muted); line-height: 1.5; }
+.w-saved-block-form .hint { margin: 0; font-size: .78rem; }
+.w-saved-block-form :is(.fold, .w-saved-group) {
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+.w-saved-block-form :is(.fold, .w-saved-group) > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--color-text-muted);
+  font-size: .82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.w-saved-block-form :is(.fold, .w-saved-group)[open] > summary { color: var(--color-text); }
+.w-saved-block-form .fold-body { padding-block-end: 10px; }
+.w-saved-block-form .w-saved-group[open] { padding-block-end: 8px; }
+.w-saved-block-form .w-saved-group > .ed-field + .ed-field { margin-block-start: 7px; }
+.w-saved-block-form :is(.check, .blk-pair-toggle) { display: flex; align-items: center; gap: 7px; min-height: 44px; }
+.w-saved-block-form input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--color-accent-strong); }
+.w-saved-block-form .blk-pair { padding-inline: 8px; border-inline-start: 2px solid var(--color-border); }
+.w-saved-preview-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.w-saved-preview-tools > .btn { min-height: 44px; }
+.w-saved-preview { max-height: 50vh; overflow-y: auto; }
+@media (max-width: 359px) {
+  .w-saved-pane .wb-edit { padding-inline: 7px; }
+  .w-saved-pane .wb-actions .btn { padding-inline: 4px; }
+  .w-saved-block-form .studio-block-form { padding: 9px; }
+}

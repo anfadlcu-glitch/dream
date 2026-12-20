@@ -69,6 +69,25 @@ export function applyPreviewLocation(story, game, location) {
 }
 
 
+/** 지정한 블록부터 뒷부분과 연결 장면을 그대로 이어서 재생합니다. */
+export function applyPreviewBlock(story, game, { sceneId, index, wholeScene = false }) {
+  const scene = story.scenes[sceneId];
+  if (!scene || !Number.isInteger(index) || index < 0) return false;
+  if (wholeScene) {
+    if (index > scene.blocks.length) return false;
+    game.sceneId = sceneId;
+    game.index = index;
+    return true;
+  }
+  const block = scene.blocks[index];
+  if (!block) return false;
+  const beat = previewBeat(scene.blocks, index, block, true);
+  scene.blocks = beat.blocks;
+  game.sceneId = sceneId;
+  game.index = beat.first;
+  return true;
+}
+
 /** 선택의 결과를 미리보기 새 게임에만 적용. 앞 장면의 기록은 추정하지 않아요. */
 export function applyPreviewRoute(story, game, { sceneId, index, optionIndex }) {
   const scene = story.scenes[sceneId];
