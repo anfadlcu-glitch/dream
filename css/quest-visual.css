@@ -1,0 +1,30 @@
+/* 퀘스트 알림 보며 고치기 (색은 3D 종이 편집 카드와 같은 --color-pbv-* 토큰) */
+.qv { display: grid; gap: 12px; }
+.qv-stage { padding: 4px 2px; }
+.qv-stage .qn { margin: 4px 0; }
+.qv-stage button:disabled { opacity: 1; cursor: default; }
+.qv-card { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--color-pbv-panel); }
+.qv-row { display: grid; grid-template-columns: 44px 1fr; align-items: start; gap: 8px; }
+.qv-label { padding-top: 7px; font-size: 12px; font-weight: 700; color: var(--color-pbv-label); white-space: nowrap; }
+.qv-input {
+  width: 100%; min-height: 32px; padding: 6px 9px; border: 1px solid var(--color-pbv-line); border-radius: 8px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); font: inherit; font-size: 13px; box-sizing: border-box;
+}
+textarea.qv-input { resize: vertical; line-height: 1.5; }
+.qv-input:focus { outline: none; box-shadow: 0 0 0 2px var(--color-pbv-accent); }
+.qv-pills { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px; border-radius: 9px; background: var(--color-pbv-tab); }
+.qv-pill {
+  min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: none;
+  color: var(--color-pbv-tab-ink); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.qv-pill.on { background: var(--color-pbv-card); color: var(--color-pbv-dark); box-shadow: 0 1px 2px var(--color-pbv-seg-shadow); }
+.qv-list { display: grid; gap: 6px; }
+.qv-item { display: flex; align-items: center; gap: 6px; }
+.qv-item .qv-input { flex: 1 1 auto; }
+.qv-note { flex: 0 0 auto; font-size: 11px; color: var(--color-pbv-muted); }
+.qv-small {
+  flex: 0 0 auto; min-height: 30px; padding: 0 10px; border: 1px solid var(--color-pbv-line); border-radius: 999px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); font-size: 12px; font-weight: 700; cursor: pointer; justify-self: start;
+}
+.qv-small.danger { color: var(--color-pbv-del-ink); }
+.qv-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-pbv-muted); }

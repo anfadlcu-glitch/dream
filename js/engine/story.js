@@ -21,6 +21,7 @@ import { normalizePostitNote } from './postit.js';
 import { normalizePaperboard } from './paperboard.js?v=pbs1';
 import { normalizePassport } from './passport.js?v=pp3';
 import { normalizeTwitterX } from './twitter-x.js?v=tx2';
+import { normalizeQuestNotice } from './quest-notice.js?v=qn1';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
@@ -44,7 +45,7 @@ import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
 import { normalizeVaultPuzzle } from './vault.js';
 
-export const CURRENT_SCHEMA_VERSION = 23;
+export const CURRENT_SCHEMA_VERSION = 24;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -330,6 +331,8 @@ const MIGRATIONS = {
   21: (story) => story,
   // 22 → 23: X 타임라인(twitter_x) 커뮤 블록. 예전 작품은 그대로.
   22: (story) => story,
+  // 23 → 24: 퀘스트 알림 양식(홀로그램·영화·웹툰)과 목표·보상·제한·실패 칸, 창 안 버튼. 예전 작품은 그대로.
+  23: (story) => story,
 };
 
 import { readTapScore } from './tapscore.js';
@@ -625,6 +628,7 @@ export function prepareStory(raw) {
         const label = str(b.label, 100).trim();
         if (label) b.label = label;
         else delete b.label;
+        normalizeQuestNotice(b);
       }
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
@@ -760,9 +764,10 @@ export function prepareStory(raw) {
           if (!story.variables[name]) warnings.push(`${where} 투표: 바꾸려는 변수 "${name}"이(가) variables에 없어요.`);
         }
       }
-      if (['choice', 'random', 'system', 'mvpnote'].includes(block.type)) {
-        (Array.isArray(block.type === 'system' ? block.buttons : block.options) ? (block.type === 'system' ? block.buttons : block.options) : []).forEach((opt, j) => {
-          const w = `${where} ${j + 1}번 ${block.type === 'system' ? '버튼' : '선택지'}`;
+      if (['choice', 'random', 'system', 'mvpnote', 'notice'].includes(block.type)) {
+        const list = ['system', 'notice'].includes(block.type) ? block.buttons : block.options;
+        (Array.isArray(list) ? list : []).forEach((opt, j) => {
+          const w = `${where} ${j + 1}번 ${['system', 'notice'].includes(block.type) ? '버튼' : '선택지'}`;
           if (opt.goto && !story.scenes[opt.goto]) warnings.push(`${w}: 가는 곳 "${opt.goto}"이(가) 없는 장면이에요.`);
           checkVars(opt.if, w);
           for (const eff of Array.isArray(opt.effects) ? opt.effects : []) {

@@ -1,6 +1,6 @@
 // [링크]: 우리 사이트 안의 다른 페이지(예: 추리게임)로 가는 단추. 주소는 story.js sitePageLink가 거른 것만 와요.
 import { el } from '../dom.js';
-import { sitePageLink } from '../../engine/story.js?v=tx2';
+import { sitePageLink } from '../../engine/story.js?v=qn1';
 
 // An authored link used as the next installment CTA (independently posted works).
 export const isNextWorkLink = (href, label) =>

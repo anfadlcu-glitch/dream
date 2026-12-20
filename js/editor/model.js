@@ -9,12 +9,13 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=storyvn2';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=qn1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';
+import { hasQuestButtons } from '../engine/quest-notice.js?v=qn1';
 
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },
@@ -347,6 +348,7 @@ export function sceneUsage(story, sceneId) {
     for (const b of scene.blocks) {
       if (b.type === 'goto' && b.scene === sceneId) uses.push(`「${name}」의 장면 이동`);
       if (b.type === 'system' && b.display === 'popup') for (const o of b.buttons ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 시스템창 버튼 "${o.text}"`);
+      if (hasQuestButtons(b)) for (const o of b.buttons) if (o.goto === sceneId) uses.push(`「${name}」의 퀘스트 버튼 "${o.text}"`);
       if (['choice', 'random', 'mvpnote'].includes(b.type)) for (const o of b.options ?? []) if (o.goto === sceneId) uses.push(`「${name}」의 ${b.type === 'random' ? '운명 뽑기' : b.type === 'mvpnote' ? 'MVP 후보' : '선택지'} "${o.text}"`);
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);

@@ -1,5 +1,6 @@
 /** 작가용 원고 탐색과 점검. 원고나 발행용 Story는 바꾸지 않아요. */
-import { checkStory } from '../../engine/check.js?v=tx2';
+import { checkStory } from '../../engine/check.js?v=qn1';
+import { hasQuestButtons } from '../../engine/quest-notice.js?v=qn1';
 
 const BRANCH_KINDS = new Set(['deadEnd', 'noChoice', 'broken', 'emptyChoice', 'unlinkedScene', 'unreachableScene', 'unreachableEnding', 'unusedEnding']);
 const TYPE_LABELS = {
@@ -55,7 +56,7 @@ export function sceneAtCaret(scenes, source, caret) {
 export function branchEntries(block) {
   // 작성자가 직접 고르는 일반 선택지/팝업 분기만 "이 길 미리보기"를 제공해요.
   if (block.type === 'choice') return block.options ?? [];
-  if (block.type === 'system' && block.display === 'popup') return block.buttons ?? [];
+  if ((block.type === 'system' && block.display === 'popup') || hasQuestButtons(block)) return block.buttons ?? [];
   return [];
 }
 

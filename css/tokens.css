@@ -1540,6 +1540,41 @@
   --color-notice-quest-border: rgb(109 93 246 / 0.45);
   --color-notice-quest-type: #5645b8;
   --color-notice-shadow: rgb(28 28 30 / 0.15);
+  /* 퀘스트 알림 양식 A 홀로그램 */
+  --color-qn-holo-bg: rgb(6 18 40 / 0.94);
+  --color-qn-holo-bg-2: rgb(14 40 78 / 0.92);
+  --color-qn-holo-line: #7fe3ff;
+  --color-qn-holo-soft: rgb(127 227 255 / 0.18);
+  --color-qn-holo-faint: rgb(127 227 255 / 0.4);
+  --color-qn-holo-glow: rgb(64 196 255 / 0.45);
+  --color-qn-holo-text: #bff3ff;
+  --color-qn-holo-strong: #ffffff;
+  --color-qn-holo-danger: #ff8a98;
+  --color-qn-holo-danger-bg: rgb(255 92 110 / 0.08);
+  --color-qn-holo-danger-line: rgb(255 92 110 / 0.55);
+  --color-qn-holo-sweep: rgb(127 227 255 / 0.16);
+  /* B 영화 HUD */
+  --color-qn-cine-bg: #0a0908;
+  --color-qn-cine-bar: #000000;
+  --color-qn-cine-amber: #ffb547;
+  --color-qn-cine-amber-soft: rgb(255 181 71 / 0.35);
+  --color-qn-cine-rec: #ff6b57;
+  --color-qn-cine-title: #fff6e6;
+  --color-qn-cine-text: #d8ccb6;
+  --color-qn-cine-muted: #bfb19a;
+  --color-qn-cine-line: rgb(243 233 216 / 0.35);
+  --color-qn-cine-scan: rgb(255 255 255 / 0.025);
+  --color-qn-cine-on-amber: #1a1206;
+  /* C 웹툰 칸 */
+  --color-qn-comic-ink: #111111;
+  --color-qn-comic-paper: #ffffff;
+  --color-qn-comic-cream: #fffbe6;
+  --color-qn-comic-yellow: #ffd400;
+  --color-qn-comic-yellow-soft: rgb(255 212 0 / 0.75);
+  --color-qn-comic-red: #e8322b;
+  --color-qn-comic-blue: #1f4fd6;
+  --color-qn-comic-blue-deep: #163a9e;
+  --color-qn-comic-dot: rgb(17 17 17 / 0.12);
 }
 
 /* 모바일 사진 조각 / 마스크의 고정 팔레트 */

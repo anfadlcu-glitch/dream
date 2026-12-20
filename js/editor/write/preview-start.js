@@ -3,7 +3,8 @@ import { sliceTextSpans } from '../../engine/text-spans.js?v=authorstyle1';
 /** 작가용 미리보기 시작점. 원본 원고나 발행용 Story는 변경하지 않아요. */
 import { normalizeDreamTokens } from '../dream.js';
 import { previewBeat } from '../preview-effects.js?v=cinema1';
-import { choose } from '../../engine/player.js?v=tx2';
+import { choose } from '../../engine/player.js?v=qn1';
+import { hasQuestButtons } from '../../engine/quest-notice.js?v=qn1';
 
 const sentences = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko', { granularity: 'sentence' }) : null;
 
@@ -72,7 +73,7 @@ export function applyPreviewLocation(story, game, location) {
 export function applyPreviewRoute(story, game, { sceneId, index, optionIndex }) {
   const scene = story.scenes[sceneId];
   const block = scene?.blocks[index];
-  const key = block?.type === 'choice' ? 'options' : block?.type === 'system' && block.display === 'popup' ? 'buttons' : null;
+  const key = block?.type === 'choice' ? 'options' : (block?.type === 'system' && block.display === 'popup') || hasQuestButtons(block) ? 'buttons' : null;
   const authored = key && block[key]?.[optionIndex];
   if (!authored) return null;
   // 까다로운 조건은 실제 원고에 그대로 두고, 지정한 갈래의 조건만 이 복사본에서 제외해요.

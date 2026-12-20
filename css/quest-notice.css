@@ -1,0 +1,135 @@
+/* 퀘스트 알림 양식: A 홀로그램(qn-holo) / B 영화 HUD(qn-cinema) / C 웹툰 칸(qn-comic)
+   색은 모두 tokens.css의 --color-qn-* 에서. */
+
+.qn { position: relative; margin: 22px 0; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.qn h3, .qn p, .qn dl, .qn dd, .qn ul { margin: 0; }
+.qn ul { list-style: none; padding: 0; }
+.qn-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.qn-goals li { display: flex; align-items: baseline; gap: 8px; }
+.qn-box { flex: 0 0 auto; width: 11px; height: 11px; border: 1.5px solid currentColor; transform: translateY(1px); }
+.qn-goals li.is-done .qn-box { background: currentColor; }
+.qn-goal { flex: 1 1 auto; }
+.qn-count { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.qn-facts { display: grid; gap: 8px; }
+.qn-fact dt { font-size: 0.72rem; letter-spacing: 0.08em; }
+.qn-fact dd { font-variant-numeric: tabular-nums; }
+.qn-actions { display: flex; gap: 10px; margin-top: 16px; }
+.qn-action { flex: 1 1 0; min-height: 44px; font: inherit; font-weight: 800; cursor: pointer; }
+.qn-action:disabled { cursor: default; opacity: 0.6; }
+.qn-picked { margin-top: 14px; font-weight: 700; }
+
+/* ── A 홀로그램 시스템창 ── */
+.qn-holo {
+  padding: 16px 18px 18px;
+  color: var(--color-qn-holo-text);
+  background: linear-gradient(160deg, var(--color-qn-holo-bg-2), var(--color-qn-holo-bg));
+  border: 1px solid var(--color-qn-holo-line);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--color-qn-holo-soft), 0 0 26px var(--color-qn-holo-glow), inset 0 0 22px var(--color-qn-holo-soft);
+}
+.qn-holo::before, .qn-holo::after { content: ''; position: absolute; width: 16px; height: 16px; border: 2px solid var(--color-qn-holo-line); pointer-events: none; }
+.qn-holo::before { top: 5px; left: 5px; border-right: 0; border-bottom: 0; }
+.qn-holo::after { right: 5px; bottom: 5px; border-left: 0; border-top: 0; }
+.qn-holo .qn-bar { padding-bottom: 8px; border-bottom: 1px solid var(--color-qn-holo-faint); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.28em; color: var(--color-qn-holo-line); }
+.qn-holo .qn-tag { padding: 1px 8px; letter-spacing: 0.08em; border: 1px solid var(--color-qn-holo-danger-line); color: var(--color-qn-holo-danger); background: var(--color-qn-holo-danger-bg); }
+.qn-holo .qn-kicker { margin-top: 12px; font-size: 0.84rem; font-weight: 700; color: var(--color-qn-holo-line); }
+.qn-holo .qn-kicker::before { content: '!'; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 7px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 0.7rem; }
+.qn-holo .qn-title { margin-top: 8px; font-size: 1.16rem; font-weight: 800; color: var(--color-qn-holo-strong); text-shadow: 0 0 10px var(--color-qn-holo-glow); }
+.qn-holo .qn-text { margin-top: 8px; font-size: 0.92rem; line-height: 1.6; }
+.qn-holo .qn-goals { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--color-qn-holo-faint); background: var(--color-qn-holo-soft); }
+.qn-holo .qn-sub { font-size: 0.72rem; letter-spacing: 0.2em; color: var(--color-qn-holo-line); margin-bottom: 6px; }
+.qn-holo .qn-goals li + li { margin-top: 4px; }
+.qn-holo .qn-count { color: var(--color-qn-holo-line); }
+.qn-holo .qn-facts { margin-top: 12px; grid-template-columns: 1fr 1fr; }
+.qn-holo .qn-fact { padding: 8px 10px; border: 1px solid var(--color-qn-holo-faint); }
+.qn-holo .qn-fact dt { color: var(--color-qn-holo-line); }
+.qn-holo .qn-fact dd { margin-top: 3px; font-weight: 700; color: var(--color-qn-holo-strong); }
+.qn-holo .qn-fail { grid-column: 1 / -1; border-color: var(--color-qn-holo-danger-line); background: var(--color-qn-holo-danger-bg); }
+.qn-holo .qn-fail dt, .qn-holo .qn-fail dd { color: var(--color-qn-holo-danger); }
+.qn-holo .qn-action { color: var(--color-qn-holo-line); background: transparent; border: 1px solid var(--color-qn-holo-line); border-radius: 3px; }
+.qn-holo .qn-action.primary { color: var(--color-qn-holo-bg); background: var(--color-qn-holo-line); box-shadow: 0 0 14px var(--color-qn-holo-glow); }
+.qn-holo .qn-picked { color: var(--color-qn-holo-line); }
+.qn-holo .qn-body { position: relative; }
+.qn-holo:not(.still) { animation: qn-holo-in 520ms ease-out both; }
+.qn-holo:not(.still) .qn-body::before { content: ''; position: absolute; inset: -40px -20px auto; height: 40px; background: linear-gradient(transparent, var(--color-qn-holo-sweep), transparent); animation: qn-sweep 2.6s ease-in-out 400ms 2; pointer-events: none; }
+@keyframes qn-holo-in { from { opacity: 0; transform: scaleY(0.04); filter: brightness(2); } 60% { opacity: 1; transform: scaleY(1.02); } to { transform: none; filter: none; } }
+@keyframes qn-sweep { from { transform: translateY(0); } to { transform: translateY(520px); } }
+
+/* ── B 영화 HUD ── */
+.qn-cinema {
+  padding: 34px 20px;
+  color: var(--color-qn-cine-text);
+  background: repeating-linear-gradient(0deg, var(--color-qn-cine-scan) 0 1px, transparent 1px 3px), var(--color-qn-cine-bg);
+  border-top: 18px solid var(--color-qn-cine-bar);
+  border-bottom: 18px solid var(--color-qn-cine-bar);
+}
+.qn-cinema .qn-bar { position: absolute; top: 8px; left: 14px; right: 14px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; color: var(--color-qn-cine-amber); }
+.qn-cinema .qn-mark::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--color-qn-cine-rec); }
+.qn-cinema:not(.still) .qn-mark::before { animation: qn-blink 1.2s steps(1) infinite; }
+.qn-cinema .qn-body { position: relative; padding: 18px 16px; }
+.qn-cinema .qn-body::before, .qn-cinema .qn-body::after { content: ''; position: absolute; width: 18px; height: 18px; border: 1.5px solid var(--color-qn-cine-amber); }
+.qn-cinema .qn-body::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.qn-cinema .qn-body::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.qn-cinema .qn-kicker { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.32em; color: var(--color-qn-cine-amber); }
+.qn-cinema .qn-title { margin-top: 10px; font-size: 1.7rem; line-height: 1.2; font-weight: 900; letter-spacing: -0.02em; color: var(--color-qn-cine-title); }
+.qn-cinema .qn-text { margin-top: 12px; font-size: 0.92rem; line-height: 1.65; }
+.qn-cinema .qn-text::after { content: ''; display: inline-block; width: 7px; height: 1em; margin-left: 4px; vertical-align: -2px; background: var(--color-qn-cine-amber); }
+.qn-cinema:not(.still) .qn-text::after { animation: qn-blink 1s steps(1) infinite; }
+.qn-cinema .qn-goals { margin-top: 16px; }
+.qn-cinema .qn-sub { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.24em; color: var(--color-qn-cine-muted); margin-bottom: 6px; }
+.qn-cinema .qn-goals li + li { margin-top: 4px; }
+.qn-cinema .qn-box { color: var(--color-qn-cine-amber); }
+.qn-cinema .qn-count { color: var(--color-qn-cine-amber); }
+.qn-cinema .qn-facts { margin-top: 16px; gap: 0; }
+.qn-cinema .qn-fact { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-top: 1px solid var(--color-qn-cine-line); }
+.qn-cinema .qn-fact dt { font-family: var(--font-mono); color: var(--color-qn-cine-muted); letter-spacing: 0.2em; }
+.qn-cinema .qn-fact dd { text-align: right; font-weight: 700; color: var(--color-qn-cine-title); }
+.qn-cinema .qn-fail dd { color: var(--color-qn-cine-rec); letter-spacing: 0.12em; }
+.qn-cinema .qn-action { color: var(--color-qn-cine-amber); background: transparent; border: 1px solid var(--color-qn-cine-amber-soft); letter-spacing: 0.08em; }
+.qn-cinema .qn-action.primary { color: var(--color-qn-cine-on-amber); background: var(--color-qn-cine-amber); border-color: var(--color-qn-cine-amber); }
+.qn-cinema .qn-action.primary::after { content: ' ▸'; }
+.qn-cinema .qn-picked { color: var(--color-qn-cine-amber); }
+.qn-cinema:not(.still) { animation: qn-cine-in 700ms ease-out both; }
+@keyframes qn-cine-in { from { opacity: 0; border-top-width: 60px; border-bottom-width: 60px; } to { opacity: 1; } }
+@keyframes qn-blink { 50% { opacity: 0; } }
+
+/* ── C 웹툰 칸 ── */
+.qn-comic {
+  padding: 46px 16px 18px;
+  color: var(--color-qn-comic-ink);
+  background:
+    radial-gradient(var(--color-qn-comic-dot) 1.2px, transparent 1.4px) 0 0 / 7px 7px,
+    repeating-conic-gradient(from 0deg at 50% 0%, var(--color-qn-comic-cream) 0 4deg, var(--color-qn-comic-paper) 4deg 9deg);
+  border: 3px solid var(--color-qn-comic-ink);
+}
+.qn-comic .qn-bar { position: absolute; top: 8px; left: 12px; right: 12px; align-items: flex-start; }
+.qn-comic .qn-mark { font-size: 2rem; line-height: 1; font-weight: 900; color: var(--color-qn-comic-yellow); -webkit-text-stroke: 2px var(--color-qn-comic-ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--color-qn-comic-ink); transform: rotate(-6deg); }
+.qn-comic .qn-tag { padding: 2px 8px; font-size: 0.74rem; font-weight: 800; color: var(--color-qn-comic-paper); background: var(--color-qn-comic-ink); }
+.qn-comic .qn-body { position: relative; margin-top: 8px; padding: 18px 16px 16px; background: var(--color-qn-comic-paper); border: 3px solid var(--color-qn-comic-ink); box-shadow: 5px 5px 0 var(--color-qn-comic-ink); transform: rotate(-1deg); }
+.qn-comic .qn-body::before { content: ''; position: absolute; top: -12px; left: 50%; width: 74px; height: 20px; margin-left: -37px; background: var(--color-qn-comic-yellow-soft); transform: rotate(3deg); }
+.qn-comic .qn-stamp { position: absolute; top: 10px; right: 10px; padding: 2px 8px; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.06em; color: var(--color-qn-comic-red); border: 2.5px solid var(--color-qn-comic-red); transform: rotate(8deg); }
+.qn-comic .qn-kicker { font-size: 0.82rem; font-weight: 800; color: var(--color-qn-comic-blue); }
+.qn-comic .qn-title { margin-top: 4px; padding-right: 76px; font-size: 1.42rem; line-height: 1.25; font-weight: 900; }
+.qn-comic .qn-text { margin-top: 8px; font-size: 0.92rem; line-height: 1.6; }
+.qn-comic .qn-goals { margin-top: 12px; }
+.qn-comic .qn-sub { display: inline-block; padding: 0 6px; font-size: 0.76rem; font-weight: 900; background: var(--color-qn-comic-yellow); margin-bottom: 6px; }
+.qn-comic .qn-goals li + li { margin-top: 3px; }
+.qn-comic .qn-box { border-width: 2px; }
+.qn-comic .qn-facts { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.qn-comic .qn-fact { display: flex; gap: 5px; align-items: baseline; padding: 3px 10px; border: 2px solid var(--color-qn-comic-ink); border-radius: 999px; background: var(--color-qn-comic-cream); font-size: 0.84rem; }
+.qn-comic .qn-fact dt { font-size: 0.74rem; font-weight: 800; letter-spacing: 0; }
+.qn-comic .qn-fact dt::after { content: ' ·'; }
+.qn-comic .qn-fact dd { font-weight: 800; }
+.qn-comic .qn-fail { color: var(--color-qn-comic-red); border-color: var(--color-qn-comic-red); }
+.qn-comic .qn-action { color: var(--color-qn-comic-ink); background: var(--color-qn-comic-paper); border: 3px solid var(--color-qn-comic-ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--color-qn-comic-ink); font-size: 1.02rem; font-weight: 900; }
+.qn-comic .qn-action.primary { color: var(--color-qn-comic-paper); background: var(--color-qn-comic-blue); }
+.qn-comic .qn-action:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--color-qn-comic-ink); }
+.qn-comic .qn-picked { color: var(--color-qn-comic-blue-deep); }
+.qn-comic:not(.still) .qn-mark { animation: qn-pop 460ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.qn-comic:not(.still) .qn-body { animation: qn-drop 420ms ease-out 120ms both; }
+@keyframes qn-pop { from { opacity: 0; transform: rotate(-6deg) scale(0.2); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+@keyframes qn-drop { from { opacity: 0; transform: translateY(-18px) rotate(-4deg); } to { opacity: 1; transform: rotate(-1deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .qn, .qn *, .qn *::before, .qn *::after { animation: none !important; }
+}

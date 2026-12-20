@@ -131,6 +131,7 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { defaultPassport, readPassportLine, PASSPORT_LIMITS } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, readTwitterXLine, X_LIMITS } from '../engine/twitter-x.js?v=tx2';
+import { questLook, readQuestLine } from '../engine/quest-notice.js?v=qn1';
 import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
@@ -141,7 +142,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=storyvn2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=qn1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -158,7 +159,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=storyvn1';
+import { hashAnswer } from '../engine/player.js?v=qn1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1386,10 +1387,12 @@ export function parseStory(source, options = {}) {
     }
 
     // 기존 [공지]·[공지: 낡은]은 아래의 종이 공지로 유지하고, 정해진 8종만 새 양식을 써요.
-    const editorial = t.match(/^\[공지\s*[:：]\s*(기본|경고|푸시|토스트|위젯|재난|퀘스트)\s*\]\s*(.*)$/);
+    const editorial = t.match(/^\[공지\s*[:：]\s*(기본|경고|푸시|토스트|위젯|재난|퀘스트)(?:\s*[·・,，]\s*([^\]]*?))?\s*\]\s*(.*)$/);
     if (editorial && !['기본', '경고'].includes(editorial[1])) {
       narr = null;
-      const [, kind, value] = editorial;
+      const [, kind, lookWord, value] = editorial;
+      const look = lookWord ? questLook(lookWord) : null;
+      if (lookWord && (kind !== '퀘스트' || !look)) fail(line, kind === '퀘스트' ? '퀘스트 양식은 홀로그램 · 영화 · 웹툰 중에서 골라 주세요.' : `[공지: ${kind}]에는 양식을 붙일 수 없어요.`);
       const style = NOTICE_WORDS[kind];
       let label = '';
       let text = value.trim();
@@ -1407,14 +1410,18 @@ export function parseStory(source, options = {}) {
       }
       if (!text) fail(line, `[공지: ${kind}]의 내용이 비어 있어요.`);
       else {
-        push({ type: 'notice', style, ...(label ? { label } : {}), text }, cond);
+        const block = push({ type: 'notice', style, ...(look && kind === '퀘스트' ? { look } : {}), ...(label ? { label } : {}), text }, cond);
         chars += label.length + text.length;
+        if (block.look) { // 양식 퀘스트: 들여쓴 줄은 칸, 바로 아래 ? 줄은 창 안의 버튼
+          screen = { kind: 'quest', block, line };
+          optionsHost = { block, list: 'buttons' };
+        }
       }
       return;
     }
 
     const sys = editorial
-      ? [editorial[1], undefined, editorial[2]]
+      ? [editorial[1], undefined, editorial[3]]
       : t.match(/^\[(시스템|경고)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/)?.slice(1);
     if (sys) {
       const style = sys.shift() === '경고' ? 'warning' : 'alert';
@@ -1731,7 +1738,7 @@ export function parseStory(source, options = {}) {
     if (section) option.if = section.cond; // [조건: …] 아래의 선택지는 조건이 맞을 때만 보임
     if (m?.[2]) gotoRefs.push({ target: option, key: 'goto', title: m[2].trim(), line });
     host[optionsHost.list].push(option);
-    if (optionsHost.list === 'buttons' && host.buttons.length > 4) fail(line, '시스템창 버튼은 4개까지예요.');
+    if (optionsHost.list === 'buttons' && host.buttons.length > 4) fail(line, host.type === 'notice' ? '퀘스트 버튼은 4개까지예요.' : '시스템창 버튼은 4개까지예요.');
     choices.push({ text, flag, line });
     chars += text.length;
     lastOption = { flag, goes: Boolean(m?.[2]), line, option };
@@ -2599,6 +2606,11 @@ export function parseStory(source, options = {}) {
     }
     if (block.type === 'postit') return addPostitLine(t, line);
     if (block.type === 'paperboard') return addPaperLine(t, line);
+    if (kind === 'quest') {
+      const bad = readQuestLine(block, t);
+      if (bad) warn(line, bad);
+      return;
+    }
     if (block.type === 'twitter_x') {
       const bad = readTwitterXLine(block, t, screen.tx);
       if (bad) warn(line, bad);
@@ -3067,7 +3079,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (screen.kind === 'document_sheet') { normalizeDocumentSheet(block); return; }
-    if (screen.kind === 'passport') return;
+    if (screen.kind === 'passport' || screen.kind === 'quest') return;
     if (screen.kind === 'twitter_x') {
       if (!block.tweets.length) warn(line, '[X] 아래에 2칸 들여쓴 [트윗 · 색] 이름 | @아이디 | 시간 줄을 써 주세요.');
       const ids = new Set(block.tweets.map((x) => x.id));

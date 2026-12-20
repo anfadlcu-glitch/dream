@@ -4,10 +4,11 @@ import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
  * 세이브에 들어가지만 엔딩 도감이나 다른 저장점, 사진 데이터는 복제하지 않습니다.
  */
 import { evaluate, variablesInCondition } from './conditions.js';
-import { blockOptions, isPausing, visibleOptions } from './player.js?v=tx2';
+import { blockOptions, isPausing, visibleOptions } from './player.js?v=qn1';
 import { readTapScore } from './tapscore.js';
 import { linkMatchClock, readMatchClock } from './matchclock.js';
 import { applyEffects } from './state.js';
+import { hasQuestButtons } from './quest-notice.js?v=qn1';
 
 const FORMAT = 1;
 const MAX_CHECKPOINT_SIZE = 96_000;
@@ -67,7 +68,7 @@ function storyIdentity(story) {
 
 function meaningfulChoice(story, game, index) {
   const block = Object.hasOwn(story.scenes ?? {}, game.sceneId) ? story.scenes[game.sceneId]?.blocks[index] : null;
-  if (!block || !(block.type === 'choice' || (block.type === 'system' && block.display === 'popup')) || !evaluate(block.if, game.vars)) return false;
+  if (!block || !(block.type === 'choice' || (block.type === 'system' && block.display === 'popup') || hasQuestButtons(block)) || !evaluate(block.if, game.vars)) return false;
   const choices = visibleOptions(block, game.vars);
   if (choices.length < 2) return false;
   const { refs } = storyIdentity(story);

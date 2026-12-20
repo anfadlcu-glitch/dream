@@ -25,9 +25,10 @@ import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=storyvn2';
+import { PLACE_MOODS } from './story.js?v=qn1';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
+import { hasQuestButtons } from './quest-notice.js?v=qn1';
 
 export function newGame(story) {
   return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };
@@ -143,7 +144,7 @@ const storyPoll = (block) => ((block?.type === 'story' || block?.type === 'live'
 /** 멈추는 블록인지: 위 목록 + '화면 가운데 팝업' 시스템창 (버튼을 눌러야 넘어감) */
 export function isPausing(block) {
   if (block?.type === 'call' && block.cont) return false; // 통화 이어지는 줄: 받기/거절 없이 바로 이어서
-  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'imageScene' && block.style !== 'plain') || (block?.type === 'system' && block.display === 'popup') || Boolean(storyPoll(block));
+  return PAUSING_BLOCKS.includes(block?.type) || (block?.type === 'imageScene' && block.style !== 'plain') || (block?.type === 'system' && block.display === 'popup') || hasQuestButtons(block) || Boolean(storyPoll(block));
 }
 
 /** 가상 휴대폰에서 '기억'이 붙은 앱(열면 기억이 저장됨)의 번호 목록 */
@@ -222,6 +223,8 @@ function baseOptions(block) {
     // 팝업 시스템창: 작가가 정한 버튼 (없으면 [확인] 하나)
     return Array.isArray(block.buttons) && block.buttons.length ? block.buttons : [{ text: '확인' }];
   }
+  // 양식 퀘스트 알림: 창 안의 수락·거절 같은 버튼
+  if (hasQuestButtons(block)) return block.buttons;
   if (block?.type === 'desktop') {
     // 가상 컴퓨터: [스토리로 돌아가기] 하나. 기억은 독자가 연 파일 것만 (choose의 opened)
     return [{ text: '스토리로 돌아가기', effects: memoryHolders(block).flatMap((f) => (Array.isArray(f.effects) ? f.effects : [])) }];

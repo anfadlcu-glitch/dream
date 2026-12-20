@@ -9,7 +9,7 @@ import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=walkie1';
 import { TOOL_GROUPS } from './groups.js?v=emptydoc1';
-import { NOTICE_TEMPLATES } from './notice-templates.js';
+import { NOTICE_TEMPLATES } from './notice-templates.js?v=qn1';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
@@ -103,10 +103,10 @@ export const EFFECTS = [
   { id: 'notice:카톡', category: 'notice', label: '카톡 알림', fresh: true,
     desc: '대화방은 열지 않고, 보낸 사람과 메시지를 알림 미리보기로 보여 줘요.',
     forms: [{ label: '넣기', lines: ['[알림: 카톡] 최종수 | 니 사물함에 넣어놨다. | 17:05'] }] },
-  ...NOTICE_TEMPLATES.map(({ mode, label, desc, line }) => {
+  ...NOTICE_TEMPLATES.map(({ mode, label, desc, line, forms }) => {
     const legacy = mode === '기본' ? legacyNotice.system : mode === '경고' ? legacyNotice.warning : null;
     return { id: `notice:${mode}`, category: 'notice', label, desc, tool: legacy?.tool,
-      forms: [{ label: '넣기', lines: [line] }],
+      forms: forms ?? [{ label: '넣기', lines: [line] }],
       alternatives: legacy ? [legacy.forms[1]] : [],
     };
   }),
@@ -123,6 +123,7 @@ const SYNONYMS = {
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',
+  'notice:퀘스트': '퀘스트 미션 홀로그램 영화 HUD 웹툰 만화 수락 거절 보상 제한시간',
   'paper:wipeFog': '창문 안쪽 단서 김 닦기 유리',
   'fx:type': '독백 생각 내레이션 타이핑',
   'fx:blackout': '화면이 까매짐 화면 까매짐 갑자기 어두워짐 검은 화면 색 빨간 암전 시간',
