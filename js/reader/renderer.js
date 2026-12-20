@@ -63,7 +63,8 @@ export function attachReaderTap(root, { awaken, consume, tap }) {
   });
 }
 
-export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, authorPreview = false, persistDocumentDate = !authorPreview, onProgress = null, onSceneDark = null, facts: extraFacts = null }) {
+export function createReader({ story, names, game, settings, onMenu, onSave = onMenu, onNotebook = null, onEnding, actions, endingRate = null, seenCount = null, picked = null, onQuote = null, endingExtras = null, posterShare = null, scroller = null, authorPreview = false, persistDocumentDate = !authorPreview, onProgress = null, onBlockShown = null, onSceneDark = null, facts: extraFacts = null }) {
+  // onBlockShown({sceneId, index}): first actual render, not skipped or bookkeeping blocks.
   // onProgress(game): 진행이 바뀔 때마다 (자동 저장 → 새로고침해도 이어 읽기)
   // scroller: 화면 전체 대신 이 상자 안에서 스크롤 (텍스트 에디터의 미리보기 칸)
   const scrollBox = scroller ?? window;
@@ -491,8 +492,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function makeContext(extra = {}, block = null, unit = cutLog.newUnit()) {
+    let reportedBlock = false;
     const append = (node, group = unit) => {
       cutLog.append(node, group);
+      if (!reportedBlock && !extra.instant && !destroyed && extra.readerLocation) {
+        reportedBlock = true;
+        onBlockShown?.(extra.readerLocation);
+      }
       if (!extra.instant) applyCutFocus(root, node);
       extra.trackNode?.(node);
       playOnce();
@@ -841,6 +847,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           choiceView = turn;
           const linkedClock = linkMatchClock(result.block) && Boolean(readMatchClock(state.matchClock));
           const count = draw(result.block, makeContext({
+            readerLocation: onBlockShown && { sceneId, index: blockIndex },
             matchClock: linkedClock ? (ms) => { if (choiceView === turn) paintMatchClock(false, ms); } : null,
             layerSound,
             phoneNext: linkedPopupRoom(result.block, next) && evaluate(next.if, state.vars),
@@ -871,7 +878,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         }
 
         countBeat(result.block);
-        await draw(result.block, makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index) }, result.block, unit));
+        await draw(result.block, makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index),
+          readerLocation: onBlockShown && needsReadingBeat(result.block) && { sceneId: state.sceneId, index: result.index },
+        }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
         if (result.block.type === 'ending') finish();
         if (result.block.type === 'music' && !result.block.youtubeUrl) setBgm(fillText(result.block.title || '제목 없는 노래', { names, vars: state.vars }));
@@ -930,6 +939,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const firstPauses = isPausing(first.block);
     const secondPauses = isPausing(second);
     const tail = first.index + 1;
+    const pairScene = state.sceneId;
+    let tailShown = false;
     const nodes = [];
     const selections = new Map();
     let open = true;
@@ -951,6 +962,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         } else {
           state = step(story, state).game;
           waitingChoice = secondPauses ? tail : null;
+          if (tailShown && (secondPauses || needsReadingBeat(second))) onBlockShown?.({ sceneId: pairScene, index: tail });
           updateProgress();
           onProgress?.(state);
         }
@@ -974,8 +986,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         cleanup.clear();
       };
       const extra = { layerSound: layerSound || (index === tail && Boolean(sfx.blockSound(first.block))), later: null, animate: (fn) => fn(), onChoose: onChoose(index) };
+      if (!ahead && onBlockShown && (isPausing(block) || needsReadingBeat(block))) extra.readerLocation = { sceneId: pairScene, index };
       if (ahead) {
-        extra.trackNode = (node) => nodes.push(node);
+        extra.trackNode = (node) => { nodes.push(node); tailShown = true; };
         extra.skipAutoscroll = true; // Keep the first puzzle in view when both cards open.
         extra.onDispose = (fn) => {
           cleanup.add(fn);

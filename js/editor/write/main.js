@@ -38,8 +38,8 @@ import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=da3';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=sr3';
-import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
+import { createReader } from '../../reader/renderer.js?v=preview-return1';
+import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { lookClasses } from '../../reader/blocks/messenger.js?v=da3';
 import { openSheet } from '../../reader/screens.js';
@@ -61,7 +61,8 @@ import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from '
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=da3';
+import { writerPreviewDestination } from './preview-return.js?v=preview-return1';
+import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=forward1';
 import { lineRange, reviewDraft } from './draft-review.js?v=da3';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=da3';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
@@ -264,7 +265,7 @@ function headerStructure() {
   if (state.doc.structured) return openSheet('작품 구조', close =>
     Object.entries(state.doc.structured.scenes).map(([id, scene], index) =>
       el('button', { class:'btn', type:'button', text: scene.title || `장면 ${index+1}`,
-        onclick: () => { close(); state.savedScene = id; go('write'); } })));
+        onclick: () => { close(); state.returnToEdit = null; state.savedScene = id; go('write'); } })));
   if (!state.doc.plain) return openStructure();
   openSheet('작품 구조', (close) => (plainEpisodes(state.parsed.story) ?? []).map((ep, index) =>
     el('button', { class: 'btn', type: 'button', text: serialWriting()
@@ -318,7 +319,8 @@ function render(activation) {
   const tools = el('div', { class: 'w-header-right' },
     el('button', { class: 'w-header-preview', type: 'button', 'aria-current': state.tab === 'preview' ? 'page' : null,
       text: '미리보기', onclick: (event) => {
-        state.previewAt = state.returnToEdit = null;
+        state.previewAt = null;
+        if (state.tab !== 'preview') state.returnToEdit = state.doc.plain ? null : capturePreviewReturn();
         go('preview', event);
       } }),
     el('button', { class: 'w-header-publish', type: 'button', 'aria-current': state.tab === 'publish' ? 'page' : null,
@@ -342,20 +344,50 @@ function render(activation) {
   renderSide(activation);
 }
 
+function capturePreviewReturn(options = {}) {
+  if (state.doc.structured) return { id: state.id, structured: state.doc.structured,
+    location: { sceneId: state.savedScene || state.doc.structured.start, index: 0 }, ...options };
+  const text = refs.text;
+  if (!text?.isConnected) return null;
+  return { id: state.id, source: text.value, start: text.selectionStart, end: text.selectionEnd,
+    scroll: text.scrollTop, pageScroll: window.scrollY, ...options };
+}
+
+function resolvePreviewReturn(saved) {
+  if (!saved || saved.id !== state.id) return null;
+  if (state.doc.structured ? saved.structured !== state.doc.structured : saved.source !== state.doc.text) return null;
+  return writerPreviewDestination(state.parsed, saved.source ?? '', saved.location, Boolean(saved.structured));
+}
+
+function revealPreviewReturn(saved, position) {
+  if (!saved || saved.id !== state.id || state.tab !== 'write') return;
+  if (!saved.structured && refs.text?.value === saved.source) {
+    refs.text.setSelectionRange(position?.start ?? saved.start, position?.start ?? saved.end);
+    if (!position) refs.text.scrollTop = saved.scroll;
+    else if (state.raw) scrollRawToOffset(refs.text, position.start);
+  }
+  const row = position && (saved.structured
+    ? app.querySelector(`.w-saved-pane [data-saved-index="${position.index}"]`)
+    : !state.raw && refs.board?.querySelector(`[data-from="${position.start}"]`));
+  if (row) {
+    row.classList.add('is-picked');
+    row.setAttribute('tabindex', '-1'); // restoring the location should not open mobile keyboards
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center', inline: 'nearest' });
+  } else if (!saved.structured && !state.raw && Number.isFinite(saved.pageScroll)) window.scrollTo(0, saved.pageScroll);
+}
+
 function go(id, activation) {
   saveNow();
   if (id !== 'write') state.side = id;
+  const saved = id === 'write' ? state.returnToEdit : null;
+  const position = resolvePreviewReturn(saved);
+  if (saved) state.returnToEdit = null;
+  if (position && saved.structured) state.savedScene = position.sceneId;
+  else if (position) boardFocus = position.start;
   state.tab = id;
   render(activation);
-  if (id === 'write' && state.returnToEdit && refs.text) {
-    const { source, start, end, scroll, pageScroll } = state.returnToEdit;
-    state.returnToEdit = null;
-    if (refs.text.value === source) {
-      refs.text.setSelectionRange(start, end);
-      refs.text.scrollTop = scroll;
-      window.scrollTo(0, pageScroll);
-    }
-  }
+  if (saved) requestAnimationFrame(() => revealPreviewReturn(saved, position));
 }
 WIDE.addEventListener('change', () => state.id && render());
 
@@ -393,6 +425,7 @@ function structuredWritePane() {
   };
   const preview = (index, event, blockOnly = true) => {
     state.previewAt = { source:state.doc.text, fromPanel:{ sceneId, index, blockOnly:true, wholeScene:!blockOnly } };
+    state.returnToEdit = capturePreviewReturn({ location: { sceneId, index } });
     go('preview', event);
   };
   const detail = index => savedBlockSheet(ctx, sceneId, index, preview);
@@ -695,13 +728,13 @@ function openSimpleBranch() {
 }
 
 function previewAtCaret(event) {
-  const { textarea, start, end, original: source } = selectionRange();
+  const { start, end, original: source } = selectionRange();
   reparse();
   if (!source.trim() || !previewLocation(state.parsed, source, start)) return toast('먼저 미리볼 문장을 써 주세요.');
   const line = source.slice(0, start).split(/\r\n?|\n/).length;
   const fromLine = lineRange(source, line).start;
   state.previewAt = { source, start: fromLine };
-  state.returnToEdit = { source, start, end, scroll: textarea.scrollTop, pageScroll: window.scrollY };
+  state.returnToEdit = capturePreviewReturn({ source, start, end });
   go('preview', event);
 }
 
@@ -959,7 +992,7 @@ function ensureRawMode(open = true) {
 function previewBoard(unit, event) {
   const range = selectionRange();
   state.previewAt = { source: range.original, start: unit.start, fromPanel: { sceneId: unit.sceneId, index: unit.anchor.index, blockOnly: true } };
-  state.returnToEdit = { source: range.original, start: unit.start, end: unit.start, scroll: refs.text.scrollTop, pageScroll: window.scrollY };
+  state.returnToEdit = capturePreviewReturn({ start: unit.start, end: unit.start, location: { sceneId: unit.sceneId, index: unit.anchor.index } });
   go('preview', event);
 }
 
@@ -1122,7 +1155,7 @@ function openBoardDetail(unit) {
         }) : null,
         button('연출 붙이기', () => append('home')), button('소리 붙이기', () => append('sound'))),
       el('div', { class: 'wb-detail-actions' },
-        unit.anchor ? button('블록 미리보기', (event) => { const next = apply(true); if (next?.anchor) previewBoard(next, event); }) : null,
+        unit.anchor ? button('여기서부터 미리보기', (event) => { const next = apply(true); if (next?.anchor) previewBoard(next, event); }) : null,
         button('원문에서 편집', () => { close(); ensureRawMode(); jumpToLine(unit.line); }),
         button('수정 내용 적용', () => apply(), true))),
     ];
@@ -1514,6 +1547,10 @@ function jumpToLine(line) {
   const { start, end } = lineRange(t.value, line);
   t.focus();
   t.setSelectionRange(start, end);
+  scrollRawToOffset(t, start);
+}
+
+function scrollRawToOffset(t, start) {
   // 긴 줄이 감기더라도 대략적인 높이를 반영해 선택한 원고가 화면 가까이에 오게 해요.
   const style = getComputedStyle(t);
   const lh = parseFloat(style.lineHeight) || 24;
@@ -1546,7 +1583,7 @@ function startPanelPreview(location, event) {
   const { original: source, start: selectedStart, end } = selectionRange();
   const { start } = lineRange(source, location.line);
   state.previewAt = { source, start, fromPanel: location };
-  state.returnToEdit = { source, start: selectedStart, end, scroll: refs.text.scrollTop, pageScroll: window.scrollY };
+  state.returnToEdit = capturePreviewReturn({ source, start: selectedStart, end });
   go('preview', event);
 }
 
@@ -1646,9 +1683,10 @@ function previewPane(activation) {
   const story = prepareStory(structuredClone(state.parsed.story));
   const scenes = story.story ? Object.entries(story.story.scenes) : [];
   const pickedAt = state.previewAt?.source === state.doc.text ? state.previewAt : null;
+  const trackedReturn = state.tab === 'preview' ? state.returnToEdit : null;
   const from = el('select', { class: 'w-from', 'aria-label': '어디서부터 볼까요' },
     el('option', { value: '', text: '처음부터' }),
-    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : pickedAt.fromPanel?.blockOnly ? '고른 블록' : '고른 문장부터' }) : null,
+    pickedAt ? el('option', { value: 'selected', text: pickedAt.fromPanel?.route ? '고른 갈래부터' : pickedAt.fromPanel?.blockOnly ? '고른 블록부터' : '고른 문장부터' }) : null,
     ...scenes.map(([id, s]) => el('option', { value: id, text: s.title || id })));
   if (pickedAt) from.value = 'selected';
   const screen = el('div', { class: 'w-preview' });
@@ -1682,23 +1720,7 @@ function previewPane(activation) {
         if (!selectedRoute) return resetSelectedPreview();
         game = selectedRoute;
       } else if (pickedAt.fromPanel?.blockOnly) {
-        const { sceneId, index } = pickedAt.fromPanel;
-        const scene = ready.scenes[sceneId];
-        const block = scene?.blocks[index];
-        if (!block) return resetSelectedPreview();
-        if (pickedAt.fromPanel.wholeScene) { game.sceneId = sceneId; game.index = index; } else {
-        const isolated = previewBeat(scene.blocks, index, block, true);
-        // A branching block still needs its destinations; other blocks stop after their own beat.
-        if (block.type !== 'choice' && !block.options?.some((entry) => entry.goto) && !block.success?.goto && !block.fail?.goto) {
-          const last = previewStopIndex(scene.blocks, index);
-          const endingId = 'writer-preview-stop';
-          delete ready.meta.installmentMode; // single-effect preview must not flow to another episode
-          ready.endings[endingId] = { title: '블록 미리보기 끝' };
-          scene.blocks = [...isolated.blocks.slice(0, last), { type: 'ending', endingId }];
-        } else scene.blocks = isolated.blocks;
-        game.sceneId = sceneId;
-        game.index = isolated.first;
-        }
+        if (!applyPreviewBlock(ready, game, pickedAt.fromPanel)) return resetSelectedPreview();
       } else {
         const at = previewLocation(state.parsed, pickedAt.source, pickedAt.start);
         if (!at || !applyPreviewLocation(ready, game, at)) return resetSelectedPreview();
@@ -1718,6 +1740,9 @@ function previewPane(activation) {
       game,
       settings: previewSettings(savedSettings, reduced(), muted),
       scroller: screen,
+      onBlockShown: trackedReturn ? (position) => {
+        if (state.tab === 'preview' && state.returnToEdit === trackedReturn) trackedReturn.location = position;
+      } : null,
       onMenu: () => openSheet('미리보기', (close) => [
         el('button', { class: 'btn primary', type: 'button', text: '↺ 처음부터 다시', onclick: (event) => { close(); from.value = ''; start(event); } }),
       ]),

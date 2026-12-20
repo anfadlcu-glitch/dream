@@ -94,10 +94,10 @@ export function savedBlockSheet(ctx, sceneId, index, preview) {
     draw();
     return [
       el('div',{class:'w-saved-preview-tools'},
-        el('button',{class:'btn small',type:'button',text:'이 블록 바로 미리보기',onclick:show}),
-        el('button',{class:'btn small',type:'button',text:'적용하고 전체 미리보기',onclick:(event) => {
+        el('button',{class:'btn small',type:'button',text:'여기서부터 미리보기',onclick:(event) => {
           finish(); if (scene.blocks[selected]) preview(selected,event);
-        }})),
+        }}),
+        el('button',{class:'btn small ghost',type:'button',text:'이 블록만 빠르게 보기',onclick:show})),
       screen,form,
       el('button',{class:'btn primary',type:'button',text:'수정 내용 적용',onclick:finish}),
     ];
