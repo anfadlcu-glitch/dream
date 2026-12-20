@@ -52,7 +52,7 @@ import { saveWork, listWorks, loadWork } from '../works.js?v=da3';
 import { studioEditKey } from '../studio.js?v=da3';
 import { infoView } from '../views/info.js?v=da3';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=sr3';
+import { publishView } from '../views/publish.js?v=st1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';

@@ -35,6 +35,10 @@
   --color-danger: #D92D20;
   --color-success: #15803D;
   --color-gold: #A16207;
+  /* 작품 상태 딱지 (연재중 · 완결 · 단편): 연한 바탕 + 진한 글자 */
+  --color-status-ongoing-bg: #E2F3EA;  --color-status-ongoing-text: #17603F;
+  --color-status-complete-bg: #EBE8FB; --color-status-complete-text: #3F34A3;
+  --color-status-short-bg: #FCEFD9;    --color-status-short-text: #8A4B0F;
   --color-thumb-dream: #F4DCE5;      /* 표지 없는 작품 썸네일 (분류별 옅은 색) */
   --color-thumb-fanfic: #D8ECE5;
   --color-thumb-original: #DEE0EC;
@@ -309,6 +313,10 @@
   --color-danger: #F87171;
   --color-success: #4ADE80;
   --color-gold: #E2B54C;
+  /* 작품 상태 딱지 (어두운 화면): 어두운 바탕 + 밝은 글자 */
+  --color-status-ongoing-bg: #173A2B;  --color-status-ongoing-text: #8FE0B6;
+  --color-status-complete-bg: #2A2558; --color-status-complete-text: #C4BDF5;
+  --color-status-short-bg: #3D2A12;    --color-status-short-text: #F2C68A;
   --color-thumb-dream: #3A1F2B;       /* 표지 없는 작품 썸네일 (분류별 어두운 색) */
   --color-thumb-fanfic: #1C2E2A;
   --color-thumb-original: #22232F;

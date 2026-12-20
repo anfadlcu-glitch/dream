@@ -4,6 +4,7 @@
  */
 import { el } from '../reader/dom.js';
 import { episodeOwnTitle, episodeDate } from '../engine/episode-reads.js?v=ep1';
+import { statusBadge } from './work-status.js?v=st1';
 
 const PAGE = 10;
 
@@ -47,8 +48,8 @@ export function episodeSection({ rows, serial, completed, readIds, currentId = n
   }
   draw();
 
-  const label = serial ? `회차 ${rows.length} · ${completed ? '완결' : '연재 중'}` : `회차 ${rows.length}`;
+  const heading = el('h2', { class: 'section-label ep-label' }, `회차 ${rows.length}`, serial ? statusBadge(completed ? 'complete' : 'ongoing') : null);
   return el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
-    el('div', { class: 'ep-top' }, el('h2', { class: 'section-label', text: label }), rows.length > 1 ? sort : null),
+    el('div', { class: 'ep-top' }, heading, rows.length > 1 ? sort : null),
     list, more);
 }

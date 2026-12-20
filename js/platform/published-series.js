@@ -1,4 +1,4 @@
-import { getClient, getSeriesRows } from './api.js?v=sr3';
+import { getClient, getSeriesRows } from './api.js?v=st1';
 import { seriesTitle, episodeOwnTitle } from '../engine/episode-reads.js?v=ep1';
 
 // Separately published installments keep their existing URLs, comments and saves.

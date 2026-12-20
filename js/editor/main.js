@@ -23,9 +23,9 @@ import { endingsView } from './views/endings.js?v=da3';
 import { infoView } from './views/info.js?v=da3';
 import { variablesView } from './views/variables.js?v=da3';
 import { checkView } from './views/check.js?v=da3';
-import { backupView } from './views/backup.js?v=sr3';
+import { backupView } from './views/backup.js?v=st1';
 import { draftReadingStory } from '../engine/series.js?v=proseserial1';
-import { publishView } from './views/publish.js?v=sr3';
+import { publishView } from './views/publish.js?v=st1';
 import { openPreviewSheet } from './views/preview.js?v=da3';
 import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=da3';
 

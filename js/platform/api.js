@@ -167,11 +167,21 @@ const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fa
  * filters: { category, fanShelf, format, genre, fandom, appearance, excludeTags: [], q(검색어), sort: 'new' | 'popular' | 'likes' }
  */
 // 연재 회차 묶기 칸 (supabase/operations/series-enable.sql). 서버에 아직 없으면 예전 목록으로 돌아가요.
+// installment_mode(상태 딱지용)는 나중에 더해진 칸이라, 그것만 없으면 그것만 빼고 다시 해요.
 const SERIES_COLUMNS = ', series_id, series_no, series_done, episode_count, latest_at';
+const STATUS_COLUMN = ', installment_mode';
 let seriesColumns = true;
-const missingSeriesColumn = (error) => error?.code === '42703' || /series_|episode_count|latest_at/.test(error?.message ?? '');
-/** build(칸, 연재칸있음) → 요청. 연재 칸이 없다는 오류면 한 번만 예전 칸으로 다시 */
+let statusColumn = true;
+const missingSeriesColumn = (error) => error?.code === '42703' || /series_|episode_count|latest_at|installment_mode/.test(error?.message ?? '');
+const missingStatusColumn = (error) => /installment_mode/.test(error?.message ?? '');
+/** build(칸, 연재칸있음) → 요청. 연재 칸이 없다는 오류면 예전 칸으로 다시 */
 async function seriesAwareList(build) {
+  if (seriesColumns && statusColumn) {
+    const res = await build(LIST_COLUMNS + SERIES_COLUMNS + STATUS_COLUMN, true);
+    if (!res.error || !missingSeriesColumn(res.error)) return res;
+    if (missingStatusColumn(res.error)) statusColumn = false;
+    else seriesColumns = false;
+  }
   if (seriesColumns) {
     const res = await build(LIST_COLUMNS + SERIES_COLUMNS, true);
     if (!res.error || !missingSeriesColumn(res.error)) return res;

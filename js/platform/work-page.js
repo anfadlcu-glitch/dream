@@ -12,16 +12,17 @@ import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '
 import { episodeList, endingProgress, storyChars } from '../engine/summary.js?v=dv3';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
-import { metaBar, coverArt, readingTime } from './work-row.js?v=sr3';
+import { metaBar, coverArt, readingTime } from './work-row.js?v=st1';
 import { siteHeader } from './header.js?v=import2';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
-import { commentSection } from './comments.js?v=sr3';
-import * as online from './reader-online.js?v=sr3';
-import * as api from './api.js?v=sr3';
-import { publishedEpisodeUrl, loadSeries } from './published-series.js?v=sr3';
+import { commentSection } from './comments.js?v=st1';
+import * as online from './reader-online.js?v=st1';
+import * as api from './api.js?v=st1';
+import { publishedEpisodeUrl, loadSeries } from './published-series.js?v=st1';
 import { readEpisodeIds, nextUnreadEpisode } from '../engine/episode-reads.js?v=ep1';
-import { episodeSection } from './episode-list.js?v=ep1';
+import { episodeSection } from './episode-list.js?v=st1';
+import { statusBadge } from './work-status.js?v=st1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -68,14 +69,22 @@ function cover(work, page) {
 }
 
 // ── 화면 조각 ──
-function hero(work, page, { stats = null, completed = false, title = work.title } = {}) {
+/** 작품 페이지 상태: 회차 묶음이면 그 완결 여부, 한 작품 연재면 installmentMode, 그 밖은 단편 */
+function pageStatus(story, linked) {
+  if (linked) return linked.complete ? 'complete' : 'ongoing';
+  const mode = story?.meta?.installmentMode;
+  return mode === 'ongoing' || mode === 'complete' ? mode : story ? 'short' : null;
+}
+
+function hero(work, page, { stats = null, status = null, title = work.title } = {}) {
+  // 연재중·완결·단편은 제목 옆 딱지가 알려 줘요. 단편이면 읽는 방식(인터랙티브 등)만 적어요
   const eyebrow = [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null,
-    completed ? '완결' : installmentMode(work.story) === 'standalone' ? FORMATS[work.format] : '연재'].filter(Boolean).join(' · ');
+    status === 'short' ? FORMATS[work.format] : null].filter(Boolean).join(' · ');
   return el('section', { class: 'detail-hero' },
     cover(work, page),
     el('div', { class: 'detail-head' },
       eyebrow ? el('p', { class: 'detail-eyebrow', text: eyebrow }) : null,
-      el('h1', { class: 'detail-title', text: title }),
+      el('div', { class: 'detail-title-line' }, el('h1', { class: 'detail-title', text: title }), statusBadge(status)),
       stats ? el('p', { class: 'detail-stats', text: stats }) : null,
       work.author?.nickname ? el('p', { class: 'detail-author', text: work.author.nickname }) : null,
     ),
@@ -252,7 +261,7 @@ async function boot() {
     el('div', { class: 'detail-top' },
       el('a', { class: 'link-back detail-brand', href: './', 'aria-label': 'DREAM 작품 목록으로', text: '← DREAM' }),
       work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null),
-    hero(work, page, { stats: statsText, completed: linked?.complete, title: linked ? linked.name : work.title }),
+    hero(work, page, { stats: statsText, status: pageStatus(story, linked), title: linked ? linked.name : work.title }),
     work.warnings?.length ? el('p', { class: 'detail-warn', role: 'note' },
       el('strong', { text: '읽기 전에 확인하세요' }),
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,

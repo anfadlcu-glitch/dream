@@ -1,6 +1,6 @@
 import { el } from '../reader/dom.js';
-import { coverUrl } from './api.js?v=sr3';
-import { workGenres, readingTime } from './work-row.js?v=sr3';
+import { coverUrl } from './api.js?v=st1';
+import { workGenres, readingTime } from './work-row.js?v=st1';
 import { workHref } from './transition.js';
 
 export const ORIGINAL_SHELVES = /** @type {const} */ ([

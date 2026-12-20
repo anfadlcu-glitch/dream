@@ -3,7 +3,7 @@ import { el, confirmButton } from '../../reader/dom.js';
 import { fold, toast } from '../ui.js';
 import { previousWork } from '../works.js?v=da3';
 import { parseReplacement, publishedReplacement, readReplacementFile } from '../backup-restore.js';
-import * as api from '../../platform/api.js?v=sr3';
+import * as api from '../../platform/api.js?v=st1';
 import { normalizeStoryImages } from '../../engine/image-assets.js';
 
 export function backupView(ctx) {

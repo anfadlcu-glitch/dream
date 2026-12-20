@@ -9,7 +9,7 @@ import { pageHere } from './validate.js';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { REPORT_REASONS, CATEGORIES, COVER_SOURCES } from './catalog.js';
-import * as api from './api.js?v=sr3';
+import * as api from './api.js?v=st1';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

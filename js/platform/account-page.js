@@ -14,7 +14,7 @@ import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js?v=import2';
 import { detectInApp } from './inapp.js';
 import { finishGoogleLogin } from './google-login.js';
-import * as api from './api.js?v=sr3';
+import * as api from './api.js?v=st1';
 import { authorFeedback } from './author-feedback.js?v=anoncomment1';
 import { ownerFeedback } from './site-feedback.js?v=1';
 import { darkToggle } from '../reader/screens.js';

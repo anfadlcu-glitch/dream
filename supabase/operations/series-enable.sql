@@ -57,6 +57,8 @@ create view public.work_list with (security_invoker = true) as
          w.cover_path, w.cover_source, w.visibility, w.blinded, w.created_at,
          w.appearance, w.hook, w.chars, w.comments_off,
          w.series_id, w.series_no, w.series_done,
+         -- 한 작품 안의 연재 상태(ongoing / complete, 없으면 단편): 목록의 상태 딱지용
+         w.story->'meta'->>'installmentMode' as installment_mode,
          -- 공개 회차 수(첫 화 제외)와 가장 최근 회차 날짜: 목록에 '7화 · UP'으로 보여 줘요
          (select count(*) from public.works e
            where e.series_id = w.id and e.visibility = 'public' and not e.blinded) as episode_count,
