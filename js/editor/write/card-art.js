@@ -74,7 +74,6 @@ const ART = {
   'cut:page': ['t', 'plain', PAPER, '#3a3340', '다음 장'],
   'cut:dissolve': ['t', 'ghost', '#f3eff8', '#5b4d7a', '꿈이었다'],
   'cut:title': ['t', 'plain', '#050505', '#fff6e6', '사흘 뒤'],
-  'cut:panel': ['t', 'plain', '#fffbe6', '#111111', '그날 밤…'],
   // ── 글자 연출 ──
   'fx:sound': ['a', '🔊', '#ece9f7'],
   'fx:type': ['t', 'type', '#f3f1ff', '#3b3366', '바질 새잎'],

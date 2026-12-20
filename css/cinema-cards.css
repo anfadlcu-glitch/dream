@@ -28,9 +28,9 @@
 @keyframes da-buzz { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 
 /* ── 장면 전환: 공통 ── */
-.scene-cut.cut-title, .scene-cut.cut-panel, .cc-stage { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywhere; }
+.scene-cut.cut-title, .cc-stage { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywhere; }
 .cc-stage { position: relative; overflow: hidden; height: 520px; border-radius: 14px; }
-.cc-stage p, .scene-cut p.cc-caption, .scene-cut .cc-title-box p { margin: 0; }
+.cc-stage p, .scene-cut .cc-title-box p { margin: 0; }
 
 /* 타이틀 */
 .scene-cut.cut-title, .cc-stage.cc-is-title { display: grid; place-items: center; color: var(--color-cc-title); background: repeating-linear-gradient(0deg, var(--color-cc-scan) 0 1px, transparent 1px 3px), radial-gradient(120% 60% at 50% 50%, var(--color-cc-film-glow), var(--color-cc-film) 70%); }
@@ -51,36 +51,11 @@
 @keyframes cc-sub { from { opacity: 0; transform: translateY(8px); } }
 @keyframes cc-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 
-/* 웹툰칸 */
-.scene-cut.cut-panel, .cc-stage.cc-is-panel { background: var(--color-cc-paper); color: var(--color-cc-ink); }
-.scene-cut.cut-panel { animation: cc-out 2.3s ease-in both; }
-.cc-prev { position: absolute; left: 16px; right: 16px; top: 6%; height: 24%; border: 4px solid var(--color-cc-ink); background: var(--color-cc-prev); opacity: 0.45; }
-.cc-panel { position: absolute; left: 16px; right: 16px; top: 34%; height: 44%; border: 4px solid var(--color-cc-ink); overflow: hidden; }
-.cc-panel > i { position: absolute; }
-.cc-sky { inset: 0; background: linear-gradient(180deg, var(--cc-sky-1), var(--cc-sky-2)); }
-.cc-orb { right: 40px; top: 30px; width: 64px; height: 64px; border-radius: 50%; background: var(--cc-orb); box-shadow: 0 0 30px var(--cc-orb); }
-.cc-hills { left: 0; right: 0; bottom: 0; height: 40%; background: var(--cc-hill); clip-path: polygon(0 60%, 15% 30%, 28% 55%, 40% 20%, 55% 50%, 70% 25%, 85% 45%, 100% 15%, 100% 100%, 0 100%); }
-.cc-night { --cc-sky-1: var(--color-cc-night-1); --cc-sky-2: var(--color-cc-night-2); --cc-orb: var(--color-cc-moon); --cc-hill: var(--color-cc-night-hill); }
-.cc-night .cc-sky::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--color-cc-star) 1px, transparent 1.5px) 0 0 / 22px 22px; }
-.cc-day { --cc-sky-1: var(--color-cc-day-1); --cc-sky-2: var(--color-cc-day-2); --cc-orb: var(--color-cc-sun); --cc-hill: var(--color-cc-day-hill); }
-.cc-dusk { --cc-sky-1: var(--color-cc-dusk-1); --cc-sky-2: var(--color-cc-dusk-2); --cc-orb: var(--color-cc-dusk-sun); --cc-hill: var(--color-cc-dusk-hill); }
-.cc-dusk .cc-orb { top: auto; bottom: 30%; }
-.cc-rain { --cc-sky-1: var(--color-cc-rain-1); --cc-sky-2: var(--color-cc-rain-2); --cc-orb: transparent; --cc-hill: var(--color-cc-rain-hill); }
-.cc-panel > .cc-rain { inset: 0; background: repeating-linear-gradient(105deg, transparent 0 14px, var(--color-cc-rain-drop) 14px 15px); }
-.cc-caption { position: absolute; left: 14px; top: 14px; max-width: calc(100% - 40px); transform: rotate(-2deg); padding: 8px 14px; background: var(--color-cc-cream); border: 3px solid var(--color-cc-ink); box-shadow: 4px 4px 0 var(--color-cc-ink); font-family: 'Dream Quest Comic', var(--font-sans); font-size: 22px; line-height: 1.2; }
-.scene-cut.cut-panel .cc-panel, .cc-stage.cc-is-panel.play .cc-panel { animation: cc-slide 0.55s cubic-bezier(.2, .9, .3, 1) both; }
-.scene-cut.cut-panel .cc-caption, .cc-stage.cc-is-panel.play .cc-caption { animation: cc-box 0.4s 0.5s ease-out both; }
-.scene-cut.cut-panel .cc-panel > .cc-rain, .cc-stage.cc-is-panel.play .cc-panel > .cc-rain { animation: cc-rain 0.5s linear infinite; }
-@keyframes cc-slide { from { transform: translateX(110%) rotate(-2deg); } }
-@keyframes cc-box { from { opacity: 0; transform: translateY(-10px) rotate(-2deg); } }
-@keyframes cc-rain { to { background-position: 0 30px; } }
-
 /* 글 사이 기록 */
 .log > .cc-record-title { display: flex; flex-direction: column; align-items: center; gap: 2px; width: fit-content; max-width: 100%; margin: 26px auto; padding: 10px 22px; text-align: center; border-block: 1px solid var(--color-border); }
 .cc-record-title small { font-size: 0.72rem; letter-spacing: 0.2em; color: var(--color-text-muted); }
 .cc-record-title b { font-size: 1.15rem; letter-spacing: 0.18em; }
-.log > .cc-record-panel { width: fit-content; max-width: 100%; margin: 20px 0; padding: 6px 12px; transform: rotate(-1deg); background: var(--color-cc-cream); color: var(--color-cc-ink); border: 2.5px solid var(--color-cc-ink); box-shadow: 3px 3px 0 var(--color-cc-ink); font-family: 'Dream Quest Comic', var(--font-sans); font-size: 1.05rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .da-overlay *, .scene-cut.cut-title *, .scene-cut.cut-panel *, .cc-stage * { animation: none !important; }
+  .da-overlay *, .scene-cut.cut-title *, .cc-stage * { animation: none !important; }
 }

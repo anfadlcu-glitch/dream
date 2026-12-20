@@ -15,21 +15,21 @@ import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=da2';
-import { ITEM_LABELS } from './blocks/item.js?v=da2';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=da2';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=da3';
+import { ITEM_LABELS } from './blocks/item.js?v=da3';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=da3';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=da2';
+import { DRAWERS } from './blocks/index.js?v=da3';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
-import { closeCallCard } from './blocks/call.js?v=da2';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=da2';
+import { closeCallCard } from './blocks/call.js?v=da3';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=da3';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=da2';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=da2';
+import { knockBeats } from './blocks/narration.js?v=da3';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=da3';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=meteor1';
@@ -37,7 +37,7 @@ import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl12';
 import { isGlBlock } from './gl/fx.js?v=meteor1';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=meteor5';
-import { applyCutFocus, clearCuts } from './blocks/cut.js?v=da2';
+import { applyCutFocus, clearCuts } from './blocks/cut.js?v=da3';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export function isFinalAuthoredLink(blocks, block) {

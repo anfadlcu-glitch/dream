@@ -29,7 +29,7 @@ import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
-import { CUT_PRESETS, normalizeCutCard } from './cut-presets.js?v=da2';
+import { CUT_PRESETS, normalizeCutCard } from './cut-presets.js?v=da3';
 import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
 import { cleanDeposit } from './deposit.js?v=currency1';
@@ -334,7 +334,7 @@ const MIGRATIONS = {
   22: (story) => story,
   // 23 → 24: 퀘스트 알림 양식(홀로그램·영화·웹툰)과 목표·보상·제한·실패 칸, 창 안 버튼. 예전 작품은 그대로.
   23: (story) => story,
-  // 24 → 25: 재난문자 양식 '경보'(화면 전체)와 종류, 장면 전환 '타이틀'·'웹툰칸'. 예전 작품은 그대로.
+  // 24 → 25: 재난문자 양식 '경보'(화면 전체)와 종류, 장면 전환 '타이틀'. 예전 작품은 그대로.
   24: (story) => story,
 };
 

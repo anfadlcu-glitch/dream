@@ -11,15 +11,15 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=da2';
-import { newGame } from '../engine/player.js?v=da2';
-import { restoreReplayCheckpoint } from '../engine/replay.js?v=da2';
+import { prepareStory, evidenceList } from '../engine/story.js?v=da3';
+import { newGame } from '../engine/player.js?v=da3';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=da3';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
-import { ITEM_LABELS } from './blocks/item.js?v=da2';
-import { openBoard } from './board.js?v=da2';
+import { ITEM_LABELS } from './blocks/item.js?v=da3';
+import { openBoard } from './board.js?v=da3';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=da2';
+import { createReader } from './renderer.js?v=da3';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';
@@ -39,7 +39,7 @@ import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=vnring1';
 import { recordRecent } from '../platform/recent.js';
 import { publishedSeries, isPublishedSequel, publishedEpisodeUrl, getPublicEpisodeInfo } from '../platform/published-series.js';
-import { isNextWorkLink } from './blocks/link.js?v=da2';
+import { isNextWorkLink } from './blocks/link.js?v=da3';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 
 const app = document.getElementById('app');

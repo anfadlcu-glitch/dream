@@ -1621,27 +1621,6 @@
   --color-cc-amber-fade: rgb(255 181 71 / 0);
   --color-cc-title: #fff6e6;
   --color-cc-sub: #bfb19a;
-  --color-cc-ink: #111111;
-  --color-cc-paper: #ffffff;
-  --color-cc-prev: #f2f2f2;
-  --color-cc-cream: #fffbe6;
-  --color-cc-night-1: #24305e;
-  --color-cc-night-2: #0e1430;
-  --color-cc-night-hill: #0a0d1c;
-  --color-cc-moon: #ffe98a;
-  --color-cc-star: rgb(255 255 255 / 0.35);
-  --color-cc-day-1: #8fd3ff;
-  --color-cc-day-2: #dff3ff;
-  --color-cc-day-hill: #5fae5a;
-  --color-cc-sun: #fff2a8;
-  --color-cc-dusk-1: #ff8a5c;
-  --color-cc-dusk-2: #5b3a8a;
-  --color-cc-dusk-hill: #2a1838;
-  --color-cc-dusk-sun: #ffd27a;
-  --color-cc-rain-1: #5d6878;
-  --color-cc-rain-2: #2c333e;
-  --color-cc-rain-hill: #1b2027;
-  --color-cc-rain-drop: rgb(220 230 245 / 0.45);
 }
 
 /* 모바일 사진 조각 / 마스크의 고정 팔레트 */

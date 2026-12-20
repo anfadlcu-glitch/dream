@@ -41,19 +41,17 @@ test('재난문자 보며 고치기: 읽고 다시 쓰면 같아요', () => {
   assert.equal(writeDisasterSource(d), '[공지: 재난] 해월시청 | 통행 제한.');
 });
 
-test('장면 전환 타이틀·웹툰칸: 칸을 읽고 다시 써요', () => {
-  const [title, panel, night] = blocks('[전환: 타이틀] 사흘 뒤 | CHAPTER 03 | 해월고\n[전환: 웹툰칸 · 비] 그날 밤…\n[전환: 웹툰칸] 다음 날');
+test('장면 전환 타이틀: 칸을 읽고 다시 써요 (웹툰칸은 지워졌어요)', () => {
+  const [title] = blocks('[전환: 타이틀] 사흘 뒤 | CHAPTER 03 | 해월고');
   assert.deepEqual({ ...title }, { type: 'cut', style: 'title', text: '사흘 뒤', kicker: 'CHAPTER 03', sub: '해월고' });
-  assert.equal(panel.scene, 'rain');
-  assert.equal(night.scene, undefined);
   assert.equal(writeCutCard(title), '[전환: 타이틀] 사흘 뒤 | CHAPTER 03 | 해월고');
-  assert.equal(writeCutCard(panel), '[전환: 웹툰칸 · 비] 그날 밤…');
   assert.equal(writeCutCard({ style: 'title', text: '다음 날' }), '[전환: 타이틀] 다음 날');
   assert.ok(parseStory('[전환: 타이틀]').issues.length);
-  assert.ok(parseStory('[전환: 웹툰칸]').issues.length);
+  assert.ok(parseStory('# a\n[전환: 웹툰칸] 그날 밤').issues.length);
+  assert.deepEqual(normalizeCutCard({ type: 'cut', style: 'panel', text: '그날 밤', scene: 'rain' }), { type: 'cut', style: 'date', text: '그날 밤' });
   const quiet = normalizeCutCard({ type: 'cut', style: 'quiet', text: 'x', kicker: 'y', scene: 'rain' });
   assert.deepEqual(quiet, { type: 'cut', style: 'quiet' });
-  assert.equal(readCutSource('[전환: 웹툰칸 · 노을] 저녁').block.scene, 'dusk');
+  assert.equal(readCutSource('[전환: 웹툰칸 · 노을] 저녁'), null);
   assert.equal(readCutSource('[전환: 정적]'), null);
 });
 

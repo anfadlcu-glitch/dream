@@ -1,14 +1,14 @@
 /**
- * 재난문자 · 장면 전환(타이틀/웹툰칸) 보며 고치기.
+ * 재난문자 · 장면 전환(타이틀) 보며 고치기.
  * 위에는 독자가 보는 화면, 아래 밝은 편집 카드에서 양식과 글을 고치면 위가 바로 바뀌어요.
  * 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=da2';
+import { drawNotice } from '../../reader/blocks/notice.js?v=da3';
 import { alarmScene } from '../../reader/blocks/disaster-alarm.js?v=da2';
-import { cutCardStage } from '../../reader/blocks/cinema-cuts.js?v=da2';
+import { cutCardStage } from '../../reader/blocks/cinema-cuts.js?v=da3';
 import { DISASTER_KINDS, DISASTER_KIND_NAMES, writeDisasterSource } from '../../engine/disaster-alert.js?v=da2';
-import { CUT_PANEL_SCENES, CUT_PANEL_SCENE_NAMES, CUT_LIMITS, writeCutCard } from '../../engine/cut-presets.js?v=da2';
+import { CUT_LIMITS, writeCutCard } from '../../engine/cut-presets.js?v=da3';
 
 const ctxFor = (stage) => ({
   text: (t) => t, append: (n) => stage.append(n), stage, instant: true, reduceMotion: true, authorPreview: true,
@@ -81,20 +81,15 @@ export function disasterVisualFields(raw) {
   return { node: el('div', { class: 'qv' }, stage, editor), value: () => (dirty ? writeDisasterSource(data) : raw) };
 }
 
-const CUT_HEAD = /^(\s*)\[전환\s*[:：]\s*(타이틀|웹툰\s*칸)(?:\s*[·・]\s*([^\]]*?))?\s*\]\s*(.*)$/;
+const CUT_HEAD = /^(\s*)\[전환\s*[:：]\s*(타이틀)()\s*\]\s*(.*)$/;
 
-/** 장면 전환 원고 → 고칠 거리 (타이틀 · 웹툰칸만) */
+/** 장면 전환 원고 → 고칠 거리 (타이틀만) */
 export function readCutSource(raw) {
   const rows = String(raw).split(/\r\n|\n|\r/).filter((r) => r.trim());
   const head = (rows[0] ?? '').match(CUT_HEAD);
   if (!head || rows.length > 1) return null;
-  if (head[2] === '타이틀') {
-    const [text = '', kicker = '', sub = ''] = head[4].split('|').map((v) => v.trim());
-    return { prefix: head[1], block: { style: 'title', text, kicker, sub, scene: 'night' } };
-  }
-  const scene = head[3] ? CUT_PANEL_SCENES[head[3].replace(/\s/g, '')] : 'night';
-  if (!scene) return null;
-  return { prefix: head[1], block: { style: 'panel', text: head[4].trim(), kicker: '', sub: '', scene } };
+  const [text = '', kicker = '', sub = ''] = head[4].split('|').map((v) => v.trim());
+  return { prefix: head[1], block: { style: 'title', text, kicker, sub } };
 }
 
 export function cutVisualFields(raw) {
@@ -112,18 +107,10 @@ export function cutVisualFields(raw) {
   const changed = () => { dirty = true; paint(); };
   const { input, row, pills } = ui(changed);
   const draw = () => editor.replaceChildren(...[
-    row('종류', pills('종류', [['title', '영화 타이틀'], ['panel', '웹툰 칸']], block.style, (v) => {
-      block.style = v;
-      if (!block.text) block.text = v === 'title' ? '사흘 뒤' : '그날 밤…';
-      changed(); draw();
-    })),
-    block.style === 'title' ? row('위 작은 글', input('예: CHAPTER 03', block.kicker, (v) => { block.kicker = v; }, { max: CUT_LIMITS.small })) : null,
-    row(block.style === 'title' ? '큰 글' : '해설', input(block.style === 'title' ? '예: 사흘 뒤' : '예: 그날 밤…', block.text, (v) => { block.text = v; }, { max: CUT_LIMITS.text })),
-    block.style === 'title' ? row('아래 작은 글', input('예: 해월고 · 오후 4시 12분', block.sub, (v) => { block.sub = v; }, { max: CUT_LIMITS.small })) : null,
-    block.style === 'panel' ? row('배경', pills('배경', Object.entries(CUT_PANEL_SCENE_NAMES), block.scene, (v) => { block.scene = v; changed(); draw(); })) : null,
-    el('p', { class: 'qv-hint', text: block.style === 'title'
-      ? '검은 띠가 닫혔다 열리며 3초쯤 타이틀이 떠요. 이야기는 멈추지 않고, 지나간 뒤 글 사이에 작은 제목이 남아요.'
-      : '새 칸이 옆에서 밀려 들어오고 해설 상자가 붙어요. 2초쯤 뒤 사라지고 글 사이에 상자가 남아요.' }),
+    row('위 작은 글', input('예: CHAPTER 03', block.kicker, (v) => { block.kicker = v; }, { max: CUT_LIMITS.small })),
+    row('큰 글', input('예: 사흘 뒤', block.text, (v) => { block.text = v; }, { max: CUT_LIMITS.text })),
+    row('아래 작은 글', input('예: 해월고 · 오후 4시 12분', block.sub, (v) => { block.sub = v; }, { max: CUT_LIMITS.small })),
+    el('p', { class: 'qv-hint', text: '검은 띠가 닫혔다 열리며 3초쯤 타이틀이 떠요. 이야기는 멈추지 않고, 지나간 뒤 글 사이에 작은 제목이 남아요.' }),
   ].filter(Boolean));
   draw();
   paint(true);

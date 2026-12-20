@@ -10,7 +10,7 @@
  * 모든 예시는 그대로 넣어도 경고 없이 읽혀요 (tests/write-groups.test.js가 확인)
  * 이모지는 쓰지 않아요.
  */
-import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da2';
+import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da3';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample } from '../../engine/vault.js';
 import { SCREEN_TEMPLATES } from './screen-templates.js?v=pb1';
 

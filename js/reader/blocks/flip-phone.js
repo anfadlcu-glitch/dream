@@ -9,8 +9,8 @@
  * 화면 안 항목은 손가락으로 눌러도 되고, 컴퓨터에선 키보드 방향키·Enter·Backspace·숫자로도 돼요.
  */
 import { el } from '../dom.js';
-import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js?v=da2';
-import { phoneMemoryApps } from '../../engine/player.js?v=da2';
+import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js?v=da3';
+import { phoneMemoryApps } from '../../engine/player.js?v=da3';
 import { phoneAttemptLimit, phoneHintForAttempt } from '../../engine/phone-lock.js';
 
 /** 폴더폰 메뉴 이름·아이콘 (그 시절 이름) */

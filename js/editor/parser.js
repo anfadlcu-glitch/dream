@@ -138,12 +138,12 @@ import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CUT_PRESETS, CUT_PANEL_SCENES, normalizeCutCard } from '../engine/cut-presets.js?v=da2';
+import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=da2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=da3';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -160,7 +160,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=da2';
+import { hashAnswer } from '../engine/player.js?v=da3';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -770,7 +770,7 @@ export function parseStory(source, options = {}) {
 
     const transition = t.match(/^\[전환\s*[:：]\s*([^\]\r\n]+?)\s*\]\s*(.*)$/);
     const [cutWord, cutOption] = transition ? transition[1].split(/\s*[·・]\s*/) : [];
-    const style = transition && CUT_WORDS.get(cutWord.replace(/\s/g, '') === '웹툰칸' ? '웹툰칸' : cutWord.trim());
+    const style = transition && CUT_WORDS.get(cutWord.trim());
     if (transition && style) {
       narr = chat = null;
       const text = transition[2].trim();
@@ -781,14 +781,6 @@ export function parseStory(source, options = {}) {
         if (extra.length) warn(line, '타이틀은 큰 글 | 위 작은 글 | 아래 작은 글, 세 칸까지예요.');
         push(normalizeCutCard({ type: 'cut', style, text: big, kicker, sub }), cond);
         chars += big.length;
-        return;
-      }
-      if (style === 'panel') {
-        if (!text) return fail(line, '[전환: 웹툰칸] 뒤에 해설 상자 글을 써 주세요. 예: [전환: 웹툰칸] 그날 밤…');
-        const scene = cutOption ? CUT_PANEL_SCENES[cutOption.replace(/\s/g, '')] : 'night';
-        if (cutOption && !scene) warn(line, '웹툰칸 배경은 밤 · 낮 · 노을 · 비 중에서 골라 주세요.');
-        push(normalizeCutCard({ type: 'cut', style, text, scene: scene ?? 'night' }), cond);
-        chars += text.length;
         return;
       }
       push(style === 'date' ? { type:'cut', style, text } : { type:'cut', style }, cond);
