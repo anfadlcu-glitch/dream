@@ -73,8 +73,8 @@ import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=da3';
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=da3';
-import { drawBoard } from './block-board-view.js?v=da3';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=da3';
+import { drawBoard } from './block-board-view.js?v=chv1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=chv1';
 import { commerceVisualFields } from './commerce-visual.js?v=da3';
 import { notificationVisualFields } from './notification-visual.js?v=da3';
 import { liveVisualFields } from './live-visual.js?v=visualedit1';
@@ -88,6 +88,7 @@ import { xVisualFields } from './x-visual.js?v=tx2';
 import { questVisualFields } from './quest-visual.js?v=da3';
 import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=da3';
 import { callVisualFields } from './call-visual.js?v=pp3';
+import { choiceVisualFields } from './choice-visual.js?v=chv1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -1032,6 +1033,7 @@ function openBoardDetail(unit) {
       : unit.type === 'notice' && unit.block?.style === 'disaster' && visualTitle ? disasterVisualFields(unit.raw)
       : unit.type === 'cut' && visualTitle ? cutVisualFields(unit.raw)
       : unit.type === 'notice' && visualTitle ? questVisualFields(unit.raw)
+      : unit.type === 'choice' && visualTitle ? choiceVisualFields(unit.raw)
       : callVisual ? callVisualFields(unit.raw) : null;
     if (unit.type === 'story_vn' && !unit.blocked) {
       const stage = el('div');
@@ -1075,7 +1077,7 @@ function openBoardDetail(unit) {
     const apply = (keep = false) => {
       if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }
       const nextRaw = value();
-      if (nextRaw == null) { warnHere(['market', 'delivery'].includes(unit.type) ? '이름·숫자 칸이나 |, ] 기호를 확인해 주세요.' : unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
+      if (nextRaw == null) { warnHere(['market', 'delivery'].includes(unit.type) ? '이름·숫자 칸이나 |, ] 기호를 확인해 주세요.' : unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : unit.type === 'choice' ? '선택지 문장을 하나 이상 써 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
       if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
       if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
       const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);

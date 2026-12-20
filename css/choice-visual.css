@@ -1,0 +1,40 @@
+/* 선택지 보며 고치기 (편집기 전용)
+ * 선택지 모양은 읽기 화면(css/reader.css)의 .b-choice / .c-option 을 그대로 쓰고, 편집 표시만 더해요.
+ * 색은 모두 tokens.css (--color-app-*, --color-kvv-edit, --color-lvv-edit-focus) */
+.chv { display: grid; min-width: 0; border-radius: 14px; box-shadow: 0 0 0 1px var(--color-app-line); background: var(--color-bg); overflow: hidden; }
+.chv-btn { font: inherit; cursor: pointer; }
+.chv-btn:focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 1px; }
+
+.chv-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--color-app-soft); border-bottom: 1px solid var(--color-app-line); }
+.chv-head-title { margin-right: auto; font-size: 12px; font-weight: 700; color: var(--color-app-muted); }
+.chv-head-btn { min-height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--color-app-line); background: var(--color-app-bg); color: var(--color-app-text); font-size: 12px; }
+.chv-head-btn.is-on { border-color: var(--color-lvv-edit-focus); color: var(--color-lvv-edit-focus); }
+.chv-mono { font-family: ui-monospace, monospace; }
+.chv-code { width: 100%; box-sizing: border-box; min-height: 160px; padding: 12px; border: 0; font: 13px/1.6 ui-monospace, monospace; resize: vertical; }
+
+/* 고칠 수 있는 글자: 연한 점선, 누르면 진하게 */
+.chv-ed { outline: 1px dashed var(--color-kvv-edit); outline-offset: 2px; border-radius: 4px; min-width: 2em; cursor: text; }
+.chv-ed:focus { outline: 1.5px solid var(--color-lvv-edit-focus); }
+.chv-ed:empty::before { content: attr(data-ph); opacity: 0.55; }
+
+.chv-area { display: grid; gap: 10px; padding: 16px 14px 14px; }
+.chv-list.b-choice { margin: 0; }
+.chv-item { display: grid; gap: 6px; border-radius: 14px; }
+/* 편집 중에는 단추가 눌리는 모양으로 줄어들지 않게 */
+.chv-option.c-option { cursor: default; }
+.chv-option.c-option:active { transform: none; }
+.chv-item.is-on .chv-option { box-shadow: 0 0 0 2px var(--color-lvv-edit-focus); }
+.chv-label { flex: 1; min-width: 0; }
+.chv-goto { flex: none; font-size: 12px; font-weight: 700; opacity: 0.7; }
+
+.chv-reaction { display: grid; gap: 4px; margin: 0 6px; padding: 8px 10px; border-left: 3px solid var(--color-app-line); }
+.chv-reaction-tag { font-size: 11px; font-weight: 700; color: var(--color-app-muted); }
+.chv-reaction-text { display: block; font-size: 14px; line-height: 1.6; white-space: pre-wrap; color: var(--color-text); }
+
+.chv-mini { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 6px; }
+.chv-chip { min-height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--color-app-line); background: var(--color-app-bg); color: var(--color-app-text); font-size: 12px; }
+.chv-del { margin-left: auto; color: var(--color-danger); }
+
+.chv-adds { display: flex; }
+.chv-add { flex: 1; min-height: 40px; border-radius: 12px; border: 1px dashed var(--color-app-line); background: transparent; color: var(--color-app-muted); font-size: 13px; font-weight: 700; }
+.chv-hint { margin: 0; font-size: 11.5px; color: var(--color-app-muted); }

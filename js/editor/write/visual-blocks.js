@@ -14,6 +14,9 @@ export function visualBlockTitle(unit) {
   if (unit.type === 'notice' && unit.block?.style === 'quest' && /^\s*\[공지\s*[:：]\s*퀘스트/.test(unit.raw)) return '퀘스트 알림 보며 고치기';
   if (unit.type === 'notice' && unit.block?.style === 'disaster' && /^\s*\[공지\s*[:：]\s*재난/.test(unit.raw)) return '재난문자 보며 고치기';
   if (unit.type === 'cut' && unit.block?.style === 'title') return '장면 전환 보며 고치기';
+  // 일반 선택지만 (타이머·침묵·통화 중 선택지는 제외). 들여쓰지 않은 줄이 모두 ? 줄이어야 해요
+  if (unit.type === 'choice' && !unit.block?.timer && !unit.block?.silence && unit.block?.style !== 'call'
+    && /^\s*\?/.test(unit.raw) && !/^(?!\?)\S/m.test(unit.raw)) return '선택지 보며 고치기';
   return TITLES[unit.type] ?? '';
 }
 
@@ -21,7 +24,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {
