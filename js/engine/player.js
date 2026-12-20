@@ -25,10 +25,10 @@ import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=qn2';
+import { PLACE_MOODS } from './story.js?v=da2';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
-import { hasQuestButtons } from './quest-notice.js?v=qn2';
+import { hasQuestButtons } from './quest-notice.js?v=da2';
 
 export function newGame(story) {
   return { sceneId: story.start, index: 0, vars: createVars(story), trail: [], endingId: null, items: [] };

@@ -4,11 +4,11 @@ import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
  * 세이브에 들어가지만 엔딩 도감이나 다른 저장점, 사진 데이터는 복제하지 않습니다.
  */
 import { evaluate, variablesInCondition } from './conditions.js';
-import { blockOptions, isPausing, visibleOptions } from './player.js?v=qn2';
+import { blockOptions, isPausing, visibleOptions } from './player.js?v=da2';
 import { readTapScore } from './tapscore.js';
 import { linkMatchClock, readMatchClock } from './matchclock.js';
 import { applyEffects } from './state.js';
-import { hasQuestButtons } from './quest-notice.js?v=qn2';
+import { hasQuestButtons } from './quest-notice.js?v=da2';
 
 const FORMAT = 1;
 const MAX_CHECKPOINT_SIZE = 96_000;

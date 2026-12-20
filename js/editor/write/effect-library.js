@@ -6,15 +6,15 @@ import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=gl1';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
-import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
+import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da2';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=walkie1';
-import { TOOL_GROUPS } from './groups.js?v=emptydoc1';
-import { NOTICE_TEMPLATES } from './notice-templates.js?v=qn2';
+import { TOOL_GROUPS } from './groups.js?v=da2';
+import { NOTICE_TEMPLATES } from './notice-templates.js?v=da2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=meteor1';
-import { cardArt } from './card-art.js?v=storyvn1';
+import { cardArt } from './card-art.js?v=da2';
 import { withPreviewCopy } from './preview-copy.js';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
@@ -97,7 +97,7 @@ export const EFFECTS = [
       : [{ label: '예시 넣기', lines: [fx.kind === 'buzz' ? `[효과: ${fx.words[0]}]` : `[효과: ${fx.words[0]}] ${SCREEN_FX_SAMPLE[fx.kind]}`] }],
   })),
   ...CUT_PRESETS.map(({ id, label, desc, example, fresh }) => ({
-    id: `cut:${id}`, label, desc, fresh, category: 'screen', cut: id === 'date' ? null : label,
+    id: `cut:${id}`, label, desc, fresh, category: 'screen', cut: CUT_TEXT_STYLES.includes(id) ? null : label,
     forms: [{ label: '예시 넣기', lines: [`[전환: ${label}] ${example}`] }],
   })),
   { id: 'notice:카톡', category: 'notice', label: '카톡 알림', fresh: true,
@@ -123,6 +123,9 @@ const SYNONYMS = {
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
   'notice:경고': '경고창 붉은 경고 제목',
+  'notice:재난': '재난문자 경보 위급 안전안내 사이렌 휴대폰 진동',
+  'cut:title': '영화 타이틀 챕터 사흘 뒤 레터박스 시간 경과',
+  'cut:panel': '웹툰 만화 칸 해설 그날 밤 장면 전환',
   'notice:퀘스트': '퀘스트 미션 홀로그램 영화 HUD 웹툰 만화 수락 거절 보상 제한시간',
   'paper:wipeFog': '창문 안쪽 단서 김 닦기 유리',
   'fx:type': '독백 생각 내레이션 타이핑',

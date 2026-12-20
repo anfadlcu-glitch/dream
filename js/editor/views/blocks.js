@@ -11,7 +11,7 @@ import { ticketColorControls } from '../write/ticket-editor.js';
  *   ▸ 고급: 보이는 조건
  */
 import { openBoxPicker } from '../write/box-picker.js?v=1';
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=qn2';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=da2';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js';
@@ -26,18 +26,18 @@ import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon, formatWon } from '../../engine/deposit.js?v=1';
 import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=2';
-import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
+import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da2';
 import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=album1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
 import { SPORT_LIMITS } from '../../engine/sports.js';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=qn2';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=da2';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=dep1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=qn2';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=da2';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -802,6 +802,8 @@ function cutBlock(ctx, block, body) {
     (v) => { block.style = v; ctx.changed(); ctx.refresh(); }, { 'aria-label':'화면 전환 효과' }));
   if (block.style === 'date') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
     { 'aria-label':'날짜 또는 시각', placeholder:'사고 당일 23:40' }));
+  if (block.style === 'title' || block.style === 'panel') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
+    { 'aria-label': block.style === 'title' ? '타이틀 큰 글' : '해설 상자 글', placeholder: block.style === 'title' ? '사흘 뒤' : '그날 밤…', maxlength: 40 }));
 }
 
 function courtCallBlock(ctx, block, body) {

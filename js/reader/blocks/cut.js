@@ -1,7 +1,8 @@
 // 화면 전환은 진행을 막지 않고, 본문 화면 위의 짧은 시각효과만 관리합니다.
 import { el } from '../dom.js';
+import { cutCardParts, cutCardRecord } from './cinema-cuts.js?v=da2';
 
-import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
+import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da2';
 import { playGl } from '../gl/runtime.js?v=gl12';
 import { GL_CUTS, GL_MS, GL_CUT_SNAP, snapPage } from '../gl/fx.js?v=meteor1';
 
@@ -48,6 +49,17 @@ function layerFor(style, ctx) {
 export function drawCut(block, ctx) {
   const { style } = block;
   if (typeof DURATION[style] !== 'number') return;
+  if (style === 'title' || style === 'panel') {
+    ctx.append(cutCardRecord(block, ctx));
+    if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return;
+    clearCuts(ctx.stage);
+    const card = layerFor(style, ctx);
+    card.append(...cutCardParts(block, ctx).filter(Boolean));
+    ctx.stage.append(card);
+    track(ctx.stage, { layer: card }, DURATION[style]);
+    ctx.playOnce?.();
+    return;
+  }
   const isDate = style === 'date';
   const text = isDate ? ctx.text(block.text || '') : '';
   if (isDate && text) {

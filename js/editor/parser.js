@@ -131,18 +131,19 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { defaultPassport, readPassportLine, PASSPORT_LIMITS } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, readTwitterXLine, X_LIMITS } from '../engine/twitter-x.js?v=tx2';
-import { questLook, readQuestLine } from '../engine/quest-notice.js?v=qn2';
+import { questLook, readQuestLine } from '../engine/quest-notice.js?v=da2';
+import { disasterLook, readDisasterLine } from '../engine/disaster-alert.js?v=da2';
 import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
+import { CUT_PRESETS, CUT_PANEL_SCENES, normalizeCutCard } from '../engine/cut-presets.js?v=da2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=qn2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=da2';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -159,7 +160,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=qn2';
+import { hashAnswer } from '../engine/player.js?v=da2';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -768,11 +769,28 @@ export function parseStory(source, options = {}) {
     }
 
     const transition = t.match(/^\[전환\s*[:：]\s*([^\]\r\n]+?)\s*\]\s*(.*)$/);
-    const style = transition && CUT_WORDS.get(transition[1].trim());
+    const [cutWord, cutOption] = transition ? transition[1].split(/\s*[·・]\s*/) : [];
+    const style = transition && CUT_WORDS.get(cutWord.replace(/\s/g, '') === '웹툰칸' ? '웹툰칸' : cutWord.trim());
     if (transition && style) {
       narr = chat = null;
       const text = transition[2].trim();
       if (style === 'date' && !text) return fail(line, '[전환: 날짜] 뒤에 시각이나 날짜 한 줄을 써 주세요.');
+      if (style === 'title') {
+        const [big = '', kicker = '', sub = '', ...extra] = text.split('|').map((v) => v.trim());
+        if (!big) return fail(line, '[전환: 타이틀] 뒤에 큰 글을 써 주세요. 예: [전환: 타이틀] 사흘 뒤 | CHAPTER 03 | 해월고 · 오후 4시');
+        if (extra.length) warn(line, '타이틀은 큰 글 | 위 작은 글 | 아래 작은 글, 세 칸까지예요.');
+        push(normalizeCutCard({ type: 'cut', style, text: big, kicker, sub }), cond);
+        chars += big.length;
+        return;
+      }
+      if (style === 'panel') {
+        if (!text) return fail(line, '[전환: 웹툰칸] 뒤에 해설 상자 글을 써 주세요. 예: [전환: 웹툰칸] 그날 밤…');
+        const scene = cutOption ? CUT_PANEL_SCENES[cutOption.replace(/\s/g, '')] : 'night';
+        if (cutOption && !scene) warn(line, '웹툰칸 배경은 밤 · 낮 · 노을 · 비 중에서 골라 주세요.');
+        push(normalizeCutCard({ type: 'cut', style, text, scene: scene ?? 'night' }), cond);
+        chars += text.length;
+        return;
+      }
       push(style === 'date' ? { type:'cut', style, text } : { type:'cut', style }, cond);
       if (style === 'date') chars += text.length;
       else if (text) handle(text, line, cond);
@@ -1391,8 +1409,8 @@ export function parseStory(source, options = {}) {
     if (editorial && !['기본', '경고'].includes(editorial[1])) {
       narr = null;
       const [, kind, lookWord, value] = editorial;
-      const look = lookWord ? questLook(lookWord) : null;
-      if (lookWord && (kind !== '퀘스트' || !look)) fail(line, kind === '퀘스트' ? '퀘스트 양식은 홀로그램 · 영화 · 웹툰 중에서 골라 주세요.' : `[공지: ${kind}]에는 양식을 붙일 수 없어요.`);
+      const look = !lookWord ? null : kind === '퀘스트' ? questLook(lookWord) : kind === '재난' ? disasterLook(lookWord) : null;
+      if (lookWord && !look) fail(line, kind === '퀘스트' ? '퀘스트 양식은 홀로그램 · 영화 · 웹툰 중에서 골라 주세요.' : kind === '재난' ? '재난문자 양식은 경보만 있어요. 예: [공지: 재난 · 경보]' : `[공지: ${kind}]에는 양식을 붙일 수 없어요.`);
       const style = NOTICE_WORDS[kind];
       let label = '';
       let text = value.trim();
@@ -1410,9 +1428,10 @@ export function parseStory(source, options = {}) {
       }
       if (!text) fail(line, `[공지: ${kind}]의 내용이 비어 있어요.`);
       else {
-        const block = push({ type: 'notice', style, ...(look && kind === '퀘스트' ? { look } : {}), ...(label ? { label } : {}), text }, cond);
+        const block = push({ type: 'notice', style, ...(look ? { look } : {}), ...(label ? { label } : {}), text }, cond);
         chars += label.length + text.length;
-        if (block.look) { // 양식 퀘스트: 들여쓴 줄은 칸, 바로 아래 ? 줄은 창 안의 버튼
+        if (block.look === 'alarm') screen = { kind: 'disaster', block, line }; // 들여쓴 종류: 줄
+        else if (block.look) { // 양식 퀘스트: 들여쓴 줄은 칸, 바로 아래 ? 줄은 창 안의 버튼
           screen = { kind: 'quest', block, line };
           optionsHost = { block, list: 'buttons' };
         }
@@ -2606,6 +2625,11 @@ export function parseStory(source, options = {}) {
     }
     if (block.type === 'postit') return addPostitLine(t, line);
     if (block.type === 'paperboard') return addPaperLine(t, line);
+    if (kind === 'disaster') {
+      const bad = readDisasterLine(block, t);
+      if (bad) warn(line, bad);
+      return;
+    }
     if (kind === 'quest') {
       const bad = readQuestLine(block, t);
       if (bad) warn(line, bad);
@@ -3079,7 +3103,7 @@ export function parseStory(source, options = {}) {
       return;
     }
     if (screen.kind === 'document_sheet') { normalizeDocumentSheet(block); return; }
-    if (screen.kind === 'passport' || screen.kind === 'quest') return;
+    if (screen.kind === 'passport' || screen.kind === 'quest' || screen.kind === 'disaster') return;
     if (screen.kind === 'twitter_x') {
       if (!block.tweets.length) warn(line, '[X] 아래에 2칸 들여쓴 [트윗 · 색] 이름 | @아이디 | 시간 줄을 써 주세요.');
       const ids = new Set(block.tweets.map((x) => x.id));

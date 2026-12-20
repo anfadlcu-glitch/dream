@@ -29,3 +29,5 @@ textarea.qv-input { resize: vertical; line-height: 1.5; }
 .qv-small.danger { color: var(--color-pbv-del-ink); }
 .qv-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-pbv-muted); }
 .qv-stage .qs-overlay { min-height: 600px; }
+.qv-stage { position: relative; }
+.qv-replay { position: absolute; right: 10px; bottom: 10px; }

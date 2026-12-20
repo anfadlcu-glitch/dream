@@ -21,14 +21,15 @@ import { normalizePostitNote } from './postit.js';
 import { normalizePaperboard } from './paperboard.js?v=pbs1';
 import { normalizePassport } from './passport.js?v=pp3';
 import { normalizeTwitterX } from './twitter-x.js?v=tx2';
-import { normalizeQuestNotice } from './quest-notice.js?v=qn2';
+import { normalizeQuestNotice } from './quest-notice.js?v=da2';
+import { normalizeDisasterAlert } from './disaster-alert.js?v=da2';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
-import { CUT_PRESETS } from './cut-presets.js?v=gl1';
+import { CUT_PRESETS, normalizeCutCard } from './cut-presets.js?v=da2';
 import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
 import { cleanDeposit } from './deposit.js?v=currency1';
@@ -45,7 +46,7 @@ import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
 import { normalizeVaultPuzzle } from './vault.js';
 
-export const CURRENT_SCHEMA_VERSION = 24;
+export const CURRENT_SCHEMA_VERSION = 25;
 
 /** 지금 버전의 렌더러가 그릴 수 있는 블록 종류 */
 export const BLOCK_TYPES = ['narration', 'dialogue', 'choice', 'messenger', 'system', 'ending', 'goto', 'sns', 'call', 'letter', 'effect', 'mood', 'input', 'notify', 'break',
@@ -333,6 +334,8 @@ const MIGRATIONS = {
   22: (story) => story,
   // 23 → 24: 퀘스트 알림 양식(홀로그램·영화·웹툰)과 목표·보상·제한·실패 칸, 창 안 버튼. 예전 작품은 그대로.
   23: (story) => story,
+  // 24 → 25: 재난문자 양식 '경보'(화면 전체)와 종류, 장면 전환 '타이틀'·'웹툰칸'. 예전 작품은 그대로.
+  24: (story) => story,
 };
 
 import { readTapScore } from './tapscore.js';
@@ -502,8 +505,7 @@ export function prepareStory(raw) {
       if (b.type === 'rename') { b.from = str(b.from, 40); b.to = str(b.to, 40); b.ms = clampInt(b.ms, 800, 6000, 2500); }
       if (b.type === 'cut') {
         if (!CUT_STYLES.includes(b.style)) b.style = 'quiet';
-        if (b.style === 'date') b.text = str(b.text, 100);
-        else delete b.text;
+        normalizeCutCard(b);
       }
       if (b.type === 'tactile') {
         if (!TACTILE_STYLES.includes(b.style)) b.style = 'flip';
@@ -629,6 +631,7 @@ export function prepareStory(raw) {
         if (label) b.label = label;
         else delete b.label;
         normalizeQuestNotice(b);
+        normalizeDisasterAlert(b);
       }
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;

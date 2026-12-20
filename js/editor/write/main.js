@@ -26,59 +26,60 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=qn2';
+import { prepareStory } from '../../engine/story.js?v=da2';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=qn2';
+import { newGame } from '../../engine/player.js?v=da2';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=qn2';
+import { createReader } from '../../reader/renderer.js?v=da2';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=qn2';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=da2';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=qn2';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=da2';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=qn2';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=qn2';
-import { studioEditKey } from '../studio.js?v=qn2';
-import { infoView } from '../views/info.js?v=qn2';
+import { randomWorkId } from '../model.js?v=da2';
+import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=da2';
+import { studioEditKey } from '../studio.js?v=da2';
+import { infoView } from '../views/info.js?v=da2';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=qn2';
+import { publishView } from '../views/publish.js?v=da2';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=qn2';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=qn2';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=da2';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=da2';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=qn2';
-import { lineRange, reviewDraft } from './draft-review.js?v=qn2';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=qn2';
+import { applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=da2';
+import { lineRange, reviewDraft } from './draft-review.js?v=da2';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=da2';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=qn2';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=da2';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=qn2';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=da2';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=qn2';
-import { drawBoard } from './block-board-view.js?v=qn1';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=qn1';
-import { commerceVisualFields } from './commerce-visual.js?v=qn2';
-import { notificationVisualFields } from './notification-visual.js?v=qn2';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=da2';
+import { drawBoard } from './block-board-view.js?v=da2';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=da2';
+import { commerceVisualFields } from './commerce-visual.js?v=da2';
+import { notificationVisualFields } from './notification-visual.js?v=da2';
 import { liveVisualFields } from './live-visual.js?v=visualedit1';
-import { boardVisualFields } from './board-visual.js?v=qn2';
-import { kakaoVisualFields } from './kakao-visual.js?v=qn2';
+import { boardVisualFields } from './board-visual.js?v=da2';
+import { kakaoVisualFields } from './kakao-visual.js?v=da2';
 import { guildVisualFields } from './guild-visual.js?v=visualedit1';
 import { dmVisualFields } from './dm-visual.js?v=visualedit1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=cv2';
 import { passportVisualFields } from './passport-visual.js?v=pp3';
 import { xVisualFields } from './x-visual.js?v=tx2';
-import { questVisualFields } from './quest-visual.js?v=qn2';
+import { questVisualFields } from './quest-visual.js?v=da2';
+import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=da2';
 import { callVisualFields } from './call-visual.js?v=pp3';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
@@ -920,6 +921,8 @@ function openBoardDetail(unit) {
       : unit.type === 'paperboard' && !unit.blocked ? paperboardVisualFields(unit.raw)
       : unit.type === 'passport' && !unit.blocked ? passportVisualFields(unit.raw)
       : unit.type === 'twitter_x' && !unit.blocked ? xVisualFields(unit.raw)
+      : unit.type === 'notice' && unit.block?.style === 'disaster' && visualTitle ? disasterVisualFields(unit.raw)
+      : unit.type === 'cut' && visualTitle ? cutVisualFields(unit.raw)
       : unit.type === 'notice' && visualTitle ? questVisualFields(unit.raw)
       : callVisual ? callVisualFields(unit.raw) : null;
     if (unit.type === 'story_vn' && !unit.blocked) {

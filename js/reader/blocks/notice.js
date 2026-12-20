@@ -1,6 +1,8 @@
 // 편집 원고의 [공지]: 잠깐 화면 위에 표시되거나, 글 사이에 기록되는 공지.
 import { el } from '../dom.js';
-import { drawQuestLook } from './quest-notice.js?v=qn2';
+import { showDisasterAlarm, alarmKind } from './disaster-alarm.js?v=da2';
+import { DISASTER_KIND_NAMES } from '../../engine/disaster-alert.js?v=da2';
+import { drawQuestLook } from './quest-notice.js?v=da2';
 
 const NS = 'http://www.w3.org/2000/svg';
 function outlineIcon(pathData, className = 'notice-svg') {
@@ -67,7 +69,7 @@ export function drawNotice(block, ctx) {
   } else if (block.style === 'disaster') {
     box.append(
       el('header', { class: 'notice-kicker' },
-        el('strong', { text: '[긴급재난문자]' }), el('span', { text: label })),
+        el('strong', { text: `[${DISASTER_KIND_NAMES[alarmKind(block)]}]` }), el('span', { text: label })),
       el('p', { text }));
   } else if (block.style === 'quest') {
     box.append(
@@ -78,4 +80,5 @@ export function drawNotice(block, ctx) {
       el('p', { class: 'notice-quest-detail', text }));
   }
   ctx.append(box);
+  if (block.style === 'disaster' && block.look === 'alarm') showDisasterAlarm(block, ctx);
 }

@@ -55,7 +55,8 @@ export function readQuestLine(block, line) {
 /** 저장·불러오기 때 정리: 정해진 양식과 짧은 글만 남겨요 */
 export function normalizeQuestNotice(block) {
   if (block.style !== 'quest' || !Object.hasOwn(QUEST_LOOK_NAMES, block.look)) {
-    for (const key of ['look', 'goals', 'tag', 'reward', 'limit', 'fail', 'line', 'buttons']) delete block[key];
+    for (const key of ['goals', 'tag', 'reward', 'limit', 'fail', 'line', 'buttons']) delete block[key];
+    if (block.style !== 'disaster') delete block.look; // 재난문자의 양식은 disaster-alert.js가 정리
     return block;
   }
   const goals = (Array.isArray(block.goals) ? block.goals : []).map((g) => str(g, QUEST_LIMITS.goal)).filter(Boolean).slice(0, QUEST_LIMITS.goals);

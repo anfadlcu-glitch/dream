@@ -10,7 +10,7 @@
  * 모든 예시는 그대로 넣어도 경고 없이 읽혀요 (tests/write-groups.test.js가 확인)
  * 이모지는 쓰지 않아요.
  */
-import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
+import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da2';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample } from '../../engine/vault.js';
 import { SCREEN_TEMPLATES } from './screen-templates.js?v=pb1';
 
@@ -212,7 +212,7 @@ export const TOOL_GROUPS = [
         { label: '예시', lines: ['[여운] 먼저 가.'] },
       ] },
       { id: 'sceneCut', label: '장면 전환', desc: '시야·시간·정적이 바뀌는 순간을 다음 문장 앞에 넣어요', more: true, forms:
-        CUT_PRESETS.map(({ id, label, example }) => ({ label, lines: id === 'date'
+        CUT_PRESETS.map(({ id, label, example }) => ({ label, lines: CUT_TEXT_STYLES.includes(id)
           ? [`[전환: ${label}] ${example}`, '그날 늦게까지 안내실에 남은 건 나뿐이었다.']
           : [`[전환: ${label}]`, example] })),
       },

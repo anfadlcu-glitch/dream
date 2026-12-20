@@ -1599,6 +1599,49 @@
   --color-qs-comic-fade: rgb(255 255 255 / 0);
   --color-qs-comic-speed: rgb(17 17 17 / 0.85);
   --color-qs-comic-halftone: rgb(17 17 17 / 0.25);
+  /* 재난문자 경보 */
+  --color-da-bg: #0c0c0e;
+  --color-da-flash: #ff2d2d;
+  --color-da-box: rgb(36 36 40 / 0.95);
+  --color-da-shadow: rgb(0 0 0 / 0.6);
+  --color-da-red: #d92020;
+  --color-da-orange: #e0561b;
+  --color-da-safety: #3a4a5e;
+  --color-da-ink: #ffffff;
+  --color-da-hot: #ff8080;
+  --color-da-top: #ff6b6b;
+  --color-da-muted: #9a9aa2;
+  --color-da-line: rgb(255 255 255 / 0.12);
+  --color-da-ok: #4ea1ff;
+  /* 장면 전환 타이틀 · 웹툰칸 */
+  --color-cc-film: #050505;
+  --color-cc-film-glow: #1b1915;
+  --color-cc-scan: rgb(255 255 255 / 0.025);
+  --color-cc-amber: #ffb547;
+  --color-cc-amber-fade: rgb(255 181 71 / 0);
+  --color-cc-title: #fff6e6;
+  --color-cc-sub: #bfb19a;
+  --color-cc-ink: #111111;
+  --color-cc-paper: #ffffff;
+  --color-cc-prev: #f2f2f2;
+  --color-cc-cream: #fffbe6;
+  --color-cc-night-1: #24305e;
+  --color-cc-night-2: #0e1430;
+  --color-cc-night-hill: #0a0d1c;
+  --color-cc-moon: #ffe98a;
+  --color-cc-star: rgb(255 255 255 / 0.35);
+  --color-cc-day-1: #8fd3ff;
+  --color-cc-day-2: #dff3ff;
+  --color-cc-day-hill: #5fae5a;
+  --color-cc-sun: #fff2a8;
+  --color-cc-dusk-1: #ff8a5c;
+  --color-cc-dusk-2: #5b3a8a;
+  --color-cc-dusk-hill: #2a1838;
+  --color-cc-dusk-sun: #ffd27a;
+  --color-cc-rain-1: #5d6878;
+  --color-cc-rain-2: #2c333e;
+  --color-cc-rain-hill: #1b2027;
+  --color-cc-rain-drop: rgb(220 230 245 / 0.45);
 }
 
 /* 모바일 사진 조각 / 마스크의 고정 팔레트 */

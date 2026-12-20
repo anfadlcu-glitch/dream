@@ -9,13 +9,13 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=qn2';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=da2';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js';
 import { blankPaper } from '../engine/paperboard.js?v=pbs1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';
-import { hasQuestButtons } from '../engine/quest-notice.js?v=qn2';
+import { hasQuestButtons } from '../engine/quest-notice.js?v=da2';
 
 export const BLOCK_LABELS = {
   narration: { icon: '¶', label: '지문' },

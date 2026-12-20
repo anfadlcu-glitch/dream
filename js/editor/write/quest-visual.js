@@ -4,9 +4,9 @@
  * 고치는 대로 위 화면이 바로 바뀌어요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=qn2';
-import { questScene } from '../../reader/blocks/quest-notice.js?v=qn2';
-import { QUEST_LOOKS, QUEST_LOOK_NAMES, QUEST_LIMITS, readQuestLine } from '../../engine/quest-notice.js?v=qn2';
+import { drawNotice } from '../../reader/blocks/notice.js?v=da2';
+import { questScene } from '../../reader/blocks/quest-notice.js?v=da2';
+import { QUEST_LOOKS, QUEST_LOOK_NAMES, QUEST_LIMITS, readQuestLine } from '../../engine/quest-notice.js?v=da2';
 
 const HEAD = /^(\s*)\[공지\s*[:：]\s*퀘스트(?:\s*[·・,，]\s*([^\]]*?))?\s*\]\s*(.*)$/;
 const FIELD = /^(목표|표시|보상|제한|실패|대사)\s*[:：]/;

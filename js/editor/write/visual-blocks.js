@@ -12,6 +12,8 @@ export function visualBlockTitle(unit) {
   if (unit.blocked) return '';
   if (unit.type === 'notify' && unit.block?.app === '카톡' && /^\s*\[알림\s*[:：]\s*(?:카톡|카카오톡)\s*\]/.test(unit.raw)) return '카톡 알림 보며 고치기';
   if (unit.type === 'notice' && unit.block?.style === 'quest' && /^\s*\[공지\s*[:：]\s*퀘스트/.test(unit.raw)) return '퀘스트 알림 보며 고치기';
+  if (unit.type === 'notice' && unit.block?.style === 'disaster' && /^\s*\[공지\s*[:：]\s*재난/.test(unit.raw)) return '재난문자 보며 고치기';
+  if (unit.type === 'cut' && ['title', 'panel'].includes(unit.block?.style)) return '장면 전환 보며 고치기';
   return TITLES[unit.type] ?? '';
 }
 
@@ -19,7 +21,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'cut:panel',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

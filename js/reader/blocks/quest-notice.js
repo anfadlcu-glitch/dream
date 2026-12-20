@@ -2,8 +2,8 @@
 // 처음 뜰 때는 화면 전체 연출(장면), 지나간 뒤에는 글 사이에 작은 기록 카드로 남아요.
 // 버튼이 있으면 독자가 눌러야 넘어가요 (진짜 선택지와 같은 기록·효과).
 import { el } from '../dom.js';
-import { visibleOptions } from '../../engine/player.js?v=qn2';
-import { questGoalParts } from '../../engine/quest-notice.js?v=qn2';
+import { visibleOptions } from '../../engine/player.js?v=da2';
+import { questGoalParts } from '../../engine/quest-notice.js?v=da2';
 
 const WORDS = {
   holo: { bar: 'SYSTEM', kicker: '퀘스트가 도착했습니다', kind: 'QUEST', goals: '목표', reward: '보상', limit: '제한 시간', fail: '실패 시', close: '확인', aria: '홀로그램 퀘스트' },
