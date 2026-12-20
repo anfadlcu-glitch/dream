@@ -7,7 +7,8 @@
  *
  *   readChoiceSource(raw)    선택지 글 → 편집용 모델 (? 줄로 시작하지 않으면 null)
  *   writeChoiceSource(m)     편집용 모델 → 선택지 글
- *   choiceVisualFields(raw)  보며 고치기 화면 { node, value() }
+ *   choiceVisualFields(raw, { scenes })  보며 고치기 화면 { node, value(), newScenes() }
+ *     scenes = 원고에 있는 장면 이름들. 선택지마다 「가는 곳」으로 고르고, 새 장면 이름은 newScenes()로 돌려줘요
  *
  * 줄 종류: "? 선택 문장" (뒤에 "-> #장면"이 붙을 수 있음), 그 아래 들여쓴 줄 = 고르면 나오는 글.
  */
@@ -15,6 +16,8 @@ import { el } from '../../reader/dom.js';
 
 const OPTION = /^\?\s*(.*?)\s*(?:->\s*#\s*(.+?))?\s*$/;
 const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
+/** 장면 이름으로 쓸 수 있게: # · ] · -> 빼고 40자까지 */
+export const sceneName = (s) => clean(s, 40).replace(/->|[#\]\[]/g, '').trim();
 
 /**
  * @typedef {{ text: string, goto: string, head: string, body: string[], bodyText: string, bodyDirty: boolean }} Opt
@@ -94,9 +97,14 @@ function editable(tag, value, label, onText, { cls = '', max = 200, multi = fals
  * @param {string} raw
  * @returns {{ node: HTMLElement, value: () => string | null } | null}
  */
-export function choiceVisualFields(raw) {
+export function choiceVisualFields(raw, { scenes = [] } = {}) {
   const first = readChoiceSource(raw);
   if (!first) return null;
+  const known = [...new Set(scenes.map((t) => String(t ?? '').trim()).filter(Boolean))];
+  /** @type {string[]} 여기서 새로 만든 장면 이름 */
+  const made = [];
+  let gotoOpen = false;
+  let newName = '';
   /** @type {ChoiceModel} */
   let model = first;
   let picked = -1;
@@ -120,17 +128,20 @@ export function choiceVisualFields(raw) {
       const on = i === picked;
       const option = el('div', { class: 'c-option chv-option' },
         editable('span', o.text, `선택 ${i + 1}`, (v) => { o.text = v; }, { cls: 'c-label chv-label' }),
-        o.goto ? el('span', { class: 'chv-goto', title: '고르면 이 장면으로 가요', text: `→ ${o.goto}` }) : null);
+        o.goto ? el('span', { class: `chv-goto${known.includes(o.goto) || made.includes(o.goto) ? '' : ' is-missing'}`,
+          title: known.includes(o.goto) || made.includes(o.goto) ? '고르면 이 장면으로 가요' : '원고에 없는 장면이에요. 「가는 곳」에서 다시 골라 주세요.',
+          text: `→ ${o.goto}${made.includes(o.goto) ? ' (새 장면)' : ''}` }) : null);
       const reaction = on || o.bodyText.trim()
         ? el('div', { class: 'chv-reaction' },
           el('span', { class: 'chv-reaction-tag', text: '고르면 나오는 글' }),
           editable('span', o.bodyText, '비워 둬도 돼요', (v) => { o.bodyText = v; o.bodyDirty = true; }, { cls: 'chv-reaction-text', multi: true }))
         : null;
-      const item = el('div', { class: `chv-item${on ? ' is-on' : ''}`, role: 'listitem', 'data-k': i }, option, reaction, on ? miniBar(i) : null);
+      const item = el('div', { class: `chv-item${on ? ' is-on' : ''}`, role: 'listitem', 'data-k': i }, option, reaction, on ? miniBar(i) : null, on && gotoOpen ? gotoPop(o) : null);
       item.addEventListener('focusin', (e) => {
         if (picked === i) return;
         const inReaction = /** @type {HTMLElement} */ (e.target).classList?.contains('chv-reaction-text');
         picked = i;
+        gotoOpen = false;
         draw();
         /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${i}"] ${inReaction ? '.chv-reaction-text' : '.chv-label'}`))?.focus();
       });
@@ -149,12 +160,35 @@ export function choiceVisualFields(raw) {
     };
     const chip = (text, onclick, label = '') => btn(text, onclick, 'chv-chip', label);
     const bar = el('div', { class: 'chv-mini', role: 'group', 'aria-label': '이 선택지 설정' },
+      btn(model.opts[i].goto ? '가는 곳 ✓' : '가는 곳', () => { gotoOpen = !gotoOpen; newName = ''; draw(); }, `chv-chip chv-goto-btn${gotoOpen ? ' is-on' : ''}`, '이 선택지를 고르면 갈 장면 고르기'),
       chip('위', () => move(-1), '한 칸 위로'),
       chip('아래', () => move(1), '한 칸 아래로'),
       chip('복제', () => { const c = structuredClone(model.opts[i]); c.head = ''; model.opts.splice(i + 1, 0, c); picked = i + 1; draw(); }),
       model.opts.length > 1 ? btn('✕', () => { model.opts.splice(i, 1); picked = -1; draw(); }, 'chv-chip chv-del', '이 선택지 지우기') : null);
     bar.addEventListener('pointerdown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest('button')) e.preventDefault(); });
     return bar;
+  }
+
+  /** 「가는 곳」: 이어서 읽기 · 원고에 있는 장면 · 새 장면 */
+  function gotoPop(o) {
+    const pick = (name) => { o.goto = name; gotoOpen = false; draw(); };
+    const row = (text, name, sub = '') => el('button', { type: 'button', class: `chv-goto-row${o.goto === name ? ' is-on' : ''}`, 'aria-pressed': String(o.goto === name), onclick: () => pick(name) },
+      el('span', { text }), sub ? el('small', { text: sub }) : null);
+    const input = el('input', { class: 'chv-new-scene', type: 'text', maxlength: 40, placeholder: '새 장면 이름 (예: 숨은 결말)', 'aria-label': '새 장면 이름' });
+    input.value = newName;
+    const make = () => {
+      const name = sceneName(input.value);
+      if (!name) { input.focus(); return; }
+      if (!known.includes(name) && !made.includes(name)) made.push(name);
+      pick(name);
+    };
+    input.addEventListener('input', () => { newName = input.value; });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); make(); } });
+    return el('div', { class: 'chv-goto-pop', role: 'group', 'aria-label': '가는 곳' },
+      row('이어서 읽기', '', '분기 없이 다음 이야기로'),
+      ...[...known, ...made.filter((n) => !known.includes(n))].map((name) => row(`# ${name}`, name, made.includes(name) ? '새로 만들 장면' : '')),
+      el('div', { class: 'chv-goto-new' }, input, btn('+ 새 장면', make, 'chv-chip', '새 장면 만들고 그쪽으로 가기')),
+      el('p', { class: 'chv-hint', text: '새 장면은 적용하면 원고 맨 아래에 생겨요.' }));
   }
 
   function add() {
@@ -168,7 +202,7 @@ export function choiceVisualFields(raw) {
     if (codeOpen) {
       const next = readChoiceSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '모든 줄이 "? 선택 문장"이거나, 그 아래 들여쓴 줄이어야 화면으로 볼 수 있어요.'; return; }
-      model = next; picked = -1; codeOpen = false;
+      model = next; picked = -1; codeOpen = false; gotoOpen = false;
     } else {
       code.value = writeChoiceSource(model);
       codeOpen = true;
@@ -186,6 +220,11 @@ export function choiceVisualFields(raw) {
     value: () => {
       const text = codeOpen ? code.value : writeChoiceSource(model);
       return text.trim() ? text : null;
+    },
+    // 지금 글에서 실제로 가리키는, 여기서 새로 만든 장면만
+    newScenes: () => {
+      const now = readChoiceSource(codeOpen ? code.value : writeChoiceSource(model));
+      return made.filter((n) => !known.includes(n) && now?.opts.some((o) => o.goto === n));
     },
   };
 }

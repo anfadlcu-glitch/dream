@@ -88,7 +88,7 @@ import { xVisualFields } from './x-visual.js?v=tx2';
 import { questVisualFields } from './quest-visual.js?v=da3';
 import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=da3';
 import { callVisualFields } from './call-visual.js?v=pp3';
-import { choiceVisualFields } from './choice-visual.js?v=chv1';
+import { choiceVisualFields } from './choice-visual.js?v=chv2';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
 
 import { authorStyleChoices } from '../../engine/text-style-presets.js?v=authorstyle1';
@@ -997,6 +997,12 @@ function previewBoard(unit, event) {
   go('preview', event);
 }
 
+/** 이미 원고에 있는 장면은 다시 만들지 않아요 */
+function codeFree(names) {
+  const have = new Set(Object.values(state.parsed?.story?.scenes ?? {}).map((sc) => sc.title));
+  return names.filter((n) => n && !have.has(n));
+}
+
 function openBoardDetail(unit) {
   boardFocus = unit.start;
   const original = refs.text.value;
@@ -1021,6 +1027,9 @@ function openBoardDetail(unit) {
       value = chatUi.value;
       fields = chatUi.fields;
     }
+    // 선택지: 「가는 곳」에 원고의 장면 이름을 보여 줘요
+    const choiceUi = unit.type === 'choice' && visualTitle
+      ? choiceVisualFields(unit.raw, { scenes: Object.values(state.parsed?.story?.scenes ?? {}).map((sc) => sc.title) }) : null;
     const liveUi = unit.type === 'live' && !unit.blocked ? liveVisualFields(unit.raw)
       : unit.type === 'board' && !unit.blocked ? boardVisualFields(unit.raw)
       : unit.type === 'messenger' && !unit.blocked ? kakaoVisualFields(unit.raw)
@@ -1033,7 +1042,7 @@ function openBoardDetail(unit) {
       : unit.type === 'notice' && unit.block?.style === 'disaster' && visualTitle ? disasterVisualFields(unit.raw)
       : unit.type === 'cut' && visualTitle ? cutVisualFields(unit.raw)
       : unit.type === 'notice' && visualTitle ? questVisualFields(unit.raw)
-      : unit.type === 'choice' && visualTitle ? choiceVisualFields(unit.raw)
+      : choiceUi ? choiceUi
       : callVisual ? callVisualFields(unit.raw) : null;
     if (unit.type === 'story_vn' && !unit.blocked) {
       const stage = el('div');
@@ -1080,13 +1089,16 @@ function openBoardDetail(unit) {
       if (nextRaw == null) { warnHere(['market', 'delivery'].includes(unit.type) ? '이름·숫자 칸이나 |, ] 기호를 확인해 주세요.' : unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : unit.type === 'choice' ? '선택지 문장을 하나 이상 써 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
       if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
       if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
-      const next = changeBoardSource(state.parsed, original, unit, nextRaw, 0);
+      // 「가는 곳」에서 새로 만든 장면은 원고 맨 아래에 붙여요 (빈 장면)
+      const made = codeFree(choiceUi?.newScenes?.() ?? []);
+      const base = made.length ? `${original.replace(/\s+$/, '')}\n\n${made.map((name) => `# ${name}\n`).join('\n')}` : original;
+      const next = changeBoardSource(state.parsed, base, unit, nextRaw, 0);
       if (!next) { warnHere('원고에 새 문법 오류가 생겨요. 바뀐 내용을 확인해 주세요.'); return null; }
       storyVnController?.destroy();
       close();
       if (next.text !== original) {
         if (storyVnAssets) state.doc.assets = storyVnAssets;
-        applyBoardEdit({ ...next, begin: unit.start }, keep ? null : '블록을 수정했어요.');
+        applyBoardEdit({ ...next, begin: unit.start }, keep ? null : made.length ? `블록을 수정했어요. 새 장면 ${made.map((n) => `「${n}」`).join(' ')}을 원고 맨 아래에 만들었어요.` : '블록을 수정했어요.');
       }
       return refs.boardUnits?.find((u) => u.start === unit.start) ?? unit;
     };

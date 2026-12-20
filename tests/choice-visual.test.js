@@ -31,3 +31,12 @@ test('선택지 보며 고치기: ? 줄이 아닌 글이나 타이머 선택지�
   assert.equal(visualBlockTitle({ type: 'choice', raw: '? 간다\n? 멈춘다', block: {} }), '선택지 보며 고치기');
   assert.equal(visualBlockTitle({ type: 'choice', raw: '[타이머: 10초]\n? 간다', block: { timer: {} } }), '');
 });
+
+test('선택지 가는 곳: 장면 이름은 #·]·-> 를 빼고, 가는 곳을 바꾸면 -> #장면 이 붙어요', async () => {
+  const { sceneName } = await import('../js/editor/write/choice-visual.js');
+  assert.equal(sceneName(' #숨은 결말] -> '), '숨은 결말');
+  const m = readChoiceSource('? 간다\n? 멈춘다 -> #2화');
+  m.opts[0].goto = '숨은 결말';
+  m.opts[1].goto = '';
+  assert.equal(writeChoiceSource(m), '? 간다 -> #숨은 결말\n? 멈춘다');
+});
