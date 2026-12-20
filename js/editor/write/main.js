@@ -1,3 +1,9 @@
+import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=unified1';
+import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=unified1';
+import { charactersView } from '../views/characters.js?v=da3';
+import { endingsView } from '../views/endings.js?v=da3';
+import { variablesView } from '../views/variables.js?v=da3';
+import { checkView } from '../views/check.js?v=da3';
 import { writeStoryVnSource } from '../../engine/story-vn.js?v=2';
 import { mountStoryVnEditor } from './story-vn-editor.js?v=2';
 import { storyVnImageOptions } from './story-vn-images.js?v=1';
@@ -42,7 +48,7 @@ import { toast, formatDate } from '../ui.js';
 import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=da3';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=da3';
-import { saveWork, listWorks, loadWork, replaceWork } from '../works.js?v=da3';
+import { saveWork, listWorks, loadWork } from '../works.js?v=da3';
 import { studioEditKey } from '../studio.js?v=da3';
 import { infoView } from '../views/info.js?v=da3';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
@@ -132,15 +138,19 @@ function loadDoc(id) {
   };
 }
 function myDocs() {
-  return listWorks(storage).filter((w) => storage.get(docKey(w.id)));
+  return listWorks(storage).filter((w) => storage.get(docKey(w.id)) || loadWork(storage, w.id));
 }
 function openDoc(id) {
-  const doc = loadDoc(id);
-  if (!doc) return false;
   saveNow();
+  const raw = loadDoc(id);
+  const saved = loadWork(storage, id);
+  const prefersBlocks = storage.get(studioEditKey(id)) === true;
+  const doc = writerDraft(raw, saved, prefersBlocks);
+  if (!doc) return false;
   state.id = id;
   boardFocus = null; pendingBoard = null; liveInline = null;
   state.doc = doc;
+  state.savedScene = doc.structured?.start ?? null;
   if (doc.plain) { state.tab = 'write'; state.side = 'preview'; }
   state.previewAt = state.returnToEdit = null;
   state.moreEffects = false;
@@ -154,18 +164,7 @@ function openDoc(id) {
   url.searchParams.delete('mode');
   history.replaceState(null, '', url);
   reparse();
-  if (!storage.get(studioEditKey(id))) {
-    const previous = loadWork(storage, id);
-    if (previous) {
-      // 이전 버전에서도 이미 달라진 두 원고가 있으면 자동으로 합치거나 덮지 않아요.
-      const comparable = (work) => JSON.stringify(prepareStory(work).story, (_, value) =>
-        value && typeof value === 'object' && !Array.isArray(value)
-          ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-          : value);
-      if (comparable(previous) !== comparable(state.parsed.story)) storage.set(studioEditKey(id), true);
-    }
-  }
-  snapshot(); // 열 때 한 칸 (같은 글이면 안 넣음)
+  if (!doc.structured) snapshot(); // 원문 원고만 타임머신에 남겨요.
   render();
   return true;
 }
@@ -178,7 +177,7 @@ function newDoc(text = SAMPLE_TEXT, plain = false) {
 }
 
 function reparse() {
-  state.parsed = buildStory(state.doc, state.id);
+  state.parsed = state.doc.structured ? structuredReport(state.doc.structured) : buildStory(state.doc, state.id);
 }
 function changed() {
   state.dirty = true;
@@ -192,12 +191,16 @@ function saveNow(force = false) {
   if (!state.id || (!state.dirty && !force)) return;
   state.dirty = false;
   if (parseTimer) { clearTimeout(parseTimer); parseTimer = 0; reparse(); }
+  if (state.doc.structured) {
+    const ok = saveWork(storage, state.doc.structured) && storage.isPersistent();
+    setStatus(ok ? '저장됨 ✓' : '⚠ 임시 저장 (백업 필요)');
+    return ok;
+  }
   const ok = storage.set(docKey(state.id), state.doc);
-  const preserveStudio = storage.get(studioEditKey(state.id)) === true;
-  const copyOk = preserveStudio || saveWork(storage, state.parsed.story); // 고급 편집본은 명시적으로만 교체해요.
+  const copyOk = saveWork(storage, state.parsed.story);
   if (Date.now() - state.lastSnapAt > SNAPSHOT_EVERY_MS) snapshot();
   const persistent = ok && storage.isPersistent();
-  setStatus(!persistent ? '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' : preserveStudio ? '원고 저장됨 · 고급 편집본 유지' : copyOk ? '저장됨 ✓' : '원고 저장됨 · 작품 JSON 사본은 임시 저장');
+  setStatus(!persistent ? '⚠ 임시 저장 (이 창을 닫으면 사라질 수 있어요)' : copyOk ? '저장됨 ✓' : '원고 저장됨 · 작품 JSON 사본은 임시 저장');
   return persistent;
 }
 document.addEventListener('visibilitychange', () => document.hidden && saveNow());
@@ -258,6 +261,10 @@ function episodeJump(index) {
 }
 
 function headerStructure() {
+  if (state.doc.structured) return openSheet('작품 구조', close =>
+    Object.entries(state.doc.structured.scenes).map(([id, scene], index) =>
+      el('button', { class:'btn', type:'button', text: scene.title || `장면 ${index+1}`,
+        onclick: () => { close(); state.savedScene = id; go('write'); } })));
   if (!state.doc.plain) return openStructure();
   openSheet('작품 구조', (close) => (plainEpisodes(state.parsed.story) ?? []).map((ep, index) =>
     el('button', { class: 'btn', type: 'button', text: serialWriting()
@@ -291,6 +298,12 @@ function render(activation) {
   menu.append(
     item('작품 정보 수정', () => go('info')),
     item('구조 보기 (전체 목차)', headerStructure),
+    ...(state.doc.structured ? [
+      item('인물 설정', () => openSavedSettings('인물 설정', charactersView)),
+      item('변수·기억', () => openSavedSettings('변수·기억', variablesView)),
+      item('엔딩 관리', () => openSavedSettings('엔딩 관리', endingsView)),
+      ...(loadDoc(state.id) ? [item('보관한 원문을 사본으로 열기', openRetainedSource)] : []),
+    ] : []),
     item('지금 저장하기', () => { if (saveNow(true)) toast('이 브라우저에 원고를 저장했어요.'); }),
     el('a', { href: 'write.html?mode=json', text: 'JSON 불러오기', onclick: (event) => {
       const saved = saveNow();
@@ -346,7 +359,70 @@ function go(id, activation) {
 }
 WIDE.addEventListener('change', () => state.id && render());
 
+function openSavedSettings(title, view) {
+  openSheet(title, close => {
+    const region = el('div');
+    const draw = ({ focus } = {}) => {
+      region.replaceChildren(view({ ...sideCtx, story:state.doc.structured, refresh:draw, go:(_tab, sceneId) => { close(); if(sceneId) state.savedScene=sceneId; go('write'); } }));
+      if (focus) region.querySelector(focus)?.focus();
+    };
+    draw();
+    return [region, el('button',{class:'btn primary',type:'button',text:'닫기',onclick:close})];
+  });
+}
+
+function openRetainedSource() {
+  const source = loadDoc(state.id);
+  if (!source) return;
+  const id = randomWorkId();
+  source.meta = { ...source.meta, id, title:`${source.meta.title || '제목 없음'} (원문 사본)` };
+  if (!storage.set(docKey(id), source)) return toast('원문 사본을 저장할 공간이 부족해요.');
+  openDoc(id);
+  saveNow(true);
+  toast('공개 작품과 별개인 원문 사본을 열었어요.');
+}
+
+function structuredWritePane() {
+  const story = state.doc.structured;
+  const sceneId = story.scenes[state.savedScene] ? state.savedScene : story.start;
+  state.savedScene = sceneId;
+  const ctx = {
+    story, changed:sideCtx.changed,
+    refresh() { reparse(); render(); },
+    apply(next) { state.doc = structuredDraft(next); reparse(); sideCtx.changed(); render(); },
+  };
+  const preview = (index, event, blockOnly = true) => {
+    state.previewAt = { source:state.doc.text, fromPanel:{ sceneId, index, blockOnly:true, wholeScene:!blockOnly } };
+    go('preview', event);
+  };
+  const detail = index => savedBlockSheet(ctx, sceneId, index, preview);
+  const library = (after = null) => {
+    const recent = storage.get('write:recent-effects', []);
+    openEffectLibrary({
+      hasLine:false, picked:false, targetLine: after == null ? '현재 장면 끝' : `${after}번 블록 다음`, recent, assets:story.assets,
+      onPreview:showLibraryPreview,
+      onUse(item, mode, lines, value) {
+        const source = mode === 'sound' ? `[소리: ${item.label}${[2,3].includes(value) ? ` | ${value}회` : ''}]`
+          : mode === 'blackout' ? blackoutTagFor(value?.hold, value?.color)
+          : mode === 'room' ? '[카톡]\n@나: 대화를 시작해요.'
+          : mode === 'cut' ? `[전환: ${item.cut}]`
+          : lines?.join('\n') || item.forms?.[0]?.lines?.join('\n');
+        if (!source) return toast('이 연출은 기존 블록의 상세 설정에서 넣어 주세요.');
+        const blocks = story.scenes[sceneId].blocks;
+        let at = after ?? (blocks.length - Number(['goto','ending'].includes(blocks.at(-1)?.type)));
+        while (blocks[at]?.withPrevious) at++;
+        const result = insertStructuredSource(story, sceneId, at, source);
+        if (result.error) return toast(result.error);
+        storage.set('write:recent-effects', [item.id, ...recent.filter(id => id!==item.id)].slice(0,5));
+        ctx.changed(); ctx.refresh(); detail(result.index);
+      },
+    });
+  };
+  return savedWriterPane(ctx,{ sceneId, pickScene(id) { state.savedScene=id; render(); }, preview, detail, library });
+}
+
 function writePane() {
+  if (state.doc.structured) return structuredWritePane();
   const text = el('textarea', {
     class: 'w-text', spellcheck: 'false', autocapitalize: 'off', 'aria-label': '원고',
     placeholder: '본문을 쓰거나 붙여넣어 보세요.',
@@ -638,7 +714,6 @@ function openStructure() {
       openSceneDirection({ parsed: state.parsed, source, caret: start, onJump: jumpToDraft, onPreview: startPanelPreview });
     } }),
     el('button', { class: 'btn ghost', type: 'button', text: '분기·엔딩 삽입', onclick: () => { close(); openLibrary('flow'); } }),
-    storage.get(studioEditKey(state.id)) === true ? el('button', { class: 'btn ghost', type: 'button', text: '보관된 편집본 복구', onclick: () => { close(); openAdvanced(); } }) : null,
     el('p', { class: 'hint', text: '장면을 고르면 현재 원고의 위치로 돌아가요.' }),
   ].filter(Boolean));
 }
@@ -1541,10 +1616,9 @@ function renderSide(activation) {
   else if (side === 'publish') {
     saveNow();
     refs.side.replaceChildren(
-      state.doc.plain ? el('p', { class: 'hint', text: '독자는 본문을 스크롤해 읽어요.' }) : el('div', { class: 'w-publish-check' }, reviewButton('w-publish-review'),
-        el('small', { class: 'hint', text: storage.get(studioEditKey(state.id)) === true
-          ? '글쓰기 원고만 발행해요. 고급 편집본은 스튜디오에서 발행할 수 있어요.'
-          : '로그인하기 전에 먼저 확인할 수 있어요.' })),
+      state.doc.plain ? el('p', { class: 'hint', text: '독자는 본문을 스크롤해 읽어요.' })
+        : state.doc.structured ? el('button',{class:'btn small w-publish-check',type:'button',text:'흐름 점검',onclick:()=>openSavedSettings('흐름 점검',checkView)})
+        : el('div', { class:'w-publish-check' }, reviewButton('w-publish-review')),
       publishView(sideCtx),
     );
   } else refs.side.replaceChildren(previewPane(activation));
@@ -1612,6 +1686,7 @@ function previewPane(activation) {
         const scene = ready.scenes[sceneId];
         const block = scene?.blocks[index];
         if (!block) return resetSelectedPreview();
+        if (pickedAt.fromPanel.wholeScene) { game.sceneId = sceneId; game.index = index; } else {
         const isolated = previewBeat(scene.blocks, index, block, true);
         // A branching block still needs its destinations; other blocks stop after their own beat.
         if (block.type !== 'choice' && !block.options?.some((entry) => entry.goto) && !block.success?.goto && !block.fail?.goto) {
@@ -1623,6 +1698,7 @@ function previewPane(activation) {
         } else scene.blocks = isolated.blocks;
         game.sceneId = sceneId;
         game.index = isolated.first;
+        }
       } else {
         const at = previewLocation(state.parsed, pickedAt.source, pickedAt.start);
         if (!at || !applyPreviewLocation(ready, game, at)) return resetSelectedPreview();
@@ -1686,41 +1762,9 @@ function openDocList() {
       el('button', { class: `btn w-doc${w.id === state.id ? ' current' : ''}`, type: 'button', onclick: () => { close(); openDoc(w.id); } },
         el('strong', { text: w.title || '제목 없음' }), el('small', { class: 'hint', text: formatDate(w.updatedAt) })),
     ))),
-    el('p', { class: 'hint', text: '글은 이 브라우저에만 저장돼요. 다른 기기에서 이어 쓰려면 발행하거나 고급 연출 모드의 백업을 써 주세요.' }),
+    el('p', { class: 'hint', text: '글은 이 브라우저에만 저장돼요. 다른 기기에서도 원고가 필요하면 JSON 백업을 저장해 주세요.' }),
     darkToggle(storage.get('settings', {}), ({ dark }) => setDark(storage, dark)),
   ]);
-}
-
-function openAdvanced() {
-  const id = state.id;
-  const saved = saveNow();
-  if (!loadWork(storage, id)) saveNow(true);
-  if (saved === false || !storage.isPersistent() || !loadWork(storage, id)) {
-    toast('원고를 저장하지 못했어요. 이 화면에서 원고를 복사해 보관해 주세요.');
-    return;
-  }
-  const preserved = storage.get(studioEditKey(id)) === true;
-  const href = `editor.html?id=${encodeURIComponent(id)}`;
-  openSheet('고급 연출 스튜디오', (close) => [
-    el('p', { text: '지금 보고 있는 작품을 장면과 블록 단위로 편집할 수 있어요.' }),
-    el('p', { class: 'hint', text: preserved
-      ? '글쓰기 원고와 고급 편집본을 따로 보관 중이에요. 어느 쪽을 열어도 다른 원고를 자동으로 덮어쓰지 않아요.'
-      : '스튜디오에서 편집을 시작하면 고급 편집본과 글쓰기 원고를 구분해 저장해요.' }),
-    el('a', { class: 'btn primary', href, text: '이 작품의 스튜디오 열기' }),
-    preserved ? confirmButton({
-      label: '글쓰기 원고로 고급 편집본 교체', confirmLabel: '이전 편집본을 백업하고 교체',
-      className: 'btn ghost', onConfirm: () => {
-        if (state.id !== id) return;
-        reparse();
-        saveNow();
-        const result = replaceWork(storage, loadWork(storage, id), state.parsed.story);
-        if (!result.story) return toast(result.errors[0] ?? '고급 편집본을 바꾸지 못했어요.');
-        storage.remove(studioEditKey(id));
-        close();
-        toast('고급 편집본을 교체했어요. 스튜디오의 백업·교체에서 이전 편집본을 복구할 수 있어요.');
-      },
-    }) : null,
-  ].filter(Boolean));
 }
 
 /** [카톡] 설정 창의 고를 거리 (글에 쓰이는 낱말과 같은 이름) */
@@ -1930,7 +1974,7 @@ function openSyntaxHelp() {
 
 // ───────── 시작 ─────────
 function showWritingEntry(missing = false, importOpen = false) {
-  const recent = recentWriting(storage.get('write:last'), myDocs(), (id) => Boolean(loadDoc(id)));
+  const recent = recentWriting(storage.get('write:last'), myDocs(), (id) => Boolean(loadDoc(id) || loadWork(storage,id)));
   app.replaceChildren(authorEntryView({
     recent,
     missing,
@@ -1939,12 +1983,13 @@ function showWritingEntry(missing = false, importOpen = false) {
     onPlain: () => newDoc('', true),
     onExample: () => newDoc(),
     onContinue: (id) => { if (!openDoc(id)) showWritingEntry(true); },
+    onList:openDocList,
     onImport: (source) => importWriterJSON(storage, source),
     onImported: (story) => {
       const id = story.meta.id;
       const doc = draftFromPlain(story);
       if (doc && storage.set(docKey(id), doc)) { openDoc(id); return; }
-      location.assign(`editor.html?id=${encodeURIComponent(id)}`);
+      openDoc(id);
     },
   }));
   window.scrollTo(0, 0);
@@ -1952,3 +1997,4 @@ function showWritingEntry(missing = false, importOpen = false) {
 
 const entry = writingEntryRoute(location.search);
 if (!(entry.id && openDoc(entry.id))) showWritingEntry(entry.missing || Boolean(entry.id), entry.importOpen);
+else if (location.hash === '#publish') go('publish');

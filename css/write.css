@@ -710,3 +710,14 @@ body.write-page #app { max-width: none; padding: 0; }
   .commerce-fields { max-height: 50dvh; }
   .commerce-preview { max-height: min(47vh, 460px); }
 }
+
+/* Structured drafts share the writer layout and its block sheets. */
+.w-saved-scene { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:10px; }
+.w-saved-scene select, .w-saved-scene input { min-width:0; max-width:100%; }
+.w-saved-scene input { flex:1; }
+.w-saved-pane .wb-actions .btn { white-space:nowrap; }
+.w-saved-block-form { min-width:0; }
+.w-saved-group { margin-block:6px; padding:6px 8px; border-radius:8px; border:1px solid var(--color-writer-head-border); }
+.w-saved-group > summary { cursor:pointer; }
+.w-saved-preview-tools { display:flex; flex-wrap:wrap; gap:6px; }
+.w-saved-preview { max-height:50vh; overflow-y:auto; }

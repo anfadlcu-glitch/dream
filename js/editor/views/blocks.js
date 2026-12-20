@@ -171,7 +171,7 @@ const BADGE_KIND = {
   choice: 'choice', goto: 'choice', ending: 'choice', input: 'choice', dice: 'choice', qte: 'choice', random: 'choice', investigate: 'choice',
 };
 
-export function blockCard(ctx, scene, index, { studio = false } = {}) {
+export function blockCard(ctx, scene, index, { studio = false, fallbackEditor } = {}) {
   const block = scene.blocks[index];
   const info = BLOCK_LABELS[block.type] ?? { icon: '?', label: block.type };
   const condText = block.type !== 'goto' ? describeCondition(block.if, ctx.story) : '';
@@ -214,6 +214,7 @@ export function blockCard(ctx, scene, index, { studio = false } = {}) {
     market: marketBlock, dm: dmBlock, discord_voice: discordVoiceBlock, story: storyScreenBlock, delivery: deliveryBlock, poster: posterBlock,
   };
   if (editors[block.type]) editors[block.type](ctx, block, body);
+  else if (fallbackEditor) body.append(...fallbackEditor(block, () => ctx.changed()));
   else body.append(el('p', { class: 'hint', text: '이 버전의 에디터에서는 고칠 수 없는 블록이에요. (백업 JSON에서 직접 고칠 수 있어요)' }));
 
   if (block.type !== 'narration' && CINEMATIC_BLOCKS.includes(block.type)) body.append(screenEffectField(ctx, block));
@@ -802,8 +803,9 @@ function cutBlock(ctx, block, body) {
     (v) => { block.style = v; ctx.changed(); ctx.refresh(); }, { 'aria-label':'화면 전환 효과' }));
   if (block.style === 'date') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
     { 'aria-label':'날짜 또는 시각', placeholder:'사고 당일 23:40' }));
-  if (block.style === 'title') body.append(textInput(block.text, (v) => { block.text = v; ctx.changed(); },
-    { 'aria-label': block.style === 'title' ? '타이틀 큰 글' : '해설 상자 글', placeholder: block.style === 'title' ? '사흘 뒤' : '그날 밤…', maxlength: 40 }));
+  if (block.style === 'title') {
+    for (const [key,label] of [['text','타이틀 큰 글'],['kicker','위 작은 글'],['sub','아래 작은 글']]) body.append(puzzleText(ctx, block, key, label, 40, false));
+  }
 }
 
 function courtCallBlock(ctx, block, body) {
@@ -1389,7 +1391,7 @@ function talkEffects(ctx, block, soundLabel) {
 function discordVoiceBlock(ctx, block, body) {
   const editor = el('div', {class:'dv-editor'});
   body.append(editor);
-  mountDiscordVoiceEditor(editor, block, () => ctx.changed());
+  mountDiscordVoiceEditor(editor, block, () => ctx.changed(), { rich:true });
 }
 
 function call(ctx, block, body) {
