@@ -4,11 +4,12 @@
  * 고치는 대로 위 화면이 바로 바뀌어요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=qn1';
-import { QUEST_LOOKS, QUEST_LOOK_NAMES, QUEST_LIMITS, readQuestLine } from '../../engine/quest-notice.js?v=qn1';
+import { drawNotice } from '../../reader/blocks/notice.js?v=qn2';
+import { questScene } from '../../reader/blocks/quest-notice.js?v=qn2';
+import { QUEST_LOOKS, QUEST_LOOK_NAMES, QUEST_LIMITS, readQuestLine } from '../../engine/quest-notice.js?v=qn2';
 
 const HEAD = /^(\s*)\[공지\s*[:：]\s*퀘스트(?:\s*[·・,，]\s*([^\]]*?))?\s*\]\s*(.*)$/;
-const FIELD = /^(목표|표시|보상|제한|실패)\s*[:：]/;
+const FIELD = /^(목표|표시|보상|제한|실패|대사)\s*[:：]/;
 
 /** 원고 → 고칠 거리 (퀘스트 공지 머리 줄이 아니면 null) */
 export function readQuestSource(raw) {
@@ -47,7 +48,7 @@ export function writeQuestSource({ prefix = '', indent = '  ', block, buttons = 
   if (look) {
     if (clean(block.tag)) lines.push(`${indent}표시: ${clean(block.tag)}`);
     for (const goal of block.goals ?? []) if (clean(goal)) lines.push(`${indent}목표: ${clean(goal)}`);
-    for (const [key, word] of [['reward', '보상'], ['limit', '제한'], ['fail', '실패']]) if (clean(block[key])) lines.push(`${indent}${word}: ${clean(block[key])}`);
+    for (const [key, word] of [['reward', '보상'], ['limit', '제한'], ['fail', '실패'], ['line', '대사']]) if (clean(block[key])) lines.push(`${indent}${word}: ${clean(block[key])}`);
   }
   lines.push(...extra);
   for (const b of buttons) if (clean(b.text)) lines.push(`${prefix}? ${clean(b.text)}`, ...b.tail);
@@ -68,13 +69,17 @@ export function questVisualFields(raw) {
 
   const paint = () => {
     stage.replaceChildren();
-    const shown = block.look === 'basic'
-      ? { type: 'notice', style: 'quest', label: block.label, text: block.text }
-      : { type: 'notice', style: 'quest', ...block, goals: block.goals.filter((g) => g.trim()), buttons: buttons.filter((b) => b.text.trim()).map((b) => ({ text: b.text })) };
-    drawNotice(shown, {
+    const ctx = {
       text: (t) => t, append: (n) => stage.append(n), stage, instant: true, reduceMotion: true, authorPreview: true,
       quiet: () => true, vars: {}, onChoose: () => {}, playOnce: () => {},
-    });
+    };
+    if (block.look === 'basic') drawNotice({ type: 'notice', style: 'quest', label: block.label, text: block.text }, ctx);
+    else {
+      // 독자가 처음 보는 화면 전체 연출 그대로 (상자 안에)
+      const shown = { type: 'notice', style: 'quest', ...block, goals: block.goals.filter((g) => g.trim()) };
+      const labels = buttons.map((b) => b.text.trim()).filter(Boolean);
+      stage.append(questScene(shown, ctx, { framed: true, labels: labels.length ? labels : ['확인'] }));
+    }
     // 미리보기 단추는 눌러도 넘어가지 않아요 (실제 선택은 독자 화면에서)
     for (const b of stage.querySelectorAll('button')) b.disabled = true;
   };
@@ -113,9 +118,10 @@ export function questVisualFields(raw) {
       styled ? row('보상', input('보상', block.reward, (v) => { block.reward = v; })) : null,
       styled ? row('제한', input('제한 시간', block.limit, (v) => { block.limit = v; })) : null,
       styled ? row('실패', input('실패하면', block.fail, (v) => { block.fail = v; })) : null,
+      styled ? row('대사', input('아래 자막·말풍선 (선택)', block.line, (v) => { block.line = v; }, { max: QUEST_LIMITS.line })) : null,
       styled ? row('버튼', buttonList) : null,
       el('p', { class: 'qv-hint', text: styled
-        ? '목표 끝에 (0/1)처럼 쓰면 진행 숫자가 보이고, (1/1)이면 체크돼요. 버튼이 있으면 독자가 눌러야 다음으로 넘어가요.'
+        ? '목표 끝에 (0/1)처럼 쓰면 진행 숫자가 보이고, (1/1)이면 체크돼요. 버튼이 있으면 독자가 눌러야 다음으로 넘어가고, 없으면 [확인]으로 닫아요. 지나간 뒤에는 글 사이에 작은 카드로 남아요.'
         : '기본 창에는 목표·보상 칸과 버튼이 없어요. 원래 있던 버튼은 창 아래 선택지로 남아요.' }),
     ].filter(Boolean));
   };

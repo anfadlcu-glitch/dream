@@ -9,7 +9,7 @@ import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=gl1';
 import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=walkie1';
 import { TOOL_GROUPS } from './groups.js?v=emptydoc1';
-import { NOTICE_TEMPLATES } from './notice-templates.js?v=qn1';
+import { NOTICE_TEMPLATES } from './notice-templates.js?v=qn2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js';

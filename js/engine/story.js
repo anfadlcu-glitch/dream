@@ -21,7 +21,7 @@ import { normalizePostitNote } from './postit.js';
 import { normalizePaperboard } from './paperboard.js?v=pbs1';
 import { normalizePassport } from './passport.js?v=pp3';
 import { normalizeTwitterX } from './twitter-x.js?v=tx2';
-import { normalizeQuestNotice } from './quest-notice.js?v=qn1';
+import { normalizeQuestNotice } from './quest-notice.js?v=qn2';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';

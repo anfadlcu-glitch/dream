@@ -131,7 +131,7 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { defaultPassport, readPassportLine, PASSPORT_LIMITS } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, readTwitterXLine, X_LIMITS } from '../engine/twitter-x.js?v=tx2';
-import { questLook, readQuestLine } from '../engine/quest-notice.js?v=qn1';
+import { questLook, readQuestLine } from '../engine/quest-notice.js?v=qn2';
 import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
@@ -142,7 +142,7 @@ import { CUT_PRESETS } from '../engine/cut-presets.js?v=gl1';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=qn1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=qn2';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -159,7 +159,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=qn1';
+import { hashAnswer } from '../engine/player.js?v=qn2';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';

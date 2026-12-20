@@ -8,16 +8,18 @@
 //     보상: 호감도 +1 · 단서 1개
 //     제한: 00:59:59
 //     실패: ???
+//     대사: …나한테만 보이는 거야?
 //   ? 수락한다
 //   ? 거절한다
 
 export const QUEST_LOOKS = { 홀로그램: 'holo', 영화: 'cinema', 웹툰: 'comic' };
 export const QUEST_LOOK_NAMES = { holo: '홀로그램', cinema: '영화', comic: '웹툰' };
-export const QUEST_LIMITS = { goals: 4, goal: 40, field: 40, tag: 16, buttons: 4 };
+export const QUEST_LIMITS = { goals: 4, goal: 40, field: 40, tag: 16, line: 60, buttons: 4 };
 
 /** 칸 이름 ↔ 원고 낱말 */
-export const QUEST_FIELDS = { tag: '표시', reward: '보상', limit: '제한', fail: '실패' };
-const FIELD_WORDS = { 표시: 'tag', 보상: 'reward', 제한: 'limit', 실패: 'fail' };
+export const QUEST_FIELDS = { tag: '표시', reward: '보상', limit: '제한', fail: '실패', line: '대사' };
+const FIELD_WORDS = { 표시: 'tag', 보상: 'reward', 제한: 'limit', 실패: 'fail', 대사: 'line' };
+const fieldMax = (key) => (key === 'tag' ? QUEST_LIMITS.tag : key === 'line' ? QUEST_LIMITS.line : QUEST_LIMITS.field);
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
@@ -34,8 +36,8 @@ export const hasQuestButtons = (block) => isQuestLook(block) && Array.isArray(bl
 
 /** 들여쓴 줄 하나 읽기. 문제가 있으면 안내 문장을 돌려줘요 */
 export function readQuestLine(block, line) {
-  const m = String(line).match(/^(목표|표시|보상|제한|실패)\s*[:：]\s*(.*)$/);
-  if (!m) return '퀘스트 칸은 목표: / 보상: / 제한: / 실패: / 표시: 로 써 주세요.';
+  const m = String(line).match(/^(목표|표시|보상|제한|실패|대사)\s*[:：]\s*(.*)$/);
+  if (!m) return '퀘스트 칸은 목표: / 보상: / 제한: / 실패: / 표시: / 대사: 로 써 주세요.';
   const value = m[2].trim();
   if (!value) return `${m[1]}: 뒤에 내용을 써 주세요.`;
   if (m[1] === '목표') {
@@ -45,7 +47,7 @@ export function readQuestLine(block, line) {
     return value.length > QUEST_LIMITS.goal ? `목표는 ${QUEST_LIMITS.goal}자까지만 보여요.` : '';
   }
   const key = FIELD_WORDS[m[1]];
-  const max = key === 'tag' ? QUEST_LIMITS.tag : QUEST_LIMITS.field;
+  const max = fieldMax(key);
   block[key] = value.slice(0, max);
   return value.length > max ? `${m[1]}은(는) ${max}자까지만 보여요.` : '';
 }
@@ -53,14 +55,14 @@ export function readQuestLine(block, line) {
 /** 저장·불러오기 때 정리: 정해진 양식과 짧은 글만 남겨요 */
 export function normalizeQuestNotice(block) {
   if (block.style !== 'quest' || !Object.hasOwn(QUEST_LOOK_NAMES, block.look)) {
-    for (const key of ['look', 'goals', 'tag', 'reward', 'limit', 'fail', 'buttons']) delete block[key];
+    for (const key of ['look', 'goals', 'tag', 'reward', 'limit', 'fail', 'line', 'buttons']) delete block[key];
     return block;
   }
   const goals = (Array.isArray(block.goals) ? block.goals : []).map((g) => str(g, QUEST_LIMITS.goal)).filter(Boolean).slice(0, QUEST_LIMITS.goals);
   if (goals.length) block.goals = goals;
   else delete block.goals;
   for (const key of Object.keys(QUEST_FIELDS)) {
-    const value = str(block[key], key === 'tag' ? QUEST_LIMITS.tag : QUEST_LIMITS.field);
+    const value = str(block[key], fieldMax(key));
     if (value) block[key] = value;
     else delete block[key];
   }

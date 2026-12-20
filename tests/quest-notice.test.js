@@ -18,6 +18,7 @@ const SRC = [
   '  보상: 호감도 +1',
   '  제한: 00:59:59',
   '  실패: ???',
+  '  대사: 나한테만 보이는 거야?',
   '? 수락한다',
   '? 거절한다',
   '-> #끝',
@@ -37,6 +38,7 @@ test('퀘스트 양식: 원고의 칸과 ? 줄이 한 블록(창 안의 버튼)�
   assert.equal(b.reward, '호감도 +1');
   assert.equal(b.limit, '00:59:59');
   assert.equal(b.fail, '???');
+  assert.equal(b.line, '나한테만 보이는 거야?');
   assert.deepEqual(b.buttons.map((o) => o.text), ['수락한다', '거절한다']);
   assert.ok(b.buttons[1].goto);
   // ? 줄이 따로 선택지 블록이 되지 않아요
@@ -89,7 +91,7 @@ test('퀘스트 양식: 저장 정리는 정해진 양식과 짧은 글만 남�
 });
 
 test('보며 고치기: 원고를 읽고 다시 쓰면 같은 블록이 돼요 (버튼 반응·이동 보존)', () => {
-  const raw = SRC.split('\n').slice(1, 11).join('\n');
+  const raw = SRC.split('\n').slice(1, 12).join('\n');
   const read = readQuestSource(raw);
   assert.equal(read.block.look, 'holo');
   assert.equal(read.buttons[1].tail.length, 1);
@@ -120,4 +122,12 @@ test('퀘스트 양식 CSS는 토큰 색만 써요', () => {
   for (const f of ['css/quest-notice.css', 'css/quest-visual.css', 'js/reader/blocks/quest-notice.js', 'js/editor/write/quest-visual.js', 'js/engine/quest-notice.js']) {
     assert.doesNotMatch(readFileSync(f, 'utf8'), /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, f);
   }
+});
+
+test('퀘스트 장면 글꼴: 이름을 바꾼 OFL 글꼴 3개가 있고 라이선스가 함께 있어요', () => {
+  const license = readFileSync('css/fonts/quest/LICENSE', 'utf8');
+  for (const name of ['Black Han Sans', 'Orbitron', 'JetBrains Mono']) assert.match(license, new RegExp(name));
+  for (const f of ['display', 'mono', 'comic']) assert.equal(readFileSync(`css/fonts/quest/${f}.woff2`).subarray(0, 4).toString(), 'wOF2');
+  const css = readFileSync('css/quest-notice.css', 'utf8');
+  for (const family of ['Dream Quest Display', 'Dream Quest Mono', 'Dream Quest Comic']) assert.match(css, new RegExp(`@font-face \\{ font-family: '${family}'`));
 });

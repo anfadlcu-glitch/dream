@@ -1,6 +1,6 @@
 import { el } from '../../reader/dom.js';
 import { drawNotify } from '../../reader/blocks/notify.js';
-import { CLOCK_TIME } from '../../engine/story.js?v=qn1';
+import { CLOCK_TIME } from '../../engine/story.js?v=qn2';
 
 export function notificationSource({ title, text, time }) {
   const chunks = [title.trim(), text.trim(), time.trim()];

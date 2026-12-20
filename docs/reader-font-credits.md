@@ -15,6 +15,7 @@ The five optional Korean webfonts are served by DREAM, not a third-party CDN. Ea
 | Where | Webfont family | Original family and pinned source | Shipped license |
 | --- | --- | --- | --- |
 | 익명게시판 직장인형 (`css/board-blind.css`) | Pretendard (Regular·Medium·SemiBold) | [Pretendard v1.3.9](https://github.com/orioncactus/pretendard) by Kil Hyung-jin. The files are the author's own published KS X 1001 subset WOFF2 builds (npm `pretendard@1.3.9`, `dist/web/static/woff2-subset/`), unmodified, so they keep the reserved name. | [LICENSE](../css/fonts/pretendard/LICENSE) |
+| 퀘스트 알림 장면 (`css/quest-notice.css`) | Dream Quest Display · Dream Quest Mono · Dream Quest Comic | [Orbitron](https://github.com/google/fonts/tree/main/ofl/orbitron) by The Orbitron Project Authors (reserved name “Orbitron”, so the subset is renamed), [JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono) by The JetBrains Mono Project Authors, [Black Han Sans](https://github.com/google/fonts/tree/main/ofl/blackhansans) by The Black Han Sans Project Authors. Subset with FontTools to Basic Latin (+ Hangul syllables for Black Han Sans) as WOFF2 with renamed internal names. | [LICENSE](../css/fonts/quest/LICENSE) |
 
 ## Game font (not OFL)
 

@@ -15,13 +15,13 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=qn1';
+import { CLOCK_TIME, prepareStory } from './story.js?v=qn2';
 import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=qn1';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=qn2';
 
 import { plainEpisodes } from './plain-prose.js?v=proseserial1';
 import { installmentMode, orderedEpisodeIds } from './series.js?v=proseserial1';
-import { hasQuestButtons } from './quest-notice.js?v=qn1';
+import { hasQuestButtons } from './quest-notice.js?v=qn2';
 
 export function checkStory(raw, { maxStates = 20000 } = {}) {
   const issues = [];

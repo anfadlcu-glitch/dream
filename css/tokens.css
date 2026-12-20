@@ -1575,6 +1575,30 @@
   --color-qn-comic-blue: #1f4fd6;
   --color-qn-comic-blue-deep: #163a9e;
   --color-qn-comic-dot: rgb(17 17 17 / 0.12);
+  /* 퀘스트 장면(화면 전체 연출) */
+  --color-qs-holo-dim: rgb(4 10 24 / 0.86);
+  --color-qs-holo-ink: #e6f7ff;
+  --color-qs-holo-edge: rgb(127 227 255 / 0.7);
+  --color-qs-holo-ring: rgb(127 227 255 / 0.12);
+  --color-qs-holo-inner: rgb(64 196 255 / 0.16);
+  --color-qs-holo-scan: rgb(127 227 255 / 0.1);
+  --color-qs-holo-rule: rgb(127 227 255 / 0.3);
+  --color-qs-holo-box: rgb(127 227 255 / 0.06);
+  --color-qs-holo-shine: rgb(127 227 255 / 0.8);
+  --color-qs-holo-btn: rgb(127 227 255 / 0.16);
+  --color-qs-holo-btn-glow: rgb(64 196 255 / 0.4);
+  --color-qs-holo-quiet: #a9cbdb;
+  --color-qs-holo-count: #9fb8c9;
+  --color-qs-holo-foot: #8fb2c4;
+  --color-qs-holo-fail-ink: #ffb3bc;
+  --color-qs-holo-fail-head: #ff7d8c;
+  --color-qs-cine-glow: #1d1a16;
+  --color-qs-cine-copy: #e8dcc6;
+  --color-qs-cine-cream: #f3e9d8;
+  --color-qs-cine-fade: rgb(255 181 71 / 0);
+  --color-qs-comic-fade: rgb(255 255 255 / 0);
+  --color-qs-comic-speed: rgb(17 17 17 / 0.85);
+  --color-qs-comic-halftone: rgb(17 17 17 / 0.25);
 }
 
 /* 모바일 사진 조각 / 마스크의 고정 팔레트 */

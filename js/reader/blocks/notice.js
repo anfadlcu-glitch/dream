@@ -1,6 +1,6 @@
 // 편집 원고의 [공지]: 잠깐 화면 위에 표시되거나, 글 사이에 기록되는 공지.
 import { el } from '../dom.js';
-import { drawQuestLook } from './quest-notice.js?v=qn1';
+import { drawQuestLook } from './quest-notice.js?v=qn2';
 
 const NS = 'http://www.w3.org/2000/svg';
 function outlineIcon(pathData, className = 'notice-svg') {
