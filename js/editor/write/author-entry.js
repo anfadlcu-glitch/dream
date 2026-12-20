@@ -43,7 +43,7 @@ function readFile(file) {
   });
 }
 
-export function authorEntryView({ recent, missing = false, importOpen = false, onNew, onPlain, onExample, onContinue, onImport, onImported }) {
+export function authorEntryView({ recent, missing = false, importOpen = false, onNew, onPlain, onExample, onContinue, onList, onImport, onImported }) {
   const pick = el('input', { type: 'file', class: 'visually-hidden', accept: '.json,.txt,application/json,text/plain', 'aria-label': 'JSON 파일 선택', tabindex: '-1' });
   const choose = el('button', { type: 'button', class: 'btn', text: '파일 고르기', onclick: () => pick.click() });
   const paste = el('textarea', {
@@ -90,7 +90,7 @@ export function authorEntryView({ recent, missing = false, importOpen = false, o
 
   const panel = el('section', { class: 'author-entry-import', id: 'author-json-import', hidden: !importOpen },
     el('h2', { text: '작품 JSON 가져오기' }),
-    el('p', { class: 'hint', text: '파일을 고르거나 내용을 붙여 넣으세요. 장면과 연출을 그대로 가져와 스튜디오에서 열어요. 아직 발행되지는 않아요.' }),
+    el('p', { class: 'hint', text: '파일을 고르거나 내용을 붙여 넣으세요. 장면과 연출을 그대로 가져와 글쓰기에서 열어요. 아직 발행되지는 않아요.' }),
     choose, pick, el('p', { class: 'hint', text: '.json 또는 .json.txt · 최대 5MB' }), form, note);
   const importButton = el('button', {
     type: 'button', class: 'author-entry-choice', 'aria-controls': panel.id, 'aria-expanded': String(importOpen),
@@ -119,7 +119,7 @@ export function authorEntryView({ recent, missing = false, importOpen = false, o
       el('strong', { text: '최근 원고 이어 쓰기' }), el('span', { text: recent.title || '제목 없음' }),
       Number.isFinite(recent.updatedAt) ? el('small', { class: 'hint', text: formatDate(recent.updatedAt) }) : null) : null,
     el('div', { class: 'author-entry-links' },
-      el('a', { class: 'btn ghost', href: 'editor.html', text: '내 작품 목록' }),
+      el('button', { class:'btn ghost', type:'button', onclick:onList, text:'내 작품 목록' }),
       el('button', { class: 'btn ghost', type: 'button', text: '샘플로 연습하기', onclick: onExample })),
   );
 }

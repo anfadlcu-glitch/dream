@@ -51,18 +51,18 @@ test('소유권이 없거나 서버 확인이 실패하면 발행 취소를 성�
 test('수정은 기존 초안을 다시 열고, 같은 발행 주소를 연결한다', () => {
   const store = fresh();
   const work = remote();
-  assert.equal(openPublicationDraft(store, work), 'editor.html?id=draft_a');
+  assert.equal(openPublicationDraft(store, work), 'write.html?id=draft_a');
   assert.equal(store.get('editor:publish:draft_a').remoteId, id);
   assert.equal(store.get('editor:publish:draft_a').coverPath, 'cover.webp');
   const draft = loadWork(store, 'draft_a');
   draft.meta.title = '미발행 수정 원고';
   saveWork(store, draft);
-  assert.equal(openPublicationDraft(store, work), 'editor.html?id=draft_a');
+  assert.equal(openPublicationDraft(store, work), 'write.html?id=draft_a');
   assert.equal(loadWork(store, 'draft_a').meta.title, '미발행 수정 원고');
   store.set('write:doc:draft_a', { text: '쓰던 원고' });
   assert.equal(openPublicationDraft(store, work), 'write.html?id=draft_a');
   store.set(studioEditKey('draft_a'), true);
-  assert.equal(openPublicationDraft(store, { ...work, visibility:'private' }), 'editor.html?id=draft_a');
+  assert.equal(openPublicationDraft(store, { ...work, visibility:'private' }), 'write.html?id=draft_a');
   assert.equal(store.get('editor:publish:draft_a').visibility, 'private');
 });
 
@@ -78,7 +78,7 @@ test('원고 ID가 같아도 연결을 확인하지 못한 글과 발행 원고�
     if (flavor === 'list-only') store.set('editor:works', [{id:'draft_a', title:'기존 목록', updatedAt:1}]);
     const untouched = ['editor:work:draft_a','write:doc:draft_a','editor:publish:draft_a'].map((key) => store.get(key));
     const href = openPublicationDraft(store, work);
-    assert.match(href, /^editor[.]html[?]id=work-/);
+    assert.match(href, /^write[.]html[?]id=work-/);
     const copy = workIdAt(href);
     assert.notEqual(copy, 'draft_a');
     assert.equal(loadWork(store, copy).meta.id, copy);

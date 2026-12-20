@@ -67,6 +67,5 @@ export function openPublicationDraft(store, remote) {
     appearance: remote.appearance, links: remote.links ?? [], commentsOff: remote.comments_off === true,
   };
   if (!store.set(linkKey(id), link)) throw new Error('발행 연결을 보관할 공간이 부족해요. 원고를 열지 않았어요.');
-  const writing = Boolean(plain) || (typeof write?.text === 'string' && !store.get(studioEditKey(id)));
-  return `${writing ? 'write' : 'editor'}.html?id=${encodeURIComponent(id)}`;
+  return `write.html?id=${encodeURIComponent(id)}`;
 }
