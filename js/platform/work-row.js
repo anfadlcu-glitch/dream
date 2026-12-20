@@ -11,7 +11,7 @@
 import { el } from '../reader/dom.js';
 import { CATEGORIES, FORMATS, COVER_SOURCES } from './catalog.js';
 import { compactCount, formatStats, textStats } from '../engine/summary.js';
-import * as api from './api.js';
+import * as api from './api.js?v=sr3';
 import { markCover, rememberCard, workHref } from './transition.js';
 
 /** 작품마다 늘 같은 표지 색 (분류마다 두 가지 중 하나) */
@@ -147,6 +147,17 @@ export function metaBar(w, mine, onNeedLogin) {
  * @param w 작품 (work_list 한 줄)
  * @param opts { mine, onNeedLogin, hideAi, rank }
  */
+const UP_DAYS = 3;
+/** 연재 묶음이면 "연재 7화 · UP" 또는 "완결 7화" */
+export function seriesLine(w) {
+  if (!w.series_total) return null;
+  const latest = Date.parse(w.latest_at ?? '');
+  const up = !w.series_done && Number.isFinite(latest) && Date.now() - latest < UP_DAYS * 86400000;
+  return el('p', { class: 'row-series' },
+    el('span', { class: 'row-series-count', text: `${w.series_done ? '완결' : '연재'} ${w.series_total}화` }),
+    up ? el('span', { class: 'row-up', text: 'UP' }) : null);
+}
+
 export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false, rank = null } = {}) {
   const aiNote = w.cover_source === 'ai' && w.cover_path && !hideAi ? `표지 ${COVER_SOURCES.ai}` : null;
   const thumb = workThumb(w, { hideAi });
@@ -169,6 +180,7 @@ export function workRow(w, { mine = null, onNeedLogin = () => {}, hideAi = false
       thumb,
       el('div', { class: 'row-body' },
         el('h3', { class: 'row-title', text: w.title }),
+        seriesLine(w),
         readingInfo(w),
         teaser ? el('p', { class: 'row-summary', text: teaser }) : null,
         secondary ? el('p', { class: 'row-tags', title: tagLine(w), text: secondary }) : null,

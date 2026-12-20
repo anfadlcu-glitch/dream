@@ -256,6 +256,9 @@ a.btn:not(.small) { display: flex; }
 .row-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .row-body { gap: 3px; }
 .row-title { margin: 0; font-size: var(--text-list-title); font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-series { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: var(--text-meta); }
+.row-series-count { font-weight: 700; color: var(--color-text-soft); }
+.row-up { padding: 1px 6px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; }
 .row-summary {
   margin: 0; font-size: var(--text-small); line-height: 1.5; color: var(--color-text-soft);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -894,3 +897,8 @@ body.site #app { max-width: 1040px; }
 .secret-door.open { opacity: 1; }
 .secret-door.open .secret-door-leaf { transform: rotateY(-75deg); }
 @media (prefers-reduced-motion: reduce) { .secret-door-leaf { transition: none; } }
+
+/* 연재 묶기 (내 정보) */
+.series-kids { margin: 0; padding-left: 18px; color: var(--color-text-soft); font-size: var(--text-ui); }
+.check-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.sheet .field select { min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; }

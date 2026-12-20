@@ -7,7 +7,7 @@
  */
 import { pageHere } from './validate.js';
 import { el, confirmButton } from '../reader/dom.js';
-import * as api from './api.js?v=anoncomment1';
+import * as api from './api.js?v=sr3';
 import { anonymousCheckbox, anonymousCommentsAllowed } from './anonymous-comments.js?v=anoncomment1';
 
 export const COMMENT_MAX = 500;

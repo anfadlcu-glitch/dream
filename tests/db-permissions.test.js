@@ -77,6 +77,7 @@ before(() => {
   sql(readFileSync(join(ROOT, 'supabase/test/shim.sql'), 'utf8'));
   sql(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8'));
   sql(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8')); // 두 번 실행해도 괜찮은지
+  sql(readFileSync(join(ROOT, 'supabase/operations/series-enable.sql'), 'utf8')); // 연재 묶기 켜기 파일도 그대로 실행돼야 해요
   sql(`insert into auth.users (id) values ${[A, B, C, ...R].map((id) => `('${id}')`).join(',')};`);
   sql(`insert into public.profiles (id, nickname, age_confirmed) values ('${A}', '작가A', true);`, A);
   sql(`insert into public.profiles (id, nickname, age_confirmed) values ('${B}', '독자B', true);`, B);
@@ -424,4 +425,32 @@ t('작가 링크: https만, 2개까지, 이름 20자까지', () => {
     '{"label":"a"}',
   ]) fails(() => set(bad), /works_links_check/, bad);
   assert.equal(sql(`update public.works set links = '[]' where id = '${id}' returning id;`, B), '', '남의 작품 링크는 못 바꿈');
+});
+t('연재 묶기: 내 작품끼리만, 남의 첫 화·남의 작품은 불가', () => {
+  const root = newWork(A, { title: '연재 1화' });
+  const ep2 = newWork(A, { title: '연재 2화' });
+  const hidden = newWork(A, { title: '연재 3화', visibility: 'private' });
+  const other = newWork(B, { title: '남의 작품' });
+  const link = (id, to, no, who) => sql(`update public.works set series_id = '${to}', series_no = ${no} where id = '${id}' returning id;`, who);
+  assert.equal(link(ep2, root, 2, A), ep2);
+  assert.equal(link(hidden, root, 3, A), hidden);
+  // B가 자기 작품을 A의 연재에 끼워 넣기 → 막힘
+  fails(() => link(other, root, 4, B), /내 작품에만/);
+  // B가 A의 회차를 자기 쪽으로 옮기거나 풀기 → 0줄 (RLS)
+  assert.equal(link(ep2, other, 2, B), '');
+  assert.equal(sql(`update public.works set series_id = null, series_no = null where id = '${ep2}' returning id;`, B), '');
+  assert.equal(sql(`update public.works set series_done = true where id = '${root}' returning id;`, B), '', '남의 연재 완결 표시 불가');
+  assert.equal(sql(`update public.works set series_done = true where id = '${root}' returning id;`, A), root);
+  // 이어 묶기·같은 번호·자기 자신 → 막힘
+  const ep4 = newWork(A, { title: '연재 4화' });
+  fails(() => link(ep4, ep2, 2, A), /이미 다른 작품의 회차/);
+  fails(() => link(ep4, root, 2, A), /duplicate key/);
+  fails(() => link(root, root, 2, A), /works_series_check|다른 회차가 묶여/);
+  fails(() => link(root, ep4, 2, A), /다른 회차가 묶여/);
+  // 목록: 비공개 회차는 세지 않고, 로그인 안 한 사람에게도 비공개 회차는 안 보임
+  assert.equal(sql(`select episode_count from public.work_list where id = '${root}';`, 'anon'), '1');
+  assert.equal(sql(`select count(*) from public.works where series_id = '${root}';`, 'anon'), '1');
+  // 첫 화를 지우면 회차는 남고 묶음만 풀림
+  sql(`delete from public.works where id = '${root}';`, A);
+  assert.equal(sql(`select coalesce(series_id::text, 'none') from public.works where id = '${ep2}';`, A), 'none');
 });

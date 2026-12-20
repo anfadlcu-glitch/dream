@@ -14,15 +14,15 @@ import { createStorage } from '../engine/storage.js';
 import { CATEGORIES, FORMATS, GENRES, TRIGGER_PRESETS, APPEARANCES, AFTERGLOW_KEYWORDS } from './catalog.js';
 import { parseTags, searchTerm, normalizeFandom, pageHere } from './validate.js';
 import { siteHeader, gnbIcon, inAppNotice } from './header.js?v=import2';
-import { workRow, rowSkeletons, tagLine, coverArt, workTeaser, readingInfo, workThumb } from './work-row.js';
+import { workRow, rowSkeletons, tagLine, coverArt, workTeaser, readingInfo, workThumb } from './work-row.js?v=sr3';
 import { markCover, rememberCard, workHref } from './transition.js';
 import { forgetRecent } from './recent.js';
 import { homeEntry, readingHistory, SAMPLE_ENTRY } from './home-entry.js';
 import { availableGenres, meaningfulRanking, splitFirstLines, DISCOVERY_PAGE } from './discovery.js';
 import { FAN_SHELVES, fanShelfState } from './fan-shelf.js';
-import * as api from './api.js?v=category1';
+import * as api from './api.js?v=sr3';
 import { homePortal, portalNav } from './home-portal.js?v=feedback2';
-import { ORIGINAL_SHELVES, originalShelf, categoryHeader, categoryIntro, showCategoryPicks } from './category-home.js';
+import { ORIGINAL_SHELVES, originalShelf, categoryHeader, categoryIntro, showCategoryPicks } from './category-home.js?v=sr3';
 
 // 예전 주소로 들어오면: index.html?id= → 작품 상세, index.html?story= → 독자 화면
 const params = new URLSearchParams(location.search);
@@ -536,7 +536,7 @@ function openHowTo() {
 }
 
 // ── '지금 많이 읽는' 서가 (가로로 밀어서 보기) ──
-function shelfCard(w, { href = workHref(w.id), sub = w.author?.nickname ?? '알 수 없음', onRemove = null } = {}) {
+function shelfCard(w, { href = workHref(w.id), sub = [w.author?.nickname ?? '알 수 없음', w.series_total ? `${w.series_total}화` : null].filter(Boolean).join(' · '), onRemove = null } = {}) {
   const src = api.coverUrl(w.cover_path);
   const hideCover = !src || (filters.hideAi && w.cover_source === 'ai');
   const img = hideCover ? coverArt(w, src ? 'AI 표지 숨김' : null, 'shelf-cover')

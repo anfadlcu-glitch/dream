@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=da3';
 import { openBoard } from './board.js?v=da3';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=ep1';
+import { createReader } from './renderer.js?v=sr3';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';
@@ -29,16 +29,16 @@ import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=st
 import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
 import { proseArticle } from './plain-prose.js?v=proseserial1';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
-import * as online from '../platform/reader-online.js';
-import { getMe, reportStuck as sendStuck } from '../platform/api.js';
+import * as online from '../platform/reader-online.js?v=sr3';
+import { getMe, reportStuck as sendStuck } from '../platform/api.js?v=sr3';
 import { drawQuoteCard, showCardSheet } from './card-image.js';
-import { endingExtras, safeLinks } from '../platform/ending-extras.js';
+import { endingExtras, safeLinks } from '../platform/ending-extras.js?v=sr3';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=vnring1';
 import { recordRecent } from '../platform/recent.js';
-import { publishedSeries, isPublishedSequel, publishedEpisodeUrl, getPublicEpisodeInfo, publicEpisodeRows, seriesReadScope } from '../platform/published-series.js?v=ep1';
+import { isPublishedSequel, publishedEpisodeUrl, loadSeries } from '../platform/published-series.js?v=sr3';
 import { markEpisodeRead, readEpisodeIds, episodeLabel } from '../engine/episode-reads.js?v=ep1';
 import { episodeSection } from '../platform/episode-list.js?v=ep1';
 import { episodeList } from '../engine/summary.js?v=dv3';
@@ -304,7 +304,7 @@ const hasNameFields = () => Object.keys(story.reader.fields).length > 0;
 
 function showOpeningName(fromScene, start, onBack, activation = null) {
   const serial = story.meta.plainProse ? Boolean(story.meta.installmentMode) : installmentMode(story) !== 'standalone';
-  const required = requiresOpeningName({ serial, scene: fromScene, firstScene: story.start, publishedSequel: isPublishedSequel(work?.id) });
+  const required = requiresOpeningName({ serial, scene: fromScene, firstScene: story.start, publishedSequel: isPublishedSequel(work?.id, work) });
   const nameStory = required ? openingNameStory(story) : story;
   const pick = readerNameSetup(nameStory, storage.get('names', {}));
   if (!required) return start(pick.resolved, activation);
@@ -378,6 +378,10 @@ function startReading(game, activation = null) {
       publishedEpisodeNo,
       hasAuthoredNext,
       episodeNeighbors: (sceneId) => episodeNeighbors(linkedEpisodes ? work.id : sceneId),
+      linkedEpisode: linkedEpisodes ? () => {
+        const near = episodeNeighbors(work.id);
+        return near && { ...near, next: hasAuthoredNext ? null : near.next, list: `work.html?id=${encodeURIComponent(work.id)}#episodes` };
+      } : null,
       openEpisodes: readerEpisodes()?.rows.length > 1 ? () => openEpisodeSheet(linkedEpisodes ? work.id : reader?.getGame()?.sceneId) : null,
       finishedComment: anonymousCommentsAllowed(work) ? makeCommentLink : null,
       episodeList: work ? `work.html?id=${encodeURIComponent(work.id)}#episodes` : null,
@@ -541,7 +545,7 @@ function showPlainPost(body, resume, episode = null, next = null, prevEpisode = 
   const book = el('main', { class: 'plain-prose-reader' },
     el('nav', { class: 'plain-prose-nav', 'aria-label': '읽기 메뉴' },
       el('a', { class: 'btn ghost', href: details, text: '‹ 작품 정보' }),
-      episode && readerEpisodes()?.rows.length > 1 ? el('button', { class: 'btn ghost', type: 'button', text: '회차', onclick: () => openEpisodeSheet(episode.id) }) : null,
+      (episode || linkedEpisodes) && readerEpisodes()?.rows.length > 1 ? el('button', { class: 'btn ghost', type: 'button', text: '회차', onclick: () => openEpisodeSheet(linkedEpisodes ? work.id : episode.id) }) : null,
       hasRain ? rainToggle : null,
       el('button', { class: 'btn ghost', type: 'button', text: '읽기 설정', onclick: () =>
         screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText, scrollOnly: true }) })),
@@ -554,6 +558,13 @@ function showPlainPost(body, resume, episode = null, next = null, prevEpisode = 
         list: work ? details + '#episodes' : null,
         next: next ? { href: readEpisode(next), no: next.no } : null,
       }), makeCommentLink()) : null,
+    !episode && linkedEpisodes ? (() => {
+      const near = episodeNeighbors(work.id);
+      return el('footer', { class: 'episode-finish' },
+        el('h2', { text: near?.next ? `${publishedEpisodeNo}화 끝` : linkedEpisodes.complete ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
+        near?.next ? el('p', { class: 'episode-next-title', text: `다음 화 · ${near.next.label}` }) : null,
+        episodeNav({ prev: near?.prev, list: details + '#episodes', next: hasAuthoredNext ? null : near?.next }));
+    })() : null,
     work ? el('footer', { class: 'plain-prose-footer' },
       !episode ? (makeCommentLink() ?? el('a', { class: 'btn ghost', href: details, text: '작품 정보' })) : null,
       safeLinks(work.links).map((link) => el('a', { class: 'btn ghost', href: link.url,
@@ -653,19 +664,16 @@ async function loadRaw(params) {
     work = await online.fetchWork(app, id);
     meReady = getMe().catch(() => ({ user: null, profile: null }));
     meReady.then((m) => { me = m; });
-    const series = work.visibility === 'public' && !work.blinded ? publishedSeries(work.id) : null;
-    publishedEpisodeNo = series?.no ?? null;
     hasAuthoredNext = Object.values(work.story?.scenes ?? {}).some(scene =>
       scene.blocks?.some(block => block.type === 'link' && isNextWorkLink(block.href, String(block.label ?? ''))));
-    if (series) {
-      // 같은 작가가 공개한 회차만 목록에 (남의 작품·비공개 회차는 빠져요)
-      const rows = await getPublicEpisodeInfo(series.ids).catch(() => null);
-      const visible = rows ? publicEpisodeRows(series, work, rows) : [];
-      if (visible.length) {
-        linkedEpisodes = { rows: visible, scope: seriesReadScope(series), complete: series.complete };
-        markEpisodeRead(storage, linkedEpisodes.scope, work.id);
-      }
-      const next = visible.find(row => row.no === series.no + 1);
+    // 회차 묶음: 같은 작가가 공개한 회차만 (남의 작품·비공개 회차는 빠져요)
+    const series = await loadSeries(work).catch(() => null);
+    if (series && series.rows.length > 1) {
+      publishedEpisodeNo = series.no;
+      linkedEpisodes = { rows: series.rows, scope: series.scope, complete: series.complete };
+      markEpisodeRead(storage, series.scope, work.id);
+      const index = series.rows.findIndex(row => row.id === work.id);
+      const next = series.rows[index + 1];
       if (next && !hasAuthoredNext) nextPublishedEpisode = { href: publishedEpisodeUrl(next.id), no: next.no };
     }
     return work.story;

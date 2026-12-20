@@ -14,6 +14,18 @@ function rateLine(ctx, endingId, isNew) {
   return { line, rate };
 }
 
+/** 따로 올린 연재 회차의 엔딩: 다음 화 · 이전 화 · 목록 */
+function episodeLinks(ctx) {
+  const near = !ctx.instant ? ctx.actions.linkedEpisode?.() : null;
+  if (!near) return null;
+  return el('div', { class: 'e-episode' },
+    near.next ? el('p', { class: 'episode-next-title', text: `다음 화 · ${near.next.label}` }) : null,
+    el('div', { class: 'episode-finish-actions episode-nav' },
+      near.prev ? el('a', { class: 'btn ghost ep-nav-prev', href: near.prev.href, text: `‹ ${near.prev.no}화` }) : el('span', { class: 'ep-nav-gap' }),
+      near.list ? el('a', { class: 'btn ghost', href: near.list, text: '목록' }) : null,
+      near.next ? el('a', { class: 'btn primary ep-nav-next', href: near.next.href, text: '다음 화 ›' }) : el('span', { class: 'ep-nav-gap' })));
+}
+
 export function drawEnding(block, ctx) {
   const ending = ctx.story.endings[block.endingId] ?? { title: '엔딩' };
   const order = Object.keys(ctx.story.endings).indexOf(block.endingId) + 1;
@@ -38,6 +50,7 @@ export function drawEnding(block, ctx) {
       isNew ? el('p', { class: 'e-new', text: '엔딩 도감에 새로 등록되었어요' }) : null,
       seen !== null && total > 0 ? el('p', { class: 'e-rate e-collection-count', text: `엔딩 도감 ${seen}/${total} · ${total - seen}개 남음` }) : null,
       line,
+      episodeLinks(ctx),
       el('div', { class: 'e-actions' },
         checkpoint ? el('button', { class: 'btn primary e-replay', type: 'button', text: '마지막 갈림길로', onclick: () => ctx.actions.replay(checkpoint) }) : null,
         el('button', { class: checkpoint ? 'btn' : 'btn primary', type: 'button', text: '엔딩 도감 보기', onclick: ctx.actions.collection }),

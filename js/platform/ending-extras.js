@@ -15,7 +15,7 @@ import { LINK_URL } from './validate.js';
 import { SITE_NAME } from './config.js';
 import { workHref } from './transition.js';
 import { rulesShareControl } from './rules-share.js';
-import * as api from './api.js';
+import * as api from './api.js?v=sr3';
 
 export const CHEER_MAX = 300;
 export const AFTERGLOW_MAX = 3;

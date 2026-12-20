@@ -11,7 +11,7 @@ import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=storyvn2';
-import * as api from '../../platform/api.js?v=series1';
+import * as api from '../../platform/api.js?v=sr3';
 import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=da3';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';

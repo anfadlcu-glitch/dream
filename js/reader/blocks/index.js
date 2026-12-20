@@ -16,7 +16,7 @@ import { drawDialogue } from './dialogue.js?v=da3';
 import { drawChoice } from './choice.js?v=da3';
 import { drawMessenger } from './messenger.js?v=da3';
 import { drawSystem } from './system.js?v=da3';
-import { drawEnding } from './ending.js?v=da3';
+import { drawEnding } from './ending.js?v=sr3';
 import { drawSns } from './sns.js';
 import { drawCall, drawCallEnd } from './call.js?v=da3';
 import { drawLetter } from './letter.js?v=da3';

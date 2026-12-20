@@ -33,3 +33,4 @@
 .episode-nav > .btn:only-child { grid-column: 2; }
 .ep-nav-gap { min-width: 1px; }
 .sheet .ep-section { padding-bottom: 8px; }
+.b-ending .e-episode { margin: 4px 0 10px; text-align: center; }

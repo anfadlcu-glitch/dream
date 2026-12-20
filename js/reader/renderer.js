@@ -19,7 +19,7 @@ import { refreshMessengerCuts } from './blocks/messenger.js?v=da3';
 import { ITEM_LABELS } from './blocks/item.js?v=da3';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=da3';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=da3';
+import { DRAWERS } from './blocks/index.js?v=sr3';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
 import { closeCallCard } from './blocks/call.js?v=da3';

@@ -14,10 +14,11 @@ import { validateNickname, safeNext } from './validate.js';
 import { siteHeader, inAppNotice } from './header.js?v=import2';
 import { detectInApp } from './inapp.js';
 import { finishGoogleLogin } from './google-login.js';
-import * as api from './api.js?v=anoncomment1';
+import * as api from './api.js?v=sr3';
 import { authorFeedback } from './author-feedback.js?v=anoncomment1';
 import { ownerFeedback } from './site-feedback.js?v=1';
 import { darkToggle } from '../reader/screens.js';
+import { openSeriesSheet, seriesBadge, seriesReady } from './series-manager.js?v=sr3';
 import { setDark } from '../reader/mode.js';
 
 const app = document.getElementById('app');
@@ -147,7 +148,7 @@ async function profileView(me) {
 
   try {
     const works = await worksRequest;
-    list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w, me.user.id, store)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
+    list.replaceChildren(...(works.length ? works.map((w) => myWorkItem(w, me.user.id, store, works)) : [el('li', { class: 'hint', text: '아직 올린 작품이 없어요. 에디터의 「발행」 탭에서 올릴 수 있어요.' })]));
     if (works.length) fillStuckReports(reports, works);
   } catch (e) {
     list.replaceChildren(el('li', { class: 'form-error', text: e.message }));
@@ -165,7 +166,7 @@ function secretDoor() {
   return el('div', { class: 'secret-door-row' }, door);
 }
 
-function myWorkItem(work, userId, store) {
+function myWorkItem(work, userId, store, works = []) {
   const paused = wasPausedHere(store, work);
   const edit = el('button', { class: 'btn small primary', type: 'button', text: '수정', onclick: async () => {
     edit.disabled = true;
@@ -182,12 +183,15 @@ function myWorkItem(work, userId, store) {
     el('div', { class: 'badges' },
       el('span', { class: `badge cat-${work.category}`, text: CATEGORIES[work.category] ?? work.category }),
       el('span', { class: 'badge soft', text: paused ? '발행 취소됨' : work.visibility === 'private' ? '비공개' : '공개' }),
-      work.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 가려짐' }) : null),
+      work.blinded ? el('span', { class: 'badge danger', text: '신고 누적으로 가려짐' }) : null,
+      seriesBadge(work, works) ? el('span', { class: 'badge soft', text: seriesBadge(work, works) }) : null),
     el('strong', { class: 'work-title', text: work.title }),
     el('small', { class: 'hint', text: `마지막 수정 ${formatDate(new Date(work.updated_at).getTime())}` }),
     el('div', { class: 'row-tools' },
       edit,
       !paused ? el('a', { class: 'btn small', href: `work.html?id=${work.id}`, text: '작품 보기' }) : null,
+      seriesReady(work) ? el('button', { class: 'btn small', type: 'button', text: '연재 묶기',
+        onclick: () => openSeriesSheet({ api, work, works, userId, onDone: () => render() }) }) : null,
       !paused ? el('button', { class: 'btn small ghost', type: 'button', text: '발행 취소', onclick: () => {
         const error = el('p', { class: 'form-error', role: 'alert' });
         const confirm = el('button', { class: 'btn primary', type: 'button', text: '발행 취소하기', onclick: async () => {
@@ -195,7 +199,7 @@ function myWorkItem(work, userId, store) {
           try {
             const result = await pausePublication(api, store, work.id, userId);
             close();
-            const next = myWorkItem({ ...work, ...result }, userId, store);
+            const next = myWorkItem({ ...work, ...result }, userId, store, works);
             item.replaceWith(next);
             next.querySelector('button')?.focus({ preventScroll: true });
             toast('발행을 취소했어요. 원고와 작품 주소는 유지돼요.');

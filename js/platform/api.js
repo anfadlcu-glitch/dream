@@ -6,6 +6,7 @@
  *
  * 필요한 것: 페이지에 <script src="js/vendor/supabase-2.119.2.js"></script> (window.supabase)
  */
+import { seriesTitle } from '../engine/episode-reads.js?v=ep1';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_CLIENT_ID } from './config.js';
 import { startGoogleLogin } from './google-login.js';
 import { searchTerm } from './validate.js';
@@ -165,8 +166,27 @@ const LIST_COLUMNS = 'id, title, summary, category, format, genres, warnings, fa
  * 공개 작품 목록
  * filters: { category, fanShelf, format, genre, fandom, appearance, excludeTags: [], q(검색어), sort: 'new' | 'popular' | 'likes' }
  */
+// 연재 회차 묶기 칸 (supabase/operations/series-enable.sql). 서버에 아직 없으면 예전 목록으로 돌아가요.
+const SERIES_COLUMNS = ', series_id, series_no, series_done, episode_count, latest_at';
+let seriesColumns = true;
+const missingSeriesColumn = (error) => error?.code === '42703' || /series_|episode_count|latest_at/.test(error?.message ?? '');
+/** build(칸, 연재칸있음) → 요청. 연재 칸이 없다는 오류면 한 번만 예전 칸으로 다시 */
+async function seriesAwareList(build) {
+  if (seriesColumns) {
+    const res = await build(LIST_COLUMNS + SERIES_COLUMNS, true);
+    if (!res.error || !missingSeriesColumn(res.error)) return res;
+    seriesColumns = false;
+  }
+  return build(LIST_COLUMNS, false);
+}
+
 export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) {
-  let q = applyFilters(need().from('work_list').select(LIST_COLUMNS), filters);
+  return withAuthor(check(await seriesAwareList((columns, series) => listQuery(columns, series, filters, page, pageSize))));
+}
+
+function listQuery(columnsList, series, filters, page, pageSize) {
+  let q = applyFilters(need().from('work_list').select(columnsList), filters);
+  if (series) q = q.is('series_id', null); // 2화부터는 첫 화 카드 한 장에 모아요
   const term = searchTerm(filters.q);
   if (term) {
     const columns = filters.category === 'original' ? ['title', 'author_nickname', 'summary']
@@ -175,8 +195,8 @@ export async function listWorks(filters = {}, { page = 0, pageSize = 20 } = {}) 
   }
   if (filters.sort === 'popular') q = q.order('plays', { ascending: false });
   if (filters.sort === 'likes') q = q.order('likes', { ascending: false }).order('plays', { ascending: false });
-  q = q.order('created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
-  return withAuthor(check(await q));
+  // 새로운 순: 새 회차가 올라온 연재도 위로
+  return q.order(series ? 'latest_at' : 'created_at', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
 }
 
 /** Only the signed-in reader's own bookmarks (RLS); omit no-longer-public works. */
@@ -192,7 +212,11 @@ export async function listBookmarkedWorks() {
 }
 
 /** 화면 코드는 author.nickname 모양을 씀 */
-const withAuthor = (rows) => (rows ?? []).map((r) => ({ ...r, author: { nickname: r.author_nickname } }));
+// 회차가 묶인 첫 화는 목록에서 작품 이름("…1화"를 뗀 제목)과 전체 회차 수로 보여요.
+const withAuthor = (rows) => (rows ?? []).map((r) => ({
+  ...r, author: { nickname: r.author_nickname },
+  ...(Number(r.episode_count) > 0 ? { title: seriesTitle(r.title), episode_title: r.title, series_total: Number(r.episode_count) + 1 } : {}),
+}));
 
 /** 공개 작품만 + 거르기(분류·형식·장르·원작·외모 묘사·지뢰 태그) */
 function applyFilters(q, filters) {
@@ -216,9 +240,10 @@ function applyFilters(q, filters) {
  * (제목·작가는 화면에서 가렸다가 독자가 고르면 보여 줘요)
  */
 export async function blindHooks(filters = {}, count = 12) {
-  const q = applyFilters(need().from('work_list').select(LIST_COLUMNS), filters)
-    .not('hook', 'is', null).order('created_at', { ascending: false }).limit(60);
-  const rows = withAuthor(check(await q));
+  const rows = withAuthor(check(await seriesAwareList((columnsList, series) => {
+    const q = applyFilters(need().from('work_list').select(columnsList), filters);
+    return (series ? q.is('series_id', null) : q).not('hook', 'is', null).order('created_at', { ascending: false }).limit(60);
+  })));
   for (let i = rows.length - 1; i > 0; i--) { // 섞기
     const j = Math.floor(Math.random() * (i + 1));
     [rows[i], rows[j]] = [rows[j], rows[i]];
@@ -286,9 +311,38 @@ export async function openPrivateWork(id, password) {
 }
 
 export async function myWorks(userId) {
-  return check(await need().from('works')
-    .select('id, title, visibility, blinded, format, category, cover_path, updated_at')
-    .eq('author_id', userId).order('updated_at', { ascending: false }));
+  const base = 'id, title, visibility, blinded, format, category, cover_path, updated_at, created_at';
+  const ask = (columnsList) => need().from('works').select(columnsList).eq('author_id', userId).order('updated_at', { ascending: false });
+  let res = await ask(`${base}, series_id, series_no, series_done`);
+  if (res.error && missingSeriesColumn(res.error)) res = await ask(base);
+  return check(res);
+}
+
+/**
+ * 연재 묶음의 회차들 (첫 화 + 묶인 회차). 보는 사람 권한(RLS)으로 읽어서 비공개 회차는 작가에게만 와요.
+ * 서버에 연재 칸이 없으면 null.
+ */
+export async function getSeriesRows(rootId) {
+  const client = getClient();
+  if (!client || !/^[0-9a-f-]{36}$/i.test(String(rootId))) return null;
+  const { data, error } = await client.from('works')
+    .select('id, author_id, title, visibility, blinded, chars, created_at, series_id, series_no, series_done')
+    .or(`id.eq.${rootId},series_id.eq.${rootId}`);
+  if (error && missingSeriesColumn(error)) return null;
+  return check({ data, error }) ?? [];
+}
+
+/** 내 작품을 다른 내 작품(첫 화)의 N화로 묶기 / 풀기 (seriesId = null). 서버 규칙이 내 작품끼리만 허락해요. */
+export async function setWorkSeries(id, seriesId, seriesNo, userId) {
+  const row = seriesId ? { series_id: seriesId, series_no: seriesNo } : { series_id: null, series_no: null };
+  return check(await need().from('works').update(row).eq('id', id).eq('author_id', userId)
+    .select('id, series_id, series_no').maybeSingle());
+}
+
+/** 첫 화에서 연재 완결 표시 켜고 끄기 */
+export async function setSeriesDone(id, done, userId) {
+  return check(await need().from('works').update({ series_done: Boolean(done) }).eq('id', id).eq('author_id', userId)
+    .select('id, series_done').maybeSingle());
 }
 
 // 발행 탭: 내 작업 연결과 실제 공개 범위만 확인해요. 큰 본문은 내려받지 않아요.
