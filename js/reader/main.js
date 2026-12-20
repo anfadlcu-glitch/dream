@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=da3';
 import { openBoard } from './board.js?v=da3';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=da3';
+import { createReader } from './renderer.js?v=ep1';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';
@@ -38,7 +38,10 @@ import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=vnring1';
 import { recordRecent } from '../platform/recent.js';
-import { publishedSeries, isPublishedSequel, publishedEpisodeUrl, getPublicEpisodeInfo } from '../platform/published-series.js';
+import { publishedSeries, isPublishedSequel, publishedEpisodeUrl, getPublicEpisodeInfo, publicEpisodeRows, seriesReadScope } from '../platform/published-series.js?v=ep1';
+import { markEpisodeRead, readEpisodeIds, episodeLabel } from '../engine/episode-reads.js?v=ep1';
+import { episodeSection } from '../platform/episode-list.js?v=ep1';
+import { episodeList } from '../engine/summary.js?v=dv3';
 import { isNextWorkLink } from './blocks/link.js?v=da3';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 
@@ -56,6 +59,48 @@ let work = null; // 서버 작품일 때만 (id, 작가 닉네임, 표지 등)
 let nextPublishedEpisode = null;
 let publishedEpisodeNo = null;
 let hasAuthoredNext = false;
+let linkedEpisodes = null; // 따로 올린 회차 묶음 { rows, scope, complete }
+
+// ── 회차 이동 (연재) ──
+function episodeUrl(id) {
+  const url = new URL(location.href);
+  url.searchParams.delete('continue');
+  url.searchParams.delete('start');
+  url.searchParams.set('ep', id);
+  return url.href;
+}
+
+/** 지금 작품의 회차 목록: 따로 올린 회차 / 한 작품 안 회차(장면) / 줄글 연재 */
+function readerEpisodes() {
+  if (linkedEpisodes) {
+    return { rows: linkedEpisodes.rows, scope: linkedEpisodes.scope, complete: linkedEpisodes.complete, href: (row) => publishedEpisodeUrl(row.id) };
+  }
+  if (!story) return null;
+  const prose = plainEpisodes(story);
+  if (prose) {
+    if (!story.meta.installmentMode) return null;
+    return { rows: prose.map(ep => ({ id: ep.id, no: ep.no, title: ep.title, chars: ep.text.length })), scope: story.meta.id,
+      complete: story.meta.installmentMode === 'complete', href: (row) => episodeUrl(row.id) };
+  }
+  if (installmentMode(story) === 'standalone') return null;
+  return { rows: episodeList(story), scope: story.meta.id, complete: installmentMode(story) === 'complete', href: (row) => episodeUrl(row.id) };
+}
+
+/** 이전 화 · 다음 화 (회차 끝 단추용) */
+function episodeNeighbors(currentId) {
+  const eps = readerEpisodes();
+  const index = eps ? eps.rows.findIndex(row => row.id === currentId) : -1;
+  if (index < 0) return null;
+  const pick = (row) => row ? { no: row.no, label: episodeLabel(row), href: eps.href(row) } : null;
+  return { prev: pick(eps.rows[index - 1]), next: pick(eps.rows[index + 1]) };
+}
+
+function openEpisodeSheet(currentId) {
+  const eps = readerEpisodes();
+  if (!eps) return;
+  screens.openSheet('회차 목록', episodeSection({ rows: eps.rows, serial: true, completed: eps.complete,
+    readIds: readEpisodeIds(storage, eps.scope), currentId, hrefFor: eps.href }));
+}
 let me = null; // 로그인 정보 (신고 버튼용)
 let meReady = Promise.resolve({ user: null, profile: null }); // 엔딩 화면용 (늦게 도착할 수 있음)
 
@@ -320,7 +365,11 @@ function startReading(game, activation = null) {
     onQuote: openQuote,
     posterShare: shareableRules ? (block) => block === shareableRules.poster ? rulesShareControl(shareableRules) : null : null,
     endingExtras: (info) => endingExtras({ ...info, story, work, names, shareableRules, me: () => meReady }),
-    onProgress: (g) => { if (epoch === readingEpoch) autoSave(storage, story.meta.id, { game: g, names, story }); },
+    onProgress: (g) => {
+      if (epoch !== readingEpoch) return;
+      autoSave(storage, story.meta.id, { game: g, names, story });
+      if (!linkedEpisodes && installmentMode(story) !== 'standalone') markEpisodeRead(storage, story.meta.id, g.sceneId);
+    },
     facts: () => ({ 엔딩수: seenEndings(storage, story.meta.id).length }),
     actions: {
       collection: openCollection,
@@ -328,6 +377,8 @@ function startReading(game, activation = null) {
       nextPublishedEpisode,
       publishedEpisodeNo,
       hasAuthoredNext,
+      episodeNeighbors: (sceneId) => episodeNeighbors(linkedEpisodes ? work.id : sceneId),
+      openEpisodes: readerEpisodes()?.rows.length > 1 ? () => openEpisodeSheet(linkedEpisodes ? work.id : reader?.getGame()?.sceneId) : null,
       finishedComment: anonymousCommentsAllowed(work) ? makeCommentLink : null,
       episodeList: work ? `work.html?id=${encodeURIComponent(work.id)}#episodes` : null,
       restart: () => restartReading(),
@@ -461,11 +512,19 @@ function showError(title, details = []) {
   ));
 }
 
+/** 회차 끝 단추: ‹ 이전 화 · 목록 · 다음 화 › */
+function episodeNav({ prev = null, list = null, next = null }) {
+  return el('div', { class: 'episode-finish-actions episode-nav' },
+    prev ? el('a', { class: 'btn ghost ep-nav-prev', href: prev.href, text: `‹ ${prev.no}화` }) : el('span', { class: 'ep-nav-gap' }),
+    list ? el('a', { class: 'btn ghost', href: list, text: '목록' }) : null,
+    next ? el('a', { class: 'btn primary ep-nav-next', href: next.href, text: `다음 화 ›` }) : el('span', { class: 'ep-nav-gap' }));
+}
+
 function makeCommentLink() {
   return finishedCommentLink(work);
 }
 
-function showPlainPost(body, resume, episode = null, next = null) {
+function showPlainPost(body, resume, episode = null, next = null, prevEpisode = null) {
   const details = work ? `work.html?id=${encodeURIComponent(work.id)}` : './';
   const readEpisode = ep => {
     const url = new URL(location.href);
@@ -482,15 +541,19 @@ function showPlainPost(body, resume, episode = null, next = null) {
   const book = el('main', { class: 'plain-prose-reader' },
     el('nav', { class: 'plain-prose-nav', 'aria-label': '읽기 메뉴' },
       el('a', { class: 'btn ghost', href: details, text: '‹ 작품 정보' }),
+      episode && readerEpisodes()?.rows.length > 1 ? el('button', { class: 'btn ghost', type: 'button', text: '회차', onclick: () => openEpisodeSheet(episode.id) }) : null,
       hasRain ? rainToggle : null,
       el('button', { class: 'btn ghost', type: 'button', text: '읽기 설정', onclick: () =>
         screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText, scrollOnly: true }) })),
     proseArticle({ title: episode ? (episode.title ? `${episode.no}화 · ${episode.title}` : `${episode.no}화`) : story.meta.title, author: story.meta.author, body }),
     episode ? el('footer', { class: 'episode-finish' },
       el('h2', { text: next ? `${episode.no}화 끝` : story.meta.installmentMode === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
-      el('div', { class: 'episode-finish-actions' },
-        next ? el('a', { class: 'btn primary', href: readEpisode(next), text: `다음 화 읽기 · ${next.no}화` }) : null,
-        work ? el('a', { class: 'btn ghost', href: details + '#episodes', text: '회차 목록' }) : null), makeCommentLink()) : null,
+      next ? el('p', { class: 'episode-next-title', text: `다음 화 · ${episodeLabel(next)}` }) : null,
+      episodeNav({
+        prev: prevEpisode ? { href: readEpisode(prevEpisode), no: prevEpisode.no } : null,
+        list: work ? details + '#episodes' : null,
+        next: next ? { href: readEpisode(next), no: next.no } : null,
+      }), makeCommentLink()) : null,
     work ? el('footer', { class: 'plain-prose-footer' },
       !episode ? (makeCommentLink() ?? el('a', { class: 'btn ghost', href: details, text: '작품 정보' })) : null,
       safeLinks(work.links).map((link) => el('a', { class: 'btn ghost', href: link.url,
@@ -502,7 +565,10 @@ function showPlainPost(body, resume, episode = null, next = null) {
     }
     const workId = story.meta.id;
     const id = episode ? proseEpisodeKey(workId, episode.id) : workId;
-    if (episode) storage.set('plain-last:' + workId, episode.id);
+    if (episode) {
+      storage.set('plain-last:' + workId, episode.id);
+      markEpisodeRead(storage, workId, episode.id);
+    }
     const version = proseVersion(body);
     const key = prosePositionKey(id);
     const ratio = resume ? (savedProsePosition(storage, id, body) ||
@@ -588,15 +654,19 @@ async function loadRaw(params) {
     meReady = getMe().catch(() => ({ user: null, profile: null }));
     meReady.then((m) => { me = m; });
     const series = work.visibility === 'public' && !work.blinded ? publishedSeries(work.id) : null;
-    const nextId = series?.ids[series.no];
     publishedEpisodeNo = series?.no ?? null;
     hasAuthoredNext = Object.values(work.story?.scenes ?? {}).some(scene =>
       scene.blocks?.some(block => block.type === 'link' && isNextWorkLink(block.href, String(block.label ?? ''))));
-    if (nextId && !hasAuthoredNext) {
-      const rows = await getPublicEpisodeInfo([nextId]).catch(() => []);
-      if (rows?.some(row => row.author_id === work.author_id)) {
-        nextPublishedEpisode = { href: publishedEpisodeUrl(nextId), no: series.no + 1 };
+    if (series) {
+      // 같은 작가가 공개한 회차만 목록에 (남의 작품·비공개 회차는 빠져요)
+      const rows = await getPublicEpisodeInfo(series.ids).catch(() => null);
+      const visible = rows ? publicEpisodeRows(series, work, rows) : [];
+      if (visible.length) {
+        linkedEpisodes = { rows: visible, scope: seriesReadScope(series), complete: series.complete };
+        markEpisodeRead(storage, linkedEpisodes.scope, work.id);
       }
+      const next = visible.find(row => row.no === series.no + 1);
+      if (next && !hasAuthoredNext) nextPublishedEpisode = { href: publishedEpisodeUrl(next.id), no: next.no };
     }
     return work.story;
   }
@@ -639,7 +709,7 @@ async function boot() {
     const resume = params.has('continue');
     const ep = story.meta.installmentMode ? (prose.find(item => item.id === params.get('ep'))
       ?? (resume ? resumeProseEpisode(storage, story.meta.id, prose) : null) ?? prose[0]) : null;
-    const open = () => showPlainPost((ep ?? prose[0]).text, resume, ep, ep ? prose[ep.no] ?? null : null);
+    const open = () => showPlainPost((ep ?? prose[0]).text, resume, ep, ep ? prose[ep.no] ?? null : null, ep ? prose[ep.no - 2] ?? null : null);
     if (resume && (savedProsePosition(storage, ep ? proseEpisodeKey(story.meta.id, ep.id) : story.meta.id, (ep ?? prose[0]).text) > 0)) open();
     else {
       const back = () => work ? location.assign(`work.html?id=${encodeURIComponent(work.id)}`) : location.assign('./');

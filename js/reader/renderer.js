@@ -150,6 +150,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       el('div', { class: 'progress', role: 'progressbar', 'aria-label': '이번 회차 진행도', 'aria-valuemin': '0', 'aria-valuemax': '100' }, progressFill),
     ),
     notebook,
+    actions.openEpisodes ? el('button', { class: 'topbar-episodes', type: 'button', 'aria-label': '회차 목록 열기', text: '회차', onclick: () => actions.openEpisodes() }) : null,
     el('button', { class: 'icon-btn topbar-mark', type: 'button', 'aria-label': '저장하기', onclick: () => onSave() }),
     el('button', { class: 'icon-btn topbar-menu', type: 'button', 'aria-label': '메뉴 열기', text: '☰', onclick: onMenu }),
   );
@@ -702,8 +703,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     finish();
     stopThriller();
     stopYouTubeMusic(root);
-    const nextNo = nextGame ? episodes.indexOf(nextGame.sceneId) + 1 : 0;
-    const follow = nextGame ? el('button', { class: 'btn primary', type: 'button', text: `다음 화 읽기 · ${nextNo}화`, onclick: (event) => {
+    const near = actions.episodeNeighbors?.(state.sceneId) ?? null;
+    const follow = nextGame ? el('button', { class: 'btn primary ep-nav-next', type: 'button', text: '다음 화 ›', onclick: (event) => {
       if (destroyed || follow.disabled) return;
       follow.disabled = true;
       if (actions.nextEpisode) return actions.nextEpisode(nextGame, event);
@@ -712,15 +713,19 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       finished = false;
       drawSceneTitle();
       advance();
-    } }) : actions.nextPublishedEpisode ? el('a', { class: 'btn primary', href: actions.nextPublishedEpisode.href,
-      text: `다음 화 읽기 · ${actions.nextPublishedEpisode.no}화` }) : null;
+    } }) : actions.nextPublishedEpisode ? el('a', { class: 'btn primary ep-nav-next', href: actions.nextPublishedEpisode.href,
+      text: '다음 화 ›' }) : null;
+    const prev = near?.prev ? el('a', { class: 'btn ghost ep-nav-prev', href: near.prev.href, text: `‹ ${near.prev.no}화` }) : el('span', { class: 'ep-nav-gap' });
     const card = el('section', { class: 'episode-finish', 'aria-label': '회차 마무리' },
       el('h2', { text: follow || (actions.publishedEpisodeNo && actions.hasAuthoredNext) ? `${actions.publishedEpisodeNo ?? episodes.indexOf(state.sceneId) + 1}화 끝`
         : serial === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
       !follow && !inlineFinishComment && !(actions.publishedEpisodeNo && actions.hasAuthoredNext) && serial === 'ongoing' ? el('p', { class: 'hint', text: '다음 화가 올라오면 여기서 이어 읽을 수 있어요.' }) : null,
-      el('div', { class: 'episode-finish-actions' }, follow,
-        actions.episodeList ? el('a', { class: 'btn ghost', href: actions.episodeList, text: '회차 목록' })
-          : el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title })),
+      follow && near?.next ? el('p', { class: 'episode-next-title', text: `다음 화 · ${near.next.label}` }) : null,
+      el('div', { class: 'episode-finish-actions episode-nav' }, prev,
+        actions.openEpisodes ? el('button', { class: 'btn ghost', type: 'button', text: '목록', onclick: () => actions.openEpisodes() })
+          : actions.episodeList ? el('a', { class: 'btn ghost', href: actions.episodeList, text: '목록' })
+          : el('button', { class: 'btn ghost', type: 'button', text: '타이틀로', onclick: actions.title }),
+        follow ?? el('span', { class: 'ep-nav-gap' })),
       !inlineFinishComment ? actions.finishedComment?.() : null,
     );
     cutLog.append(card, cutLog.newUnit());

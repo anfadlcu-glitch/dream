@@ -33,9 +33,12 @@ export function publicEpisodeRows(series, current, rows) {
     .filter(row => row.author_id === current.author_id && row.visibility === 'public' && row.blinded === false)
     .map(row => [row.id, row]));
   return series.ids.flatMap((id, index) => visible.has(id)
-    ? [{ id, no: index + 1, chars: Number(visible.get(id).chars) || 0 }]
+    ? [{ id, no: index + 1, title: `${index + 1}화`, chars: Number(visible.get(id).chars) || 0, date: visible.get(id).created_at ?? '' }]
     : []);
 }
+
+/** 따로 올린 회차 묶음의 '읽음' 기록 이름 (첫 화 번호로) */
+export const seriesReadScope = (series) => `series:${series.ids[0]}`;
 
 export const publishedEpisodeUrl = (id) => `read.html?id=${encodeURIComponent(id)}&start=1`;
 
@@ -43,7 +46,7 @@ export const publishedEpisodeUrl = (id) => `read.html?id=${encodeURIComponent(id
 export async function getPublicEpisodeInfo(ids) {
   const client = getClient();
   if (!client) return null;
-  const { data, error } = await client.from('works').select('id,author_id,visibility,blinded,chars')
+  const { data, error } = await client.from('works').select('id,author_id,visibility,blinded,chars,created_at')
     .in('id', ids).eq('visibility', 'public').eq('blinded', false);
   if (error) throw error;
   return data ?? [];

@@ -19,3 +19,17 @@
 
 /* Keep the final scrolling action above the fixed reading-settings grip. */
 .plain-prose-reader .episode-finish { padding-block-end: max(66px, calc(55px + env(safe-area-inset-bottom))); }
+
+/* 회차 이동: 위쪽 바 [회차] · 회차 끝 ‹ 이전 화 · 목록 · 다음 화 › */
+.topbar-episodes {
+  flex: none; min-height: 44px; min-width: 44px; padding: 0 6px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--color-text-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.topbar-episodes:hover { background: var(--color-surface-muted); }
+.episode-next-title { color: var(--color-text-muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.episode-finish-actions.episode-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; flex-wrap: nowrap; }
+.episode-nav .ep-nav-prev { justify-self: start; }
+.episode-nav .ep-nav-next { justify-self: end; }
+.episode-nav > .btn:only-child { grid-column: 2; }
+.ep-nav-gap { min-width: 1px; }
+.sheet .ep-section { padding-bottom: 8px; }

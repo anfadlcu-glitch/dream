@@ -19,7 +19,9 @@ import { markCover, readCard } from './transition.js';
 import { commentSection } from './comments.js?v=anoncomment1';
 import * as online from './reader-online.js';
 import * as api from './api.js';
-import { publishedSeries, publicEpisodeRows, publishedEpisodeUrl, getPublicEpisodeInfo } from './published-series.js';
+import { publishedSeries, publicEpisodeRows, publishedEpisodeUrl, getPublicEpisodeInfo, seriesReadScope } from './published-series.js?v=ep1';
+import { readEpisodeIds, nextUnreadEpisode, seriesTitle } from '../engine/episode-reads.js?v=ep1';
+import { episodeSection } from './episode-list.js?v=ep1';
 
 const app = document.getElementById('app');
 const storage = createStorage();
@@ -66,14 +68,14 @@ function cover(work, page) {
 }
 
 // ── 화면 조각 ──
-function hero(work, page, { stats = null, completed = false } = {}) {
+function hero(work, page, { stats = null, completed = false, title = work.title } = {}) {
   const eyebrow = [CATEGORIES[work.category], work.fandom ? `#${work.fandom}` : null,
     completed ? '완결' : installmentMode(work.story) === 'standalone' ? FORMATS[work.format] : '연재'].filter(Boolean).join(' · ');
   return el('section', { class: 'detail-hero' },
     cover(work, page),
     el('div', { class: 'detail-head' },
       eyebrow ? el('p', { class: 'detail-eyebrow', text: eyebrow }) : null,
-      el('h1', { class: 'detail-title', text: work.title }),
+      el('h1', { class: 'detail-title', text: title }),
       stats ? el('p', { class: 'detail-stats', text: stats }) : null,
       work.author?.nickname ? el('p', { class: 'detail-author', text: work.author.nickname }) : null,
     ),
@@ -124,19 +126,14 @@ function plainActions(text) {
 
 function proseSerialActions(story, episodes) {
   const remembered = resumeProseEpisode(storage, `w-${id}`, episodes);
-  const entries = episodes.map(ep => el('li', {},
-    el('a', { class: 'ep-row', href: readHref(`&ep=${encodeURIComponent(ep.id)}`) },
-      el('span', { class: 'ep-no', text: `${ep.no}화` }),
-      ep.title ? el('span', { class: 'ep-title', text: ep.title }) : null,
-      el('span', { class: 'ep-chars', text: `${ep.text.length.toLocaleString('ko-KR')}자` }))));
+  const rows = episodes.map(ep => ({ id: ep.id, no: ep.no, title: ep.title, chars: ep.text.length }));
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: readHref(remembered ? '&continue=1' : '&start=1'), text: remembered ? '이어 읽기' : '1화 읽기' }),
+      el('a', { class: 'btn primary big', href: readHref(remembered ? '&continue=1' : '&start=1'), text: remembered ? `이어 읽기 · ${remembered.no}화` : '1화 읽기' }),
       remembered ? el('a', { class: 'btn', href: readHref('&start=1'), text: '1화부터 읽기' }) : null),
     null,
-    el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
-      el('h2', { class: 'section-label', text: `회차 ${episodes.length} · ${story.meta.installmentMode === 'complete' ? '완결' : '연재 중'}` }),
-      el('ol', { class: 'ep-list' }, entries)),
+    episodeSection({ rows, serial: true, completed: story.meta.installmentMode === 'complete', readIds: readEpisodeIds(storage, `w-${id}`),
+      hrefFor: (row) => readHref(`&ep=${encodeURIComponent(row.id)}`) }),
   ];
 }
 
@@ -145,28 +142,31 @@ function generalActions(story, linked = null) {
   const isSerial = Boolean(linked) || mode !== 'standalone';
   const eps = linked?.rows ?? episodeList(story);
   const completed = linked ? linked.complete : mode === 'complete';
+  const readIds = readEpisodeIds(storage, linked ? linked.scope : `w-${id}`);
   const first = linked?.rows[0];
   const firstHref = first ? publishedEpisodeUrl(first.id) : readHref('&start=1');
   const current = linked?.rows.find(ep => ep.id === id);
-  const startHref = current ? publishedEpisodeUrl(current.id) : firstHref;
   const auto = loadAuto(storage, `w-${id}`, story);
   const resume = auto && !auto.game.endingId;
   const stale = !auto && loadAuto(storage, `w-${id}`);
+  // 따로 올린 회차: 열어 본 회차 다음 화로 이어 읽기
+  const upNext = linked ? nextUnreadEpisode(linked.rows, readIds) : null;
+  const resumeNo = !resume ? null : linked ? current?.no : eps.find(ep => ep.id === auto.game.sceneId)?.no;
+  const startRow = upNext ?? current;
+  const primary = resume
+    ? { href: readHref('&continue=1'), text: isSerial && resumeNo ? `이어 읽기 · ${resumeNo}화` : '이어 읽기' }
+    : upNext
+      ? { href: publishedEpisodeUrl(upNext.id), text: `이어 읽기 · ${upNext.no}화` }
+      : { href: startRow ? publishedEpisodeUrl(startRow.id) : firstHref, text: isSerial ? `${startRow?.no ?? 1}화 읽기` : stale ? '처음부터 읽기' : '읽기 시작' };
+  const showFirst = resume || upNext || (startRow?.no ?? 1) > 1;
   return [
     el('div', { class: 'detail-actions' },
-      el('a', { class: 'btn primary big', href: resume ? readHref('&continue=1') : startHref, text: resume ? '이어 읽기' : isSerial ? `${current?.no ?? 1}화 읽기` : stale ? '처음부터 읽기' : '읽기 시작' }),
-      (resume || (current?.no ?? 1) > 1) ? el('a', { class: 'btn', href: firstHref, text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
+      el('a', { class: 'btn primary big', href: primary.href, text: primary.text }),
+      showFirst ? el('a', { class: 'btn', href: firstHref, text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
     stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     isSerial || eps.length > 1
-      ? el('section', { id: 'episodes', class: 'ep-section', 'aria-label': '회차 목록' },
-        el('h2', { class: 'section-label', text: isSerial ? `회차 ${eps.length} · ${completed ? '완결' : '연재 중'}` : `회차 ${eps.length}` }),
-        el('ol', { class: 'ep-list' }, eps.map((ep) => el('li', {},
-          el('a', { class: 'ep-row', href: linked ? publishedEpisodeUrl(ep.id) : readHref(`&ep=${encodeURIComponent(ep.id)}`), 'aria-current': linked && ep.id === id ? 'true' : null },
-            el('span', { class: 'ep-no', text: `EP.${String(ep.no).padStart(2, '0')}` }),
-            el('span', { class: 'ep-title', text: linked ? `${ep.no}화` : ep.title }),
-            el('span', { class: 'ep-chars', text: `${ep.chars.toLocaleString('ko-KR')}자` }),
-          ))),
-        ))
+      ? episodeSection({ rows: eps, serial: isSerial, completed, readIds, currentId: linked ? id : null,
+        hrefFor: (row) => linked ? publishedEpisodeUrl(row.id) : readHref(`&ep=${encodeURIComponent(row.id)}`) })
       : null,
   ];
 }
@@ -234,7 +234,7 @@ async function boot() {
     readingTime(story && Object.values(story.scenes).some(scene => scene.blocks.some(block => block.type === "discord_voice")) ? { ...work, chars: storyChars(story) } : work),
     work.format !== 'general' && total ? `엔딩 ${total}개` : null,
   ].filter(Boolean).join(' · ');
-  document.title = `${work.title} · DREAM`;
+  document.title = `${work.title} · DREAM`; // 회차 제목 그대로 (탭에서 몇 화인지 보이게)
   page.classList.add(`tone-${work.category}`); // 표지 색을 못 뽑으면 분류별 기본 톤
 
   const tags = [
@@ -243,7 +243,7 @@ async function boot() {
   ].filter(Boolean);
   const coverNote = work.cover_path && work.cover_source ? `표지: ${COVER_SOURCES[work.cover_source] ?? '출처 미상'}` : null;
 
-  const linked = seriesRows ? { rows: publicEpisodeRows(series, work, seriesRows), complete: series.complete } : null;
+  const linked = seriesRows ? { rows: publicEpisodeRows(series, work, seriesRows), complete: series.complete, scope: seriesReadScope(series) } : null;
   const prose = plainEpisodes(story);
   const [entryAction, resumeNotice, readerExtras] = prose
     ? (story.meta.installmentMode ? proseSerialActions(story, prose) : plainActions(prose[0].text)) : story
@@ -254,7 +254,7 @@ async function boot() {
     el('div', { class: 'detail-top' },
       el('a', { class: 'link-back detail-brand', href: './', 'aria-label': 'DREAM 작품 목록으로', text: '← DREAM' }),
       work.visibility === 'private' ? el('span', { class: 'badge', text: '비공개' }) : null),
-    hero(work, page, { stats: statsText, completed: linked?.complete }),
+    hero(work, page, { stats: statsText, completed: linked?.complete, title: linked ? seriesTitle(work.title) : work.title }),
     work.warnings?.length ? el('p', { class: 'detail-warn', role: 'note' },
       el('strong', { text: '읽기 전에 확인하세요' }),
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,
