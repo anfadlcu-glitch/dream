@@ -48,3 +48,22 @@
 .chv-goto-row.is-on { border-color: var(--color-lvv-edit-focus); font-weight: 700; }
 .chv-goto-new { display: flex; gap: 4px; margin-top: 4px; }
 .chv-new-scene { flex: 1; min-width: 0; min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--color-app-line); background: var(--color-app-bg); color: var(--color-app-text); font: inherit; font-size: 13px; }
+
+/* 시스템창 · 경고창 보며 고치기: 창 모양은 css/reader.css의 .b-system … 그대로 */
+.chv-pills { display: inline-flex; gap: 4px; }
+.chv-pill { min-height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--color-app-line); background: var(--color-app-bg); color: var(--color-app-text); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.chv-pill.is-on { background: var(--color-app-text); border-color: var(--color-app-text); color: var(--color-app-bg); font-weight: 700; }
+.syv-area { padding: 18px 12px 14px; }
+.syv-box.b-system { margin: 0; animation: none; }
+.syv-title { display: inline-block; }
+.syv-text { display: block; white-space: pre-wrap; }
+.syv-action.s-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: default; }
+.syv-action.is-on { box-shadow: 0 0 0 2px var(--color-lvv-edit-focus); }
+.syv-ghost { opacity: 0.5; }
+.syv-add { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px dashed currentColor; background: transparent; color: inherit; font-size: 13px; font-weight: 700; opacity: 0.75; }
+.syv-tools { display: grid; gap: 6px; }
+/* 버튼이 많아도 넘치지 않게: 줄바꿈, 「→ 장면」은 버튼 글 아래, + 버튼은 맨 아래 한 줄 */
+.syv-box .s-actions { flex-wrap: wrap; }
+.syv-action.s-action { flex: 1 1 28%; min-width: 0; flex-direction: column; gap: 2px; }
+.syv-action .chv-goto { font-size: 11px; }
+.syv-add { flex: 1 1 100%; }

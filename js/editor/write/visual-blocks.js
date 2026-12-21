@@ -17,6 +17,7 @@ export function visualBlockTitle(unit) {
   // 일반 선택지만 (타이머·침묵·통화 중 선택지는 제외). 들여쓰지 않은 줄이 모두 ? 줄이어야 해요
   if (unit.type === 'choice' && !unit.block?.timer && !unit.block?.silence && unit.block?.style !== 'call'
     && /^\s*\?/.test(unit.raw) && !/^(?!\?)\S/m.test(unit.raw)) return '선택지 보며 고치기';
+  if (unit.type === 'system' && /^\s*\[(?:시스템|경고)(?:\s*[:：][^\]]*)?\]/.test(unit.raw)) return unit.block?.style === 'warning' ? '경고창 보며 고치기' : '시스템창 보며 고치기';
   return TITLES[unit.type] ?? '';
 }
 
@@ -24,7 +25,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'fx:system', 'fx:warning',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

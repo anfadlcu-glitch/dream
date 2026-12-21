@@ -64,7 +64,7 @@ export function writeChoiceSource(m) {
 }
 
 /** 글자 자체를 고치는 칸 (흰 입력칸 없이, 점선만). 처음 누르면 예시 글이 통째로 골라져서 바로 덮어쓸 수 있어요. */
-function editable(tag, value, label, onText, { cls = '', max = 200, multi = false } = {}) {
+export function editable(tag, value, label, onText, { cls = '', max = 200, multi = false } = {}) {
   const node = el(tag, { class: `chv-ed ${cls}`.trim(), role: 'textbox', 'aria-label': label, 'data-ph': label, spellcheck: 'false', ...(multi ? { 'aria-multiline': 'true' } : {}) });
   node.setAttribute('contenteditable', 'plaintext-only');
   if (node.contentEditable !== 'plaintext-only') node.setAttribute('contenteditable', 'true');
@@ -90,6 +90,40 @@ function editable(tag, value, label, onText, { cls = '', max = 200, multi = fals
   });
   node.addEventListener('blur', () => { if (!node.textContent?.trim()) node.textContent = ''; });
   return node;
+}
+
+/**
+ * 「가는 곳」 고르기 판: 이어서 읽기 · 원고에 있는 장면 · 새 장면 (선택지·시스템창 버튼이 함께 써요)
+ * @param {{ goto: string }} o
+ * @param {{ known: string[], made: string[], newName: string, setNewName: (v: string) => void, onPick: () => void }} ctx
+ */
+export function gotoPanel(o, { known, made, newName, setNewName, onPick }) {
+  const pick = (name) => { o.goto = name; onPick(); };
+  const row = (text, name, sub = '') => el('button', { type: 'button', class: `chv-goto-row${o.goto === name ? ' is-on' : ''}`, 'aria-pressed': String(o.goto === name), onclick: () => pick(name) },
+    el('span', { text }), sub ? el('small', { text: sub }) : null);
+  const input = el('input', { class: 'chv-new-scene', type: 'text', maxlength: 40, placeholder: '새 장면 이름 (예: 숨은 결말)', 'aria-label': '새 장면 이름' });
+  input.value = newName;
+  const make = () => {
+    const name = sceneName(input.value);
+    if (!name) { input.focus(); return; }
+    if (!known.includes(name) && !made.includes(name)) made.push(name);
+    pick(name);
+  };
+  input.addEventListener('input', () => setNewName(input.value));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); make(); } });
+  return el('div', { class: 'chv-goto-pop', role: 'group', 'aria-label': '가는 곳' },
+    row('이어서 읽기', '', '분기 없이 다음 이야기로'),
+    ...[...known, ...made.filter((n) => !known.includes(n))].map((name) => row(`# ${name}`, name, made.includes(name) ? '새로 만들 장면' : '')),
+    el('div', { class: 'chv-goto-new' }, input, el('button', { type: 'button', class: 'chv-btn chv-chip', text: '+ 새 장면', 'aria-label': '새 장면 만들고 그쪽으로 가기', onclick: make })),
+    el('p', { class: 'chv-hint', text: '새 장면은 적용하면 원고 맨 아래에 생겨요.' }));
+}
+
+/** 가는 곳 표시 「→ 장면」 (없는 장면이면 빨갛게) */
+export function gotoTag(goto, known, made) {
+  if (!goto) return null;
+  const ok = known.includes(goto) || made.includes(goto);
+  return el('span', { class: `chv-goto${ok ? '' : ' is-missing'}`, title: ok ? '고르면 이 장면으로 가요' : '원고에 없는 장면이에요. 「가는 곳」에서 다시 골라 주세요.',
+    text: `→ ${goto}${made.includes(goto) ? ' (새 장면)' : ''}` });
 }
 
 /**
@@ -128,9 +162,7 @@ export function choiceVisualFields(raw, { scenes = [] } = {}) {
       const on = i === picked;
       const option = el('div', { class: 'c-option chv-option' },
         editable('span', o.text, `선택 ${i + 1}`, (v) => { o.text = v; }, { cls: 'c-label chv-label' }),
-        o.goto ? el('span', { class: `chv-goto${known.includes(o.goto) || made.includes(o.goto) ? '' : ' is-missing'}`,
-          title: known.includes(o.goto) || made.includes(o.goto) ? '고르면 이 장면으로 가요' : '원고에 없는 장면이에요. 「가는 곳」에서 다시 골라 주세요.',
-          text: `→ ${o.goto}${made.includes(o.goto) ? ' (새 장면)' : ''}` }) : null);
+        gotoTag(o.goto, known, made));
       const reaction = on || o.bodyText.trim()
         ? el('div', { class: 'chv-reaction' },
           el('span', { class: 'chv-reaction-tag', text: '고르면 나오는 글' }),
@@ -169,26 +201,8 @@ export function choiceVisualFields(raw, { scenes = [] } = {}) {
     return bar;
   }
 
-  /** 「가는 곳」: 이어서 읽기 · 원고에 있는 장면 · 새 장면 */
   function gotoPop(o) {
-    const pick = (name) => { o.goto = name; gotoOpen = false; draw(); };
-    const row = (text, name, sub = '') => el('button', { type: 'button', class: `chv-goto-row${o.goto === name ? ' is-on' : ''}`, 'aria-pressed': String(o.goto === name), onclick: () => pick(name) },
-      el('span', { text }), sub ? el('small', { text: sub }) : null);
-    const input = el('input', { class: 'chv-new-scene', type: 'text', maxlength: 40, placeholder: '새 장면 이름 (예: 숨은 결말)', 'aria-label': '새 장면 이름' });
-    input.value = newName;
-    const make = () => {
-      const name = sceneName(input.value);
-      if (!name) { input.focus(); return; }
-      if (!known.includes(name) && !made.includes(name)) made.push(name);
-      pick(name);
-    };
-    input.addEventListener('input', () => { newName = input.value; });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); make(); } });
-    return el('div', { class: 'chv-goto-pop', role: 'group', 'aria-label': '가는 곳' },
-      row('이어서 읽기', '', '분기 없이 다음 이야기로'),
-      ...[...known, ...made.filter((n) => !known.includes(n))].map((name) => row(`# ${name}`, name, made.includes(name) ? '새로 만들 장면' : '')),
-      el('div', { class: 'chv-goto-new' }, input, btn('+ 새 장면', make, 'chv-chip', '새 장면 만들고 그쪽으로 가기')),
-      el('p', { class: 'chv-hint', text: '새 장면은 적용하면 원고 맨 아래에 생겨요.' }));
+    return gotoPanel(o, { known, made, newName, setNewName: (v) => { newName = v; }, onPick: () => { gotoOpen = false; draw(); } });
   }
 
   function add() {
