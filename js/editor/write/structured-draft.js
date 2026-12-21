@@ -1,5 +1,5 @@
 import { draftFromPlain } from '../../engine/plain-prose.js?v=proseserial1';
-import { parseStory } from '../parser.js?v=da3';
+import { parseStory } from '../parser.js?v=kakao-room1';
 import { checkStory } from '../../engine/check.js?v=da3';
 import { textStats } from '../../engine/summary.js?v=sheet1';
 

@@ -11,7 +11,7 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=da3';
+import { prepareStory, evidenceList } from '../engine/story.js?v=kakao-room1';
 import { newGame } from '../engine/player.js?v=da3';
 import { restoreReplayCheckpoint } from '../engine/replay.js?v=da3';
 import { notebookEntries } from './notebook.js';
@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=da3';
 import { openBoard } from './board.js?v=da3';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=sr3';
+import { createReader } from './renderer.js?v=kakao-room1';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';

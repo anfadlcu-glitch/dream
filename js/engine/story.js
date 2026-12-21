@@ -1,3 +1,4 @@
+import { normalizeMessengerExtensions } from './messenger-extensions.js';
 import { normalizeStoryVn } from './story-vn.js?v=2';
 import { normalizeDocumentSheet } from './document-sheet.js?v=reservation1';
 import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
@@ -650,7 +651,7 @@ export function prepareStory(raw) {
       if (SCREEN_TYPES.includes(b.type)) normalizeScreen(b);
       if (b.type === 'messenger' || b.type === 'call') { // 켜기/끄기 값만 (true일 때만 남김)
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
-        if (b.type === 'messenger') normalizeMessengerLook(b);
+        if (b.type === 'messenger') { normalizeMessengerLook(b); normalizeMessengerExtensions(b); }
         if (b.type === 'messenger' && Array.isArray(b.messages)) { // 말풍선 대기 시간 [N초 뒤] = 0.1~60초
           for (const m of b.messages) if (m && m.delay !== undefined) m.delay = clampInt(m.delay, 100, 60000, 1000);
         }
@@ -1287,6 +1288,8 @@ function normalizeMessengerLook(b) {
     if (look.read === false) clean.read = false;
     if (look.time === true) clean.time = true;
     if (look.avatar === false) clean.avatar = false;
+    if (look.animation === 'typewriter' || look.animation === 'pop') clean.animation = look.animation;
+    if (look.hideTyping === true) clean.hideTyping = true;
     if (Object.keys(clean).length) b.look = clean;
     else delete b.look;
   }

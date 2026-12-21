@@ -61,3 +61,12 @@ test('카톡 말풍선 초: [2.5초 뒤]가 엔진 대기 시간이 되고, 보�
   assert.match(out, /^\[2\.5초 뒤\] \[망설임\] @나: 응$/m);
   assert.equal(blocks(writeKakaoSource(readKakaoSource(raw))), blocks(raw));
 });
+
+test('카톡 보며 고치기: 공지와 묶음 답장 참조를 원문에 보존', () => {
+  const source = '[카톡: 동네방]\n[카톡 공지: 주말 산책]\n[카톡 공지 원문: m1]\n[메시지 ID: m1] @봄: 어디로 갈까?\n[메시지 ID: m2] [묶음 답장: m1] @나: 공원!\n[메시지 ID: m3] [묶음 답장: m1 | 채팅방에도 표시] @봄: 좋아';
+  const model = readKakaoSource(source);
+  assert.deepEqual(model.notices, [{ text: '주말 산책' }, { messageId: 'm1' }]);
+  assert.equal(model.rows[2].showInChat, true);
+  assert.equal(model.rows[1].parent, 'm1');
+  assert.equal(writeKakaoSource(model), source);
+});
