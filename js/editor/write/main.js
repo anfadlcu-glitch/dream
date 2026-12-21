@@ -32,20 +32,20 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=kakao-room2';
+import { prepareStory } from '../../engine/story.js?v=kakao-typing1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=da3';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=kakao-room2';
+import { createReader } from '../../reader/renderer.js?v=kakao-typing1';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=kakao-room2';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=kakao-typing1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=kakao-room2';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=kakao-typing1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=da3';
 import { saveWork, listWorks, loadWork } from '../works.js?v=da3';
@@ -56,7 +56,7 @@ import { publishView } from '../views/publish.js?v=st1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=kakao-room2';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=kakao-typing1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=da3';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
@@ -79,7 +79,7 @@ import { commerceVisualFields } from './commerce-visual.js?v=da3';
 import { notificationVisualFields } from './notification-visual.js?v=da3';
 import { liveVisualFields } from './live-visual.js?v=visualedit1';
 import { boardVisualFields } from './board-visual.js?v=da3';
-import { kakaoVisualFields } from './kakao-visual.js?v=kakao-room2';
+import { kakaoVisualFields } from './kakao-visual.js?v=kakao-typing1';
 import { guildVisualFields } from './guild-visual.js?v=visualedit1';
 import { dmVisualFields } from './dm-visual.js?v=visualedit1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=cv2';
@@ -1903,7 +1903,7 @@ const SYNTAX = [
   ['[카톡] 또는 [메신저]', '새 대화방 (기본 모양). 같은 글에서 방을 여러 개 만들 때'],
   ['[카톡: 은우, 초록, 손글씨, 하늘 배경]', '방 이름 + 꾸미기. 말풍선 색: 노랑·초록·파랑·보라·분홍·흑백·어두운 방 / 글꼴: 고딕·둥근 글꼴·손글씨 / 배경: 하늘·회색·흰·어두운 배경 / 작은·큰 글씨 / 1 숨김 · 시간 보임 · 프로필 숨김. [카톡] 버튼으로 골라도 돼요'],
   ['[동시 발송] @이름: 대사', '바로 위 메시지와 한꺼번에 보여요. 여러 줄을 연속해 묶을 수 있어요.'],
-  ['[마지막 읽음]', '같은 방에서 내 메시지 옆 1이 답장에도 남다가 이 줄에서 사라져요. 이 방의 개별 읽음 타이머 대신 적용돼요.'],
+  ['[읽음 처리]', '같은 카톡방에서 이 줄보다 위에 남아 있는 1만 지워요. 독자 화면에는 새 말풍선이 뜨지 않고, 이 방의 자동 읽음 대신 이 줄에서 읽음 처리돼요. 기존 [마지막 읽음]도 그대로 읽어요.'],
   ['[보낸 시각: 22:04] @이름: 대사', '말풍선에 보낸 시각을 직접 넣어요.'],
   ['@나: 자?(3초 뒤 읽음)', '이 말풍선 옆 1이 3초 뒤 사라짐 (내 말풍선만)'],
   ['[느림] [빠름] [망설임]', '다음 말풍선 속도 / 썼다 지웠다'],

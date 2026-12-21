@@ -85,8 +85,9 @@
 .kvv-step .kvv-chip { min-width: 30px; font-size: 15px; }
 .kvv-step-val { color: var(--color-kvv-bar-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
 
-/* 아래 추가 버튼 3개 */
-.kvv-adds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* 아래 말풍선·날짜·읽음 처리 추가 버튼 */
+.kvv-adds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 460px) { .kvv-adds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kvv-add { min-height: 38px; padding: 0 4px; border-radius: 999px; border: 1px dashed var(--color-kvv-edit); background: var(--color-bubble-other);
   color: var(--color-bubble-other-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .kvv-add.is-mine { background: var(--color-bubble-mine); color: var(--color-bubble-mine-text); }
@@ -110,3 +111,8 @@
 .kvv-message-unread { align-self:end; font-size:.72rem; font-weight:700; color:var(--color-unread); }
 .kvv-receipt-controls { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; }
 .kvv-receipt-seconds { width:5em; text-align:center; }
+.kvv-typing-help { white-space:normal; flex-basis:100%; line-height:1.4; }
+.kvv-typing-seconds { width:4.5em; text-align:center; }
+
+.kvv-read-marker { display:block; margin:0 auto; padding:3px 10px; color:var(--color-chat-text); font-size:11px; opacity:.75; }
+.kvv-read-marker:focus-visible { outline:2px solid var(--color-lvv-edit-focus); }

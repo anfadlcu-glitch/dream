@@ -59,8 +59,13 @@ for (const [label, look, outgoing, marker, keepDuringTyping] of [
   await micros();
   const room=container.lastElementChild;
   check(room.innerText.includes(outgoingText),label+': outgoing bubble absent');
-  check(!!room.querySelector('.m-row.typing')===!look.hideTyping,label+': incorrect typing label');
-  check(!!room.querySelector('.unread:not(.read)')===keepDuringTyping,label+': incorrect unread state at typing');
+  check(!room.querySelector('.m-row.typing'),label+': typing started before the silence elapsed');
+  check(!!room.querySelector('.unread:not(.read)'),label+': premature read during silence');
+  if (!look.hideTyping) {
+    next?.(); await micros();
+    check(!!room.querySelector('.m-row.typing'),label+': missing typing label after silence');
+    check(!!room.querySelector('.unread:not(.read)')===keepDuringTyping,label+': incorrect unread state at typing');
+  }
   check(!room.innerText.includes(incomingText),label+': reply arrived too soon');
   next?.(); await micros();
   // Explicit read can add two intentional pauses after the reply.

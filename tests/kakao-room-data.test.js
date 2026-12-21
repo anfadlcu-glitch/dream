@@ -62,3 +62,31 @@ test('Kakao per-message receipt mode stays separate from bubble text and JSON ro
   assert.equal(messengerReceipt(block.messages[1]).visible, true);
   assert.equal(messengerReceipt(block.messages[2]).readAfter, 7000);
 });
+
+test('Kakao per-message typing duration keeps separate timing, clamps, and preserves legacy hesitation', () => {
+  const parsed = parseStory(`[카톡: 방]
+[보낸 시각: 12:00] [2.5초 뒤] [입력 중 0.05초] @나: 잠깐만(3초 뒤 읽음)
+[망설임] [입력 중 8.99초] @봄: 응
+[동시 발송] [입력 중 1.2초] @봄: 빨리
+@봄: 기본값`);
+  assert.deepEqual(parsed.issues, []);
+  const messages = prepareStory(JSON.parse(JSON.stringify(parsed.story))).story.scenes.s1.blocks[0].messages;
+  assert.deepEqual(messages.map(m => [m.typingDuration, m.hesitate]), [[100, undefined], [8000, true], [1200, undefined], [undefined, undefined]]);
+  assert.equal(messages[0].time, '12:00');
+  assert.equal(messages[0].delay, 2500);
+  assert.equal(messages[0].readAfter, 3000);
+  assert.equal(messages[2].withPrevious, true);
+});
+
+test('A Kakao read event works without a reply and keeps the same room', () => {
+  const parsed = parseStory('[카톡: 조용한 방]\n@나: 자?\n@나: 얘기 좀 하자\n[읽음 처리]');
+  assert.deepEqual(parsed.issues, []);
+  const blocks = Object.values(parsed.story.scenes)[0].blocks.filter(b => b.type === 'messenger');
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(blocks[0].messages.at(-1), { readAll: true });
+  const restored = prepareStory(JSON.parse(JSON.stringify(parsed.story)));
+  assert.deepEqual(Object.values(restored.story.scenes)[0].blocks.find(b => b.type === 'messenger').messages.at(-1), { readAll: true });
+  const incoming = parseStory('[카톡]\n@친구: 혼잣말(1 유지)\n[읽음 처리]\n@친구: 다시 보냄');
+  assert.deepEqual(incoming.issues, []);
+  assert.equal(Object.values(incoming.story.scenes)[0].blocks.find(b => b.type === 'messenger').messages[1].readAll, true);
+});

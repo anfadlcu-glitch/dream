@@ -14,7 +14,7 @@
  */
 import { el } from '../../reader/dom.js';
 import { formatKakaoDate } from '../../engine/kakao-date.js';
-import { parseMessengerHeader, messengerHeader } from '../parser.js?v=kakao-room2';
+import { parseMessengerHeader, messengerHeader } from '../parser.js?v=kakao-typing1';
 
 const HEAD = /^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]$/;
 const READ_AFTER = /\s*[（(]\s*\d+(?:\.\d+)?\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;
@@ -30,10 +30,11 @@ const speedLabel = (sp) => (typeof sp === 'number' ? `${secs(sp)}초 뒤` : SPEE
 const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max);
 
 /**
- * @typedef {{ kind: 'b', who: string, text: string, unread: string, speed: ''|'slow'|'fast'|number, typing: boolean, together: boolean, extra: string[], id?: string, parent?: string, showInChat?: boolean }} Bubble
+ * @typedef {{ kind: 'b', who: string, text: string, unread: string, speed: ''|'slow'|'fast'|number, typing: boolean, typingDuration?: number, together: boolean, extra: string[], id?: string, parent?: string, showInChat?: boolean }} Bubble
  * @typedef {{ kind: 'date', label: string }} DateRow
+ * @typedef {{ kind: 'read', marker: string }} ReadRow
  * @typedef {{ kind: 'raw', text: string }} RawRow
- * @typedef {{ nl: string, head: { pre: string, word: string, room: string, look: Record<string, any>, unknown: string[], dirty: boolean, had: boolean, orig: string } , notices: Array<{text?: string, messageId?: string}>, rows: Array<Bubble|DateRow|RawRow> }} KakaoModel
+ * @typedef {{ nl: string, head: { pre: string, word: string, room: string, look: Record<string, any>, unknown: string[], dirty: boolean, had: boolean, orig: string } , notices: Array<{text?: string, messageId?: string}>, rows: Array<Bubble|DateRow|ReadRow|RawRow> }} KakaoModel
  */
 
 /** 줄 앞의 [..] 묶음들을 하나씩 떼어 내요 */
@@ -59,10 +60,15 @@ export function readKakaoSource(raw) {
   let bubbles = 0;
   raw.split(/\r\n|\n|\r/).forEach((line, index) => {
     if (!line.trim()) return;
+    const marker = line.trim();
+    if (/^\[(?:마지막\s*읽음|읽음\s*처리)\]$/.test(marker)) {
+      m.rows.push({ kind: 'read', marker });
+      return;
+    }
     const { tokens, rest } = splitTokens(line);
     const local = { ...carry, extra: [...carry.extra] };
     let unknownToken = false;
-    let id, parent, showInChat;
+    let id, parent, showInChat, typingDuration;
     for (const tk of tokens) {
       const inner = tk.slice(1, -1).trim();
       const head = tk.match(HEAD);
@@ -86,6 +92,7 @@ export function readKakaoSource(raw) {
       else if (inner === '느림') local.speed = 'slow';
       else if (inner === '빠름') local.speed = 'fast';
       else if (WAIT.test(tk) && Number(tk.match(WAIT)?.[1]) >= 0.1 && Number(tk.match(WAIT)?.[1]) <= 60) local.speed = Number(tk.match(WAIT)?.[1]);
+      else if (rest && /^입력\s*중\s+\d+(?:\.\d+)?\s*초$/.test(inner)) typingDuration = Math.min(8000, Math.max(100, Math.round(Number(inner.match(/\d+(?:\.\d+)?/)[0]) * 1000)));
       else if (inner === '망설임') local.typing = true;
       else if (/^동시\s*발송$/.test(inner)) local.together = true;
       else if (/^(다음 날|날짜\s*:\s*.+)$/.test(inner)) m.rows.push({ kind: 'date', label: inner === '다음 날' ? '다음 날' : inner.replace(/^날짜\s*:\s*/, '').trim() });
@@ -110,7 +117,7 @@ export function readKakaoSource(raw) {
       return;
     }
     const unread = (at[2].match(READ_RECEIPT) ?? at[2].match(READ_AFTER))?.[0] ?? '';
-    m.rows.push({ kind: 'b', who: at[1].trim(), text: unread ? at[2].slice(0, -unread.length) : at[2], unread: unread.trim(), speed: local.speed, typing: local.typing, together: local.together, extra: local.extra, id, parent, showInChat });
+    m.rows.push({ kind: 'b', who: at[1].trim(), text: unread ? at[2].slice(0, -unread.length) : at[2], unread: unread.trim(), speed: local.speed, typing: local.typing, typingDuration, together: local.together, extra: local.extra, id, parent, showInChat });
     bubbles++;
     resetCarry();
   });
@@ -144,6 +151,7 @@ export function writeKakaoSource(m) {
   }
   for (const r of m.rows) {
     if (r.kind === 'raw') out.push(r.text);
+    else if (r.kind === 'read') out.push(r.marker);
     else if (r.kind === 'date') {
       const label = clean(r.label, 40).replace(/[\]]/g, '').trim();
       if (label) out.push(label === '다음 날' ? '[다음 날]' : `[날짜: ${label}]`);
@@ -151,7 +159,7 @@ export function writeKakaoSource(m) {
       const text = clean(r.text, 1000);
       if (!text.trim()) continue; // 비어 있는 새 말풍선은 글에 넣지 않아요
       const who = clean(r.who, 20).replace(/[:：@[\]]/g, '').trim() || '상대';
-      const pre = [r.id ? `[메시지 ID: ${r.id}]` : '', r.parent && ids.has(r.parent) ? `[묶음 답장: ${r.parent}${r.showInChat ? ' | 채팅방에도 표시' : ''}]` : '', r.together ? '[동시 발송]' : '', typeof r.speed === 'number' ? `[${secs(Math.min(60, Math.max(0.1, r.speed)))}초 뒤]` : r.speed === 'slow' ? '[느림]' : r.speed === 'fast' ? '[빠름]' : '', r.typing ? '[망설임]' : '', ...r.extra].filter(Boolean);
+      const pre = [r.id ? `[메시지 ID: ${r.id}]` : '', r.parent && ids.has(r.parent) ? `[묶음 답장: ${r.parent}${r.showInChat ? ' | 채팅방에도 표시' : ''}]` : '', r.together ? '[동시 발송]' : '', typeof r.speed === 'number' ? `[${secs(Math.min(60, Math.max(0.1, r.speed)))}초 뒤]` : r.speed === 'slow' ? '[느림]' : r.speed === 'fast' ? '[빠름]' : '', r.typing ? '[망설임]' : '', r.typingDuration !== undefined ? `[입력 중 ${r.typingDuration / 1000}초]` : '', ...r.extra].filter(Boolean);
       out.push(`${pre.length ? `${pre.join(' ')} ` : ''}@${who}: ${text.trim()}${r.unread && (who === '나' || READ_RECEIPT.test(r.unread)) ? r.unread : ''}`);
     }
   }
@@ -184,7 +192,7 @@ export function kakaoVisualFields(raw) {
   let codeOpen = false;
   let styleOpen = false;
   /** 말풍선 미니 바의 시계(도착 때) 고르기가 열렸는지 */
-  let timeOpen = false;
+  let timeOpen = '';
   const root = el('div', { class: 'kvv' });
   const code = el('textarea', { class: 'kvv-code', rows: 10, spellcheck: false, 'aria-label': '카톡 블록 원문' });
   const codeNote = el('p', { class: 'form-error', role: 'alert', hidden: true });
@@ -308,6 +316,12 @@ export function kakaoVisualFields(raw) {
       if (r.kind === 'raw') {
         node = el('div', { class: 'kvv-raw' }, el('span', { class: 'kvv-raw-tag', text: '원문' }), editable('span', r.text, '원문 줄', (v) => { r.text = v; }, '', 400));
         prevWho = null;
+      } else if (r.kind === 'read') {
+        node = el('button', { type: 'button', class: 'kvv-btn kvv-read-marker', 'aria-pressed': String(on), text: '여기까지 읽음', onclick: () => {
+          picked = i; timeOpen = ''; openedThread = ''; draw();
+          /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${i}"] .kvv-read-marker`))?.focus();
+        } });
+        prevWho = null;
       } else if (r.kind === 'date') {
         const label = editable('span', formatKakaoDate(r.label).text, '날짜·안내 (예: 2026년 12월 15일 화요일)', (v) => { r.label = v; }, 'kvv-date', 60);
         label.addEventListener('focus', () => { if (label.textContent !== r.label) label.textContent = r.label; });
@@ -316,7 +330,7 @@ export function kakaoVisualFields(raw) {
         prevWho = null;
       } else {
         const mine = r.who === '나';
-        const badges = [r.typing ? '입력중' : '', r.speed !== '' ? speedLabel(r.speed) : '', r.together ? '동시' : '', r.unread && (mine || READ_RECEIPT.test(r.unread)) ? r.unread.replace(/[()（）]/g, '') : ''].filter(Boolean);
+        const badges = [r.typing ? '망설임' : '', r.typingDuration !== undefined ? `입력 중 ${r.typingDuration / 1000}초` : '', r.speed !== '' ? speedLabel(r.speed) : '', r.together ? '동시' : '', r.unread && (mine || READ_RECEIPT.test(r.unread)) ? r.unread.replace(/[()（）]/g, '') : ''].filter(Boolean);
         node = el('div', { class: `kvv-row${mine ? ' is-mine' : ''}` },
           !mine && prevWho !== r.who ? editable('span', r.who, '보낸 사람', (v) => { r.who = v; }, 'kvv-who', 20) : null,
           el('div', { class: 'kvv-bubble-line' },
@@ -325,7 +339,7 @@ export function kakaoVisualFields(raw) {
             swapBtn(r)),
           threadReplies(r).length ? btn(`답장 ${threadReplies(r).length}개 ›`, () => { picked = i; openedThread = openedThread === String(i) ? '' : String(i); draw(); }, 'kvv-chip kvv-thread-count') : null,
           r.parent && !r.showInChat ? el('span', { class: 'kvv-thread-only', text: '답장 모아보기에서만 표시' }) : null,
-          !on && badges.length ? el('div', { class: 'kvv-badges' }, ...badges.map((b) => el('span', { class: `kvv-badge${b === '입력중' ? ' is-typing' : ''}`, text: b }))) : null);
+          !on && badges.length ? el('div', { class: 'kvv-badges' }, ...badges.map((b) => el('span', { class: `kvv-badge${b.startsWith('입력 중') || b === '망설임' ? ' is-typing' : ''}`, text: b }))) : null);
         prevWho = r.who;
       }
       const item = el('div', { class: `kvv-item${on ? ' is-on' : ''}`, role: 'listitem', 'data-k': i }, node,
@@ -336,7 +350,7 @@ export function kakaoVisualFields(raw) {
         const which = document.activeElement?.classList.contains('kvv-who') ? '.kvv-who' : '.kvv-ed:not(.kvv-who)';
         picked = i;
         openedThread = '';
-        timeOpen = false;
+        timeOpen = '';
         draw();
         /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${i}"] ${which}`))?.focus();
       });
@@ -346,7 +360,8 @@ export function kakaoVisualFields(raw) {
       el('div', { class: 'kvv-adds' },
         btn('+ 상대 말풍선', () => add({ kind: 'b', who: otherName(), text: '', unread: '', speed: '', typing: false, together: false, extra: [] }), 'kvv-add'),
         btn('+ 내 말풍선', () => add({ kind: 'b', who: '나', text: '', unread: '', speed: '', typing: false, together: false, extra: [] }), 'kvv-add is-mine'),
-        btn('+ 날짜·안내', () => add({ kind: 'date', label: '' }), 'kvv-add is-date')));
+        btn('+ 날짜·안내', () => add({ kind: 'date', label: '' }), 'kvv-add is-date'),
+        btn('+ 읽음 처리', () => add({ kind: 'read', marker: '[읽음 처리]' }), 'kvv-add is-date')));
   }
   /** ⇄ 모양 두 화살표 (색은 글자색을 따라가요) */
   function swapIcon() {
@@ -389,10 +404,11 @@ export function kakaoVisualFields(raw) {
     const move = (d) => { const j = i + d; openedThread = ''; if (j < 0 || j >= model.rows.length) return; [model.rows[i], model.rows[j]] = [model.rows[j], model.rows[i]]; picked = j; draw(); };
     const chipBtn = (text, onclick, on = false, label = '') => btn(text, onclick, `kvv-chip${on ? ' is-on' : ''}`, label);
     const bar = el('div', { class: 'kvv-mini', role: 'group', 'aria-label': '이 말풍선 설정' },
-      r.kind === 'b' ? el('button', { type: 'button', class: `kvv-btn kvv-chip kvv-clock-btn${r.speed !== '' || timeOpen ? ' is-on' : ''}`, 'aria-expanded': String(timeOpen), 'aria-label': '도착 때 고르기 (보통·빠르게·느리게·직접 조정)', onclick: () => { timeOpen = !timeOpen; draw(); } },
-        el('span', { class: 'kvv-clock', 'aria-hidden': 'true' }), speedLabel(r.speed)) : null,
-      r.kind === 'b' ? chipBtn('입력중', () => { r.typing = !r.typing; draw(); }, r.typing, '말풍선 전에 입력중 표시 켜고 끄기') : null,
+      r.kind === 'b' ? el('button', { type: 'button', class: `kvv-btn kvv-chip kvv-clock-btn${r.speed !== '' || timeOpen === 'wait' ? ' is-on' : ''}`, 'aria-expanded': String(timeOpen === 'wait'), 'aria-label': '메시지 전 대기 (보통·빠르게·느리게·직접 조정)', onclick: () => { timeOpen = timeOpen === 'wait' ? '' : 'wait'; draw(); } },
+        el('span', { class: 'kvv-clock', 'aria-hidden': 'true' }), `메시지 전 대기 · ${speedLabel(r.speed)}`) : null,
+      r.kind === 'b' ? chipBtn('망설임', () => { r.typing = !r.typing; draw(); }, r.typing, '입력 중 표시를 끊었다가 한 번 더 보여주기') : null,
       r.kind === 'b' ? receiptPicker(r) : null,
+      r.kind === 'b' ? el('button', { type: 'button', class: `kvv-btn kvv-chip${r.typingDuration !== undefined || timeOpen === 'typing' ? ' is-on' : ''}`, 'aria-expanded': String(timeOpen === 'typing'), text: r.typingDuration === undefined ? '입력 중 표시 시간' : `입력 중 ${r.typingDuration / 1000}초`, onclick: () => { timeOpen = timeOpen === 'typing' ? '' : 'typing'; draw(); } }) : null,
       chipBtn('위', () => move(-1), false, '한 줄 위로'),
       chipBtn('아래', () => move(1), false, '한 줄 아래로'),
       r.kind === 'b' ? chipBtn('공지로 올리기', () => {
@@ -413,6 +429,23 @@ export function kakaoVisualFields(raw) {
         }
         openedThread = ''; picked = -1; draw(); }, 'kvv-chip kvv-del', '삭제'));
     if (r.kind !== 'b' || !timeOpen) return bar;
+    if (timeOpen === 'typing') {
+      const cap = (ms) => Math.min(8000, Math.max(100, ms));
+      const setDuration = (ms) => { r.typingDuration = cap(ms); draw(); };
+      const ms = r.typingDuration ?? 1200;
+      const durationInput = el('input', { type: 'number', class: 'kvv-chip kvv-typing-seconds', 'aria-label': '입력 중 표시 시간(초)', min: .1, max: 8, step: .1, value: ms / 1000 });
+      durationInput.addEventListener('input', () => {
+        const v = /** @type {HTMLInputElement} */ (durationInput).valueAsNumber;
+        if (Number.isFinite(v)) r.typingDuration = cap(Math.round(v * 1000));
+      });
+      return el('div', { class: 'kvv-mini-wrap' }, bar,
+        el('div', { class: 'kvv-time', role: 'group', 'aria-label': '입력 중 표시 시간' },
+          el('span', { class: 'kvv-step-val kvv-typing-help', text: '입력 중 표시 한 번의 길이예요. 망설임을 켜면 같은 길이로 두 번 보여요.' }),
+          btn('자동', () => { delete r.typingDuration; draw(); }, `kvv-chip${r.typingDuration === undefined ? ' is-on' : ''}`),
+          btn('−', () => setDuration((r.typingDuration ?? ms) - 100), 'kvv-chip', '표시 시간 0.1초 줄이기'),
+          el('label', { class: 'kvv-receipt-controls' }, durationInput, '초'),
+          btn('+', () => setDuration((r.typingDuration ?? ms) + 100), 'kvv-chip', '표시 시간 0.1초 늘리기')));
+    }
     const set = (sp) => { r.speed = sp; draw(); };
     const custom = typeof r.speed === 'number';
     const step = (d) => set(Math.min(60, Math.max(0.5, Math.round(((custom ? Number(r.speed) : 1.5) + d) * 10) / 10)));
@@ -430,7 +463,7 @@ export function kakaoVisualFields(raw) {
     model.rows.push(row);
     picked = model.rows.length - 1;
     draw();
-    /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${picked}"] .kvv-ed:not(.kvv-who)`))?.focus();
+    /** @type {HTMLElement | null} */ (root.querySelector(`[data-k="${picked}"] :is(.kvv-ed:not(.kvv-who),.kvv-read-marker)`))?.focus();
   }
 
   function toggleCode() {
