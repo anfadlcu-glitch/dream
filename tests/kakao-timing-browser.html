@@ -40,11 +40,23 @@ try {
   await a.playback;
   assert(!a.typing()&&a.bubble()&&a.steps.length===0,'답장이 보이면 입력 표시와 남은 타이머가 없어야 한다');
 
-  const b=harness({hideTyping:true}); await flush();
+  const b=harness({hideTyping:true},{hesitate:false}); await flush();
   assert(!b.typing()&&!b.read()&&!b.bubble(),'입력 숨김에서도 도착 전 읽음 변화 없음');
   await b.advance(2500,'입력 숨김 시 유일한 도착 지연');
   assert(!b.typing()&&b.read()&&b.bubble()&&b.steps.length===0,'입력 숨김이면 두 번의 입력이나 정지 없이 도착해야 한다');
   await b.playback;
+
+  const override=harness({hideTyping:true},{hesitate:true}); await flush();
+  assert(!override.typing()&&!override.read(),'말풍선 예외도 무음 대기 중에는 1 유지');
+  await override.advance(2500,'말풍선 예외 대기');
+  assert(override.typing()&&override.read()&&!override.bubble(),'방 기본값이 숨김이어도 명시한 말풍선은 입력 표시');
+  await override.advance(700,'예외 첫 표시');
+  assert(!override.typing(),'말풍선 예외의 망설임 간격');
+  await override.advance(400,'예외 재입력 간격');
+  assert(override.typing()&&!override.bubble(),'말풍선 예외의 두 번째 표시');
+  await override.advance(700,'예외 두 번째 표시');
+  await override.playback;
+  assert(override.bubble()&&!override.typing()&&override.steps.length===0,'예외 말풍선만 표시 후 도착');
 
   for (const priorReply of [[], [{from:'friend',text:'먼저 보낸 대사',preloaded:true}]]) {
     const c=harness({hideTyping:true},{},[

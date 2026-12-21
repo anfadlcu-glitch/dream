@@ -175,7 +175,8 @@ export async function drawMessenger(block, ctx) {
     }
 
     if (!ready && !sameBeat && !ctx.skipping?.()) {
-      const canShowTyping = look.hideTyping !== true && (!mine || msg.hesitate === true || typeof msg.typingDuration === 'number');
+      // A per-message hesitation cue explicitly opts in, even if ordinary room hints are off.
+      const canShowTyping = msg.hesitate === true || (look.hideTyping !== true && (!mine || typeof msg.typingDuration === 'number'));
       if (msg.phoneArrival || !canShowTyping) {
         await ctx.wait(delay);
         if (msg.phoneArrival && !ctx.skipping?.()) ctx.sound?.()?.phoneMessagePing?.();
