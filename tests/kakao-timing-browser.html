@@ -4,7 +4,7 @@ import {drawMessenger} from '../js/reader/blocks/messenger.js';
 const result=document.querySelector('#result');
 function assert(value, label) { if (!value) throw Error(label); }
 const flush=async()=>{for(let i=0;i<15;i++) await Promise.resolve();};
-function harness(look={}, extra={}) {
+function harness(look={}, extra={}, messages=null) {
   const shell=document.body.appendChild(document.createElement('section'));
   const steps=[];
   const ctx={
@@ -12,7 +12,7 @@ function harness(look={}, extra={}) {
     append:n=>shell.append(n), wait(ms){return new Promise(resolve=>steps.push({ms,resolve}));},
   };
   const playback=drawMessenger({
-    room:'테스트',look,messages:[
+    room:'테스트',look,messages:messages??[
       {from:'me',text:'확인 부탁해.',preloaded:true},
       {from:'friend',text:'보냈어.',delay:2500,typingDuration:700,hesitate:true,...extra},
     ],
@@ -45,6 +45,30 @@ try {
   await b.advance(2500,'입력 숨김 시 유일한 도착 지연');
   assert(!b.typing()&&b.read()&&b.bubble()&&b.steps.length===0,'입력 숨김이면 두 번의 입력이나 정지 없이 도착해야 한다');
   await b.playback;
+
+  for (const priorReply of [[], [{from:'friend',text:'먼저 보낸 대사',preloaded:true}]]) {
+    const c=harness({hideTyping:true},{},[
+      {from:'me',text:'첫 번째',preloaded:true},
+      {from:'me',text:'두 번째',preloaded:true},
+      ...priorReply,
+      {readAll:true},
+      {from:'friend',text:'보냈어.',delay:2500},
+    ]);
+    const visibleNumbers=()=>c.shell.querySelectorAll('.m-row .unread:not(.read)').length;
+    const rows=()=>[...c.shell.querySelectorAll('.m-row:not(.typing) .m-bubble')].map(el=>el.textContent);
+    const before=['첫 번째','두 번째',...priorReply.map(msg=>msg.text)];
+    await flush();
+    assert(visibleNumbers()===2&&JSON.stringify(rows())===JSON.stringify(before),
+      '명시적 읽음 마커 전에는 앞선 응답과 관계없이 1이 유지된다');
+    await c.advance(520,'명시적 읽음 마커 대기');
+    assert(visibleNumbers()===0&&!c.bubble()&&JSON.stringify(rows())===JSON.stringify(before),
+      '읽음 처리만으로 이전 1을 지우고 새 말풍선을 만들지 않는다');
+    await c.advance(400,'명시적 읽음 마커 연출');
+    assert(!c.typing()&&!c.bubble(),'읽음 처리 뒤 들어오는 답장의 원래 대기를 유지한다');
+    await c.advance(2500,'후속 답장 도착');
+    await c.playback;
+    assert(c.bubble()&&rows().length===before.length+1,'읽음 처리 뒤에도 새 답장은 정상적으로 도착한다');
+  }
   result.textContent='PASS';
 } catch(e) { result.textContent='FAIL: '+e.message; console.error(e); }
 </script></html>

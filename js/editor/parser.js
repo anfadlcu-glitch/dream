@@ -1217,10 +1217,10 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    if (/^\[마지막\s*읽음\]$/.test(t)) {
+    if (/^\[(?:마지막\s*읽음|읽음\s*처리)\]$/.test(t)) {
       if (!chat || chat.key !== condKey(cond) || pending.room || pending.divider ||
-          !chat.block.messages.slice(chat.block.messages.findLastIndex((m) => m.readAll === true) + 1).some((m) => m.from === 'me')) {
-        warn(line, '[마지막 읽음]은 같은 대화방에서 @나: 말풍선을 보낸 뒤에 넣어 주세요.');
+          !chat.block.messages.slice(chat.block.messages.findLastIndex((m) => m.readAll === true) + 1).some((m) => m.hideUnread !== true && (m.from === 'me' || m.keepUnread === true))) {
+        warn(line, '읽음 처리는 같은 대화방에서 숫자 1이 붙는 말풍선 뒤에 넣어 주세요.');
       } else {
         anchors.set(line, { sceneId: scene.id, block: chat.block });
         chat.block.messages.push({ readAll: true });

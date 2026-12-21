@@ -77,3 +77,16 @@ test('Kakao per-message typing duration keeps separate timing, clamps, and prese
   assert.equal(messages[0].readAfter, 3000);
   assert.equal(messages[2].withPrevious, true);
 });
+
+test('A Kakao read event works without a reply and keeps the same room', () => {
+  const parsed = parseStory('[카톡: 조용한 방]\n@나: 자?\n@나: 얘기 좀 하자\n[읽음 처리]');
+  assert.deepEqual(parsed.issues, []);
+  const blocks = Object.values(parsed.story.scenes)[0].blocks.filter(b => b.type === 'messenger');
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(blocks[0].messages.at(-1), { readAll: true });
+  const restored = prepareStory(JSON.parse(JSON.stringify(parsed.story)));
+  assert.deepEqual(Object.values(restored.story.scenes)[0].blocks.find(b => b.type === 'messenger').messages.at(-1), { readAll: true });
+  const incoming = parseStory('[카톡]\n@친구: 혼잣말(1 유지)\n[읽음 처리]\n@친구: 다시 보냄');
+  assert.deepEqual(incoming.issues, []);
+  assert.equal(Object.values(incoming.story.scenes)[0].blocks.find(b => b.type === 'messenger').messages[1].readAll, true);
+});
