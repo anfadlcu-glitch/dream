@@ -93,3 +93,15 @@
 .kvv-add.is-date { background: var(--color-kvv-date); color: var(--color-chat-text); }
 
 .sheet .kvv textarea.kvv-code { margin: 8px; width: calc(100% - 16px); min-height: 240px; font-family: ui-monospace, monospace; font-size: 14px; }
+
+.kvv-notices{display:grid;gap:4px;padding:4px 10px;background:var(--color-chat-area);color:var(--color-chat-text)}
+.kvv-notice-preview{display:flex;align-items:center;gap:7px;min-width:0;background:var(--color-bubble-other);color:var(--color-bubble-other-text);border-radius:10px;padding:5px 8px;font-size:12px}
+.kvv-notice-preview .kvv-ed,.kvv-notice-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.kvv-notice-actions,.kvv-thread-config{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.kvv-thread-config{margin:4px 0;padding:7px;border:1px solid var(--color-kvv-edit);border-radius:10px}
+.kvv-thread-config select{max-width:100%;font:inherit}
+.kvv-thread-comment{width:100%;display:flex;gap:5px;align-items:flex-start}
+.kvv-thread-comment .kvv-ed{flex:1;min-width:0;overflow-wrap:anywhere}
+.kvv-thread-author,.kvv-thread-only{font-size:11px;opacity:.8}
+.kvv-thread-count{align-self:flex-start}
+.kvv-row.is-mine .kvv-thread-count{align-self:flex-end}

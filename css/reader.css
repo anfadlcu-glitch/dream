@@ -2224,8 +2224,13 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .reduce-motion .m-row.pop, .reduce-motion .call-line.pop { animation: none; }
 
 /* ── 8버전: 대화창 날짜 구분선 [다음 날] — 양옆 실선 ── */
-.m-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 0.75rem; color: var(--color-chat-muted); }
-.m-divider::before, .m-divider::after { content: ''; flex: 1; border-top: 1px solid var(--color-border); }
+.m-divider { display:flex; justify-content:center; margin:10px 0; color:var(--color-chat-text); font-size:.75rem; }
+.m-date-pill { display:inline-flex; align-items:center; justify-content:center; gap:6px; max-width:100%; padding:5px 12px; border-radius:999px; background:color-mix(in srgb, currentColor 12%, transparent); font-weight:650; overflow-wrap:anywhere; }
+.m-date-picker { max-width:100%; text-align:center; }
+.m-date-picker summary { cursor:pointer; list-style:none; }
+.m-date-picker summary::-webkit-details-marker { display:none; }
+.m-date-options { display:grid; gap:4px; margin-top:6px; max-height:11rem; overflow:auto; overscroll-behavior:contain; }
+.m-date-options button { background:color-mix(in srgb, currentColor 8%, transparent); color:inherit; border:1px solid var(--color-border); border-radius:8px; min-height:36px; padding:5px 10px; font:inherit; cursor:pointer; }
 
 /* =========================================================
    아날로그 종이 기믹 — 접힌 쪽지 / 구겨진 종이 / 비밀 잉크
@@ -4622,3 +4627,49 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
 }
 .b-call.is-light .call-line, .b-call.is-light .call-pause { box-shadow: 0 1px 2px var(--color-call-light-edge); }
 .b-call.is-light .call-speaker { color: color-mix(in srgb, var(--c) 75%, var(--color-call-light-speaker-mix)); }
+
+/* Pinned notices sit above the Kakao message history, not in its reading flow. */
+.b-messenger .m-notices { padding: 5px 8px 0; color: var(--color-chat-text); }
+.b-messenger .m-notices[hidden] { display: none; }
+.m-notice-track { position: relative; display: flex; overflow-x: auto; gap: 6px; align-items: flex-start; min-width: 0; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.m-notice-card { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; background: var(--color-bubble-other); color: var(--color-bubble-other-text); border: 1px solid var(--color-border); border-radius: 9px; font-size: .76rem; }
+.m-notice-card:not(:only-child) { flex-basis: calc(100% - 20px); }
+.m-notice-card summary { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px; cursor: pointer; list-style: none; }
+.m-notice-card summary::-webkit-details-marker { display: none; }
+.m-notice-card summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: inherit; }
+.m-notice-icon { flex: none; width: 14px; height: 14px; background: currentColor; clip-path: polygon(0 34%, 35% 34%, 82% 10%, 82% 82%, 44% 62%, 51% 95%, 36% 95%, 25% 63%, 0 63%); opacity: .8; }
+.m-notice-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-notice-chevron { flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); margin: -3px 3px 0; opacity: .7; }
+.m-notice-card[open] .m-notice-chevron { transform: rotate(225deg); margin-top: 3px; }
+.m-notice-text { margin: 0; padding: 0 10px 10px 32px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Kakao reply collection: stays separate from the story's next-tap surface. */
+.m-thread-button {
+  display: inline-flex; align-items: center; align-self: flex-start; gap: 5px;
+  min-height: 28px; padding: 0 8px; margin-top: 4px; border-radius: 999px;
+  border: 1px solid var(--color-border); background: var(--color-chat-head);
+  color: var(--color-chat-text); font: inherit; font-size: .75rem; font-weight: 650; white-space: nowrap;
+}
+.m-thread-button[hidden] { display: none; }
+.m-row.mine .m-thread-button { align-self: flex-end; }
+.m-thread-dialog {
+  box-sizing: border-box; width: min(380px, calc(100vw - 28px)); max-width: none; max-height: 75vh;
+  padding: 0; border: 1px solid var(--color-border); border-radius: 16px;
+  background: var(--color-chat-area); color: var(--color-chat-text); overflow: hidden;
+}
+.m-thread-dialog::backdrop { background: var(--color-overlay, color-mix(in srgb, var(--color-chat-text) 42%, transparent)); }
+.m-thread-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; color: var(--color-chat-text); background: var(--color-chat-head);
+  border-bottom: 1px solid var(--color-border);
+}
+.m-thread-close {
+  min-height: 36px; padding: 0 10px; border-radius: 8px; white-space: nowrap;
+  background: transparent; color: inherit; border: 1px solid var(--color-border); font: inherit;
+}
+.m-thread-history { max-height: min(56vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 3px 14px 8px; }
+.m-thread-message { padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.m-thread-message:last-child { border-bottom: 0; }
+.m-thread-author { display: flex; gap: 8px; align-items: baseline; font-size: .78rem; font-weight: 700; }
+.m-thread-time { font-size: .68rem; font-weight: 400; opacity: .75; }
+.m-thread-body { margin: 4px 0 0; font-size: .9rem; overflow-wrap: anywhere; white-space: pre-wrap; }

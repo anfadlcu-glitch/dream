@@ -11,7 +11,11 @@
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
 import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
-import { MESSENGER_LOOK } from '../../engine/story.js?v=da3';
+import { messengerNotices } from './messenger-notices.js';
+import { makeMessengerThreads } from "./messenger-threads.js";
+import { MESSENGER_LOOK } from '../../engine/story.js?v=kakao-room1';
+
+import { formatKakaoDate } from '../../engine/kakao-date.js';
 
 export const HESITATE_MS = 1200;
 
@@ -53,6 +57,7 @@ function makeMessageCut(room, list, older, ctx) {
   });
   refresher.set(room, update);
   return {
+    revealHistory() { opened = true; update(); },
     message(node) { rows.push(node); list.append(node); update(); },
     marker(node) { markers.push({ node, nextIndex: rows.length }); list.append(node); update(); },
   };
@@ -83,15 +88,48 @@ export function messengerReceipt(message, { explicitRead = false, show = true, i
   return { visible: show && (mine || held) && !(readAfter !== null && instant), held, readAfter };
 }
 
+function makeDateMarker(label, cut, list) {
+  const { text, isDate } = formatKakaoDate(label);
+  if (!isDate) return el('div', { class: 'm-divider m-cut-record', role: 'separator' }, el('span', { class: 'm-date-pill', text }));
+  const summary = el('summary', { class: 'm-date-pill', 'aria-label': `${text}, 날짜로 이동` }, text, el('span', { 'aria-hidden': 'true', text: ' ›' }));
+  const options = el('div', { class: 'm-date-options', role: 'group', 'aria-label': '날짜로 이동' });
+  const picker = el('details', { class: 'm-date-picker' }, summary, options);
+  picker.addEventListener('click', (event) => event.stopPropagation());
+  picker.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && picker.open) {
+      event.preventDefault(); event.stopPropagation(); picker.open = false; summary.focus();
+    }
+  });
+  picker.addEventListener('toggle', () => {
+    if (!picker.open) return;
+    for (const other of list.querySelectorAll('.m-date-picker[open]')) if (other !== picker) other.open = false;
+    options.replaceChildren(...Array.from(list.querySelectorAll('[data-m-date]'), (target) => {
+      const option = el('button', { type: 'button', text: target.dataset.mDate });
+      option.addEventListener('click', () => {
+        picker.open = false;
+        cut.revealHistory();
+        target.querySelector('summary')?.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'center' });
+      });
+      return option;
+    }));
+  });
+  return el('div', { class: 'm-divider m-cut-record', 'data-m-date': text }, picker);
+}
+
 export async function drawMessenger(block, ctx) {
   const list = el('div', { class: 'm-list' });
   const look = block.look ?? {};
+  const typewriter = look.animation === 'typewriter' || (look.animation !== 'pop' && block.typing);
+  const pop = look.animation === 'pop' || typewriter;
+  const notices = messengerNotices(block.notices, ctx);
   const older = el('button', { class: 'm-cut-toggle', type: 'button', 'aria-expanded': 'false', hidden: true });
   const room = el('section', { class: `b-messenger ${lookClasses(look)}`.trim(), 'aria-label': '메신저' },
     el('header', { class: 'm-head', text: ctx.text(block.room ?? '메신저') }),
-    older, list,
+    notices.host, older, list,
   );
   const cut = makeMessageCut(room, list, older, ctx);
+  const threads = makeMessengerThreads(room, block.threads, ctx);
   ctx.append(room);
 
   const messages = [...(ctx.phonePrelude ?? []), ...(Array.isArray(block.messages) ? block.messages : [])];
@@ -114,7 +152,7 @@ export async function drawMessenger(block, ctx) {
       continue;
     }
     if (msg?.divider !== undefined) { // [다음 날] / [날짜: …] 가운데 구분선
-      cut.marker(el('div', { class: 'm-divider m-cut-record', role: 'separator', text: ctx.text(String(msg.divider)) }));
+      cut.marker(makeDateMarker(ctx.text(String(msg.divider)), cut, list));
       lastFrom = null;
       bundled = false;
       continue;
@@ -126,6 +164,13 @@ export async function drawMessenger(block, ctx) {
     const mine = msg.from === 'me';
     const text = ctx.text(msg.text);
     const delay = typeof msg.delay === 'number' ? msg.delay : mine ? 500 : Math.min(600 + text.length * 45, 2200);
+
+    if (threads.hidden(msg)) {
+      if (!ready && !sameBeat) await ctx.wait(delay);
+      threads.publish(msg);
+      notices.reveal(msg.id, msg.text);
+      continue;
+    }
 
     if (!sameBeat && msg.hesitate && !ctx.instant) {
       const dots = el('div', { class: `m-row hesitate${mine ? ' mine' : ''}` },
@@ -141,7 +186,7 @@ export async function drawMessenger(block, ctx) {
       if (msg.phoneArrival) {
         await ctx.wait(delay);
         if (!ctx.skipping?.()) ctx.sound?.()?.phoneMessagePing?.();
-      } else if (mine) {
+      } else if (mine || look.hideTyping === true) {
         await ctx.wait(delay);
       } else {
         const typing = el('div', { class: 'm-row typing' }, el('span', { class: 'm-bubble' }, '입력 중', el('span', { class: 'dots', 'aria-hidden': 'true' })));
@@ -159,13 +204,13 @@ export async function drawMessenger(block, ctx) {
     const continued = lastFrom === msg.from; // 같은 사람이 연달아 보내면 이름 생략
     lastFrom = msg.from;
 
-    const bubble = el('span', { class: 'm-bubble', text: block.typing ? '' : text });
-    if (block.typing && (group || ready || msg.phoneArrival)) setMarkedText(bubble, text);
+    const bubble = el('span', { class: 'm-bubble' });
+    if (!typewriter || group || ready || msg.phoneArrival) setMarkedText(bubble, text);
     // 안 읽음 '1': 방에서 숨겼으면 없음. (3초 뒤 읽음)이면 그 시간 뒤 사라짐 (불러오기·빨리감기에서는 이미 읽은 것으로)
     const { visible, held, readAfter } = messengerReceipt(msg, { explicitRead, show: look.read !== false, instant: ctx.instant });
     const unread = visible
       ? el('span', { class: 'unread', 'aria-label': '안 읽음', 'data-keep-unread': held || null, text: '1' }) : null;
-    const popping = block.typing && !ready && !ctx.reduceMotion;
+    const popping = pop && !ready && !ctx.reduceMotion && !ctx.skipping?.();
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
     cut.message(
       el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined, 'data-same-beat': sameBeat ? 'true' : null },
@@ -179,15 +224,18 @@ export async function drawMessenger(block, ctx) {
               msg.time || look.time ? el('span', { class: 'm-time', text: msg.time || clockText() }) : null,
             ),
           ),
+          threads.button(msg),
         ),
       ),
     );
+    threads.publish(msg);
     if (!bundled) ctx.scroll();
-    if (group && !sameBeat && !ready && !msg.phoneArrival && block.typing && block.sfx) ctx.typingTick?.();
-    if (block.typing && !group && !ready && !msg.phoneArrival) {
+    if (group && !sameBeat && !ready && !msg.phoneArrival && typewriter && block.sfx) ctx.typingTick?.();
+    if (typewriter && !group && !ready && !msg.phoneArrival) {
       const sound = block.sfx ? ctx.sound?.() : null;
       await typeText(bubble, text, ctx, { onChar: sound ? () => sound.tick() : null, speed: 42 });
     }
+    notices.reveal(msg.id, msg.text);
     // 다 보낸 뒤부터 재요 (기다리는 동안 독자는 계속 읽을 수 있음)
     if (unread && readAfter !== null) setTimeout(() => unread.classList.add('read'), readAfter);
   }

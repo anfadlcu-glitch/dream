@@ -32,20 +32,20 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=da3';
+import { prepareStory } from '../../engine/story.js?v=kakao-room1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=da3';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=preview-return1';
+import { createReader } from '../../reader/renderer.js?v=kakao-room1';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=da3';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=kakao-room1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=da3';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=kakao-room1';
 import { replaceDreamName } from '../dream.js';
 import { randomWorkId } from '../model.js?v=da3';
 import { saveWork, listWorks, loadWork } from '../works.js?v=da3';
@@ -56,7 +56,7 @@ import { publishView } from '../views/publish.js?v=st1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=da3';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=kakao-room1';
 import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=da3';
 import { fxOptionsTail } from '../../engine/effect-options.js';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js';
@@ -79,7 +79,7 @@ import { commerceVisualFields } from './commerce-visual.js?v=da3';
 import { notificationVisualFields } from './notification-visual.js?v=da3';
 import { liveVisualFields } from './live-visual.js?v=visualedit1';
 import { boardVisualFields } from './board-visual.js?v=da3';
-import { kakaoVisualFields } from './kakao-visual.js?v=da3';
+import { kakaoVisualFields } from './kakao-visual.js?v=kakao-room1';
 import { guildVisualFields } from './guild-visual.js?v=visualedit1';
 import { dmVisualFields } from './dm-visual.js?v=visualedit1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=cv2';
@@ -1810,12 +1810,14 @@ function openDocList() {
 
 /** [카톡] 설정 창의 고를 거리 (글에 쓰이는 낱말과 같은 이름) */
 const ROOM_CHOICES = [
+  ['animation', '말풍선 등장', [['typewriter', '한 글자씩 타이핑'], ['pop', '문장 전체가 톡 올라오기']]],
   ['theme', '말풍선 색', [['', '기본'], ['yellow', '노랑'], ['green', '초록'], ['blue', '파랑'], ['purple', '보라'], ['pink', '분홍'], ['mono', '흑백'], ['dark', '어두운 방']]],
   ['font', '글꼴', [['', '기본'], ['round', '둥근 글꼴'], ['hand', '손글씨']]],
   ['bg', '방 배경', [['', '기본'], ['sky', '하늘'], ['gray', '회색'], ['white', '흰색'], ['dark', '어두운']]],
   ['size', '글씨 크기', [['s', '작게'], ['', '보통'], ['l', '크게']]],
 ];
 const ROOM_SWITCHES = [
+  ['hideTyping', true, '입력 중… 숨기기', '메시지 도착 간격은 유지해요.'],
   ['read', false, '숫자 1 숨기기', '내 말풍선 옆 1을 아예 안 보여요'],
   ['time', true, '보낸 시간 보이기', '말풍선 옆에 오후 3:12 같은 시간'],
   ['avatar', false, '프로필 사진 숨기기', '이 방에서만 상대 프사를 숨겨요. 캐릭터에 등록한 사진은 남아요.'],
@@ -1857,7 +1859,7 @@ function openRoomSheet({ block = null } = {}) {
 
   const groups = ROOM_CHOICES.map(([key, label, options]) => {
     const buttons = options.map(([value, text]) => el('button', {
-      class: 'line-chip', type: 'button', text, 'aria-pressed': String((spec.look[key] ?? '') === value),
+      class: 'line-chip', type: 'button', text, 'aria-pressed': String((spec.look[key] ?? (key === 'animation' ? 'typewriter' : '')) === value),
       onclick: (e) => {
         for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
         if (value) spec.look[key] = value; else delete spec.look[key];

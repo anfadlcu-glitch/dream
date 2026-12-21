@@ -1,3 +1,4 @@
+import { normalizeMessengerExtensions } from '../engine/messenger-extensions.js';
 import { defaultStoryVn, readStoryVnLine, normalizeStoryVn } from '../engine/story-vn.js?v=2';
 import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
 // @ts-check
@@ -143,7 +144,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=da3';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=kakao-room1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -203,6 +204,7 @@ export const MESSENGER_LOOK_WORDS = {
   '작은 글씨': ['size', 's'], '보통 글씨': ['size', 'm'], '큰 글씨': ['size', 'l'],
   '1 숨김': ['read', false], '읽음 숨김': ['read', false], '1 보임': ['read', true],
   '시간 보임': ['time', true], '시간 표시': ['time', true], '시간 숨김': ['time', false],
+  '한 글자씩 타이핑': ['animation', 'typewriter'], '문장 전체 톡': ['animation', 'pop'], '입력 중 숨김': ['hideTyping', true],
   '프로필 숨김': ['avatar', false], '프로필 보임': ['avatar', true],
 };
 /** 설정 → 글에 쓸 낱말 (에디터의 [카톡] 설정 창이 줄을 만들 때) */
@@ -251,6 +253,9 @@ export function messengerHeader({ room = '', look = {} } = {}) {
   if (look.read === false) words.push('1 숨김');
   if (look.time === true) words.push('시간 보임');
   if (look.avatar === false) words.push('프로필 숨김');
+  if (look.animation === 'typewriter') words.push('한 글자씩 타이핑');
+  if (look.animation === 'pop') words.push('문장 전체 톡');
+  if (look.hideTyping === true) words.push('입력 중 숨김');
   return words.length ? `[카톡: ${words.join(', ')}]` : '[카톡]';
 }
 
@@ -1225,7 +1230,7 @@ export function parseStory(source, options = {}) {
 
     const together = t.match(/^\[동시\s*발송\]\s*(.*)$/);
     if (together) {
-      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(together[1])) {
+      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각|메시지 ID|묶음 답장|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(together[1])) {
         warn(line, '[동시 발송]은 바로 위 말풍선과 함께 보낼 @이름: 줄에 붙여 주세요.');
         if (together[1]) handle(together[1], line, cond);
         return;
@@ -1266,12 +1271,36 @@ export function parseStory(source, options = {}) {
       return;
     }
 
+    const notice = t.match(/^\[카톡 공지( 원문)?\s*[:：]\s*([^\]]+)\]$/);
+    if (notice && (pending.room || chat?.key === condKey(cond))) {
+      const value = notice[2].trim();
+      if (value) {
+        const entry = notice[1] ? { messageId: value } : { text: value };
+        if (pending.room) (pending.room.notices ??= []).push({ entry, line });
+        else if (chat) {
+          (chat.block.notices ??= []).push(entry);
+          anchors.set(line, { sceneId: scene.id, block: chat.block });
+        }
+      }
+      return;
+    }
+
     // 한 말풍선의 시각. 꾸미기 서식과 중첩해도 메시지 본문에는 남지 않아요.
     const sentTime = t.match(/^\[보낸 시각\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*\]\s*(.*)$/);
-    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(sentTime[2])) {
+    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음|메시지 ID|묶음 답장|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(sentTime[2])) {
       pending.time = sentTime[1];
       handle(sentTime[2], line, cond);
       delete pending.time;
+      return;
+    }
+
+    const messageExtPrefix = t.match(/^\[(메시지 ID|묶음 답장)\s*[:：]\s*([A-Za-z0-9_-]{1,64})(\s*\|\s*채팅방에도 표시)?\s*\]\s*((?:\[[^\]]*\]\s*)*@.*)$/);
+    if (messageExtPrefix) {
+      if (messageExtPrefix[1] === '메시지 ID') pending.messageId = messageExtPrefix[2];
+      else pending.replyTo = { id: messageExtPrefix[2], showInChat: Boolean(messageExtPrefix[3]) };
+      handle(messageExtPrefix[4], line, cond);
+      delete pending.messageId;
+      delete pending.replyTo;
       return;
     }
 
@@ -1292,6 +1321,10 @@ export function parseStory(source, options = {}) {
         if (head && Object.keys(head.look).length) block.look = head.look;
         chat = { key: condKey(cond), block: push(block, cond) };
         if (head && head.line !== line) anchors.set(head.line, { sceneId: scene.id, block });
+        if (head?.notices?.length) {
+          block.notices = head.notices.map(({ entry }) => entry);
+          for (const notice of head.notices) anchors.set(notice.line, { sceneId: scene.id, block });
+        }
         delete pending.room;
       }
       if (from !== 'me' && !chat.block.room) chat.block.room = name;
@@ -1310,6 +1343,24 @@ export function parseStory(source, options = {}) {
         if (previous && typeof previous.text === 'string') msg.withPrevious = true;
         else warn(line, '동시 발송을 할 수 있는 바로 위 말풍선이 없어요. 날짜 구분선·마지막 읽음 다음에는 새 묶음이 시작돼요.');
       }
+      if (pending.messageId) msg.id = pending.messageId;
+      let replyTo = pending.replyTo?.id;
+      let showInChat = pending.replyTo?.showInChat ?? false;
+      // Extension tags are suffixes, not part of the visible message.
+      while (true) {
+        const suffix = said.match(/\s*\[(메시지 ID|묶음 답장)\s*[:：]\s*([A-Za-z0-9_-]{1,64})(\s*\|\s*채팅방에도 표시)?\s*\]\s*$/);
+        if (!suffix) break;
+        if (suffix[1] === '메시지 ID') msg.id = suffix[2];
+        else { replyTo = suffix[2]; showInChat = Boolean(suffix[3]); }
+        said = said.slice(0, suffix.index);
+      }
+      msg.text = said;
+      if (replyTo && msg.id) {
+        const threads = (chat.block.threads ??= []);
+        let thread = threads.find((entry) => entry.messageId === replyTo);
+        if (!thread) { thread = { messageId: replyTo, replies: [] }; threads.push(thread); }
+        thread.replies.push({ messageId: msg.id, ...(showInChat ? { showInChat: true } : {}) });
+      } else if (replyTo) warn(line, '묶음 답장에도 [메시지 ID: 이름]이 필요해요.');
       const readAfter = said.match(READ_AFTER);
       if (readAfter) {
         said = said.slice(0, readAfter.index);
@@ -3326,6 +3377,8 @@ export function parseStory(source, options = {}) {
     scenes: Object.fromEntries(scenes.map((s) => [s.id, s.title ? { title: s.title, blocks: s.blocks } : { blocks: s.blocks }])),
     endings,
   };
+
+  for (const scene of scenes) for (const block of scene.blocks) if (block.type === 'messenger') normalizeMessengerExtensions(block);
 
   const positions = new Map();
   for (const scene of Object.values(story.scenes)) scene.blocks.forEach((block, i) => positions.set(block, i));
