@@ -14,10 +14,11 @@
  */
 import { el } from '../../reader/dom.js';
 import { formatKakaoDate } from '../../engine/kakao-date.js';
-import { parseMessengerHeader, messengerHeader } from '../parser.js?v=kakao-room1';
+import { parseMessengerHeader, messengerHeader } from '../parser.js?v=kakao-room2';
 
 const HEAD = /^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]$/;
 const READ_AFTER = /\s*[（(]\s*\d+(?:\.\d+)?\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;
+const READ_RECEIPT = /\s*[（(]\s*1\s*(숨김|유지)\s*[)）]\s*$/;
 const THEMES = [['', '기본'], ['yellow', '노랑'], ['green', '초록'], ['blue', '파랑'], ['purple', '보라'], ['pink', '분홍'], ['mono', '흑백'], ['dark', '어두운 방']];
 const BGS = [['', '기본'], ['sky', '하늘'], ['gray', '회색'], ['white', '흰색'], ['dark', '어두운']];
 const SPEED_LABEL = { '': '보통', slow: '느림', fast: '빠름' };
@@ -70,6 +71,10 @@ export function readKakaoSource(raw) {
         m.head = { pre: m.head.pre, word: head[1], room: parsed.room, look: parsed.look, unknown: parsed.unknown, dirty: false, had: true, orig: tk };
       } else if (head) unknownToken = true;
       else if (!m.head.had && index === 0 && /^\[(?:소리|화면)\s*[:：]/.test(tk)) m.head.pre += `${tk} `;
+      else if (!rest && /^카톡 공지 예약\s*:\s*[A-Za-z0-9_-]{1,64}\s*\|\s*\S/.test(inner)) {
+        const scheduled = inner.match(/^카톡 공지 예약\s*:\s*([A-Za-z0-9_-]{1,64})\s*\|\s*(.+)$/);
+        if (scheduled) m.notices.push({ messageId: scheduled[1], text: scheduled[2].trim() });
+      }
       else if (!rest && /^카톡 공지 원문\s*:\s*[A-Za-z0-9_-]+$/.test(inner)) m.notices.push({ messageId: inner.split(':')[1].trim() });
       else if (!rest && /^카톡 공지\s*:/.test(inner)) m.notices.push({ text: inner.slice(inner.indexOf(':') + 1).trim() });
       else if (rest && /^메시지 ID\s*:\s*[A-Za-z0-9_-]+$/.test(inner)) id = inner.split(':')[1].trim();
@@ -104,7 +109,7 @@ export function readKakaoSource(raw) {
       if (carries) carryRaw.push(line.trim());
       return;
     }
-    const unread = at[2].match(READ_AFTER)?.[0] ?? '';
+    const unread = (at[2].match(READ_RECEIPT) ?? at[2].match(READ_AFTER))?.[0] ?? '';
     m.rows.push({ kind: 'b', who: at[1].trim(), text: unread ? at[2].slice(0, -unread.length) : at[2], unread: unread.trim(), speed: local.speed, typing: local.typing, together: local.together, extra: local.extra, id, parent, showInChat });
     bubbles++;
     resetCarry();
@@ -117,24 +122,25 @@ export function readKakaoSource(raw) {
 /** @param {KakaoModel} m */
 export function writeKakaoSource(m) {
   const out = [];
-  if (m.head.had || m.head.dirty) {
+  const hasNotices = m.notices.some((n) => n.text?.trim() || n.messageId);
+  if (m.head.had || m.head.dirty || hasNotices) {
     let head = m.head.orig;
     if (m.head.dirty || !m.head.had) {
       head = messengerHeader({ room: clean(m.head.room, 30).trim(), look: m.head.look });
       if (m.head.unknown.length) head = head.replace(/\]$/, `${head === '[카톡]' ? ': ' : ', '}${m.head.unknown.join(', ')}]`);
       head = head.replace(/^\[카톡/, `[${m.head.word}`);
     }
-    if (m.head.had || head !== `[${m.head.word}]`) out.push(`${m.head.pre}${head}`);
+    if (m.head.had || hasNotices || head !== `[${m.head.word}]`) out.push(`${m.head.pre}${head}`);
     else if (m.head.pre.trim()) out.push(m.head.pre.trim());
   } else if (m.head.pre.trim()) out.push(m.head.pre.trim());
   const ids = new Set(m.rows.filter((r) => r.kind === 'b' && r.id && r.text.trim()).map((r) => r.kind === 'b' && r.id));
   for (const n of m.notices.slice(0, 10)) {
+    const text = clean(n.text, 1000).replace(/]/g, '］').trim();
     if (n.messageId) {
-      if (ids.has(n.messageId)) out.push(`[카톡 공지 원문: ${n.messageId}]`);
-    } else {
-      const text = clean(n.text, 1000).replace(/]/g, '］').trim();
-      if (text) out.push(`[카톡 공지: ${text}]`);
-    }
+      if (!ids.has(n.messageId)) continue;
+      if (n.text === undefined) out.push(`[카톡 공지 원문: ${n.messageId}]`);
+      else if (text) out.push(`[카톡 공지 예약: ${n.messageId} | ${text}]`);
+    } else if (text) out.push(`[카톡 공지: ${text}]`);
   }
   for (const r of m.rows) {
     if (r.kind === 'raw') out.push(r.text);
@@ -146,7 +152,7 @@ export function writeKakaoSource(m) {
       if (!text.trim()) continue; // 비어 있는 새 말풍선은 글에 넣지 않아요
       const who = clean(r.who, 20).replace(/[:：@[\]]/g, '').trim() || '상대';
       const pre = [r.id ? `[메시지 ID: ${r.id}]` : '', r.parent && ids.has(r.parent) ? `[묶음 답장: ${r.parent}${r.showInChat ? ' | 채팅방에도 표시' : ''}]` : '', r.together ? '[동시 발송]' : '', typeof r.speed === 'number' ? `[${secs(Math.min(60, Math.max(0.1, r.speed)))}초 뒤]` : r.speed === 'slow' ? '[느림]' : r.speed === 'fast' ? '[빠름]' : '', r.typing ? '[망설임]' : '', ...r.extra].filter(Boolean);
-      out.push(`${pre.length ? `${pre.join(' ')} ` : ''}@${who}: ${text.trim()}${r.unread && who === '나' ? r.unread : ''}`);
+      out.push(`${pre.length ? `${pre.join(' ')} ` : ''}@${who}: ${text.trim()}${r.unread && (who === '나' || READ_RECEIPT.test(r.unread)) ? r.unread : ''}`);
     }
   }
   return out.join(m.nl);
@@ -236,12 +242,27 @@ export function kakaoVisualFields(raw) {
   function noticePanel() {
     const n = model.notices[chosenNotice];
     const rootBubble = n?.messageId ? bubbles().find((b) => b.id === n.messageId) : null;
+    const linked = Boolean(n?.messageId && n.text === undefined);
+    const schedule = !n || linked ? null : /** @type {HTMLSelectElement} */ (el('select', { class: 'kvv-notice-schedule', 'aria-label': '공지 표시 시점' },
+      el('option', { value: '', text: '처음부터' }),
+      ...bubbles().filter((b) => b.text.trim()).map((b) => el('option', {
+        value: String(model.rows.indexOf(b)), text: `${b.who}: ${b.text.slice(0, 45)}`,
+      }))));
+    if (schedule && n) {
+      if (rootBubble) schedule.value = String(model.rows.indexOf(rootBubble));
+      schedule.addEventListener('change', () => {
+        const bubble = schedule.value === '' ? null : model.rows[Number(schedule.value)];
+        if (bubble?.kind === 'b') n.messageId = ensureId(bubble);
+        else delete n.messageId;
+      });
+    }
     return el('section', { class: 'kvv-notices', 'aria-label': '상단 공지' },
       n ? el('div', { class: 'kvv-notice-preview' },
         el('span', { class: 'kvv-notice-symbol', 'aria-hidden': 'true', text: '▸' }),
-        n.messageId ? el('span', { class: 'kvv-notice-text', text: rootBubble?.text || '연결한 말풍선이 없어요' }) :
+        linked ? el('span', { class: 'kvv-notice-text', text: rootBubble?.text || '연결한 말풍선이 없어요' }) :
           editable('span', n.text || '', '공지 내용', (v) => { n.text = v; }, '', 1000),
         btn('✕', () => { model.notices.splice(chosenNotice, 1); chosenNotice = Math.max(0, Math.min(chosenNotice, model.notices.length - 1)); draw(); }, 'kvv-chip', '공지 삭제')) : null,
+      schedule ? el('label', { class: 'kvv-notice-timing' }, '공지 표시 시점 ', schedule) : null,
       el('div', { class: 'kvv-notice-actions' },
         ...model.notices.map((_, j) => btn(`${j + 1}`, () => { chosenNotice = j; draw(); }, `kvv-chip${chosenNotice === j ? ' is-on' : ''}`, `${j + 1}번 공지 보기`)),
         model.notices.length < 10 ? btn('+ 공지', () => {
@@ -295,11 +316,12 @@ export function kakaoVisualFields(raw) {
         prevWho = null;
       } else {
         const mine = r.who === '나';
-        const badges = [r.typing ? '입력중' : '', r.speed !== '' ? speedLabel(r.speed) : '', r.together ? '동시' : '', r.unread && mine ? r.unread.replace(/[()（）]/g, '') : ''].filter(Boolean);
+        const badges = [r.typing ? '입력중' : '', r.speed !== '' ? speedLabel(r.speed) : '', r.together ? '동시' : '', r.unread && (mine || READ_RECEIPT.test(r.unread)) ? r.unread.replace(/[()（）]/g, '') : ''].filter(Boolean);
         node = el('div', { class: `kvv-row${mine ? ' is-mine' : ''}` },
           !mine && prevWho !== r.who ? editable('span', r.who, '보낸 사람', (v) => { r.who = v; }, 'kvv-who', 20) : null,
           el('div', { class: 'kvv-bubble-line' },
             editable('p', r.text, '말풍선 내용', (v) => { r.text = v; }, `kvv-bubble${mine ? ' is-mine' : ''}`, 1000),
+            (model.head.look.read !== false && (r.unread.includes('유지') || (mine && !r.unread.includes('숨김')))) ? el('span', { class: 'kvv-message-unread', 'aria-hidden': 'true', text: '1' }) : null,
             swapBtn(r)),
           threadReplies(r).length ? btn(`답장 ${threadReplies(r).length}개 ›`, () => { picked = i; openedThread = openedThread === String(i) ? '' : String(i); draw(); }, 'kvv-chip kvv-thread-count') : null,
           r.parent && !r.showInChat ? el('span', { class: 'kvv-thread-only', text: '답장 모아보기에서만 표시' }) : null,
@@ -347,6 +369,22 @@ export function kakaoVisualFields(raw) {
     b.addEventListener('pointerdown', (e) => e.preventDefault());
     return b;
   }
+  function receiptPicker(r) {
+    const mode = r.unread.includes('숨김') ? 'hide' : r.unread.includes('유지') ? 'hold' : READ_AFTER.test(r.unread) ? 'timed' : '';
+    const select = el('select', { class: 'kvv-chip kvv-receipt-select', 'aria-label': '이 말풍선의 숫자 1' },
+      ...[['', '1 자동'], ['hide', '1 숨기기'], ['hold', '1 유지'], ...(r.who === '나' ? [['timed', '몇 초 뒤 1 숨기기']] : [])]
+        .map(([value, text]) => el('option', { value, selected: value === mode, text })));
+    select.addEventListener('change', () => {
+      r.unread = select.value === 'hide' ? '(1 숨김)' : select.value === 'hold' ? '(1 유지)' : select.value === 'timed' ? '(3초 뒤 읽음)' : '';
+      draw();
+    });
+    if (mode !== 'timed' || r.who !== '나') return select;
+    const seconds = el('input', { type: 'number', min: 0, max: 600, step: .1, class: 'kvv-chip kvv-receipt-seconds', value: r.unread.match(/[\d.]+/)?.[0] ?? '3', 'aria-label': '몇 초 뒤 1 숨기기' });
+    seconds.addEventListener('input', () => {
+      if (seconds.value !== '' && Number.isFinite(seconds.valueAsNumber)) r.unread = `(${secs(Math.min(600, Math.max(0, seconds.valueAsNumber)))}초 뒤 읽음)`;
+    });
+    return el('span', { class: 'kvv-receipt-controls' }, select, seconds, '초');
+  }
   function miniBar(r, i) {
     const move = (d) => { const j = i + d; openedThread = ''; if (j < 0 || j >= model.rows.length) return; [model.rows[i], model.rows[j]] = [model.rows[j], model.rows[i]]; picked = j; draw(); };
     const chipBtn = (text, onclick, on = false, label = '') => btn(text, onclick, `kvv-chip${on ? ' is-on' : ''}`, label);
@@ -354,16 +392,17 @@ export function kakaoVisualFields(raw) {
       r.kind === 'b' ? el('button', { type: 'button', class: `kvv-btn kvv-chip kvv-clock-btn${r.speed !== '' || timeOpen ? ' is-on' : ''}`, 'aria-expanded': String(timeOpen), 'aria-label': '도착 때 고르기 (보통·빠르게·느리게·직접 조정)', onclick: () => { timeOpen = !timeOpen; draw(); } },
         el('span', { class: 'kvv-clock', 'aria-hidden': 'true' }), speedLabel(r.speed)) : null,
       r.kind === 'b' ? chipBtn('입력중', () => { r.typing = !r.typing; draw(); }, r.typing, '말풍선 전에 입력중 표시 켜고 끄기') : null,
+      r.kind === 'b' ? receiptPicker(r) : null,
       chipBtn('위', () => move(-1), false, '한 줄 위로'),
       chipBtn('아래', () => move(1), false, '한 줄 아래로'),
       r.kind === 'b' ? chipBtn('공지로 올리기', () => {
         if (model.notices.length >= 10) return;
         const id = ensureId(r);
-        const old = model.notices.findIndex((n) => n.messageId === id);
+        const old = model.notices.findIndex((n) => n.messageId === id && n.text === undefined);
         if (old >= 0) chosenNotice = old;
         else { model.notices.push({ messageId: id }); chosenNotice = model.notices.length - 1; }
         draw();
-      }, model.notices.some((n) => r.kind === 'b' && r.id && n.messageId === r.id)) : null,
+      }, model.notices.some((n) => r.kind === 'b' && r.id && n.messageId === r.id && n.text === undefined)) : null,
       r.kind === 'b' ? chipBtn('답장 묶기', () => { openedThread = openedThread === String(i) ? '' : String(i); draw(); }, openedThread === String(i)) : null,
       chipBtn('복제', () => { const copy = structuredClone(r); if (copy.kind === 'b') { delete copy.id; delete copy.parent; delete copy.showInChat; } model.rows.splice(i + 1, 0, copy); openedThread = ''; picked = i + 1; draw(); }),
       btn('✕', () => { model.rows.splice(i, 1);

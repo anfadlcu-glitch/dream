@@ -105,3 +105,8 @@
 .kvv-thread-author,.kvv-thread-only{font-size:11px;opacity:.8}
 .kvv-thread-count{align-self:flex-start}
 .kvv-row.is-mine .kvv-thread-count{align-self:flex-end}
+.kvv-notice-timing{display:flex;align-items:center;gap:6px;font-size:11px}
+.kvv-notice-schedule{min-width:0;max-width:100%;flex:1;font:inherit}
+.kvv-message-unread { align-self:end; font-size:.72rem; font-weight:700; color:var(--color-unread); }
+.kvv-receipt-controls { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; }
+.kvv-receipt-seconds { width:5em; text-align:center; }

@@ -1,7 +1,7 @@
 /**
  * 메신저(카톡형)
  * - 상대 메시지: "입력 중..." 표시 후 시간차로 도착
- * - 내 메시지: 옆에 노란 "1"(안 읽음). 상대가 답장하면 "1"이 사라짐(읽음)
+ * - 내 메시지: 옆에 노란 "1"(안 읽음). 상대가 입력을 시작하면 "1"이 사라짐(입력 표시가 없으면 도착 시).
  * - 화면을 탭하면 남은 메시지가 한 번에 나옴 (renderer의 빨리감기)
  * - typing: true → 말풍선이 톡 떠오르고 글자가 한 글자씩 써짐
  * - sfx: true → 글자가 써질 때 "토도독" 소리 (독자가 효과음을 끄면 조용)
@@ -11,9 +11,9 @@
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
 import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
-import { messengerNotices } from './messenger-notices.js';
+import { messengerNotices } from './messenger-notices.js?v=kakao-room2';
 import { makeMessengerThreads } from "./messenger-threads.js";
-import { MESSENGER_LOOK } from '../../engine/story.js?v=kakao-room1';
+import { MESSENGER_LOOK } from '../../engine/story.js?v=kakao-room2';
 
 import { formatKakaoDate } from '../../engine/kakao-date.js';
 
@@ -85,7 +85,7 @@ export function messengerReceipt(message, { explicitRead = false, show = true, i
   const mine = message.from === 'me';
   const held = message.keepUnread === true;
   const readAfter = !held && !explicitRead && mine && typeof message.readAfter === 'number' ? message.readAfter : null;
-  return { visible: show && (mine || held) && !(readAfter !== null && instant), held, readAfter };
+  return { visible: show && message.hideUnread !== true && (mine || held) && !(readAfter !== null && instant), held, readAfter };
 }
 
 function makeDateMarker(label, cut, list) {
@@ -136,6 +136,8 @@ export async function drawMessenger(block, ctx) {
   const explicitRead = messages.some((msg) => msg?.readAll === true);
   let lastFrom = null;
   let bundled = false;
+  const pendingDates = [];
+  const pendingThreadNotices = [];
   for (const [index, msg] of messages.entries()) {
     if (msg?.readAll === true) {
       const unread = [...list.querySelectorAll('.unread:not(.read)')];
@@ -152,7 +154,7 @@ export async function drawMessenger(block, ctx) {
       continue;
     }
     if (msg?.divider !== undefined) { // [다음 날] / [날짜: …] 가운데 구분선
-      cut.marker(makeDateMarker(ctx.text(String(msg.divider)), cut, list));
+      pendingDates.push(ctx.text(String(msg.divider)));
       lastFrom = null;
       bundled = false;
       continue;
@@ -168,7 +170,7 @@ export async function drawMessenger(block, ctx) {
     if (threads.hidden(msg)) {
       if (!ready && !sameBeat) await ctx.wait(delay);
       threads.publish(msg);
-      notices.reveal(msg.id, msg.text);
+      if (msg.id) pendingThreadNotices.push(msg);
       continue;
     }
 
@@ -189,6 +191,8 @@ export async function drawMessenger(block, ctx) {
       } else if (mine || look.hideTyping === true) {
         await ctx.wait(delay);
       } else {
+        // Entering the typing state implies reading, but never preempt authored receipts.
+        if (!explicitRead) for (const n of list.querySelectorAll('.unread:not([data-keep-unread]):not([data-timed-read])')) n.remove();
         const typing = el('div', { class: 'm-row typing' }, el('span', { class: 'm-bubble' }, '입력 중', el('span', { class: 'dots', 'aria-hidden': 'true' })));
         list.append(typing);
         ctx.scroll();
@@ -198,7 +202,7 @@ export async function drawMessenger(block, ctx) {
     }
 
     // 상대가 말하면 내 메시지들은 '읽음' 처리 → 1 사라짐
-    if (!mine && !explicitRead) for (const n of list.querySelectorAll('.unread:not([data-keep-unread])')) n.remove();
+    if (!mine && !explicitRead) for (const n of list.querySelectorAll('.unread:not([data-keep-unread]):not([data-timed-read])')) n.remove();
 
     const who = mine ? null : ctx.character(msg.from);
     const continued = lastFrom === msg.from; // 같은 사람이 연달아 보내면 이름 생략
@@ -209,9 +213,10 @@ export async function drawMessenger(block, ctx) {
     // 안 읽음 '1': 방에서 숨겼으면 없음. (3초 뒤 읽음)이면 그 시간 뒤 사라짐 (불러오기·빨리감기에서는 이미 읽은 것으로)
     const { visible, held, readAfter } = messengerReceipt(msg, { explicitRead, show: look.read !== false, instant: ctx.instant });
     const unread = visible
-      ? el('span', { class: 'unread', 'aria-label': '안 읽음', 'data-keep-unread': held || null, text: '1' }) : null;
+      ? el('span', { class: 'unread', 'aria-label': '안 읽음', 'data-keep-unread': held || null, 'data-timed-read': readAfter !== null || null, text: '1' }) : null;
     const popping = pop && !ready && !ctx.reduceMotion && !ctx.skipping?.();
     if (!ctx.instant && msg.cutAmbience === true) ctx.cutAmbient?.();
+    for (const label of pendingDates.splice(0)) cut.marker(makeDateMarker(label, cut, list));
     cut.message(
       el('div', { class: `m-row m-cut-record${mine ? ' mine' : ''}${continued ? ' cont' : ''}${popping ? ' pop' : ''}`, vars: who ? { '--c': who.color } : undefined, 'data-same-beat': sameBeat ? 'true' : null },
         !mine && !continued && look.avatar !== false ? avatar(who, ctx.story?.assets?.[who.avatarAsset]) : null,
@@ -229,13 +234,14 @@ export async function drawMessenger(block, ctx) {
       ),
     );
     threads.publish(msg);
+    for (const prior of pendingThreadNotices.splice(0)) notices.reveal(prior.id, prior.text);
+    notices.reveal(msg.id, msg.text);
     if (!bundled) ctx.scroll();
     if (group && !sameBeat && !ready && !msg.phoneArrival && typewriter && block.sfx) ctx.typingTick?.();
     if (typewriter && !group && !ready && !msg.phoneArrival) {
       const sound = block.sfx ? ctx.sound?.() : null;
       await typeText(bubble, text, ctx, { onChar: sound ? () => sound.tick() : null, speed: 42 });
     }
-    notices.reveal(msg.id, msg.text);
     // 다 보낸 뒤부터 재요 (기다리는 동안 독자는 계속 읽을 수 있음)
     if (unread && readAfter !== null) setTimeout(() => unread.classList.add('read'), readAfter);
   }

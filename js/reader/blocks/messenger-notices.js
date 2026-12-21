@@ -23,7 +23,7 @@ export function messengerNotices(raw, ctx) {
     card.querySelector('summary')?.focus({ preventScroll: true });
   });
 
-  function publish(item, fallback = '') {
+  function publish(item, fallback = '', reveal = false) {
     if (item.node) return;
     const text = ctx.text(item.text || fallback);
     if (!text?.trim()) return;
@@ -38,6 +38,7 @@ export function messengerNotices(raw, ctx) {
     item.node = card;
     track.insertBefore(card, next);
     host.hidden = false;
+    if (reveal && track.childElementCount > 1) track.scrollLeft = card.offsetLeft;
   }
 
   for (const item of items) if (!item.id) publish(item);
@@ -45,7 +46,7 @@ export function messengerNotices(raw, ctx) {
     host,
     reveal(id, text) {
       if (id === null || id === undefined) return;
-      for (const item of items) if (item.id && item.id === String(id)) publish(item, text);
+      for (const item of items) if (item.id && item.id === String(id)) publish(item, text, true);
     },
   };
 }
