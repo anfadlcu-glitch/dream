@@ -1,4 +1,4 @@
-import { normalizeMessengerExtensions } from './messenger-extensions.js';
+import { normalizeMessengerExtensions } from './messenger-extensions.js?v=kakao-room2';
 import { normalizeStoryVn } from './story-vn.js?v=2';
 import { normalizeDocumentSheet } from './document-sheet.js?v=reservation1';
 import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
@@ -1310,11 +1310,12 @@ function normalizeMessengerLook(b) {
     const bubble = m.divider === undefined && typeof m.text === 'string';
     if (m.withPrevious !== true || !bubble || !previousIsBubble) delete m.withPrevious;
     previousIsBubble = bubble;
-    if (!bubble || m.keepUnread !== true) delete m.keepUnread;
-    if (bubble && (m.from === 'me' || m.keepUnread === true)) mineSinceRead = true;
+    if (!bubble || m.hideUnread !== true) delete m.hideUnread;
+    if (!bubble || m.keepUnread !== true || m.hideUnread === true) delete m.keepUnread;
+    if (bubble && m.hideUnread !== true && (m.from === 'me' || m.keepUnread === true)) mineSinceRead = true;
     if (m.cutAmbience !== true || !bubble) delete m.cutAmbience;
     if (m.readAfter !== undefined) {
-      if (bubble && m.from === 'me' && !m.keepUnread) m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
+      if (bubble && m.from === 'me' && !m.keepUnread && !m.hideUnread) m.readAfter = clampInt(m.readAfter, 0, READ_AFTER_MAX, 0);
       else delete m.readAfter;
     }
     return true;

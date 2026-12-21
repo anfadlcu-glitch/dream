@@ -1,4 +1,4 @@
-import { normalizeMessengerExtensions } from '../engine/messenger-extensions.js';
+import { normalizeMessengerExtensions } from '../engine/messenger-extensions.js?v=kakao-room2';
 import { defaultStoryVn, readStoryVnLine, normalizeStoryVn } from '../engine/story-vn.js?v=2';
 import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
 // @ts-check
@@ -1271,11 +1271,16 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const notice = t.match(/^\[카톡 공지( 원문)?\s*[:：]\s*([^\]]+)\]$/);
+    const notice = t.match(/^\[카톡 공지( 원문| 예약)?\s*[:：]\s*([^\]]+)\]$/);
     if (notice && (pending.room || chat?.key === condKey(cond))) {
       const value = notice[2].trim();
       if (value) {
-        const entry = notice[1] ? { messageId: value } : { text: value };
+        const scheduled = notice[1] === ' 예약' ? value.match(/^([A-Za-z0-9_-]{1,64})\s*\|\s*(.+)$/) : null;
+        if (notice[1] === ' 예약' && !scheduled?.[2].trim()) {
+          warn(line, '[카톡 공지 예약: 메시지 ID | 공지 내용] 형식으로 써 주세요.');
+          return;
+        }
+        const entry = scheduled ? { messageId: scheduled[1], text: scheduled[2].trim() } : notice[1] ? { messageId: value } : { text: value };
         if (pending.room) (pending.room.notices ??= []).push({ entry, line });
         else if (chat) {
           (chat.block.notices ??= []).push(entry);
@@ -1361,6 +1366,13 @@ export function parseStory(source, options = {}) {
         if (!thread) { thread = { messageId: replyTo, replies: [] }; threads.push(thread); }
         thread.replies.push({ messageId: msg.id, ...(showInChat ? { showInChat: true } : {}) });
       } else if (replyTo) warn(line, '묶음 답장에도 [메시지 ID: 이름]이 필요해요.');
+      const unreadOverride = said.match(/\s*[（(]\s*1\s*(숨김|유지)\s*[)）]\s*$/);
+      if (unreadOverride) {
+        said = said.slice(0, unreadOverride.index);
+        msg.text = said;
+        if (unreadOverride[1] === '유지') msg.keepUnread = true;
+        else msg.hideUnread = true;
+      }
       const readAfter = said.match(READ_AFTER);
       if (readAfter) {
         said = said.slice(0, readAfter.index);

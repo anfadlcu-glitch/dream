@@ -15,8 +15,10 @@ export function normalizeMessengerExtensions(block) {
   const notices = [];
   for (const raw of Array.isArray(block.notices) ? block.notices : []) {
     if (notices.length >= 10) break;
-    if (idAt.has(raw?.messageId)) notices.push({ messageId: raw.messageId });
-    else if (typeof raw?.text === 'string' && raw.text.trim()) notices.push({ text: raw.text.trim().slice(0, 2000) });
+    const text = typeof raw?.text === 'string' ? raw.text.trim().slice(0, 2000) : '';
+    if (idAt.has(raw?.messageId)) notices.push({ messageId: raw.messageId, ...(text ? { text } : {}) });
+    // A scheduled notice with no matching message must not be revealed early.
+    else if (!raw?.messageId && text) notices.push({ text });
   }
   const threads = new Map();
   const used = new Set();

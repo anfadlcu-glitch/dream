@@ -70,3 +70,22 @@ test('카톡 보며 고치기: 공지와 묶음 답장 참조를 원문에 보�
   assert.equal(model.rows[1].parent, 'm1');
   assert.equal(writeKakaoSource(model), source);
 });
+
+test('카톡 보며 고치기: 처음부터·말풍선 기준 예약·원문 공지 구분', () => {
+  const source = '[카톡: 연습방]\n[카톡 공지: 처음 공지]\n[카톡 공지 예약: m1 | 나중 | 공지]\n[카톡 공지 원문: m1]\n[메시지 ID: m1] @은우: 오늘 봐.';
+  const model = readKakaoSource(source);
+  assert.deepEqual(model.notices, [
+    { text: '처음 공지' }, { messageId: 'm1', text: '나중 | 공지' }, { messageId: 'm1' },
+  ]);
+  assert.equal(writeKakaoSource(model), source);
+});
+
+test('카톡 보며 고치기: 제목 없는 채팅에도 예약 공지를 붙여 저장할 수 있어요', () => {
+  const noHeader = readKakaoSource('@은우: 자?\n@나: 아직.');
+  noHeader.rows[1].id = 'm1';
+  noHeader.notices.push({messageId:'m1',text:'확인했어'});
+  const source = writeKakaoSource(noHeader);
+  assert.ok(source.startsWith('[카톡]\n[카톡 공지 예약: m1 | 확인했어]\n'));
+  const again = readKakaoSource(source);
+  assert.deepEqual(again.notices,[{messageId:'m1',text:'확인했어'}]);
+});

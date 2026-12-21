@@ -7,9 +7,9 @@ const report=document.getElementById('report'), container=document.getElementByI
 let next; let waits=0;
 const visible = s => container.innerText.includes(s);
 const check = (condition,label) => { if(!condition) throw new Error(label); };
-const block = {type:'messenger',room:'검증 방',notices:[{text:'초기 공지'},{messageId:'parent'}],
+const block = {type:'messenger',room:'검증 방',notices:[{text:'초기 공지'},{messageId:'parent'},{messageId:'last',text:'새 공지'}],
 threads:[{messageId:'parent',replies:[{messageId:'child',showInChat:false}]}],
-messages:[{divider:'2026-12-21'},{id:'parent',from:'a',text:'부모 대사',preloaded:true},{id:'child',from:'a',text:'스레드 전용 문자',delay:800},{divider:'다음 날'},{from:'me',text:'미래 대사',delay:700}]};
+messages:[{divider:'2026-12-21'},{id:'parent',from:'a',text:'부모 대사',preloaded:true},{id:'child',from:'a',text:'스레드 전용 문자',delay:800},{divider:'다음 날'},{id:'last',from:'me',text:'미래 대사',delay:700}]};
 const context={text:x=>x,character:()=>({name:'친구',messengerName:'친구',color:'#ac988b'}),story:{},append:n=>container.append(n),scroll(){},wait(){waits++;return new Promise(r=>next=r)}};
 const micros=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
 try{
@@ -21,9 +21,11 @@ check(visible('초기 공지'),'initial notice absent');
 check(!visible('답장 1개'),'future reply count leaked');
 check(!visible('다음 날'),'future date leaked');
 check(!visible('미래 대사'),'future main message leaked');
+check(!visible('새 공지'),'future notice leaked');
 next?.(); await micros();
 check(visible('답장 1개'),'revealed reply trigger absent');
 check(!visible('스레드 전용 문자'),'hidden reply duplicated into main chat');
+check(!visible('다음 날') && !visible('새 공지'),'date or notice appeared before the next bubble');
 const button=[...container.querySelectorAll('button')].find(b=>b.textContent.includes('답장 1개'));
 const before=waits;
 button?.click(); await micros();
@@ -32,12 +34,41 @@ check(!visible('미래 대사'),'thread button skipped to next reveal');
 check(waits===before,'thread button altered playback wait');
 next?.(); await playback;
 check(visible('미래 대사'),'ordinary playback did not resume');
+check(visible('다음 날') && visible('새 공지'),'date and notice did not arrive with the new bubble');
 const popRun=drawMessenger({type:'messenger',room:'연출 검증',look:{animation:'pop',hideTyping:true},typing:true,messages:[{from:'a',text:'통째로 도착',delay:800}]},context);
 await micros();
 check(!container.querySelector('.m-row.typing'),'input hint should stay hidden');
 check(!visible('통째로 도착'),'message ignored its arrival delay');
 next?.(); await popRun;
 check(visible('통째로 도착'),'full message did not render after wait');
+// Hand-controlled waits let us inspect the instant the typing label appears.
+for (const [label, look, outgoing, marker, keepDuringTyping] of [
+  ['ordinary', {}, {}, false, false],
+  ['typing hidden', {hideTyping:true}, {}, false, true],
+  ['stays unread', {}, {keepUnread:true}, false, true],
+  ['timed read', {}, {readAfter:10000}, false, true],
+  ['explicit read', {}, {}, true, true],
+]) {
+  const outgoingText='먼저 보낸 문자 '+label;
+  const incomingText='답장이 왔다 '+label;
+  const play=drawMessenger({type:'messenger',look,messages:[
+    {from:'me',text:outgoingText,preloaded:true,...outgoing},
+    {from:'a',text:incomingText,delay:800},
+    ...(marker?[{readAll:true}]:[]),
+  ]},context);
+  await micros();
+  const room=container.lastElementChild;
+  check(room.innerText.includes(outgoingText),label+': outgoing bubble absent');
+  check(!!room.querySelector('.m-row.typing')===!look.hideTyping,label+': incorrect typing label');
+  check(!!room.querySelector('.unread:not(.read)')===keepDuringTyping,label+': incorrect unread state at typing');
+  check(!room.innerText.includes(incomingText),label+': reply arrived too soon');
+  next?.(); await micros();
+  // Explicit read can add two intentional pauses after the reply.
+  if(marker){next?.(); await micros(); next?.();}
+  await play;
+  check(room.innerText.includes(incomingText),label+': reply did not arrive');
+  if(look.hideTyping)check(!room.querySelector('.unread:not(.read)'),label+': unread remains after reply');
+}
 report.textContent='PASS';
 }catch(err){report.textContent='FAIL: '+err.message;console.error(err);}
 </script>

@@ -36,3 +36,29 @@ test('Kakao invalid/orphan references do not suppress unrelated messages', () =>
   assert.equal(b.threads, undefined);
   assert.equal(b.messages.at(-1).text,'마지막');
 });
+
+test('Kakao scheduled notice keeps its custom copy and stays bound to the chosen message', () => {
+  const source = '[카톡: 단톡]\n[카톡 공지: 시작 안내]\n[카톡 공지 예약: second | 낚싯대 | 준비물]\n[카톡 공지 예약: missing | 공개하면 안 됨]\n@준: 먼저 왔어.\n[메시지 ID: second] @나: 짐 챙겼어.\n[카톡 공지 원문: second]';
+  const parsed = parseStory(source);
+  assert.deepEqual(parsed.issues, []);
+  const { story } = prepareStory(JSON.parse(JSON.stringify(parsed.story)));
+  assert.deepEqual(story.scenes.s1.blocks[0].notices, [
+    { text: '시작 안내' }, { messageId: 'second', text: '낚싯대 | 준비물' }, { messageId: 'second' },
+  ]);
+});
+
+test('Kakao per-message receipt mode stays separate from bubble text and JSON round-trip', async () => {
+  const { readKakaoSource, writeKakaoSource } = await import('../js/editor/write/kakao-visual.js');
+  const { messengerReceipt } = await import('../js/reader/blocks/messenger.js');
+  const txt = '[카톡: 대화]\n@나: 숨긴 숫자(1 숨김)\n@친구: 남길 숫자(1 유지)\n@나: 기다렸다 읽기(7초 뒤 읽음)';
+  const roundtrip = writeKakaoSource(readKakaoSource(txt));
+  const parsed = await import('../js/editor/parser.js').then(m => m.parseStory(roundtrip));
+  const block = Object.values(parsed.story.scenes)[0].blocks.find(b => b.type === 'messenger');
+  assert.deepEqual(block.messages.map(m => m.text), ['숨긴 숫자', '남길 숫자','기다렸다 읽기']);
+  assert.equal(block.messages[0].hideUnread, true);
+  assert.equal(block.messages[1].keepUnread, true);
+  assert.equal(block.messages[2].readAfter, 7000);
+  assert.equal(messengerReceipt(block.messages[0]).visible, false);
+  assert.equal(messengerReceipt(block.messages[1]).visible, true);
+  assert.equal(messengerReceipt(block.messages[2]).readAfter, 7000);
+});
