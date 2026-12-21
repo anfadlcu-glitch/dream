@@ -89,3 +89,12 @@ test('카톡 보며 고치기: 제목 없는 채팅에도 예약 공지를 붙�
   const again = readKakaoSource(source);
   assert.deepEqual(again.notices,[{messageId:'m1',text:'확인했어'}]);
 });
+
+test('카톡 입력 중 표시 시간은 대기·망설임·읽음과 별도로 왕복해요', () => {
+  const source = '[카톡: 봄]\n[2.5초 뒤] [입력 중 1.2초] @나: 잠깐만(3초 뒤 읽음)\n[망설임] [입력 중 2초] @봄: 응';
+  const model = readKakaoSource(source);
+  assert.equal(model.rows[0].typing, false);
+  assert.equal(model.rows[0].typingDuration, 1200);
+  assert.equal(model.rows[1].typing, true);
+  assert.equal(writeKakaoSource(model), source);
+});

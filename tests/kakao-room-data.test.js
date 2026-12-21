@@ -62,3 +62,18 @@ test('Kakao per-message receipt mode stays separate from bubble text and JSON ro
   assert.equal(messengerReceipt(block.messages[1]).visible, true);
   assert.equal(messengerReceipt(block.messages[2]).readAfter, 7000);
 });
+
+test('Kakao per-message typing duration keeps separate timing, clamps, and preserves legacy hesitation', () => {
+  const parsed = parseStory(`[카톡: 방]
+[보낸 시각: 12:00] [2.5초 뒤] [입력 중 0.05초] @나: 잠깐만(3초 뒤 읽음)
+[망설임] [입력 중 8.99초] @봄: 응
+[동시 발송] [입력 중 1.2초] @봄: 빨리
+@봄: 기본값`);
+  assert.deepEqual(parsed.issues, []);
+  const messages = prepareStory(JSON.parse(JSON.stringify(parsed.story))).story.scenes.s1.blocks[0].messages;
+  assert.deepEqual(messages.map(m => [m.typingDuration, m.hesitate]), [[100, undefined], [8000, true], [1200, undefined], [undefined, undefined]]);
+  assert.equal(messages[0].time, '12:00');
+  assert.equal(messages[0].delay, 2500);
+  assert.equal(messages[0].readAfter, 3000);
+  assert.equal(messages[2].withPrevious, true);
+});

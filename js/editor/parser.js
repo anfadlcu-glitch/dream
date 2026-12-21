@@ -1230,7 +1230,7 @@ export function parseStory(source, options = {}) {
 
     const together = t.match(/^\[동시\s*발송\]\s*(.*)$/);
     if (together) {
-      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각|메시지 ID|묶음 답장|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(together[1])) {
+      if (!together[1] || !/^(?:\[(?:느림|빠름|망설임|배경음|보낸 시각|메시지 ID|묶음 답장|입력\s*중|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(together[1])) {
         warn(line, '[동시 발송]은 바로 위 말풍선과 함께 보낼 @이름: 줄에 붙여 주세요.');
         if (together[1]) handle(together[1], line, cond);
         return;
@@ -1292,10 +1292,19 @@ export function parseStory(source, options = {}) {
 
     // 한 말풍선의 시각. 꾸미기 서식과 중첩해도 메시지 본문에는 남지 않아요.
     const sentTime = t.match(/^\[보낸 시각\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*\]\s*(.*)$/);
-    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음|메시지 ID|묶음 답장|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(sentTime[2])) {
+    if (sentTime && /^(?:\[(?:느림|빠름|망설임|동시\s*발송|배경음|메시지 ID|묶음 답장|입력\s*중|\s*\d+(?:\.\d+)?\s*초)[^\]]*\]\s*)*@/.test(sentTime[2])) {
       pending.time = sentTime[1];
       handle(sentTime[2], line, cond);
       delete pending.time;
+      return;
+    }
+
+    const typingDuration = t.match(/^\[입력\s*중\s+(\d+(?:\.\d+)?)\s*초\s*\]\s*((?:\[[^\]]*\]\s*)*@.*)$/);
+    if (typingDuration) {
+      const ms = Math.min(8000, Math.max(100, Math.round(Number(typingDuration[1]) * 1000)));
+      pending.typingDuration = ms;
+      handle(typingDuration[2], line, cond);
+      delete pending.typingDuration;
       return;
     }
 
@@ -1382,6 +1391,7 @@ export function parseStory(source, options = {}) {
       }
       if (pending.delay !== undefined) msg.delay = pending.delay;
       if (pending.hesitate) msg.hesitate = true;
+      if (pending.typingDuration !== undefined) msg.typingDuration = pending.typingDuration;
       pending = {};
       anchors.set(line, { sceneId: scene.id, block: chat.block, messageAt: chat.block.messages.length });
       chat.block.messages.push(msg);

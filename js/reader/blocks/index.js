@@ -14,7 +14,7 @@ import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=six3';
 import { drawDialogue } from './dialogue.js?v=da3';
 import { drawChoice } from './choice.js?v=da3';
-import { drawMessenger } from './messenger.js?v=kakao-room2';
+import { drawMessenger } from './messenger.js?v=kakao-typing1';
 import { drawSystem } from './system.js?v=da3';
 import { drawEnding } from './ending.js?v=sr3';
 import { drawSns } from './sns.js';

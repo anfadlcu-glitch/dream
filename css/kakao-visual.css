@@ -110,3 +110,5 @@
 .kvv-message-unread { align-self:end; font-size:.72rem; font-weight:700; color:var(--color-unread); }
 .kvv-receipt-controls { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; }
 .kvv-receipt-seconds { width:5em; text-align:center; }
+.kvv-typing-help { white-space:normal; flex-basis:100%; line-height:1.4; }
+.kvv-typing-seconds { width:4.5em; text-align:center; }

@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>카톡 타이밍 테스트</title><pre id="result">RUNNING</pre>
+<script type="module">
+import {drawMessenger} from '../js/reader/blocks/messenger.js';
+const result=document.querySelector('#result');
+function assert(value, label) { if (!value) throw Error(label); }
+const flush=async()=>{for(let i=0;i<15;i++) await Promise.resolve();};
+function harness(look={}, extra={}) {
+  const shell=document.body.appendChild(document.createElement('section'));
+  const steps=[];
+  const ctx={
+    text:x=>x, scroll(){}, character:()=>({name:'친구', messengerName:'친구', color:'#aaaaaa'}),
+    append:n=>shell.append(n), wait(ms){return new Promise(resolve=>steps.push({ms,resolve}));},
+  };
+  const playback=drawMessenger({
+    room:'테스트',look,messages:[
+      {from:'me',text:'확인 부탁해.',preloaded:true},
+      {from:'friend',text:'보냈어.',delay:2500,typingDuration:700,hesitate:true,...extra},
+    ],
+  },ctx);
+  const typing=()=>[...shell.querySelectorAll('.m-row')].some(el=>el.textContent.includes('입력 중'));
+  const read=()=>!shell.querySelector('.unread:not(.read)');
+  const bubble=()=>shell.innerText.includes('보냈어.');
+  async function advance(ms, stage) {
+    const step=steps.shift();
+    assert(step?.ms===ms,stage+': '+(step?.ms??'(대기 없음)')+'ms != '+ms+'ms');
+    step.resolve(); await flush();
+  }
+  return {shell,steps,playback,typing,read,bubble,advance};
+}
+try {
+  const a=harness(); await flush();
+  assert(!a.typing()&&!a.read()&&!a.bubble(),'무음 대기 중 입력 중과 답장은 없고 1은 유지해야 한다');
+  await a.advance(2500,'무음 지연');
+  assert(a.typing()&&a.read()&&!a.bubble(),'첫 입력 중이 뜰 때 1이 사라지고 실제 답장은 없어야 한다');
+  await a.advance(700,'첫 입력 시간');
+  assert(!a.typing()&&!a.bubble(),'망설임 간격에 입력 표시가 사라져야 한다');
+  await a.advance(400,'망설임 간격');
+  assert(a.typing()&&!a.bubble(),'두 번째 입력 표시 후 답장이 와야 한다');
+  await a.advance(700,'두 번째 입력 시간');
+  await a.playback;
+  assert(!a.typing()&&a.bubble()&&a.steps.length===0,'답장이 보이면 입력 표시와 남은 타이머가 없어야 한다');
+
+  const b=harness({hideTyping:true}); await flush();
+  assert(!b.typing()&&!b.read()&&!b.bubble(),'입력 숨김에서도 도착 전 읽음 변화 없음');
+  await b.advance(2500,'입력 숨김 시 유일한 도착 지연');
+  assert(!b.typing()&&b.read()&&b.bubble()&&b.steps.length===0,'입력 숨김이면 두 번의 입력이나 정지 없이 도착해야 한다');
+  await b.playback;
+  result.textContent='PASS';
+} catch(e) { result.textContent='FAIL: '+e.message; console.error(e); }
+</script></html>

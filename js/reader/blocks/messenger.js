@@ -1,11 +1,11 @@
 /**
  * 메신저(카톡형)
- * - 상대 메시지: "입력 중..." 표시 후 시간차로 도착
+ * - 상대 메시지: 작가가 정한 대기 시간 후 "입력 중..."이 보이고 문자가 도착
  * - 내 메시지: 옆에 노란 "1"(안 읽음). 상대가 입력을 시작하면 "1"이 사라짐(입력 표시가 없으면 도착 시).
  * - 화면을 탭하면 남은 메시지가 한 번에 나옴 (renderer의 빨리감기)
  * - typing: true → 말풍선이 톡 떠오르고 글자가 한 글자씩 써짐
  * - sfx: true → 글자가 써질 때 "토도독" 소리 (독자가 효과음을 끄면 조용)
- * - 메시지마다: delay(ms) = [느림]/[빠름], hesitate = [망설임] → "..."가 1.2초 떴다가 사라진 뒤 도착 (썼다 지웠다)
+ * - 메시지마다: delay(ms) = [느림]/[빠름], hesitate = [망설임] → 입력 표시, 0.4초 공백, 입력 표시, 도착 (썼다 지웠다)
  * - readAfter(ms): 내 메시지의 '1'이 그만큼 뒤에 사라짐 ("(3초 뒤 읽음)")
  * - withPrevious: 같은 묶음의 말풍선은 한 번에 도착. readAll 마커: 답장으로 1을 없애지 않고 이 지점에서 해제.
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
@@ -13,7 +13,7 @@
 import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
 import { messengerNotices } from './messenger-notices.js?v=kakao-room2';
 import { makeMessengerThreads } from "./messenger-threads.js";
-import { MESSENGER_LOOK } from '../../engine/story.js?v=kakao-room2';
+import { MESSENGER_LOOK } from '../../engine/story.js?v=kakao-typing1';
 
 import { formatKakaoDate } from '../../engine/kakao-date.js';
 
@@ -174,30 +174,33 @@ export async function drawMessenger(block, ctx) {
       continue;
     }
 
-    if (!sameBeat && msg.hesitate && !ctx.instant) {
-      const dots = el('div', { class: `m-row hesitate${mine ? ' mine' : ''}` },
-        el('span', { class: 'm-bubble', role: 'img', 'aria-label': '망설이는 중' }, el('span', { class: 'hesitate-dots', 'aria-hidden': 'true', text: '...' })));
-      list.append(dots);
-      ctx.scroll();
-      await ctx.wait(HESITATE_MS);
-      dots.remove();
-      await ctx.wait(400);
-    }
-
-    if (!ready && !sameBeat) {
-      if (msg.phoneArrival) {
+    if (!ready && !sameBeat && !ctx.skipping?.()) {
+      const canShowTyping = look.hideTyping !== true && (!mine || msg.hesitate === true || typeof msg.typingDuration === 'number');
+      if (msg.phoneArrival || !canShowTyping) {
         await ctx.wait(delay);
-        if (!ctx.skipping?.()) ctx.sound?.()?.phoneMessagePing?.();
-      } else if (mine || look.hideTyping === true) {
-        await ctx.wait(delay);
+        if (msg.phoneArrival && !ctx.skipping?.()) ctx.sound?.()?.phoneMessagePing?.();
       } else {
-        // Entering the typing state implies reading, but never preempt authored receipts.
-        if (!explicitRead) for (const n of list.querySelectorAll('.unread:not([data-keep-unread]):not([data-timed-read])')) n.remove();
-        const typing = el('div', { class: 'm-row typing' }, el('span', { class: 'm-bubble' }, '입력 중', el('span', { class: 'dots', 'aria-hidden': 'true' })));
-        list.append(typing);
-        ctx.scroll();
-        await ctx.wait(delay);
-        typing.remove();
+        const authoredDelay = typeof msg.delay === 'number';
+        if (authoredDelay && delay > 0) await ctx.wait(delay);
+        const duration = Number.isFinite(msg.typingDuration)
+          ? Math.max(100, Math.min(8000, msg.typingDuration))
+          : authoredDelay || msg.hesitate ? HESITATE_MS : delay;
+        const showTyping = async () => {
+          if (ctx.skipping?.()) return;
+          // The read receipt changes only when typing really becomes visible.
+          if (!mine && !explicitRead) for (const n of list.querySelectorAll('.unread:not([data-keep-unread]):not([data-timed-read])')) n.remove();
+          const typing = el('div', { class: `m-row typing${mine ? ' mine' : ''}` },
+            el('span', { class: 'm-bubble' }, '입력 중', el('span', { class: 'dots', 'aria-hidden': 'true' })));
+          list.append(typing);
+          ctx.scroll();
+          try { await ctx.wait(duration); }
+          finally { typing.remove(); }
+        };
+        await showTyping();
+        if (msg.hesitate && !ctx.skipping?.()) {
+          await ctx.wait(400);
+          await showTyping();
+        }
       }
     }
 

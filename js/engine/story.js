@@ -653,7 +653,15 @@ export function prepareStory(raw) {
         for (const key of ['typing', 'sfx']) if (b[key] !== true) delete b[key];
         if (b.type === 'messenger') { normalizeMessengerLook(b); normalizeMessengerExtensions(b); }
         if (b.type === 'messenger' && Array.isArray(b.messages)) { // 말풍선 대기 시간 [N초 뒤] = 0.1~60초
-          for (const m of b.messages) if (m && m.delay !== undefined) m.delay = clampInt(m.delay, 100, 60000, 1000);
+          for (const m of b.messages) {
+            if (!m || typeof m !== 'object') continue;
+            if (m.delay !== undefined) m.delay = clampInt(m.delay, 100, 60000, 1000);
+            if (m.typingDuration !== undefined) {
+              const v = m.typingDuration;
+              if (typeof m.text !== 'string' || typeof v !== 'number' || !Number.isFinite(v)) delete m.typingDuration;
+              else m.typingDuration = clampInt(v, 100, 8000, 1200);
+            }
+          }
         }
         if (b.sfx) story.meta.hasSound = true; // 효과음이 있으면 시작 전에 '소리 안내'
       }
