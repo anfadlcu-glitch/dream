@@ -688,29 +688,31 @@ body.write-page #app { max-width: none; padding: 0; }
 .art-walkie-case i { display:block; padding:2px 1px; border-radius:2px; background:var(--color-walkie-card-lcd); color:var(--color-walkie-card-ink); font:700 5px/1 ui-monospace,monospace; }
 .art-walkie-case b { display:block; height:10px; border-radius:2px; background:repeating-linear-gradient(0deg,var(--color-walkie-shell-dark14) 0 2px,var(--color-walkie-rubber-light6) 2px 3px); }
 
-/* App block editing: the real reader card stays visible while author fields change. */
-.commerce-editor, .commerce-fields, .commerce-rows, .commerce-row { display: grid; min-width: 0; gap: 9px; }
-.commerce-preview-wrap {
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-}
-.commerce-preview { max-height: min(25dvh, 320px); overflow: auto; margin-top: 5px; }
-.commerce-preview :is(.b-market, .b-delivery) { width: 100%; max-width: none; margin: 0; }
-.commerce-row { border: 1px solid var(--color-border); border-radius: 10px; padding: 9px; }
-.commerce-grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.commerce-grid .field { min-width: 0; }
-.commerce-fields { max-height: 35dvh; overflow-y: auto; padding-right: 4px; scroll-padding-block: 8px; }
-.commerce-row-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.commerce-row-top strong { margin-right: auto; }
-.commerce-row-top .btn { padding: 4px 8px; min-height: 32px; white-space: nowrap; }
-.commerce-row-heading { margin-top: 5px; }
-@media (min-width: 660px) {
-  .commerce-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .commerce-fields { max-height: 50dvh; }
-  .commerce-preview { max-height: min(47vh, 460px); }
-}
+/* 배달·중고거래 보며 고치기: 독자 화면 모양 그대로, 글자를 눌러 고쳐요 */
+.cmv { display: grid; min-width: 0; gap: 10px; }
+.cmv-top { display: flex; align-items: center; gap: 10px; }
+.cmv-hint { flex: 1; margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-text-muted); }
+.cmv-play { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--color-pbv-accent); color: var(--color-pbv-card); font-size: 13px; font-weight: 700; }
+.cmv-stage { min-width: 0; }
+.cmv-stage :is(.b-market, .b-delivery) { width: 100%; max-width: none; margin: 0; }
+.cmv .chv-ed { overflow-wrap: anywhere; }
+.cmv .chv-ed:not(.sc-bubble, .sc-photo-cap) { display: inline-block; min-height: 1.4em; vertical-align: bottom; }
+.cmv .cmv-num { min-width: 1.2em; text-align: center; }
+.cmv .sc-bubble { min-width: 4em; min-height: 1.5em; }
+.cmv .dv-top .dv-app, .cmv .mk-info > .cmv-status { align-self: flex-start; }
+.cmv .mk-head { flex-wrap: wrap; }
+.cmv .dv-line > span:first-child { min-width: 0; }
+.cmv-opt:has(.chv-ed:empty) { opacity: .6; }
+.cmv-sum { flex: none; padding: 0; border: 0; border-bottom: 1px dashed var(--color-kvv-edit); background: none; color: inherit; }
+.cmv-status { padding: 0; border: 0; background: none; }
+.cmv-note { display: block; margin-top: 4px; font-size: 11px; color: var(--color-app-muted); }
+.cmv-row { display: grid; gap: 6px; min-width: 0; padding: 3px 0; }
+.cmv-mini { display: none; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border-radius: 9px; background: var(--color-app-soft); color: var(--color-app-text); font-size: 12px; }
+.cmv-row.is-on .cmv-mini { display: flex; }
+.cmv .cmv-mini .chv-chip { min-height: 34px; }
+.cmv-unit { margin-right: 4px; }
+.cmv-adds { display: flex; gap: 6px; margin: 4px 0; }
+.cmv-add { flex: 1; min-height: 38px; border: 1px dashed var(--color-app-line); border-radius: 10px; background: transparent; color: var(--color-app-muted); font-size: 12.5px; font-weight: 700; }
 
 /* Structured and text drafts share the same authoring surfaces and spacing. */
 .w-saved-pane .w-title-field > input {

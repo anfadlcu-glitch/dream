@@ -41,7 +41,7 @@ test('배달 메뉴 추가·삭제, 수량·가격 수정은 기존 라이더 �
   assert.equal(writeCommerceSource(m),null);
 });
 
-test('보며 고치기의 입력·추가·새로고침 결과가 실제 독자 카드에 즉시 나타난다', async () => {
+test('독자 화면 모양에서 글자를 바로 고치면 원고와 독자 화면에 그대로 나와요', async () => {
   class Element {
     constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.handlers = {};
       this.style = { setProperty() {} }; this.scrollTop = 0; this.ownText = ''; }
@@ -55,38 +55,42 @@ test('보며 고치기의 입력·추가·새로고침 결과가 실제 독자 �
     descendants() { return this.children.flatMap(c => [c,...c.descendants()]); }
     querySelector(tag) { return this.descendants().find(n => n.tag === tag); }
     focus() {}
+    querySelectorAll() { return []; }
   }
   const original = { Node:globalThis.Node, document:globalThis.document };
   globalThis.Node = Element;
   globalThis.document = { createElement:tag=>new Element(tag), createElementNS:(_,tag)=>new Element(tag),
     createTextNode:text=>Object.assign(new Element('#text'),{ ownText:text }) };
   try {
-    const field = (root,label) => root.descendants().find(n=>n.tag==='label' && n.children[0].textContent===label).querySelector('input');
-    const input = (node,v) => { node.value=v; node.handlers.input(); };
+    const all = (root, label) => root.descendants().filter(n=>n.attrs['aria-label']===label && n.attrs.role==='textbox');
+    const type = (node,v) => { node.textContent=v; node.handlers.input(); };
     const click = (root, label) => root.descendants().find(n=>n.tag==='button' && n.textContent===label).handlers.click();
     const market = commerceVisualFields('[중고거래: 장터]\n  물건: 화분 | 10,000원 | 앞동\n  @은우: 안녕하세요');
-    input(field(market.node,'물건 이름'),'바질 화분');
+    assert.ok(!market.node.descendants().some(n=>n.tag==='input'), '아래에 따로 입력칸이 없어요');
+    type(all(market.node,'물건 이름')[0],'바질 | 화분');
+    type(all(market.node,'상대 이름')[0],'하:루');
     click(market.node,'+ 내 말');
-    const messages = market.node.descendants().filter(n=>n.tag==='label' && n.children[0].textContent==='메시지');
-    input(messages.at(-1).querySelector('input'),'제가 살게요');
-    await Promise.resolve();
-    await Promise.resolve();
-    assert.ok(market.node.descendants().find(n=>n.className==='mk-info').textContent.includes('바질 화분'));
+    type(all(market.node,'메시지').at(-1),'제가 살게요');
+    click(market.node,'판매중 ▾');
+    type(all(market.node,'비우면 안 보여요')[0],'토요일');
+    assert.equal(market.value(),'[중고거래: 장터]\n  물건: 바질 ｜ 화분 | 10,000원 | 앞동\n  @하루: 안녕하세요\n  @나: 제가 살게요\n  상태: 예약중\n  약속: 토요일');
+    click(market.node,'▶ 독자 화면');
+    await Promise.resolve(); await Promise.resolve();
     assert.ok(market.node.descendants().find(n=>n.className==='sc-list').textContent.includes('제가 살게요'));
-    assert.match(market.value(), /@나: 제가 살게요/);
 
     const delivery = commerceVisualFields('[배달: 마트]\n  가게: 꽃집\n  메뉴: 사과 | 2 | 1200\n  라이더: 노크했어요');
-    input(field(delivery.node,'가게 이름'),'과일가게');
+    type(all(delivery.node,'가게 이름')[0],'과일가게');
     click(delivery.node,'+ 메뉴 추가');
-    const menu = delivery.node.descendants().filter(n=>n.tag==='label' && n.children[0].textContent==='메뉴 이름');
-    input(menu.at(-1).querySelector('input'),'배');
-    const price = delivery.node.descendants().filter(n=>n.tag==='label' && n.children[0].textContent==='단가 (원)');
-    input(price.at(-1).querySelector('input'),'1500');
-    const order = delivery.node.descendants().find(n=>n.className==='dv-order');
-    assert.match(order.textContent,/과일가게.*배 × 1.*3,900/);
-    click(delivery.node,'새로고침'); click(delivery.node,'새로고침'); click(delivery.node,'새로고침');
-    assert.equal(delivery.node.descendants().find(n=>n.className==='dv-rider').hidden,false);
+    type(all(delivery.node,'메뉴 이름').at(-1),'배');
+    type(all(delivery.node,'한 개 값').at(-1),'1,500원');
+    type(all(delivery.node,'개수').at(-1),'0');
+    assert.match(delivery.node.descendants().find(n=>n.className==='dv-order').textContent,/3,900원$/);
     assert.match(delivery.value(), /메뉴: 배 \| 1 \| 1500/);
-    await Promise.resolve();
+    click(delivery.node,'▶ 독자 화면');
+    for (let i=0;i<3;i++) delivery.node.descendants().find(n=>n.className==='bd-refresh').handlers.click();
+    assert.equal(delivery.node.descendants().find(n=>n.className==='dv-rider').hidden,false);
+    click(delivery.node,'✎ 고치기');
+    type(all(delivery.node,'비우면 안 보여요')[1],'');
+    assert.doesNotMatch(delivery.value(), /라이더/);
   } finally { Object.assign(globalThis,original); }
 });
