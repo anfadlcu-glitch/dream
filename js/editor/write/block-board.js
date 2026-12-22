@@ -1,5 +1,5 @@
 import { writeBoxSource } from '../../engine/narration-box.js?v=1';
-import { parseStory } from '../parser.js?v=da3';
+import { parseStory } from '../parser.js?v=fxs2';
 
 export const BOARD_NAMES = {
   narration: '지문', dialogue: '대사', messenger: '채팅창', choice: '선택지 분기',
@@ -9,7 +9,7 @@ export const BOARD_NAMES = {
   postit: '포스트잇', poster: '안내문', paperboard: '3D 종이', passport: '여권 도장', document_sheet: '서류', twitter_x: 'X 타임라인', note: '편지 · 쪽지', redact: '검열 문서',
   blackout: '암전', phone: '폰 화면 훔쳐보기', clock: '폰 시계', image: '사진',
   tapscore: '상단 전자점수판', flashlight: '손전등', scoreboard: '점수판', ending: '엔딩', break: '전환',
-  music: '음악', sound: '효과음', ambient: '배경음', cut: '화면 전환',
+  music: '음악', sound: '효과음', ambient: '배경음', cut: '화면 전환', effect: '화면 효과',
 };
 const lockType = new Set(['goto', 'memory', 'pause', 'rename', 'mood', 'timer', 'ending', 'call', 'callend', 'silence', 'matchclock', 'tapscore']);
 const modifier = /^\[(?:느림|빠름|망설임|\s*\d+(?:\.\d+)?\s*초(?:\s*(?:뒤|후))?\s*)\]$/;

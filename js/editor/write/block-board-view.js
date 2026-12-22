@@ -1,7 +1,7 @@
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
-import { visualBlockTitle } from './visual-blocks.js?v=chv4';
+import { visualBlockTitle } from './visual-blocks.js?v=fxs2';
 
 function tool(label, icon, run, disabled) {
   return el('button', {
@@ -52,7 +52,7 @@ export function drawBoard(container, units, story, callbacks, selected) {
     }, prose ? [
       el('span', { text: u.block.text }),
       u.block.fx || u.block.screenFx || u.block.sfx ? el('span', { class: 'wb-caption',
-        text: [u.raw.match(/^\s*\[([^\]]+)\]/)?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
+        text: [visual ? '보며 고치기' : null, u.raw.match(/^\s*\[([^\]]+)\]/)?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
     ] : [
       el('strong', { text: u.label }),
       el('span', { text: [visual ? '보며 고치기' : null, String(boardSummary(u, story)).replace(/\s+/g, ' ').trim() || '내용을 써 주세요'].filter(Boolean).join(' · ') }),

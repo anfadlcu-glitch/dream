@@ -1,5 +1,5 @@
 // Shared Three.js walkie-talkie skin. Interaction and captions stay in the DOM.
-import { warmGl } from './runtime.js?v=gl12';
+import { warmGl } from './runtime.js?v=fxs2';
 
 const W = 248, H = 396;
 const target = [0, 2.68, .02];

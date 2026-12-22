@@ -2,7 +2,7 @@
 // 처음 뜰 때는 화면 전체 연출(장면), 지나간 뒤에는 글 사이에 작은 기록 카드로 남아요.
 // 버튼이 있으면 독자가 눌러야 넘어가요 (진짜 선택지와 같은 기록·효과).
 import { el } from '../dom.js';
-import { visibleOptions } from '../../engine/player.js?v=da3';
+import { visibleOptions } from '../../engine/player.js?v=fxs2';
 import { questGoalParts } from '../../engine/quest-notice.js?v=da2';
 
 const WORDS = {

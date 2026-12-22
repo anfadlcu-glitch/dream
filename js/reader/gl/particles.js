@@ -163,12 +163,12 @@ void main(){
   gl_FragColor = vec4(col * a, a);
 }`;
 
-/** look: { glyph, amount, color, ms, size, loop } — 작가가 정한 모양·양·색, 날리는 시간, 크기 배율, 계속 날리기 */
+/** look: { glyph, amount, color, ms, size, loop } — 작가가 정한 모양·양·색, 날리는 시간, 크기 배율, 계속 날리기(full: 옅게 하지 않고 그대로) */
 export const particlesFx = (kind, look = {}) => (THREE, tools) => {
   const glyph = look.glyph ? GLYPH : null;
   const code = glyph ?? KINDS[kind];
   const base = COUNTS[kind] ?? 60;
-  const count = Math.max(4, Math.round(base * (look.amount ?? 1) * (look.loop ? 0.6 : 1)));
+  const count = Math.max(4, Math.round(base * (look.amount ?? 1) * (look.loop && !look.full ? 0.6 : 1)));
   const plane = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = plane.index;
@@ -213,7 +213,7 @@ export const particlesFx = (kind, look = {}) => (THREE, tools) => {
     update(t, dt, w, h, k) {
       uniforms.uT.value = t; uniforms.uK.value = k; uniforms.uRes.value.set(w, h);
       // 계속 날릴 때는 처음 2초 동안 천천히 나타나고, 글을 가리지 않게 조금 옅게
-      if (look.loop) uniforms.uFade.value = Math.min(1, t / 2) * 0.8;
+      if (look.loop && !look.full) uniforms.uFade.value = Math.min(1, t / 2) * 0.8;
     },
     dispose() { plane.dispose(); },
   };

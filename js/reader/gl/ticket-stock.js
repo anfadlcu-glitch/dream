@@ -1,6 +1,6 @@
 // A single, static Three.js paper finish under the real DOM print.
 // No camera, interaction, animation loop, or image of the reference is used.
-import { bakeGl, warmGl } from './runtime.js?v=gl12';
+import { bakeGl, warmGl } from './runtime.js?v=fxs2';
 const cache = new Map();
 
 const paper = `

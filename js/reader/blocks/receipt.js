@@ -5,11 +5,11 @@
  * 티켓은 두 색 종이가 내려앉고 오른쪽의 좁은 인쇄 여백만 떨어져요.
  */
 import { ticketNode } from './ticket.js?v=2';
-import { mountTicketStock } from '../gl/ticket-stock.js?v=1';
+import { mountTicketStock } from '../gl/ticket-stock.js?v=fxs2';
 import { el } from '../dom.js';
-import { RECEIPT_STYLES } from '../../engine/story.js?v=da3';
-import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=p3i';
-import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, paperBack, greyLike } from '../gl/paper3d-c.js?v=ticket2';
+import { RECEIPT_STYLES } from '../../engine/story.js?v=fxs2';
+import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=fxs2';
+import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, paperBack, greyLike } from '../gl/paper3d-c.js?v=fxs2';
 
 function receipt3d(box, ctx) {
   const w = box.offsetWidth, h = box.offsetHeight;

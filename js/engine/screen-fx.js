@@ -34,15 +34,15 @@ export const SCREEN_FX = Object.freeze([
   { id: 'spotlight', words: ['스포트라이트', '조명'], desc: '가운데만 밝고 주변이 어두워요', kind: 'layer', color: true, ms: 2600 },
   { id: 'flicker', words: ['깜빡임', '전등깜빡임'], desc: '불이 꺼졌다 켜졌다 해요', kind: 'layer', color: true, ms: 1600 },
   { id: 'ink', words: ['먹물', '어둠번짐'], desc: '가운데서 어둠이 번져요', kind: 'layer', color: true, ms: 2400 },
-  { id: 'static', words: ['노이즈', '지지직'], desc: 'TV처럼 지지직거려요', kind: 'layer' },
+  { id: 'static', words: ['노이즈', '지지직'], desc: 'TV처럼 지지직거려요', kind: 'layer', ms: 1200 },
   { id: 'siren', words: ['사이렌'], desc: '빨강·파랑이 깜빡여요', kind: 'layer' },
-  { id: 'crack', words: ['유리깨짐', '금감'], desc: '화면에 금이 가요', kind: 'layer' },
+  { id: 'crack', words: ['유리깨짐', '금감'], desc: '화면에 금이 가요', kind: 'layer', ms: 2200 },
   { id: 'meteor', words: ['운석', '운석낙하'], desc: '운석이 떨어져 글에 구멍을 뚫어요 (그 글이 끝날 때까지 남아요)', kind: 'layer', scale: true },
-  { id: 'zoom', words: ['쿵', '확대'], desc: '화면이 쿵 다가와요', kind: 'stage' },
-  { id: 'dizzy', words: ['어지러움'], desc: '흐려지고 기울어요', kind: 'stage' },
-  { id: 'quake', words: ['지진'], desc: '크게 흔들려요', kind: 'stage' },
-  { id: 'ripple', words: ['물결', '일렁임'], desc: '화면이 일렁여요', kind: 'stage' },
-  { id: 'rewind', words: ['되감기'], desc: '시간을 되돌리듯', kind: 'stage' },
+  { id: 'zoom', words: ['쿵', '확대'], desc: '화면이 쿵 다가와요', kind: 'stage', ms: 600 },
+  { id: 'dizzy', words: ['어지러움'], desc: '흐려지고 기울어요', kind: 'stage', ms: 1600 },
+  { id: 'quake', words: ['지진'], desc: '크게 흔들려요', kind: 'stage', ms: 1200 },
+  { id: 'ripple', words: ['물결', '일렁임'], desc: '화면이 일렁여요', kind: 'stage', ms: 1800 },
+  { id: 'rewind', words: ['되감기'], desc: '시간을 되돌리듯', kind: 'stage', ms: 1400 },
   { id: 'vibrate', words: ['진동'], desc: '휴대폰이 부르르 떨려요 (글 없이 혼자 써요)', kind: 'buzz' },
 ]);
 
@@ -52,10 +52,13 @@ const byId = new Map(SCREEN_FX.map((fx) => [fx.id, fx]));
 export const readScreenFx = (name) => byWord.get(squash(name)) ?? null;
 export const screenFx = (id) => byId.get(id) ?? null;
 
+/** 세기의 최댓값: 흔들림·일그러짐은 두 배까지, 덮개·입자는 원래 진하기(100%)까지. 0이면 세기가 없는 효과 */
+export const fxStrengthMax = (fx) => (!fx || fx.kind === 'buzz' || fx.id === 'meteor' ? 0 : fx.kind === 'stage' || fx.id === 'static' ? 2 : 1);
+
 /** 이 효과가 받는 옵션 */
 export function screenFxOptions(fx) {
   if (!fx) return [];
-  return /** @type {Array<'color'|'ms'|'glyph'|'amount'|'scale'>} */ ([
-    ...(fx.color ? ['color'] : []), ...(fx.ms ? ['ms'] : []), ...(fx.kind === 'particle' ? ['glyph', 'amount', 'scale'] : fx.scale ? ['scale'] : []),
+  return /** @type {Array<'color'|'ms'|'glyph'|'amount'|'scale'|'strength'>} */ ([
+    ...(fxStrengthMax(fx) ? ['strength'] : []), ...(fx.color ? ['color'] : []), ...(fx.ms ? ['ms'] : []), ...(fx.kind === 'particle' ? ['glyph', 'amount', 'scale'] : fx.scale ? ['scale'] : []),
   ]);
 }

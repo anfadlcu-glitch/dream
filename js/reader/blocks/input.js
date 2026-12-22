@@ -6,10 +6,10 @@
  * 엔진에서는 선택지처럼: 0번 = 맞힘, 1번 = 틀림
  */
 import { el } from '../dom.js';
-import { isCorrectAnswer, timerIndex } from '../../engine/player.js?v=da3';
-import { mountTimer } from '../timer.js?v=da3';
-import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
-import { dialLock } from '../gl/props3d.js?v=p3i';
+import { isCorrectAnswer, timerIndex } from '../../engine/player.js?v=fxs2';
+import { mountTimer } from '../timer.js?v=fxs2';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=fxs2';
+import { dialLock } from '../gl/props3d.js?v=fxs2';
 
 export function drawInput(block, ctx) {
   if (block.style === 'lock') return drawLock(block, ctx);

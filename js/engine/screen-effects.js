@@ -15,4 +15,6 @@ const compact = (value) => String(value ?? '').normalize('NFKC').replace(/\s+/g,
 const byLabel = new Map(CINEMATIC_EFFECTS.map((effect) => [compact(effect.label), effect]));
 export const cinematicEffect = (id) => byId.get(id);
 export const readCinematicEffect = (label) => byLabel.get(compact(label)) ?? byId.get(compact(label));
+/** [화면: …] 효과가 받는 옵션 (CCTV는 색이 없음) */
+export const cinematicOptions = (effect) => (!effect ? [] : effect.id === 'cctv-skip' ? ['ms', 'strength'] : ['color', 'ms', 'strength']);
 export const CINEMATIC_BLOCKS = Object.freeze(['narration', 'photo', 'imageScene', 'cctv']);

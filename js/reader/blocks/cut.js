@@ -3,8 +3,8 @@ import { el } from '../dom.js';
 import { cutCardParts, cutCardRecord } from './cinema-cuts.js?v=da3';
 
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da3';
-import { playGl } from '../gl/runtime.js?v=gl12';
-import { GL_CUTS, GL_MS, GL_CUT_SNAP, snapPage } from '../gl/fx.js?v=meteor1';
+import { playGl } from '../gl/runtime.js?v=fxs2';
+import { GL_CUTS, GL_MS, GL_CUT_SNAP, snapPage } from '../gl/fx.js?v=fxs2';
 
 const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();

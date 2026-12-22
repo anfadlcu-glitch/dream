@@ -120,8 +120,8 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
 import { extractBoxPrefix, readBoxSpec } from '../engine/narration-box.js';
-import { parseBlackoutHold } from '../engine/blackout.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js';
+import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
 import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
@@ -144,24 +144,24 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=kakao-room1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=fxs2';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
 import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { readCinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
+import { readCinematicEffect, cinematicOptions, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneModeEffect } from '../engine/scene-mode.js';
-import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js';
+import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { readScreenFx, screenFxOptions } from '../engine/screen-fx.js?v=meteor1';
+import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
 import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=da3';
+import { hashAnswer } from '../engine/player.js?v=fxs2';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1117,9 +1117,10 @@ export function parseStory(source, options = {}) {
         return;
       }
       // [화면: 문틈 빛 | 노랑 | 3초] → 색과 길이 (CCTV는 길이만)
-      const { options, bad } = readFxOptions(optionParts, effect.id === 'cctv-skip' ? ['ms'] : ['color', 'ms']);
+      const { options, bad } = readFxOptions(optionParts, cinematicOptions(effect));
       if (bad.length) warn(line, `화면 효과 옵션 "${bad.join(', ')}"을 못 알아봤어요. 색(노랑·#ffcc00)이나 시간(2초)을 써 주세요.`);
-      const look = { ...(options.color ? { screenColor: options.color } : {}), ...(options.ms ? { screenMs: options.ms } : {}) };
+      const look = { ...(options.color ? { screenColor: options.color } : {}), ...(options.ms ? { screenMs: options.ms } : {}),
+        ...(options.strength ? { screenStrength: Math.min(1, options.strength) } : {}) };
       if (!cinema[2]) {
         push({ type: 'effect', effect: effect.id, ...look }, cond);
         return;
@@ -1150,6 +1151,7 @@ export function parseStory(source, options = {}) {
         ...(options.color ? { screenColor: options.color } : {}), ...(options.ms ? { screenMs: options.ms } : {}),
         ...(options.glyph ? { screenGlyph: options.glyph } : {}), ...(options.amount ? { screenAmount: options.amount } : {}),
         ...(options.scale ? { screenScale: options.scale } : {}),
+        ...(options.strength ? { screenStrength: Math.min(fxStrengthMax(fx), options.strength) } : {}),
       };
       const start = scene.blocks.length;
       if (screenTag[2] && fx.kind !== 'buzz') {
@@ -1161,7 +1163,9 @@ export function parseStory(source, options = {}) {
           return;
         }
       }
-      scene.blocks.splice(start, 0, { type: 'effect', effect: fx.id, ...look, ...(cond ? { if: cond } : {}) });
+      // 문장 없이 효과만 있는 줄은 보드에서도 한 블록이에요 (골라서 고치고 옮길 수 있게 줄 번호를 남겨요)
+      if (!screenTag[2]) push({ type: 'effect', effect: fx.id, ...look }, cond);
+      else scene.blocks.splice(start, 0, { type: 'effect', effect: fx.id, ...look, ...(cond ? { if: cond } : {}) });
       if (screenTag[2] && fx.kind === 'buzz') handle(screenTag[2], line, cond);
       narr = chat = null;
       return;

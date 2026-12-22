@@ -1,4 +1,4 @@
-import { fxColor, fxColorName } from './effect-options.js';
+import { fxColor, fxColorName } from './effect-options.js?v=fxs2';
 
 export const BLACKOUT_MAX_SECONDS = 10;
 export const BLACKOUT_DEFAULT_HOLD_MS = 420;

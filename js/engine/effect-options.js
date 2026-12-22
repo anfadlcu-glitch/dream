@@ -26,11 +26,20 @@ export const FX_AMOUNTS = Object.freeze({ 조금: 0.5, 보통: 1, 많이: 1.7, '
 const AMOUNT_ALIASES = { 적게: '조금', 살짝: '조금', 잔뜩: '아주 많이', 엄청: '아주 많이', 펑펑: '아주 많이' };
 export function readFxAmount(text) {
   const raw = squash(String(text ?? '').replace(/^\s*(?:양|개수)\s*[:：]\s*/, ''));
+  if (percent(raw) !== null) return fxAmount(percent(raw));
   const word = Object.keys(FX_AMOUNTS).find((k) => squash(k) === raw) ?? AMOUNT_ALIASES[raw];
   return word ? FX_AMOUNTS[word] : null;
 }
 export function fxAmount(value) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(0.3, Math.min(3, Math.round(value * 10) / 10)) : null;
+}
+/** 세기·진하기: 1 = 기본 (0.2~2배) */
+export function fxStrength(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0.2, Math.min(2, Math.round(value * 20) / 20)) : null;
+}
+export function readFxStrength(text) {
+  const n = percent(squash(text));
+  return n === null ? null : fxStrength(n);
 }
 const amountName = (n) => Object.keys(FX_AMOUNTS).find((k) => FX_AMOUNTS[k] === n) ?? null;
 
@@ -42,6 +51,12 @@ export const FX_SCALES = Object.freeze({ 작게: 0.6, 보통: 1, 크게: 1.5, '�
 const scaleName = (n) => Object.keys(FX_SCALES).find((k) => FX_SCALES[k] === n) ?? null;
 
 const squash = (value) => String(value ?? '').normalize('NFKC').replace(/\s+/g, '');
+/** '130%' → 1.3 (퍼센트가 아니면 null) */
+function percent(raw) {
+  const m = String(raw).match(/^(\d{1,3})%$/);
+  return m ? Number(m[1]) / 100 : null;
+}
+const percentText = (n) => `${Math.round(n * 100)}%`;
 
 /** 색 이름·#hex → '#rrggbb' (못 알아보면 null) */
 export function readFxColor(text) {
@@ -89,6 +104,7 @@ export function fxSize(value) {
 /** '크게' '아주 크게' → 입자 크기 배율 */
 export function readFxScale(text) {
   const raw = squash(String(text ?? '').replace(/^\s*크기\s*[:：]\s*/, ''));
+  if (percent(raw) !== null) return fxScale(percent(raw));
   const word = Object.keys(FX_SCALES).find((k) => squash(k) === raw);
   return word ? FX_SCALES[word] : null;
 }
@@ -107,19 +123,20 @@ export const fxGlyph = (value) => typeof value === 'string' ? readFxGlyph(value)
 const KEYS = {
   color: /^(?:색|색깔|빛|빛색|빛깔)$/, ms: /^(?:시간|길이|유지|유지시간)$/, size: /^(?:크기|원|원크기)$/,
   glyph: /^(?:공|모양|이모지|아이콘)$/, dark: /^(?:어둠|어둠색|배경|배경색)$/, amount: /^(?:양|개수)$/, scale: /^(?:크기)$/,
+  strength: /^(?:세기|강도|진하기|밝기)$/,
 };
 
 /**
  * '|'로 나눈 조각들 → 옵션. allowed: 받을 옵션 이름 목록
  * @param {string[]} parts
- * @param {Array<'color'|'ms'|'size'|'glyph'|'dark'|'amount'|'scale'>} allowed
- * @returns {{ options: { color?: string, ms?: number, size?: number, glyph?: string, dark?: string, amount?: number, scale?: number }, bad: string[] }}
+ * @param {Array<'color'|'ms'|'size'|'glyph'|'dark'|'amount'|'scale'|'strength'>} allowed
+ * @returns {{ options: { color?: string, ms?: number, size?: number, glyph?: string, dark?: string, amount?: number, scale?: number, strength?: number }, bad: string[] }}
  */
 export function readFxOptions(parts, allowed) {
   /** @type {any} */
   const options = {};
   const bad = [];
-  const read = { color: readFxColor, dark: readFxColor, ms: readFxMs, size: readFxSize, glyph: readFxGlyph, amount: readFxAmount, scale: readFxScale };
+  const read = { color: readFxColor, dark: readFxColor, ms: readFxMs, size: readFxSize, glyph: readFxGlyph, amount: readFxAmount, scale: readFxScale, strength: readFxStrength };
   for (const part of parts.map((p) => String(p ?? '').trim()).filter(Boolean)) {
     const keyed = part.match(/^([^:：]+?)\s*[:：]\s*(.+)$/);
     // '크기'는 손전등(px)과 입자(배율)가 같이 써요: 이 효과가 받는 쪽을 먼저
@@ -138,12 +155,13 @@ export function readFxOptions(parts, allowed) {
   return { options, bad };
 }
 
-/** 원고에 다시 쓸 옵션 꼬리: ' | 노랑 | 2초' */
-export function fxOptionsTail({ color = null, ms = null, glyph = null, amount = null, scale = null } = {}) {
+/** 원고에 다시 쓸 옵션 꼬리: ' | 노랑 | 2초' (이름이 없는 양·크기는 '양: 130%') */
+export function fxOptionsTail({ color = null, ms = null, glyph = null, amount = null, scale = null, strength = null } = {}) {
   const parts = [];
   if (glyph) parts.push(glyph);
-  if (amount && amount !== 1 && amountName(amount)) parts.push(amountName(amount));
-  if (scale && scale !== 1 && scaleName(scale)) parts.push(scaleName(scale));
+  if (amount && amount !== 1) parts.push(amountName(amount) ?? `양: ${percentText(amount)}`);
+  if (scale && scale !== 1) parts.push(scaleName(scale) ?? `크기: ${percentText(scale)}`);
+  if (strength && strength !== 1) parts.push(`세기: ${percentText(strength)}`);
   if (fxColor(color)) parts.push(fxColorName(color));
   if (fxMs(ms) !== null) parts.push(`${ms / 1000}초`);
   return parts.map((p) => ` | ${p}`).join('');

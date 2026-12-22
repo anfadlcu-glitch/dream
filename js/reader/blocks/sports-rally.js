@@ -1,7 +1,7 @@
 // Timing (formerly '리시브') and cheering blocks. The ball can be any emoji the writer picks.
 // Volleyball timing/cheering blocks. Replayed results are static and never restart effects.
 import { el } from '../dom.js';
-import { fxGlyph } from '../../engine/effect-options.js';
+import { fxGlyph } from '../../engine/effect-options.js?v=fxs2';
 
 const GRADING_EPSILON = 1e-9;
 const APPROACH_RATE = 1.5;

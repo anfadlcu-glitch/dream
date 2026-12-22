@@ -105,11 +105,11 @@ test('three.js는 WebGL2가 있어야 쓴다 (없으면 CSS 연출)', () => {
 
 test('편집기 미리보기 칸에서도 three.js 연출을 그 칸 안에만 그린다', () => {
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-  assert.match(read('js/reader/gl/runtime.js'), /export function playGl\(make, ms, box = null\)/);
+  assert.match(read('js/reader/gl/runtime.js'), /export function playGl\(make, ms, box = null, strength = 1\)/);
   assert.match(read('js/reader/gl/runtime.js'), /setScissorTest\(true\)/);
-  assert.match(read('js/reader/cinematic.js'), /playGl\(GL_SCREEN\[effect\.id\]\(\{ color \}\), glMs, scroller\)/);
+  assert.match(read('js/reader/cinematic.js'), /playGl\(GL_SCREEN\[effect\.id\]\(\{ color \}\), glMs, scroller, strength\)/);
   assert.match(read('js/reader/blocks/cut.js'), /playGl\(GL_CUTS\[style\]\(\), glMs, scroller\)/);
-  assert.match(read('js/reader/blocks/effect.js'), /ms, glBox\)/);
+  assert.match(read('js/reader/blocks/effect.js'), /ms, glBox, Math\.min\(1, strength\)\)/);
   assert.doesNotMatch(read('js/reader/renderer.js'), /if \(!scroller && !settings\.reduceMotion && !glWarm/);
 });
 
@@ -150,7 +150,7 @@ test('화면 효과 1묶음: 먹물은 덮개로, 물결·노이즈·되감기�
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   const effect = read('js/reader/blocks/effect.js');
   assert.match(effect, /const snap = snapPage\(ctx\.stage, glBox\);/);
-  assert.match(effect, /const gl = snap \? playGl\(GL_WARP\[block\.effect\]\(snap\), ms, snap\.box\) : null;/);
+  assert.match(effect, /const gl = snap \? playGl\(GL_WARP\[block\.effect\]\(snap, \{ strength \}\), ms, snap\.box\) : null;/);
   assert.ok(effect.indexOf('GL_WARP[block.effect]') < effect.indexOf('if (STAGE[block.effect])'), 'three.js가 안 되면 아래 CSS로 이어져요');
   const src = read('js/reader/gl/effects4.js');
   assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, '색은 토큰에서만');

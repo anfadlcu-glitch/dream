@@ -1,4 +1,4 @@
-import { walkieSkin } from '../gl/walkie-skin.js?v=1';
+import { walkieSkin } from '../gl/walkie-skin.js?v=fxs2';
 import { el } from '../dom.js';
 import { WALKIE_CHANNELS, WALKIE_HOLD, walkieChannel, walkieFragment } from '../../engine/walkie.js';
 

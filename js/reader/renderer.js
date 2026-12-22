@@ -15,29 +15,29 @@ import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=kakao-typing1';
-import { ITEM_LABELS } from './blocks/item.js?v=da3';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=da3';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=fxs2';
+import { ITEM_LABELS } from './blocks/item.js?v=fxs2';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=fxs2';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=kakao-typing1';
+import { DRAWERS } from './blocks/index.js?v=fxs2';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
-import { stopYouTubeMusic } from './blocks/music.js?v=fate1';
-import { closeCallCard } from './blocks/call.js?v=da3';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=da3';
+import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
+import { closeCallCard } from './blocks/call.js?v=fxs2';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=fxs2';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=da3';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=kakao-typing1';
-import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=gl1';
+import { knockBeats } from './blocks/narration.js?v=fxs2';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=fxs2';
+import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
-import { drawCinematic, clearCinematic } from './cinematic.js?v=meteor1';
-import { warmGl, storyWantsGl } from './gl/runtime.js?v=gl12';
-import { isGlBlock } from './gl/fx.js?v=meteor1';
+import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
+import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
+import { isGlBlock } from './gl/fx.js?v=fxs2';
 let glWarm = false;
-import { createAmbient } from './ambient-fx.js?v=meteor5';
-import { applyCutFocus, clearCuts } from './blocks/cut.js?v=da3';
+import { createAmbient } from './ambient-fx.js?v=fxs2';
+import { applyCutFocus, clearCuts } from './blocks/cut.js?v=fxs2';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export function isFinalAuthoredLink(blocks, block) {
@@ -919,7 +919,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const cinematic = CINEMATIC_BLOCKS.includes(block.type) && cinematicEffect(block.screenFx);
     if (cinematic) return (line, ctx) => {
       const result = draw(line, ctx);
-      drawCinematic(cinematic, { ...ctx, playOnce: undefined }, { color: line.screenColor, ms: line.screenMs });
+      drawCinematic(cinematic, { ...ctx, playOnce: undefined }, { color: line.screenColor, ms: line.screenMs, strength: line.screenStrength });
       return result;
     };
     if (block.type !== 'narration' || !INLINE_SCREEN_EFFECTS.includes(block.screenFx)) return draw;
@@ -927,7 +927,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (ctx.instant || ctx.reduceMotion || ctx.skipping?.()) return draw(line, ctx);
       // Start with the paragraph, but leave the paragraph's own sound in charge of timing.
       const visual = DRAWERS.effect({ type: 'effect', effect: line.screenFx, blackoutHoldMs: line.blackoutHoldMs, blackoutColor: line.blackoutColor,
-        screenColor: line.screenColor, screenMs: line.screenMs, screenGlyph: line.screenGlyph, screenAmount: line.screenAmount, screenScale: line.screenScale }, { ...ctx, playOnce: undefined });
+        screenColor: line.screenColor, screenMs: line.screenMs, screenGlyph: line.screenGlyph, screenAmount: line.screenAmount, screenScale: line.screenScale, screenStrength: line.screenStrength }, { ...ctx, playOnce: undefined });
       await Promise.all([draw(line, ctx), visual]);
     };
   }

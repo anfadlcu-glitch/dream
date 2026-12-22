@@ -1,9 +1,9 @@
 // Two tactile-looking cards with explicit, keyboard-friendly page controls.
 import { el } from '../dom.js';
-import { courtColors } from '../../engine/court.js';
-import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js';
+import { courtColors } from '../../engine/court.js?v=fxs2';
+import { REFEREE_CALLS, TAPING_TARGETS } from '../../engine/court.js?v=fxs2';
 import { createTapingHand } from './taping-hand.js?v=tapefist2';
-import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=p3i';
+import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=fxs2';
 
 function drawDeck(ctx, { kind, title, label, entries, render, nextLabel, previousLabel, readLabel }) {
   const completed = ctx.instant && ctx.chosen !== undefined;

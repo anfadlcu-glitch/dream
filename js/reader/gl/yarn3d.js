@@ -5,7 +5,7 @@
 // - 맞힌 추리는 실이 금빛으로 바뀌어요.
 // 이 캔버스는 보드 시트 안에 따로 있어요 (공용 3D 화면은 시트 아래에 깔려서).
 // 색은 css/tokens.css 변수에서만 읽어요.
-import { tokenColor } from './runtime.js?v=gl12';
+import { tokenColor } from './runtime.js?v=fxs2';
 
 const N = 28;          // 실 한 가닥의 점 개수
 const R = 2.1;         // 실 굵기 (반지름, px) — 도톰한 털실

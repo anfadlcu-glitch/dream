@@ -11,15 +11,15 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=kakao-typing1';
-import { newGame } from '../engine/player.js?v=da3';
-import { restoreReplayCheckpoint } from '../engine/replay.js?v=da3';
+import { prepareStory, evidenceList } from '../engine/story.js?v=fxs2';
+import { newGame } from '../engine/player.js?v=fxs2';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=fxs2';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
-import { ITEM_LABELS } from './blocks/item.js?v=da3';
-import { openBoard } from './board.js?v=da3';
+import { ITEM_LABELS } from './blocks/item.js?v=fxs2';
+import { openBoard } from './board.js?v=fxs2';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=kakao-typing1';
+import { createReader } from './renderer.js?v=fxs2';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';
@@ -42,7 +42,7 @@ import { isPublishedSequel, publishedEpisodeUrl, loadSeries } from '../platform/
 import { markEpisodeRead, readEpisodeIds, episodeLabel } from '../engine/episode-reads.js?v=ep1';
 import { episodeSection } from '../platform/episode-list.js?v=st1';
 import { episodeList } from '../engine/summary.js?v=dv3';
-import { isNextWorkLink } from './blocks/link.js?v=da3';
+import { isNextWorkLink } from './blocks/link.js?v=fxs2';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 
 const app = document.getElementById('app');

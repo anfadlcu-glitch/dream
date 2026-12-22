@@ -5,8 +5,8 @@
  * '연출 효과 끄기'를 켜면 멈춰 있어요.
  */
 import { el } from '../dom.js';
-import { paper3dOk, frameOf, clipOf, play3d, afterFonts } from '../gl/paper3d.js?v=p3i';
-import { flipClock } from '../gl/props3d-b.js?v=six3';
+import { paper3dOk, frameOf, clipOf, play3d, afterFonts } from '../gl/paper3d.js?v=fxs2';
+import { flipClock } from '../gl/props3d-b.js?v=fxs2';
 
 /** "01:02:03" → 3723초, "02:03" → 123초. 다른 모양이면 null */
 export function parseClock(text) {

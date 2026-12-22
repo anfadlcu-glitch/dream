@@ -3,7 +3,7 @@
 // - DOM 글자는 글자마다 실제 위치(Range)를 읽어 종이 그림에 똑같이 옮겨 그려요.
 // - 움직임이 끝나면 3D를 내리고 DOM을 다시 보여 줘요. 주름처럼 남아야 할 그늘은 그림으로 구워 DOM 위에 곱해요.
 // 색은 모두 tokens.css 변수(계산된 스타일)에서 읽어요.
-import { glReady, playGl, bakeGl } from './runtime.js?v=gl12';
+import { glReady, playGl, bakeGl } from './runtime.js?v=fxs2';
 
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** 3D 종이를 써도 되는지: three.js 준비됨 + 움직임 줄이기 아님 + 바로 보여 주기 아님 */

@@ -5,7 +5,7 @@
 // - 셰이더는 미리 곱한 알파(rgb*a, a)로 내보내요. 색은 모두 tokens.css 변수에서 읽어요.
 import { vec4u, pick } from './effects.js?v=2';
 import { overlay, envelope } from './effects2.js?v=6';
-import { paintDom } from './paper3d.js?v=p3i';
+import { paintDom } from './paper3d.js?v=fxs2';
 
 const visible = (c) => Boolean(c) && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
 /** 본문 뒤에 실제로 보이는 바탕색 (본문 → 바깥으로 올라가며 처음 보이는 배경색) */
@@ -48,6 +48,7 @@ export function snapPage(stage, clipEl = null) {
   // 읽는 사이 화면이 밀리면 그림도 같이 따라가요
   const box = {
     get isConnected() { return page.isConnected; },
+    clipRect: () => /** @type {any} */ (clipEl)?.clipRect?.() ?? null,
     getBoundingClientRect() { const dy = page.getBoundingClientRect().top - y0; return { left, top: top + dy, width: view.width, height: view.height }; },
   };
   return { canvas, paper, box };
@@ -65,7 +66,7 @@ vec3 pageAt(vec2 uv){ vec4 c = texture2D(uTex, clamp(uv, 0., 1.)); return mix(uB
 float edgeMask(vec2 uv, float w){ vec2 e = min(uv, 1. - uv); return smoothstep(0., w, min(e.x, e.y)); }`;
 
 /* ───────── 물결 — 본문이 물속에 잠긴 듯 굴절되어 일렁이고, 물빛 무늬가 지나가요 ───────── */
-export const waterRipple = (snap) => (THREE, tools) => {
+export const waterRipple = (snap, { strength = 1 } = {}) => (THREE, tools) => {
   const drop = [0.35 + Math.random() * 0.3, 0.4 + Math.random() * 0.25];
   return overlay(THREE, {
     ...pageUniforms(THREE, tools, snap),
@@ -102,12 +103,12 @@ void main(){
   gl_FragColor = vec4(col * a, a);
 }`, (u, k) => {
     u.uEnv.value = envelope(k, 0.06, 0.94);
-    u.uAmp.value = Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.04) / 0.9)));
+    u.uAmp.value = strength * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.04) / 0.9)));
   });
 };
 
 /* ───────── 노이즈(지지직) — 화면이 가로로 찢겨 흔들리고, 눈보라 잡음과 주사선이 덮였다 걷혀요 ───────── */
-export const tvStatic = (snap) => (THREE, tools) => overlay(THREE, {
+export const tvStatic = (snap, { strength = 1 } = {}) => (THREE, tools) => overlay(THREE, {
   ...pageUniforms(THREE, tools, snap),
   uSnow: { value: 0 },
   uNoise: vec4u(THREE, tools.tokenColor('--color-gl-static', [0.82, 0.84, 0.86, 1])),
@@ -144,11 +145,11 @@ void main(){
   gl_FragColor = vec4(col * a, a);
 }`, (u, k) => {
   u.uEnv.value = envelope(k, 0.05, 0.92);
-  u.uSnow.value = Math.min(1, k / 0.18) * Math.min(1, (1 - k) / 0.35);
+  u.uSnow.value = strength * Math.min(1, k / 0.18) * Math.min(1, (1 - k) / 0.35);
 });
 
 /* ───────── 되감기 — 비디오테이프를 되감듯 본문이 위아래로 감겨 돌고, 아래쪽이 찢기며 색이 번져요 ───────── */
-export const tapeRewind = (snap) => (THREE, tools) => overlay(THREE, {
+export const tapeRewind = (snap, { strength = 1 } = {}) => (THREE, tools) => overlay(THREE, {
   ...pageUniforms(THREE, tools, snap),
   uRoll: { value: 0 }, uPow: { value: 0 },
   uTape: vec4u(THREE, tools.tokenColor('--color-gl-tape', [1, 0.86, 0.66, 0.22])),
@@ -199,7 +200,7 @@ void main(){
   // 천천히 감기 시작 → 빠르게 → 천천히 멈춤. 모두 3바퀴라 끝나면 제자리
   const m = Math.min(1, Math.max(0, (k - 0.08) / 0.8));
   u.uRoll.value = 3 * m * m * (3 - 2 * m);
-  u.uPow.value = Math.min(1, k / 0.1) * Math.min(1, (1 - k) / 0.12);
+  u.uPow.value = strength * Math.min(1, k / 0.1) * Math.min(1, (1 - k) / 0.12);
 });
 
 /* ───────── 먹물 — 물에 먹이 떨어진 듯 갈래갈래 번져 화면을 덮었다가, 옅은 곳부터 걷혀요 ───────── */
@@ -244,7 +245,7 @@ void main(){
 /* ───────── 2묶음 ───────── */
 
 /* ───────── 어지러움 — 본문이 겹쳐 보이며 빙글 기울고, 가장자리가 어두워져요 ───────── */
-export const dizzySway = (snap) => (THREE, tools) => overlay(THREE, {
+export const dizzySway = (snap, { strength = 1 } = {}) => (THREE, tools) => overlay(THREE, {
   ...pageUniforms(THREE, tools, snap),
   uAmp: { value: 0 },
   uVig: vec4u(THREE, tools.tokenColor('--color-gl-dark', [0.02, 0.02, 0.04, 0.8])),
@@ -278,7 +279,7 @@ void main(){
   gl_FragColor = vec4(col * al, al);
 }`, (u, k) => {
   u.uEnv.value = envelope(k, 0.06, 0.94);
-  u.uAmp.value = Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.03) / 0.94)));
+  u.uAmp.value = strength * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.03) / 0.94)));
 });
 
 /* ───────── 사이렌 — 위에서 도는 경광등의 빨강·파랑 빛줄기가 화면을 번갈아 훑어요 (번쩍이지 않고 부드럽게) ───────── */

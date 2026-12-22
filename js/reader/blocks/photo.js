@@ -5,9 +5,9 @@
  * 필름은 길이 방향으로 말려 있다가 펴져요.
  */
 import { el } from '../dom.js';
-import { PHOTO_STYLES } from '../../engine/story.js?v=da3';
-import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, cssVar } from '../gl/paper3d.js?v=p3i';
-import { playTimed, photoDrop, gradientLine, paperBack } from '../gl/paper3d-c.js?v=p3i';
+import { PHOTO_STYLES } from '../../engine/story.js?v=fxs2';
+import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, cssVar } from '../gl/paper3d.js?v=fxs2';
+import { playTimed, photoDrop, gradientLine, paperBack } from '../gl/paper3d-c.js?v=fxs2';
 
 /** 사진 칸 그러데이션과 필름 구멍 (CSS 배경 무늬는 캔버스로 따로 그려요) */
 function decorate(frame, film, out) {

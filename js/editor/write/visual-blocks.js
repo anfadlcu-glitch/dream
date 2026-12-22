@@ -1,3 +1,4 @@
+import { readFxTag } from './fx-tag.js?v=fxs2';
 const TITLES = {
   story_vn: '스토리형 블럭 보며 고치기',
   market: '중고거래 보며 고치기', delivery: '배달 주문 보며 고치기',
@@ -18,6 +19,8 @@ export function visualBlockTitle(unit) {
   if (unit.type === 'choice' && !unit.block?.timer && !unit.block?.silence && unit.block?.style !== 'call'
     && /^\s*\?/.test(unit.raw) && !/^(?!\?)\S/m.test(unit.raw)) return '선택지 보며 고치기';
   if (unit.type === 'system' && /^\s*\[(?:시스템|경고)(?:\s*[:：][^\]]*)?\]/.test(unit.raw)) return unit.block?.style === 'warning' ? '경고창 보며 고치기' : '시스템창 보며 고치기';
+  // [효과: 꽃잎] · [화면: 문틈 빛]: 슬라이더로 조절해요 (진동처럼 조절할 게 없으면 제외)
+  if (['narration', 'effect', 'photo', 'imageScene', 'cctv'].includes(unit.type) && readFxTag(unit.raw)) return '화면 효과 보며 고치기';
   return TITLES[unit.type] ?? '';
 }
 

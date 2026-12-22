@@ -1,8 +1,8 @@
 // Visual accents never capture taps or block progress. One active accent per reader.
 import { el } from './dom.js';
-import { fxColor, fxMs, fxRgba } from '../engine/effect-options.js';
-import { playGl } from './gl/runtime.js?v=gl12';
-import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=meteor1';
+import { fxColor, fxMs, fxRgba, fxStrength } from '../engine/effect-options.js?v=fxs2';
+import { playGl } from './gl/runtime.js?v=fxs2';
+import { GL_SCREEN, GL_WITH_CSS, GL_MS } from './gl/fx.js?v=fxs2';
 
 // 작가가 고른 색이 바꾸는 빛의 변수와 투명도 (CCTV는 색 없음)
 const TINT = {
@@ -25,7 +25,7 @@ export function clearCinematic(stage) {
   current.gl?.remove();
 }
 
-/** @param {{ color?: string, ms?: number }} [look] 작가가 정한 색·길이 */
+/** @param {{ color?: string, ms?: number, strength?: number }} [look] 작가가 정한 색·길이·진하기 */
 export function drawCinematic(effect, ctx, look = {}) {
   if (!ctx.stage?.isConnected || ctx.instant || ctx.reduceMotion || ctx.skipping?.() ||
     globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -34,9 +34,10 @@ export function drawCinematic(effect, ctx, look = {}) {
   const scroller = ctx.cinematicScroller;
   const ms = fxMs(look.ms) ?? effect.ms;
   const color = fxColor(look.color);
+  const strength = Math.min(1, fxStrength(look.strength) ?? 1);
   // three.js로 그릴 수 있으면 그쪽으로 (미리보기 칸에서는 그 칸 안에만)
   const glMs = fxMs(look.ms) ?? GL_MS[effect.id] ?? effect.ms;
-  const gl = GL_SCREEN[effect.id] ? playGl(GL_SCREEN[effect.id]({ color }), glMs, scroller) : null;
+  const gl = GL_SCREEN[effect.id] ? playGl(GL_SCREEN[effect.id]({ color }), glMs, scroller, strength) : null;
   if (gl && !GL_WITH_CSS.has(effect.id)) {
     const current = { layer: gl, scroller: null, fit: null, timer: setTimeout(() => {
       if (active.get(stage)?.layer === gl) clearCinematic(stage);
@@ -50,8 +51,8 @@ export function drawCinematic(effect, ctx, look = {}) {
     ? [el('i', { class: 'cine-cctv-frame' }), el('span', { class: 'cine-camera', text: 'CCTV' }),
       el('span', { class: 'cine-time' }, el('span', { text: '00:11:04' }), el('span', { text: '00:11:08' }))]
     : [el('i', { class: 'cine-shape' })];
-  const layer = el('div', { class: `cine-overlay cine-${effect.id}${scroller ? ' cine-preview' : ''}`,
-    'aria-hidden': 'true', 'data-screen-effect': effect.id, vars: { '--cine-duration': `${ms}ms`, ...tint } }, children);
+  const layer = el('div', { class: `cine-overlay cine-${effect.id}${scroller ? ' cine-preview' : ''}${strength < 1 ? ' fx-faint' : ''}`,
+    'aria-hidden': 'true', 'data-screen-effect': effect.id, vars: { '--cine-duration': `${ms}ms`, ...(strength < 1 ? { '--fx-fade': String(strength) } : {}), ...tint } }, children);
   const fit = () => {
     if (!scroller) return;
     const view = scroller.getBoundingClientRect();

@@ -1,4 +1,4 @@
-import { drawWalkie } from './walkie.js?v=walkie3d1';
+import { drawWalkie } from './walkie.js?v=fxs2';
 import { drawCabinet } from './cabinet.js';
 /**
  * 호러·방탈출 기믹 (16버전) — 외부 라이브러리 없이 Canvas·CSS·포인터 이벤트만
@@ -17,12 +17,12 @@ import { drawCabinet } from './cabinet.js';
  * 작가 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
-import { redactSheet } from '../gl/paper3d-b.js?v=p3i';
-import { flashWall } from '../gl/props3d.js?v=p3i';
-import { panicTunnel } from '../gl/props3d-b.js?v=six3';
-import { playGl } from '../gl/runtime.js?v=gl12';
+import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js?v=fxs2';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=fxs2';
+import { redactSheet } from '../gl/paper3d-b.js?v=fxs2';
+import { flashWall } from '../gl/props3d.js?v=fxs2';
+import { panicTunnel } from '../gl/props3d-b.js?v=fxs2';
+import { playGl } from '../gl/runtime.js?v=fxs2';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
 export const REDACT_CLEAR = 0.6;

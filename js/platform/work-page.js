@@ -7,7 +7,7 @@ import { pageHere } from './validate.js?v=proseserial1';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { plainEpisodes, resumeProseEpisode, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
-import { prepareStory } from '../engine/story.js?v=da3';
+import { prepareStory } from '../engine/story.js?v=fxs2';
 import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
 import { episodeList, endingProgress, storyChars } from '../engine/summary.js?v=dv3';
 import { installmentMode } from '../engine/series.js?v=proseserial1';

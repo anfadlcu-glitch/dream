@@ -8,13 +8,13 @@
  * 불러오기로 다시 그릴 때도 큰 글씨만 보여 줌
  */
 import { el } from '../dom.js';
-import { blackoutTiming } from '../../engine/blackout.js';
-import { cinematicEffect } from '../../engine/screen-effects.js?v=gl1';
-import { drawCinematic } from '../cinematic.js?v=meteor1';
-import { playGl } from '../gl/runtime.js?v=gl12';
-import { GL_PARTICLES, GL_LAYERS, GL_WARP, snapPage } from '../gl/fx.js?v=meteor1';
-import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale } from '../../engine/effect-options.js';
-import { meteorFall } from './meteor.js?v=meteor5';
+import { blackoutTiming } from '../../engine/blackout.js?v=fxs2';
+import { cinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
+import { drawCinematic } from '../cinematic.js?v=fxs2';
+import { playGl } from '../gl/runtime.js?v=fxs2';
+import { GL_PARTICLES, GL_LAYERS, GL_WARP, snapPage } from '../gl/fx.js?v=fxs2';
+import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale, fxStrength } from '../../engine/effect-options.js?v=fxs2';
+import { meteorFall } from './meteor.js?v=fxs2';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },
@@ -54,7 +54,10 @@ const rand = (min, max) => min + Math.random() * (max - min);
 // 작가가 고른 색을 덮개에 넣을 때의 투명도 (bloom은 바깥 고리도)
 const TINT_ALPHA = { flash: 0.95, 'flash-red': 0.7, whiteout: 1, heartbeat: 0.55, blush: 0.5, bloom: 0.5, spotlight: 0.92, flicker: 1, ink: 0.95 };
 
-/** look: 작가가 정한 모양(이모지)·양·색·길이 */
+/**
+ * look: 작가가 정한 모양(이모지)·양·색·길이·크기·진하기.
+ * host·box: 편집기처럼 화면 일부에만 그릴 때 그 칸, loop: 계속 날리기, onLayer: 만든 덮개를 돌려받기
+ */
 export function particles(kind, look = {}) {
   const base = PARTICLES[kind];
   const glyph = fxGlyph(look.glyph);
@@ -62,10 +65,13 @@ export function particles(kind, look = {}) {
   const count = Math.round(base.count * (fxAmount(look.amount) ?? 1));
   const color = fxColor(look.color);
   // three.js로 그릴 수 있으면 입체 입자로 (안 되면 아래의 글자 입자)
-  if (playGl(GL_PARTICLES[kind]({ glyph, amount: fxAmount(look.amount) ?? 1, color, ms, size: look.size }), ms + 300)) return ms;
+  const strength = Math.min(1, fxStrength(look.strength) ?? 1);
+  const gl = playGl(GL_PARTICLES[kind]({ glyph, amount: fxAmount(look.amount) ?? 1, color, ms, size: look.size, loop: Boolean(look.loop), full: true }),
+    look.loop ? Infinity : ms + 300, look.box ?? null, strength);
+  if (gl) { look.onLayer?.(gl); return ms; }
   // 그림 입자(비·반딧불 등)에 이모지를 주면 글자 입자로 바꿔 그려요
-  const layer = el('div', { class: `fx-particles p-${glyph && !base.glyph ? 'emoji' : kind}`, 'aria-hidden': 'true',
-    ...(color ? { vars: { '--fx-p-color': color, '--fx-p-glow': fxRgba(color, 0.6) } } : {}) });
+  const layer = el('div', { class: `fx-particles p-${glyph && !base.glyph ? 'emoji' : kind}${strength < 1 ? ' fx-faint' : ''}`, 'aria-hidden': 'true',
+    vars: { ...(color ? { '--fx-p-color': color, '--fx-p-glow': fxRgba(color, 0.6) } : {}), ...(strength < 1 ? { '--fx-fade': String(strength) } : {}) } });
   for (let i = 0; i < count; i++) {
     layer.append(el('span', {
       text: glyph ?? base.glyph,
@@ -79,7 +85,8 @@ export function particles(kind, look = {}) {
       },
     }));
   }
-  document.body.append(layer);
+  (look.host ?? document.body).append(layer);
+  look.onLayer?.(layer);
   setTimeout(() => layer.remove(), ms + 200);
   return ms;
 }
@@ -93,7 +100,7 @@ export async function drawEffect(block, ctx) {
   }
   if (quiet) return;
   const cinematic = cinematicEffect(block.effect);
-  if (cinematic) return drawCinematic(cinematic, ctx, { color: block.screenColor, ms: block.screenMs });
+  if (cinematic) return drawCinematic(cinematic, ctx, { color: block.screenColor, ms: block.screenMs, strength: block.screenStrength });
   ctx.playOnce?.(); // 문장이 없는 화면 연출과 [소리]를 겹쳐 써도 함께 시작
 
   if (block.effect === 'vibrate') {
@@ -105,7 +112,8 @@ export async function drawEffect(block, ctx) {
     return;
   }
   if (PARTICLES[block.effect]) {
-    particles(block.effect, { glyph: block.screenGlyph, amount: block.screenAmount, color: block.screenColor, ms: block.screenMs, size: fxScale(block.screenScale) ?? 1 });
+    particles(block.effect, { glyph: block.screenGlyph, amount: block.screenAmount, color: block.screenColor, ms: block.screenMs, size: fxScale(block.screenScale) ?? 1, strength: block.screenStrength,
+      host: ctx.fxHost, box: ctx.fxHost, loop: ctx.fxLoop, onLayer: (layer) => ctx.onDispose?.(() => layer.remove()) });
     await ctx.wait(900); // 입자는 계속 떨어지고, 글은 조금 뒤에 이어서 읽을 수 있게
     return;
   }
@@ -126,12 +134,13 @@ export async function drawEffect(block, ctx) {
     layer?.remove();
     return;
   }
+  const strength = fxStrength(block.screenStrength) ?? 1;
   // 물결·노이즈·되감기: 보이는 본문을 그림으로 떠서 three.js가 휘어요 (안 되면 아래 CSS)
   if (GL_WARP[block.effect]) {
     const ms = fxMs(block.screenMs) ?? (STAGE[block.effect] ?? LAYERS[block.effect])[1];
     const glBox = ctx.cinematicScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
     const snap = snapPage(ctx.stage, glBox);
-    const gl = snap ? playGl(GL_WARP[block.effect](snap), ms, snap.box) : null;
+    const gl = snap ? playGl(GL_WARP[block.effect](snap, { strength }), ms, snap.box) : null;
     if (gl) {
       const unregisterGl = ctx.onDispose?.(() => gl.remove());
       try { await ctx.wait(ms); }
@@ -140,12 +149,18 @@ export async function drawEffect(block, ctx) {
     }
   }
   if (STAGE[block.effect]) {
-    const [cls, ms] = STAGE[block.effect];
+    const [cls, baseMs] = STAGE[block.effect];
+    const ms = fxMs(block.screenMs) ?? baseMs;
+    // 지진은 길어져도 느려지지 않게 흔들림을 되풀이해요
+    const times = block.effect === 'quake' ? Math.max(1, Math.round(ms / baseMs)) : 1;
+    const own = { '--fx-s': strength === 1 ? '' : String(strength), '--fx-ms': ms === baseMs ? '' : `${Math.round(ms / times)}ms`, '--fx-times': times === 1 ? '' : String(times) };
+    for (const [name, value] of Object.entries(own)) if (value) ctx.stage.style.setProperty(name, value);
     ctx.stage.classList.remove(cls);
     void ctx.stage.offsetWidth; // 연달아 써도 다시 움직이게
     ctx.stage.classList.add(cls);
     await ctx.wait(ms);
     ctx.stage.classList.remove(cls);
+    for (const name of Object.keys(own)) ctx.stage.style.removeProperty(name);
     return;
   }
   const [cls, legacyMs] = LAYERS[block.effect] ?? [];
@@ -156,7 +171,7 @@ export async function drawEffect(block, ctx) {
   if (!cls) return;
   // 유리깨짐·스포트라이트: three.js로 그릴 수 있으면 그쪽으로 (미리보기 칸에서는 그 칸 안에만)
   const glBox = ctx.cinematicScroller ?? (ctx.insideScroller ? ctx.stage.parentElement : null);
-  const glLayer = GL_LAYERS[block.effect] ? playGl(GL_LAYERS[block.effect]({ color: fxColor(block.screenColor) }), ms, glBox) : null;
+  const glLayer = GL_LAYERS[block.effect] ? playGl(GL_LAYERS[block.effect]({ color: fxColor(block.screenColor) }), ms, glBox, Math.min(1, strength)) : null;
   if (glLayer) {
     const unregisterGl = ctx.onDispose?.(() => glLayer.remove());
     try { await ctx.wait(ms); }
@@ -171,10 +186,10 @@ export async function drawEffect(block, ctx) {
     : TINT_ALPHA[block.effect] ? fxRgba(block.screenColor, TINT_ALPHA[block.effect]) : null;
   const vars = { ...(custom ? { '--blackout-hold': `${timing.hold}ms` } : {}), ...(tint ? { '--fx-tint': tint } : {}),
     ...(tint && block.effect === 'bloom' ? { '--fx-tint-2': fxRgba(block.screenColor, 0.18) } : {}),
-    ...(ownMs ? { '--fx-ms': `${ownMs}ms` } : {}) };
-  const layer = el('div', { class: `fx-layer ${cls}${custom ? ' fx-blackout-custom' : ''}${ownMs ? ' fx-timed' : ''}`, 'aria-hidden': 'true',
+    ...(ownMs ? { '--fx-ms': `${ownMs}ms` } : {}), ...(strength < 1 ? { '--fx-fade': String(strength) } : {}) };
+  const layer = el('div', { class: `fx-layer ${cls}${custom ? ' fx-blackout-custom' : ''}${ownMs ? ' fx-timed' : ''}${strength < 1 ? ' fx-faint' : ''}`, 'aria-hidden': 'true',
     ...(Object.keys(vars).length ? { vars } : {}) });
-  document.body.append(layer);
+  (ctx.fxHost ?? document.body).append(layer);
   const unregister = ctx.onDispose?.(() => layer.remove());
   try { await ctx.wait(ms); }
   finally { unregister?.(); layer.remove(); }

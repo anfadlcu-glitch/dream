@@ -2,7 +2,7 @@
 // 부딪히면 섬광 + 카메라 진동 + 달아오른 크레이터 잔상 + 화염구·연기 기둥 + 이중 충격파 + 튀어 튕기는 암석 파편·불티.
 // 외부 그림·모델 없이 전부 코드와 캔버스로 그려요. 색은 전부 토큰(tokens.css)에서 읽어요.
 // 좌표: 종이(글) 평면 z=0 이 지면, +z(화면 앞쪽)가 위예요. 구멍 자체는 DOM(meteor.js)이 남겨요 (글이 끝날 때까지).
-import { clamp, cssVar, paperStage, colorOf, softShadow } from './paper3d.js?v=p3i';
+import { clamp, cssVar, paperStage, colorOf, softShadow } from './paper3d.js?v=fxs2';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

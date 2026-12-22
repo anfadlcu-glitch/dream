@@ -15,9 +15,9 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
-import { cleanAmbient } from './ambient.js?v=meteor1';
+import { cleanAmbient } from './ambient.js?v=fxs2';
 import { cleanNarrationBox } from './narration-box.js?v=1';
-import { blackoutHold } from './blackout.js';
+import { blackoutHold } from './blackout.js?v=fxs2';
 import { normalizePostitNote } from './postit.js';
 import { normalizePaperboard } from './paperboard.js?v=pbs1';
 import { normalizePassport } from './passport.js?v=pp3';
@@ -27,7 +27,7 @@ import { normalizeDisasterAlert } from './disaster-alert.js?v=da2';
 export { POSTIT_COLORS } from './postit.js';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
 import { youtubeClip } from './youtube-music.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs2';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS, normalizeCutCard } from './cut-presets.js?v=da3';
@@ -37,11 +37,11 @@ import { cleanDeposit } from './deposit.js?v=currency1';
 import { resolveSoundEffect } from './sound-names.js?v=dep1';
 import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=storyvn1';
 
-import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=gl1';
+import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
 import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
-import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale } from './effect-options.js';
-import { screenFx } from './screen-fx.js?v=meteor1';
+import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale, fxStrength } from './effect-options.js?v=fxs2';
+import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs2';
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
@@ -448,6 +448,7 @@ export function prepareStory(raw) {
         ['screenColor', fxColor, (cinematicHere && cinematicHere.id !== 'cctv-skip') || fxHere?.color],
         ['screenMs', fxMs, cinematicHere || fxHere?.ms],
         ['screenGlyph', fxGlyph, particleHere], ['screenAmount', fxAmount, particleHere], ['screenScale', fxScale, particleHere || fxHere?.scale],
+        ['screenStrength', (v) => { const n = fxStrength(v); return n === null ? null : Math.min(n, cinematicHere ? 1 : fxStrengthMax(fxHere)); }, cinematicHere || fxStrengthMax(fxHere) > 0],
         ['blackoutColor', fxColor, blackoutHere]]) {
         if (b[key] === undefined) continue;
         const value = ok ? check(b[key]) : null;

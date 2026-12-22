@@ -1,4 +1,4 @@
-import { boardUnits } from './block-board.js?v=da3';
+import { boardUnits } from './block-board.js?v=fxs2';
 
 /** The reader reports visible block indices, not the cursor that may point one block ahead. */
 export function writerPreviewDestination(parsed, source, position, structured = false) {

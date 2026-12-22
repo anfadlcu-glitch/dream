@@ -1,6 +1,6 @@
 // 스포츠 미니게임: 제한 시간은 준비를 누른 뒤 시작하고, 페이지가 숨으면 멈춥니다.
 import { el } from '../dom.js';
-import { fxGlyph } from '../../engine/effect-options.js';
+import { fxGlyph } from '../../engine/effect-options.js?v=fxs2';
 
 const SVG = 'http://www.w3.org/2000/svg';
 

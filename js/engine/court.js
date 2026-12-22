@@ -1,5 +1,5 @@
 // Artist-supplied sequence, not an automated volleyball rules engine.
-import { readFxColor, fxColor } from './effect-options.js';
+import { readFxColor, fxColor } from './effect-options.js?v=fxs2';
 export const COURT_PAGE_LIMIT = 8;
 export const COURT_NOTE_LIMIT = 420;
 

@@ -1,7 +1,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { ticketNode } from '../../reader/blocks/ticket.js?v=2';
-import { mountTicketStock } from '../../reader/gl/ticket-stock.js?v=1';
+import { mountTicketStock } from '../../reader/gl/ticket-stock.js?v=fxs2';
 import { TICKET_LIMITS, TICKET_COLORS, ticketColors, ticketColor, ticketColorKey, setTicketSourceColors } from '../../engine/ticket.js';
 
 export const TICKET_EXAMPLE = Object.freeze([

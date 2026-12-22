@@ -1,8 +1,8 @@
 // 3D 6단계: 카운트다운(넘김 숫자판) · 젖은 시야(눈물막) · 과호흡(좁아지는 시야와 핏줄) · 음성 메시지(출렁이는 막대)
 // 원래 DOM이 글자·단추·읽어 주기·판정을 그대로 맡고, three.js는 그 위에 그림만 그려요. 못 쓰면 원래 CSS 모습.
 // 색은 전부 토큰(tokens.css)에서 읽고, 셰이더는 미리 곱한 알파(rgb*a, a)로 내보내요.
-import { clamp, cssVar, paperStage, textureOf, softShadow, colorOf } from './paper3d.js?v=p3i';
-import { roundedBox } from './props3d.js?v=p3i';
+import { clamp, cssVar, paperStage, textureOf, softShadow, colorOf } from './paper3d.js?v=fxs2';
+import { roundedBox } from './props3d.js?v=fxs2';
 import { vec4u } from './effects.js?v=2';
 import { overlay } from './effects2.js?v=6';
 

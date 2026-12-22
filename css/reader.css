@@ -969,6 +969,9 @@ body[data-font='round'] { --read-font: var(--font-round); }
 @keyframes blackout { 0% { opacity: 0; } 35%, 65% { opacity: 1; } 100% { opacity: 0; } }
 /* [효과: 번쩍 | 2초] 처럼 작가가 길이를 정한 덮개 */
 .fx-layer.fx-timed { animation-duration: var(--fx-ms); }
+.fx-layer.fx-static.fx-timed { animation-duration: 0.12s, var(--fx-ms); }
+/* 작가가 정한 진하기 (세기: 60%) */
+.fx-faint { filter: opacity(var(--fx-fade, 1)); }
 @media (prefers-reduced-motion: reduce) { .fx-layer { display: none; } }
 
 /* ---------- 분위기 (장면 안에서 배경·글자색이 천천히 바뀜) ---------- */
@@ -1064,8 +1067,8 @@ body.reduce-motion .c-timer { display: none; }
 /* ---------- 연출 추가분 ---------- */
 .fx-glitch { animation: glitch 0.7s steps(2) both; }
 .fx-glitch .log { animation: glitch-color 0.7s steps(3) both; }
-.fx-zoom { animation: zoom-punch 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; transform-origin: 50% 40%; }
-.fx-dizzy .page { animation: dizzy 1.6s ease-in-out both; }
+.fx-zoom { animation: zoom-punch var(--fx-ms, 0.6s) cubic-bezier(0.2, 1.3, 0.4, 1) both; transform-origin: 50% 40%; }
+.fx-dizzy .page { animation: dizzy var(--fx-ms, 1.6s) ease-in-out both; }
 .fx-whiteout { background: var(--fx-tint, var(--color-fx-flash-bg)); animation: blackout 1.6s ease-in-out both; }
 .fx-heartbeat { background: radial-gradient(ellipse at center, transparent 45%, var(--fx-tint, var(--color-fx-heartbeat-bg)) 100%); animation: heartbeat 1.7s ease-in-out both; }
 .fx-particles { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
@@ -1083,8 +1086,8 @@ body.reduce-motion .c-timer { display: none; }
 @keyframes sparkle { 0% { transform: scale(0); opacity: 0; } 30% { transform: scale(1.3) rotate(var(--spin)); opacity: 1; } 100% { transform: scale(0) rotate(0); opacity: 0; } }
 @keyframes glitch { 0% { transform: translate(0); } 20% { transform: translate(-4px, 2px) skewX(6deg); } 40% { transform: translate(4px, -2px) skewX(-8deg); } 60% { transform: translate(-2px, 0) skewX(3deg); } 80% { transform: translate(3px, 1px); } 100% { transform: none; } }
 @keyframes glitch-color { 0%, 100% { text-shadow: none; } 33% { text-shadow: -3px 0 var(--color-fx-glow), 3px 0 var(--color-fx-glow-2); } 66% { text-shadow: 3px 0 var(--color-fx-glow), -3px 0 var(--color-fx-glow-2); } }
-@keyframes zoom-punch { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
-@keyframes dizzy { 0%, 100% { filter: none; transform: none; } 30% { filter: blur(2.5px); transform: rotate(-1.2deg) scale(1.01); } 65% { filter: blur(1.5px); transform: rotate(1deg); } }
+@keyframes zoom-punch { 0% { transform: scale(1); } 35% { transform: scale(calc(1 + 0.08 * var(--fx-s, 1))); } 100% { transform: scale(1); } }
+@keyframes dizzy { 0%, 100% { filter: none; transform: none; } 30% { filter: blur(calc(2.5px * var(--fx-s, 1))); transform: rotate(calc(-1.2deg * var(--fx-s, 1))) scale(calc(1 + 0.01 * var(--fx-s, 1))); } 65% { filter: blur(calc(1.5px * var(--fx-s, 1))); transform: rotate(calc(1deg * var(--fx-s, 1))); } }
 @keyframes heartbeat { 0%, 100% { opacity: 0; } 12% { opacity: 1; } 22% { opacity: 0.3; } 32% { opacity: 1; } 55% { opacity: 0; } 67% { opacity: 1; } 77% { opacity: 0.3; } 87% { opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .fx-particles { display: none; } }
 body.reduce-motion .fx-particles, body.reduce-motion .n-banner { display: none; }
@@ -1497,14 +1500,14 @@ p.fmt-anim-wave { display: block; }
 .p-bubbles span { font-size: 0; top: auto; bottom: -5vh; width: calc(var(--size) * 18px); height: calc(var(--size) * 18px); border-radius: 50%; border: 1.5px solid var(--fx-p-color, var(--color-fx-bubbles-border)); background: radial-gradient(circle at 30% 30%, var(--color-fx-bubbles-bg), var(--color-fx-bubbles-bg-2) 60%); animation-name: float-up; }
 .p-ash span { font-size: 0; top: auto; bottom: -3vh; width: calc(var(--size) * 4px); height: calc(var(--size) * 4px); border-radius: 50%; background: var(--fx-p-color, var(--color-fx-ash-bg)); box-shadow: 0 0 6px 2px var(--fx-p-glow, var(--color-fx-ash-shadow)); animation-name: float-up; }
 @keyframes shooting { from { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 1; } to { transform: translate(calc(var(--drift) * -2), 110vh) scale(1.1); opacity: 0; } }
-.fx-quake { animation: quake 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
-.fx-ripple .page { animation: ripple 1.8s ease-in-out both; }
-.fx-rewind .page { animation: rewind 1.4s steps(7) both; }
+.fx-quake { animation: quake var(--fx-ms, 1.2s) cubic-bezier(0.36, 0.07, 0.19, 0.97) var(--fx-times, 1) both; }
+.fx-ripple .page { animation: ripple var(--fx-ms, 1.8s) ease-in-out both; }
+.fx-rewind .page { animation: rewind var(--fx-ms, 1.4s) steps(7) both; }
 .fx-flicker { background: var(--fx-tint, var(--color-fx-blackout-bg)); animation: flicker 1.6s steps(1) both; }
 .fx-ink { background: radial-gradient(circle at 50% 50%, var(--fx-tint, var(--color-fx-ink-bg)) 0 30%, transparent 31%); background-size: 0 0; background-repeat: no-repeat; background-position: center; animation: ink 2.4s ease-in-out both; }
-@keyframes quake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px) rotate(0.4deg); } 30%, 50%, 70% { transform: translate(-8px, 4px) rotate(-0.6deg); } 40%, 60% { transform: translate(8px, -4px) rotate(0.6deg); } }
-@keyframes ripple { 0%, 100% { filter: none; transform: none; } 25% { filter: blur(1px) hue-rotate(15deg); transform: skewX(2deg) scaleY(1.01); } 50% { transform: skewX(-2deg); } 75% { filter: blur(0.8px); transform: skewX(1deg) scaleY(0.99); } }
-@keyframes rewind { 0% { filter: none; transform: none; } 15%, 85% { filter: sepia(0.8) contrast(1.2); } 30% { transform: translateY(-14px) skewX(-3deg); } 50% { transform: translateY(10px) skewX(3deg); } 70% { transform: translateY(-6px); } 100% { filter: none; transform: none; } }
+@keyframes quake { 10%, 90% { transform: translate(calc(-2px * var(--fx-s, 1)), calc(1px * var(--fx-s, 1))); } 20%, 80% { transform: translate(calc(5px * var(--fx-s, 1)), calc(-3px * var(--fx-s, 1))) rotate(calc(0.4deg * var(--fx-s, 1))); } 30%, 50%, 70% { transform: translate(calc(-8px * var(--fx-s, 1)), calc(4px * var(--fx-s, 1))) rotate(calc(-0.6deg * var(--fx-s, 1))); } 40%, 60% { transform: translate(calc(8px * var(--fx-s, 1)), calc(-4px * var(--fx-s, 1))) rotate(calc(0.6deg * var(--fx-s, 1))); } }
+@keyframes ripple { 0%, 100% { filter: none; transform: none; } 25% { filter: blur(calc(1px * var(--fx-s, 1))) hue-rotate(calc(15deg * var(--fx-s, 1))); transform: skewX(calc(2deg * var(--fx-s, 1))) scaleY(calc(1 + 0.01 * var(--fx-s, 1))); } 50% { transform: skewX(calc(-2deg * var(--fx-s, 1))); } 75% { filter: blur(calc(0.8px * var(--fx-s, 1))); transform: skewX(calc(1deg * var(--fx-s, 1))) scaleY(calc(1 + -0.01 * var(--fx-s, 1))); } }
+@keyframes rewind { 0% { filter: none; transform: none; } 15%, 85% { filter: sepia(0.8) contrast(1.2); } 30% { transform: translateY(calc(-14px * var(--fx-s, 1))) skewX(calc(-3deg * var(--fx-s, 1))); } 50% { transform: translateY(calc(10px * var(--fx-s, 1))) skewX(calc(3deg * var(--fx-s, 1))); } 70% { transform: translateY(calc(-6px * var(--fx-s, 1))); } 100% { filter: none; transform: none; } }
 @keyframes flicker { 0% { opacity: 0; } 10% { opacity: 0.85; } 14% { opacity: 0; } 30% { opacity: 0.6; } 33% { opacity: 0; } 55% { opacity: 0.9; } 60% { opacity: 0.2; } 64% { opacity: 0.95; } 80% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes ink { 0% { background-size: 0 0; opacity: 1; } 45% { background-size: 400vmax 400vmax; opacity: 1; } 70% { background-size: 400vmax 400vmax; opacity: 1; } 100% { background-size: 400vmax 400vmax; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .b-music.playing .mu-disc, .fmt-anim-wave, .fmt-anim-rainbow, .fmt-anim-flicker { animation: none; } }

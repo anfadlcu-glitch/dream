@@ -3,8 +3,8 @@
  * { type: 'voice', from, length?: '0:12', text }
  */
 import { el, avatar } from '../dom.js';
-import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=p3i';
-import { voiceBars } from '../gl/props3d-b.js?v=six3';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=fxs2';
+import { voiceBars } from '../gl/props3d-b.js?v=fxs2';
 
 export function drawVoice(block, ctx) {
   const who = ctx.character(block.from);

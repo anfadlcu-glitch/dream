@@ -5,9 +5,9 @@
  * 크기: 작게 · 보통 · 크게 · 아주 크게 (구멍 반지름 24 · 40 · 60 · 80px, 화면 폭의 40%까지)
  */
 import { el } from '../dom.js';
-import { playGl } from '../gl/runtime.js?v=gl12';
-import { meteorStrike } from '../gl/meteor3d.js?v=meteor4';
-import { cssVar } from '../gl/paper3d.js?v=p3i';
+import { playGl } from '../gl/runtime.js?v=fxs2';
+import { meteorStrike } from '../gl/meteor3d.js?v=fxs2';
+import { cssVar } from '../gl/paper3d.js?v=fxs2';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 export const METEOR_RADIUS = 40;

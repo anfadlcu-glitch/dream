@@ -2,8 +2,8 @@
 import { rainGlass, dustLight, burnCut, pageCut } from './effects.js?v=2';
 import { bloodDrips } from './effects2.js?v=6';
 import { eyelidsCut, doorCut, doorGap, cctvNoise, emergencySweep, lampAfterglow, filmLeak, passingShadow, glassCrack, spotlight } from './effects3.js?v=3';
-import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=2';
-import { GL_WARP, GL_CUT_SNAP, inkBloom, sirenSweep, tubeFlicker, lensBloom, snapPage } from './effects4.js?v=fx3';
+import { particlesFx, GL_PARTICLE_KINDS } from './particles.js?v=fxs2';
+import { GL_WARP, GL_CUT_SNAP, inkBloom, sirenSweep, tubeFlicker, lensBloom, snapPage } from './effects4.js?v=fxs2';
 
 /** [화면: …] 효과 (screen-effects.js의 id) */
 export const GL_SCREEN = Object.freeze({

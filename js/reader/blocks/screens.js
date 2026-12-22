@@ -15,9 +15,9 @@
  */
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
-import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=p3i';
-import { bakeLayer } from '../gl/paper3d-b.js?v=p3i';
-import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=da3';
+import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=fxs2';
+import { bakeLayer } from '../gl/paper3d-b.js?v=fxs2';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=fxs2';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {

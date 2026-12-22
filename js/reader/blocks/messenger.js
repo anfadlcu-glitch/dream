@@ -13,7 +13,7 @@
 import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
 import { messengerNotices } from './messenger-notices.js?v=kakao-room2';
 import { makeMessengerThreads } from "./messenger-threads.js";
-import { MESSENGER_LOOK } from '../../engine/story.js?v=kakao-typing1';
+import { MESSENGER_LOOK } from '../../engine/story.js?v=fxs2';
 
 import { formatKakaoDate } from '../../engine/kakao-date.js';
 

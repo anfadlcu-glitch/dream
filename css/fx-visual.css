@@ -1,0 +1,37 @@
+/* 화면 효과 보며 고치기 + 공용 조절판 (색은 tokens.css의 --color-pbv-* 와 앱 토큰) */
+body:has(.fxv) .gl-fx { z-index: 51; }
+.fxv-top { position: sticky; top: 0; z-index: 2; background: var(--color-bg); padding-bottom: 8px; }
+.fxv-host {
+  position: relative; height: 230px; overflow: hidden; contain: paint; border-radius: 14px;
+  border: 1px solid var(--color-border); background: var(--color-bg);
+}
+.fxv-stage { position: absolute; inset: 0; }
+.fxv-page { box-sizing: border-box; min-height: 100%; max-width: none; margin: 0; padding: 40px 22px; background: var(--color-bg); }
+.fxv-text { margin: 0; font-size: 16px; line-height: 1.8; white-space: pre-wrap; }
+.fxv-dummy { margin: 0; padding: 40px 0; text-align: center; font-size: 13px; color: var(--color-text-muted); }
+.fxv-top { display: grid; gap: 8px; }
+
+.cp { display: grid; gap: 10px; }
+.cp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cp-group { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--color-pbv-panel); }
+.cp-group h3 { margin: 0; font-size: 12px; font-weight: 800; color: var(--color-pbv-label); }
+.cp-row { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 13px; color: var(--color-pbv-dark); }
+.cp-label { flex: 0 0 44px; font-weight: 700; }
+.cp-value { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.cp-value.is-base { font-weight: 400; color: var(--color-pbv-muted); }
+.cp-range { flex: 1 1 auto; min-width: 0; height: 36px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y; }
+.cp-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-pbv-accent) var(--cp-fill, 50%), var(--color-pbv-line) var(--cp-fill, 50%)); }
+.cp-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--color-pbv-line); }
+.cp-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--color-pbv-accent); }
+.cp-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; border: 2px solid var(--color-pbv-accent); background: var(--color-pbv-card); }
+.cp-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--color-pbv-accent); background: var(--color-pbv-card); }
+.cp-range:focus-visible { outline: 2px solid var(--color-pbv-accent); outline-offset: 2px; border-radius: 8px; }
+.cp-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-pbv-muted); }
+.cp-hint:empty { display: none; }
+.cp .w-look-glyph.is-bad { outline: 2px solid var(--color-pbv-del-ink); }
+.cp-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cp-preset { display: inline-flex; align-items: center; border: 1px solid var(--color-pbv-line); border-radius: 999px; background: var(--color-pbv-card); overflow: hidden; }
+.cp-preset button { min-height: 34px; border: 0; background: none; color: var(--color-pbv-dark); font: inherit; font-size: 12px; cursor: pointer; }
+.cp-preset-use { padding: 0 4px 0 12px; font-weight: 700; }
+.cp-preset-del { padding: 0 10px 0 6px; }
+.cp-name { flex: 1 1 130px; width: auto; }

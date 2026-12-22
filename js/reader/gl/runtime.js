@@ -130,15 +130,17 @@ function tick(now) {
  * k는 0→1 진행도. 돌려주는 값은 { remove() } — 예전 CSS 덮개처럼 지울 수 있어요.
  * box를 주면 그 요소(미리보기 칸)가 보이는 자리에만 그려요.
  * box는 getBoundingClientRect()와 isConnected만 있으면 돼요. clipRect()가 있으면 그 안으로만 잘라 보여요.
+ * strength(0.2~1)를 주면 연출 전체가 그만큼 옅어져요.
  * @param {{ getBoundingClientRect(): { left: number, top: number, width: number, height: number }, isConnected: boolean, clipRect?: () => ({ left: number, top: number, width: number, height: number } | null) }|null} [box]
  * @returns {{ remove(): void } | null}
  */
-export function playGl(make, ms, box = null) {
+export function playGl(make, ms, box = null, strength = 1) {
   if (!glReady()) return null;
   let fx;
   try {
     ensureStage();
     fx = make(THREE, { tokenColor, cssColor, textureFromCanvas });
+    if (strength < 1) fadeScene(fx.scene, strength);
   } catch { return null; }
   if (!canvas.isConnected) document.body.append(canvas);
   const act = {
@@ -153,6 +155,24 @@ export function playGl(make, ms, box = null) {
   acts.add(act);
   if (!frame) frame = requestAnimationFrame(tick);
   return { remove: () => act.stop() };
+}
+
+/** 연출 전체를 옅게 (작가가 정한 진하기 0.2~1): 셰이더가 마지막에 내보내는 값에 한 번 더 곱해요 */
+function fadeScene(scene, strength) {
+  const done = new Set();
+  scene.traverse((obj) => {
+    for (const mat of [].concat(obj.material ?? [])) {
+      if (done.has(mat)) continue;
+      done.add(mat);
+      mat.transparent = true;
+      if (mat.isShaderMaterial && /void\s+main\s*\(/.test(mat.fragmentShader)) {
+        mat.uniforms.uFxFade = { value: strength };
+        mat.fragmentShader = `${mat.fragmentShader.replace(/void\s+main\s*\(/, 'void fxMain(')}
+uniform float uFxFade;
+void main(){ fxMain(); gl_FragColor *= uFxFade; }`;
+      } else mat.opacity *= strength;
+    }
+  });
 }
 
 function textureFromCanvas(source) {

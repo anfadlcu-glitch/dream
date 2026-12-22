@@ -1,9 +1,9 @@
 // [젖은 시야]: 눈물로 화면 가장자리가 뿌옇게 번지고, 독자가 탭할 때마다 눈을 깜빡여 조금씩 걷혀요.
 import { el } from '../dom.js';
-import { playGl } from '../gl/runtime.js?v=gl12';
-import { paper3dOk, clipOf } from '../gl/paper3d.js?v=p3i';
-import { snapPage } from '../gl/fx.js?v=meteor1';
-import { tearFilm } from '../gl/props3d-b.js?v=six3';
+import { playGl } from '../gl/runtime.js?v=fxs2';
+import { paper3dOk, clipOf } from '../gl/paper3d.js?v=fxs2';
+import { snapPage } from '../gl/fx.js?v=fxs2';
+import { tearFilm } from '../gl/props3d-b.js?v=fxs2';
 
 const BLINK_MS = 260;
 const BLUR_MAX = 9;

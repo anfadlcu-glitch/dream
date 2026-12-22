@@ -1,8 +1,8 @@
 // 3D 7단계: 운명 뽑기 카드 · 노래 턴테이블
 // 원래 DOM이 단추·결과·읽어 주기를 그대로 맡고, three.js는 그 위에 진짜 물건처럼 그려요. 못 쓰면 원래 CSS 모습.
 // 색은 전부 토큰(tokens.css)에서 읽어요.
-import { clamp, cssVar, paperStage, textureOf, softShadow, colorOf } from './paper3d.js?v=p3i';
-import { roundedBox } from './props3d.js?v=p3i';
+import { clamp, cssVar, paperStage, textureOf, softShadow, colorOf } from './paper3d.js?v=fxs2';
+import { roundedBox } from './props3d.js?v=fxs2';
 
 const since = (at) => (performance.now() - at) / 1000;
 const smooth = (x) => { const e = clamp(x, 0, 1); return e * e * (3 - 2 * e); };
