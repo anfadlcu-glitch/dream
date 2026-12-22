@@ -401,6 +401,14 @@ export interface WindowDrawBlock extends BlockBase {
   hint?: string;
   success?: SportOutcome;
 }
+export interface InkDrawBlock extends BlockBase {
+  type: 'inkdraw';
+  prompt?: string;
+  surface: 'window' | 'snow';
+  strokes: Array<{ w: number; p: Array<[number, number]>; hint?: true }>;
+  speed: number;
+  success?: SportOutcome;
+}
 export interface BenchBlock extends BlockBase {
   type: 'bench';
   prompt?: string;
@@ -452,7 +460,7 @@ export interface CheerBlock extends BlockBase {
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock | MusicBlock
   | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
-  | EyecontactBlock | WindowDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
+  | EyecontactBlock | WindowDrawBlock | InkDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
   | ReceiveBlock | HighfiveBlock | CheerBlock
   | PhoneBlock | ClockBlock | MatchClockBlock | BuzzerQteBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 

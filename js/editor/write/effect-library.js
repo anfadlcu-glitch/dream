@@ -7,15 +7,15 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da3';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=fxs2';
-import { TOOL_GROUPS } from './groups.js?v=da3';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=ink1';
+import { TOOL_GROUPS } from './groups.js?v=ink1';
 import { NOTICE_TEMPLATES } from './notice-templates.js?v=da2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js?v=fxs2';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
-import { cardArt } from './card-art.js?v=da3';
-import { withPreviewCopy } from './preview-copy.js';
+import { cardArt } from './card-art.js?v=ink1';
+import { withPreviewCopy } from './preview-copy.js?v=ink1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 export const EFFECT_CATEGORIES = [
@@ -44,7 +44,7 @@ const specificShelves = {
   'device:vaultPuzzle': 'interaction', 'device:lock': 'interaction', 'device:dial': 'interaction',
   'device:tune': 'interaction', 'device:walkie': 'interaction', 'device:jigsaw': 'interaction',
   'device:deduce': 'interaction', 'device:flashlight': 'interaction',
-  'paper:passport': 'visual', 'flow:courtLook': 'branch', 'device:eyecontact': 'interaction',
+  'paper:passport': 'visual', 'flow:courtLook': 'branch', 'device:eyecontact': 'interaction', 'device:inkdraw': 'interaction',
 };
 export const shelfFor = (item) => specificShelves[item.id] ?? ({
   talk: 'messenger', notice: 'notification', paper: 'props', device: 'props',
@@ -152,7 +152,7 @@ const SYNONYMS = {
   'device:highfive': '손바닥 터치 하이파이브 팀 대사 스포츠',
   'device:cheer': '응원 관중석 연타 게이지',
   'device:eyecontact': '시선 바라보기 눈 마주침 로맨스',
-  'device:windowdraw': '창문그림 반쪽 하트 김 서린 창문 그리기',
+  'device:inkdraw': '이어그리기 손그림 손글씨 낙서 김 서린 창문 유리 눈밭 눈 겨울 그리기 하트',
   'device:bench': '수건 물병 얼음팩 벤치 작전타임 보급 배구',
   'device:mvpnote': '최우수 선수 경기 기록 MVP 후보 수첩',
   'talk:teamChat': '단체 채팅 단톡 개인톡 배구',
@@ -373,7 +373,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           () => { if (!look || look.check()) select(item, 'form', withLook(lines)); }, !acts.some((node) => node.tagName === 'BUTTON') && forms.length === 1,
           forms.length === 1 ? `${item.label} ${(item.category === 'notice' || item.sceneMode) ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
-        else acts.push(el('details', { class: 'w-library-forms' }, el('summary', { text: `방식 고르기 (${forms.length})` }),
+        else acts.push(el('details', { class: 'w-library-forms', open: item.id === 'device:inkdraw' }, el('summary', { text: item.id === 'device:inkdraw' ? '양식 고르기' : `방식 고르기 (${forms.length})` }),
           el('div', { class: 'w-library-actions' }, forms.map(formButton))));
       }
       if (item.alternatives?.length) acts.push(el('details', { class: 'w-library-forms' },

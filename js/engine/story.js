@@ -25,7 +25,8 @@ import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
 import { normalizeDisasterAlert } from './disaster-alert.js?v=da2';
 export { POSTIT_COLORS } from './postit.js';
-import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js';
+import { INK_LIMITS, INK_SURFACES, cleanStrokes, inkNumber } from './ink.js?v=ink1';
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=ink1';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs2';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
@@ -1014,6 +1015,11 @@ function normalizeSport(b) {
   if (b.type === 'windowdraw') {
     b.hint = str(b.hint, SPORT_LIMITS.prompt) || '반쪽 하트';
     delete b.fail;
+  }
+  if (b.type === 'inkdraw') {
+    b.surface = Object.hasOwn(INK_SURFACES, b.surface) ? b.surface : 'window';
+    b.strokes = cleanStrokes(b.strokes);
+    b.speed = inkNumber(b.speed, INK_LIMITS.speed);
   }
   if (b.type === 'bench') {
     b.time = sportInteger(b.time, SPORT_LIMITS.benchSeconds);

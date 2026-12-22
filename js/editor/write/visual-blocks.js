@@ -6,6 +6,7 @@ const TITLES = {
   messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기',
   discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오',
   passport: '여권 도장 보며 고치기', document_sheet: '서류 보며 고치기', twitter_x: 'X 타임라인 보며 고치기',
+  inkdraw: '이어그리기 보며 고치기',
 };
 
 export function visualBlockTitle(unit) {
@@ -28,7 +29,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'fx:system', 'fx:warning',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

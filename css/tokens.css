@@ -2756,3 +2756,28 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-vn-ring-focus: #f6fff9;
   --color-vn-ring-warning: #ffabab;
 }
+
+/* 이어그리기: 창문 너머 밤거리와 김, 눈밭의 빛과 그늘 (밝은/어두운 화면 같은 색). 캔버스가 읽어서 꼭 #rrggbb 로 써요 */
+:root {
+  --color-ink-sky-1: #101a30;
+  --color-ink-sky-2: #27395c;
+  --color-ink-sky-3: #4b4a63;
+  --color-ink-sky-4: #1a2032;
+  --color-ink-wall-1: #131c30;
+  --color-ink-wall-2: #182339;
+  --color-ink-road: #0f1524;
+  --color-ink-lamp-1: #e9b86a;
+  --color-ink-lamp-2: #f4d9a0;
+  --color-ink-glow-1: #ffbe6e;
+  --color-ink-glow-2: #ff785c;
+  --color-ink-glow-3: #96cdff;
+  --color-ink-glow-4: #ffe2aa;
+  --color-ink-fog-1: #b0c4d4;
+  --color-ink-fog-2: #c6ced6;
+  --color-ink-light: #ffffff;
+  --color-ink-dark: #0c1426;
+  --color-ink-dash-window: #ffd36b;
+  --color-ink-dash-snow: #c8321f;
+  --color-ink-snow-shade: #7086b2;
+  --color-ink-snow-light: #fbfcfd;
+}

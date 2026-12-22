@@ -47,6 +47,7 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *   [점수판: 우리 팀 | 상대 팀] 23:23 | 24:23 | 25:23   지정한 점수를 차례로 넘겨요
  *   [유튜브노래: URL | 시작초 | 끝초 | 곡제목]   독자가 눌렀을 때만 한 소절 재생
  *   [눈맞춤: 3] 시선을 피하지 않고 바라보기     초 단위. 계속 누르고 있으면 성공
+ *   [이어그리기: 창문 | 눈밭] 안내        아래에 그림:, 이어:, 속도:, 성공: (그림은 「보며 고치기」에서 그려요)
  *   [창문그림: 반쪽 하트] 빈 곳에 이어 그려 보기
  *   [작전타임: 15 | 순서] / 움직임     초 단위. 아래에 아이템: 수건 | 물병 | 얼음팩
  *   [공잡기: 2200 | ⚽] 날아오는 공을 잡아 보기     밀리초 단위 또는 2.2초, 공 모양 이모지 (선택)
@@ -124,7 +125,8 @@ import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=ink1';
+import { INK_LIMITS, INK_SURFACES, readStrokes } from '../engine/ink.js?v=ink1';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeInlineText } from '../engine/inline-text.js?v=authorstyle1';
@@ -144,7 +146,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pnt1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=ink1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -162,7 +164,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=pnt1';
+import { hashAnswer } from '../engine/player.js?v=ink1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -669,6 +671,12 @@ export function parseStory(source, options = {}) {
       block.hint = arg || '반쪽 하트';
       delete block.fail;
     }
+    if (type === 'inkdraw') {
+      const look = Object.keys(INK_SURFACES).find((k) => INK_SURFACES[k] === arg.replace(/\s+/g, ''));
+      if (arg && !look) fail(line, '이어그리기 양식은 창문 또는 눈밭이에요. 예: [이어그리기: 눈밭]');
+      Object.assign(block, { surface: look ?? 'window', strokes: [], speed: INK_LIMITS.speed[2] });
+      delete block.fail;
+    }
     if (type === 'bench') {
       const [rawTime = '', mode = '', ...rest] = arg.split('|').map((v) => v.trim());
       if (rest.length || (mode && !['순서', '움직임', 'order', 'moving'].includes(mode))) {
@@ -812,7 +820,7 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sport = t.match(/^\[(눈맞춤|창문그림|작전타임|공잡기|MVP수첩|리시브|타이밍\s*맞추기|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    const sport = t.match(/^\[(눈맞춤|창문그림|이어\s*그리기|작전타임|공잡기|MVP수첩|리시브|타이밍\s*맞추기|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
@@ -2581,6 +2589,18 @@ export function parseStory(source, options = {}) {
       block.items = items;
       return;
     }
+    if (block.type === 'inkdraw' && ['그림', '이어', '속도'].includes(key)) {
+      if (key === '속도') {
+        const n = Number(value.replace(/\s*%$/, ''));
+        if (!value || !Number.isFinite(n)) return fail(line, '속도는 50~250 사이 숫자로 써 주세요. 예: 속도: 150%');
+        block.speed = Math.max(INK_LIMITS.speed[0], Math.min(INK_LIMITS.speed[1], Math.round(n)));
+        return;
+      }
+      const { strokes, bad } = readStrokes(value);
+      if (bad.length) warn(line, `${key}에서 읽을 수 없는 선이 ${bad.length}개 있어요. 「보며 고치기」에서 다시 그려 주세요.`);
+      block.strokes.push(...strokes.map((s) => (key === '이어' ? { ...s, hint: true } : s)));
+      return;
+    }
     if (key === '안내') {
       if (value.length > SPORT_LIMITS.prompt) return fail(line, '안내 문구는 400자까지 적을 수 있어요.');
       block.prompt = value;
@@ -2610,7 +2630,7 @@ export function parseStory(source, options = {}) {
 
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
-    chars += t.length;
+    if (!(block.type === 'inkdraw' && /^(?:그림|이어)\s*[:：]/.test(t))) chars += t.length; // 손그림 코드는 글자 수에 안 세요
     // 꾸밈: 배경색 … | 글자색 … (게시판·디코·방송·DM·X 공용)
     const paint = Object.hasOwn(PAINT_KINDS, block.type) ? readPaintLine(block.type, t) : null;
     if (paint) {

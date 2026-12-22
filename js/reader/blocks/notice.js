@@ -2,7 +2,7 @@
 import { el } from '../dom.js';
 import { showDisasterAlarm, alarmKind } from './disaster-alarm.js?v=da2';
 import { DISASTER_KIND_NAMES } from '../../engine/disaster-alert.js?v=da2';
-import { drawQuestLook } from './quest-notice.js?v=pnt1';
+import { drawQuestLook } from './quest-notice.js?v=ink1';
 
 const NS = 'http://www.w3.org/2000/svg';
 function outlineIcon(pathData, className = 'notice-svg') {

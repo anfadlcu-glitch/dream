@@ -132,7 +132,7 @@ const ART = {
   'device:tapscore': ['t', 'plain', '#202621', '#f2c074', '17 : 24'],
   'device:receive': ['i', '🎯', '#eef5ff'], 'device:highfive': ['i', '🙌', '#fff1e6'], 'device:cheer': ['i', '📣', '#fff0ee'],
   'device:courtTaping': ['i', '🩹', COURT], 'device:courtCall': ['i', '⏱', COURT], 'flow:courtLook': ['i', '👀', COURT],
-  'device:eyecontact': ['i', '👁', '#f3eefb'], 'device:windowdraw': ['i', '🖍', '#e8f0f6'], 'device:bench': ['i', '🧃', COURT],
+  'device:eyecontact': ['i', '👁', '#f3eefb'], 'device:inkdraw': ['i', '🖍', '#e8f0f6'], 'device:bench': ['i', '🧃', COURT],
   'device:catchball': ['i', '🏐', '#eef5ff'], 'flow:matchclock': ['i', '⏲', COURT],
 };
 

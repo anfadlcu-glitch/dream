@@ -6,7 +6,7 @@ import { parseTapScore } from '../../engine/tapscore.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
 import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=album1';
-import { SPORT_LIMITS } from '../../engine/sports.js';
+import { SPORT_LIMITS } from '../../engine/sports.js?v=ink1';
 import { readFxColor, readFxSize, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
 
 const CABINET_FIELDS = [['text', '보관실 안내 (선택)', 250], ['seven', '7번에 넣을 단서', 300, 'required'], ['eight', '8번에 넣을 단서', 300, 'required']];

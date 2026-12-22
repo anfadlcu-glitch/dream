@@ -300,8 +300,9 @@ export const TOOL_GROUPS = [
       { id: 'eyecontact', label: '눈맞춤', desc: '손을 떼지 않고 잠시 바라보거나, 시선을 피했을 때 다른 반응을 보여줘요', more: true, forms: [
         { label: '예시', lines: ['[눈맞춤: 3] 시선을 피하지 않고 바라보기', '  성공: 둘 다 말없이 웃었다.', '  실패: 내가 먼저 눈을 돌렸다.'] },
       ] },
-      { id: 'windowdraw', label: '창문에 이어 그리기', desc: '김 서린 창문에 반쪽 그림을 이어 완성해요', more: true, forms: [
-        { label: '예시', lines: ['[창문그림: 반쪽 하트] 창문 빈 곳에 이어 그려보세요', '  성공: 창문 위에서 두 선이 만났다.'] },
+      { id: 'inkdraw', label: '이어그리기', desc: '내가 손으로 그린 글씨와 그림이 독자 화면에 순서대로 나타나고, 독자가 이어 그려요', more: true, forms: [
+        { label: '창문', lines: ['[이어그리기: 창문]'] },
+        { label: '눈밭', lines: ['[이어그리기: 눈밭]'] },
       ] },
       { id: 'bench', label: '작전타임 보급', desc: '남은 시간에 수건·물병·얼음팩을 건네는 짧은 미션', more: true, forms: [
         { label: '순서대로', lines: ['[작전타임: 15 | 순서]', '  아이템: 수건 | 물병 | 얼음팩', '  성공: 손을 내밀자 물병을 받아 들었다.'] },

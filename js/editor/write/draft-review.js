@@ -1,5 +1,5 @@
 /** 작가용 원고 탐색과 점검. 원고나 발행용 Story는 바꾸지 않아요. */
-import { checkStory } from '../../engine/check.js?v=pnt1';
+import { checkStory } from '../../engine/check.js?v=ink1';
 import { hasQuestButtons } from '../../engine/quest-notice.js?v=da2';
 
 const BRANCH_KINDS = new Set(['deadEnd', 'noChoice', 'broken', 'emptyChoice', 'unlinkedScene', 'unreachableScene', 'unreachableEnding', 'unusedEnding']);
@@ -13,7 +13,7 @@ const TYPE_LABELS = {
   courtCall: '경기 안내', courtTaping: '테이핑', teary: '젖은 시야', album: '사진첩', link: '링크 단추', desktop: '가상 컴퓨터', deposit: '입금 확인',
   managerNote: '매니저 노트', journal: '손글씨 일지', scoreboard: '점수판', tapscore: '상단 전자점수판',
   receive: '타이밍 맞추기', highfive: '하이파이브', cheer: '응원 게이지',
-  eyecontact: '눈맞춤', windowdraw: '창문에 이어 그리기', bench: '작전타임 보급',
+  eyecontact: '눈맞춤', windowdraw: '창문에 이어 그리기', inkdraw: '이어그리기', bench: '작전타임 보급',
   catchball: '날아오는 공 잡기', mvpnote: 'MVP 수첩',
   receiptWait: '읽음 기다리기', cut: '장면 전환', echo: '남는 한 문장', jigsaw: '조각 퍼즐',
 };

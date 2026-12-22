@@ -428,8 +428,8 @@ const COPY = {
   "device:eyecontact": {
     "예시": ["[눈맞춤: 3] 시선을 피하지 않고 바라보기","  성공: 고양이가 눈을 천천히 감았다.","  실패: 고양이는 창밖을 먼저 봤다."],
   },
-  "device:windowdraw": {
-    "예시": ["[창문그림: 반쪽 하트] 창문 빈 곳에 이어 그려보세요","  성공: 창문 위에 작은 하트가 그려졌다."],
+  "device:inkdraw": {
+    "창문": ["[이어그리기: 창문] 김 서린 창문에 글씨가 나타났다.", "  그림: 17-2i563o50564u60505u6c5c804c9i30ao 17-7o4c7r6i7o8u7rb6 17-7u7c8o799o76 17-bu5idc5cfi56f06ie080cu9cboac 17-dx83eo90fua0 17-hi4ihl70hi9chlbi 17-ko5ikr70kx96 17-ko5im659nu56nx6unr8u 17-kx96mc93nu8x 17-po4cpr6upo90prbc 17-pu7iqu7fru7c 17-exkiexkdeujyenjbebimdshxd4hecch3bih3anhe9wi09aiv8xjw8sl08xm59ana9woeanpfbiqeccrdd4s9dst4ebtwenukeuv2exveexvi", "  이어: 17-exkiexkdf0jyf7jbfjimg2hxgqhehih3ich3j7hejyi0kkivkxjwl2l0kxm5kknajyoej7pficqehirdgqs9g2t4fjtwf7ukf0v2exveexvi", "  성공: 창문 위에서 두 선이 만났다."],
   },
   "device:cheer": {
     "예시": ["[응원게이지: 6 | 15] 마지막 공을 앞두고 코트에 응원을 보내세요.","  성공: 옆자리 사람도 같이 손뼉을 쳤다.","  실패: 한 박자 늦었지만 박수는 쳤다."],
@@ -483,6 +483,8 @@ const COPY = {
 export function withPreviewCopy(item) {
   const variants = COPY[item.id];
   if (!variants) return item;
+  // 이어그리기는 빈 그림으로 들어가야 해서, 예시 그림은 미리 보기에서만 써요
+  if (item.id === 'device:inkdraw') return { ...item, demoLines: variants['창문'] };
   const update = form => variants[form.label] ? { ...form,
     ...(item.id === 'fx:link' ? { label: '작품 목록으로' } : {}), lines: variants[form.label] } : form;
   return { ...item, forms: item.forms?.map(update), alternatives: item.alternatives?.map(update) };
