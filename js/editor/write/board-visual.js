@@ -12,10 +12,10 @@
  * 댓글은 '처음 보이는 댓글'과 '[새로고침] 뒤에 올라오는 댓글'로 나눠 탭으로 보여 줘요.
  * 모르는 줄은 건드리지 않고 '원문' 줄로 그대로 둬요.
  */
-import { paintTools } from './paint-panel.js?v=ntc1';
-import { takePaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
+import { paintTools } from './paint-panel.js?v=ppr1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ppr1';
 import { el } from '../../reader/dom.js';
-import { readBoardCommentMeta } from '../parser.js?v=ntc1';
+import { readBoardCommentMeta } from '../parser.js?v=ppr1';
 
 const HEAD = /^(\s*)\[(익명게시판|학교게시판|커뮤게시판|팬게시판)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const POST_KEYS = ['제목', '본문', '작성자', '말머리', '모양', '공감', '조회'];

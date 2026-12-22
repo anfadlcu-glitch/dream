@@ -1,7 +1,7 @@
 // 화면 전환은 진행을 막지 않고, 본문 화면 위의 짧은 시각효과만 관리합니다.
 import { el } from '../dom.js';
-import { applyPaint } from '../block-paint.js?v=ntc1';
-import { cutCardParts, cutCardRecord } from './cinema-cuts.js?v=ntc1';
+import { applyPaint } from '../block-paint.js?v=ppr1';
+import { cutCardParts, cutCardRecord } from './cinema-cuts.js?v=ppr1';
 
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da3';
 import { playGl } from '../gl/runtime.js?v=fxs2';

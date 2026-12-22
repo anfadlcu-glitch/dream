@@ -1,7 +1,7 @@
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
-import { visualBlockTitle } from './visual-blocks.js?v=ink1';
+import { visualBlockTitle } from './visual-blocks.js?v=ppr1';
 
 function tool(label, icon, run, disabled) {
   return el('button', {

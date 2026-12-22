@@ -5,7 +5,8 @@
  * tap: true면 독자가 도장 칸을 눌러야 찍혀요. 바로 그리기(instant)·움직임 줄이기면 찍힌 모습으로.
  */
 import { el } from '../dom.js';
-import { fillRich, typeRich } from '../styled-text.js?v=cv1';
+import { applyPaint } from '../block-paint.js?v=ppr1';
+import { fillRich, typeRich } from '../styled-text.js?v=ppr1';
 import { stampDate } from '../../engine/passport.js?v=pp3';
 
 const CONFETTI = 36;
@@ -111,7 +112,7 @@ export function drawPassport(block, ctx) {
       visa.style.setProperty('--hx', `${Math.round(px * 100 + 50)}%`);
     });
   }
-  ctx.append(root);
+  ctx.append(applyPaint(root, 'passport', block.paint));
   ctx.onDispose?.(() => timers.forEach((t) => clearTimeout(t)));
   play();
 }

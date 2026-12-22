@@ -3,7 +3,7 @@
  * [3D 종이] 블록 (paperboard): 안내문·포스트잇을 하나로 합친 자유 종이 보드.
  *
  *   { type: 'paperboard', name, boardBg, papers: [Paper] }
- *   Paper = { x, y, z, widthPx, minHeight, tilt, fold: { tl, tr, bl, br }, flutter, dropOnTap, pin, color,
+ *   Paper = { x, y, z, widthPx, minHeight, tilt, fold: { tl, tr, bl, br }, flutter, dropOnTap, pin, color, tint?(직접 고른 종이색),
  *             title, titleFont, titleSize, titleItalic, titleAlign, body, bodyFont, bodySize, bodyItalic, bodyAlign }
  *
  * 꾸미기는 아래 정해진 값만 골라요 (작가가 CSS·HTML을 넣을 수 없게). 색은 tokens.css의 변수로만 그려요.
@@ -16,6 +16,7 @@
  *     > 다음 줄
  */
 
+import { readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs2';
 import { TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS } from './text-style-presets.js?v=authorstyle1';
 
 /** 보드 크기 (작가 편집기와 독자 화면이 같은 칸으로 맞춰요) */
@@ -79,6 +80,7 @@ export function normalizePaper(raw, i = 0) {
     fold: Object.fromEntries(PAPER_CORNERS.map((k) => [k, int(f[k], L.fold, 0)])),
     flutter: r.flutter === true, dropOnTap: r.dropOnTap === true,
     pin: pick(r.pin, PAPER_PINS, d.pin), color: pick(r.color, PAPER_COLORS, d.color),
+    ...(fxColor(r.tint) ? { tint: r.tint } : {}),
     title: text(r.title, L.titleRaw).replace(/\n+/g, ' '), titleFont: pick(r.titleFont, PAPER_FONTS, d.titleFont),
     titleSize: int(r.titleSize, L.size, d.titleSize), titleItalic: r.titleItalic === true, titleAlign: pick(r.titleAlign, PAPER_ALIGNS, 'left'),
     body: text(r.body, L.bodyRaw), bodyFont: pick(r.bodyFont, PAPER_FONTS, d.bodyFont),
@@ -106,6 +108,7 @@ const META_HEAD = /^\[\s*종이(?:\s*[·•|]\s*([^\]]*))?\]$/;
 export function readPaperMeta(line, i = 0) {
   const m = String(line).trim().match(META_HEAD);
   if (!m) return null;
+  /** @type {ReturnType<typeof blankPaper> & { tint?: string | null }} */
   const paper = blankPaper(i);
   paper.pin = 'none';
   const bad = [];
@@ -116,6 +119,7 @@ export function readPaperMeta(line, i = 0) {
     let x;
     if (Object.hasOwn(COLOR_WORDS, w)) paper.color = COLOR_WORDS[/** @type {keyof typeof COLOR_WORDS} */ (w)];
     else if (Object.hasOwn(PIN_WORDS, w)) paper.pin = PIN_WORDS[/** @type {keyof typeof PIN_WORDS} */ (w)];
+    else if ((x = tok.match(/^종이색\s+(.+)$/)) && readFxColor(x[1])) paper.tint = readFxColor(x[1]);
     else if (w === '팔랑임') paper.flutter = true;
     else if (w === '떨어짐') paper.dropOnTap = true;
     else if ((x = tok.match(new RegExp(`^위치\\s*(${NUM})\\s*[,，]\\s*(${NUM})$`)))) { paper.x = Number(x[1]); paper.y = Number(x[2]); }
@@ -131,6 +135,7 @@ export function readPaperMeta(line, i = 0) {
 /** 종이 한 장 → "[종이 · …]" (기본값은 빼고) */
 export function writePaperMeta(p) {
   const parts = ['종이', PAPER_COLOR_NAMES[p.color] ?? '흰'];
+  if (p.tint) parts.push(`종이색 ${fxColorName(p.tint)}`);
   if (p.pin !== 'none') parts.push(PAPER_PIN_NAMES[p.pin]);
   parts.push(`위치 ${Math.round(p.x)},${Math.round(p.y)}`, `크기 ${p.widthPx}×${p.minHeight}`);
   if (p.tilt) parts.push(`기울기 ${half(p.tilt)}`);

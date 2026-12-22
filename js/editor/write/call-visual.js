@@ -13,7 +13,7 @@
  *   [잡음] [끊김] [정적: 3초]
  */
 import { el } from '../../reader/dom.js';
-import { styleBubble, fillEditable, richMarkup } from './style-bubble.js?v=cv2';
+import { styleBubble, fillEditable, richMarkup } from './style-bubble.js?v=ppr1';
 
 const HEAD = /^(\s*)\[(전화|통화)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const SET = /^\s*(번호|화면|상태|거절|거절하면|기억|받으면|거절기억)\s*[:：]\s*(.*)$/;

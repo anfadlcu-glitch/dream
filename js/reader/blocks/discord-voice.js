@@ -1,4 +1,4 @@
-import { fillRich, typeRich } from '../styled-text.js?v=cv2';
+import { fillRich, typeRich } from '../styled-text.js?v=ppr1';
 const h=(tag,options={},children=[])=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(options)){if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else n.setAttribute(k,v);}n.append(...children);return n;};
 const svgPaths={
  speaker:'<path d="M2 9h4l5-4v14l-5-4H2z"/><path d="M15 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/>',

@@ -9,8 +9,8 @@
  *   글 칸은 fillEditable(node, markup)로 채우고, 고칠 때 bub.markup(node)로 읽어요.
  */
 import { el } from '../../reader/dom.js';
-import { fillEditable, readEditable } from '../../reader/styled-text.js?v=cv2';
-import { PAPER_STYLE_GROUPS, encodePaperStyles, setPaperStyle, hasPaperStyle } from '../../engine/paperboard.js?v=cv1';
+import { fillEditable, readEditable } from '../../reader/styled-text.js?v=ppr1';
+import { PAPER_STYLE_GROUPS, encodePaperStyles, setPaperStyle, hasPaperStyle } from '../../engine/paperboard.js?v=ppr1';
 
 export { fillEditable, readEditable };
 

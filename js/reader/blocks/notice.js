@@ -1,9 +1,9 @@
 // 편집 원고의 [공지]: 잠깐 화면 위에 표시되거나, 글 사이에 기록되는 공지.
 import { el } from '../dom.js';
-import { applyPaint } from '../block-paint.js?v=ntc1';
-import { showDisasterAlarm, alarmKind } from './disaster-alarm.js?v=ntc1';
+import { applyPaint } from '../block-paint.js?v=ppr1';
+import { showDisasterAlarm, alarmKind } from './disaster-alarm.js?v=ppr1';
 import { DISASTER_KIND_NAMES } from '../../engine/disaster-alert.js?v=ntc1';
-import { drawQuestLook } from './quest-notice.js?v=ntc1';
+import { drawQuestLook } from './quest-notice.js?v=ppr1';
 
 const NS = 'http://www.w3.org/2000/svg';
 function outlineIcon(pathData, className = 'notice-svg') {

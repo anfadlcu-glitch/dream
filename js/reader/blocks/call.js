@@ -15,9 +15,9 @@
  * - callend 블록 → 열린 통화 화면을 '통화 종료'(cut이면 '통화가 끊겼어요')로
  */
 import { el, avatar, typeText } from '../dom.js';
-import { fillRich, hasRich, typeRich } from '../styled-text.js?v=cv2';
+import { fillRich, hasRich, typeRich } from '../styled-text.js?v=ppr1';
 import { voicePitch } from '../sfx.js';
-import { visibleOptions } from '../../engine/player.js?v=ntc1';
+import { visibleOptions } from '../../engine/player.js?v=ppr1';
 
 /** 지금 열려 있는(통화 중인) 통화 화면 */
 export function openCallCard(ctx) {

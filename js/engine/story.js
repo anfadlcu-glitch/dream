@@ -19,7 +19,7 @@ import { cleanAmbient } from './ambient.js?v=fxs2';
 import { cleanNarrationBox } from './narration-box.js?v=1';
 import { blackoutHold } from './blackout.js?v=fxs2';
 import { normalizePostitNote } from './postit.js';
-import { normalizePaperboard } from './paperboard.js?v=pbs1';
+import { normalizePaperboard } from './paperboard.js?v=ppr1';
 import { normalizePassport } from './passport.js?v=pp3';
 import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
@@ -41,7 +41,8 @@ import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
 import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
-import { cleanPaint, normalizePaint } from './block-paint.js?v=ntc1';
+import { normalizeDevice } from './device-options.js?v=ppr1';
+import { cleanPaint, normalizePaint } from './block-paint.js?v=ppr1';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale, fxStrength } from './effect-options.js?v=fxs2';
 import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs2';
 
@@ -1052,6 +1053,7 @@ const num = (v, min, max, fallback) => {
 
 /** 호러·방탈출 기믹 5종: 글자는 문자열로만, 숫자는 범위 안으로 */
 function normalizeHorror(b) {
+  normalizeDevice(b);
   if (b.type === 'redact') {
     b.parts = (Array.isArray(b.parts) ? b.parts : []).filter(isObject).slice(0, 20)
       .map((p) => (p.secret !== undefined ? { secret: str(p.secret, 500) } : { text: str(p.text, 2000) }))

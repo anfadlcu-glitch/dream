@@ -1,7 +1,7 @@
 // 긴급재난문자 양식 '경보': 화면 전체가 붉게 번쩍이고 휴대폰 경보 상자가 떨면서 떠요.
 // 진행은 막지 않아요 (기록 카드는 글 사이에 먼저 남고, 경보는 [확인]으로 닫아요).
 import { el } from '../dom.js';
-import { applyPaint } from '../block-paint.js?v=ntc1';
+import { applyPaint } from '../block-paint.js?v=ppr1';
 import { DISASTER_KIND_NAMES } from '../../engine/disaster-alert.js?v=ntc1';
 
 /** 경보 진동: 부-웅 세 번 */

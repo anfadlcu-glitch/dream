@@ -136,7 +136,7 @@ import { defaultPassport, readPassportLine, PASSPORT_LIMITS } from '../engine/pa
 import { defaultTwitterX, readTwitterXLine, X_LIMITS } from '../engine/twitter-x.js?v=tx2';
 import { questLook, readQuestLine } from '../engine/quest-notice.js?v=da2';
 import { disasterLook, readDisasterLine } from '../engine/disaster-alert.js?v=ntc1';
-import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
+import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=ppr1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
 import { canPair } from '../engine/block-pair.js';
@@ -146,7 +146,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=ntc1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=ppr1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -154,7 +154,8 @@ import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readCinematicEffect, cinematicOptions, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneModeEffect } from '../engine/scene-mode.js';
-import { readPaintLine, readPaintPart, paintWords, paintKind, PAINT_KINDS } from '../engine/block-paint.js?v=ntc1';
+import { readDeviceSetting, readBreathHead } from '../engine/device-options.js?v=ppr1';
+import { readPaintLine, readPaintPart, paintWords, paintKind, PAINT_KINDS } from '../engine/block-paint.js?v=ppr1';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
@@ -164,7 +165,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=ntc1';
+import { hashAnswer } from '../engine/player.js?v=ppr1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1675,9 +1676,9 @@ export function parseStory(source, options = {}) {
     if (br) {
       narr = null;
       if (!br[2].trim()) return warn(line, '[과호흡] 다음에 글을 써 주세요.');
-      const strong = /강|세/.test(br[1] ?? '');
-      if (br[1] && !strong && !/보통|약/.test(br[1])) warn(line, '과호흡 세기는 보통 또는 강함으로 써 주세요.');
-      push({ type: 'breath', text: br[2].trim(), strength: strong ? 'strong' : 'normal' }, cond);
+      const { bad, ...look } = readBreathHead(br[1]);
+      if (bad.length) warn(line, `과호흡에서 모르는 말: ${bad.join(', ')}. 보통·강함, 세기 150%, 빠르기 120%, 누르기 2초, 어둠 남색처럼 써 주세요.`);
+      push({ type: 'breath', text: br[2].trim(), ...look }, cond);
       chars += br[2].length;
       return;
     }
@@ -2357,6 +2358,10 @@ export function parseStory(source, options = {}) {
       else warn(line, `타이머에 "${key}:"는 없어요. (시간·시간초과·완료·진행·시작·경고·기억·초과기억)`);
       return;
     }
+    if ((kind === 'tune' && block.variant !== 'walkie') || (kind === 'flashlight' && !block.cabinet)) {
+      const problem = readDeviceSetting(block, key, value);
+      if (problem !== null) return problem ? warn(line, problem) : undefined;
+    }
     if (kind === 'tune') {
       if (block.variant === 'walkie' && (key === '범위' || key === '오차')) {
         warn(line, '무전기는 1~16번 채널 가운데 하나를 정확히 맞춰요.');
@@ -2371,7 +2376,7 @@ export function parseStory(source, options = {}) {
         const n = Number(value.replace(/[^\d.]/g, ''));
         if (n > 0) block.tolerance = n; else warn(line, '오차는 "0.3"처럼 써 주세요.');
       } else if (key === '기억') block.correct.effects.push(...parseMemory(value, line));
-      else warn(line, `주파수에 "${key}:"는 없어요. (범위·성공대사·성공·오차·기억)`);
+      else warn(line, `주파수에 "${key}:"는 없어요. (범위·성공대사·성공·오차·버티기·잡음·배경색·글자색·바늘색·기억)`);
       return;
     }
     if (kind === 'flashlight') {
@@ -2400,7 +2405,7 @@ export function parseStory(source, options = {}) {
         if (!color) warn(line, `"${value}"는 모르는 색이에요. 노랑·달빛·남색 같은 이름이나 #ffcc00처럼 써 주세요.`);
         else block[key.startsWith('빛') ? 'lightColor' : 'darkColor'] = color;
       }
-      else warn(line, `손전등에 "${key}:"는 없어요. (설명·단서·금기·금기이동·성공·기억·금기기억·크기·빛·어둠)`);
+      else warn(line, `손전등에 "${key}:"는 없어요. (설명·단서·금기·금기이동·성공·기억·금기기억·크기·빛·어둠·찾는 시간·금기 시간)`);
       return;
     }
     if (kind === 'jigsaw') {

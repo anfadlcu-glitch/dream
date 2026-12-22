@@ -1534,6 +1534,8 @@
   --color-breath-vignette: rgba(9, 9, 11, 0.5);
   --color-breath-vignette-strong: rgba(40, 6, 6, 0.68);
   --color-breath-fill: rgba(127, 29, 29, 0.16);
+  --color-breath-tone: #09090B;
+  --color-breath-tone-strong: #280606;
 }
 
 /* 공지 8종의 공통 라이트 에디토리얼 팔레트 (작품 테마와 독립) */

@@ -6,7 +6,7 @@
  */
 import { el } from '../dom.js';
 import { paper3dOk, frameOf, clipOf, play3d, afterFonts } from '../gl/paper3d.js?v=fxs2';
-import { flipClock } from '../gl/props3d-b.js?v=fxs2';
+import { flipClock } from '../gl/props3d-b.js?v=ppr1';
 
 /** "01:02:03" → 3723초, "02:03" → 123초. 다른 모양이면 null */
 export function parseClock(text) {

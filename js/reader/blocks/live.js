@@ -9,7 +9,7 @@
  * - 실제 방송 사이트 이름·로고는 넣지 않은 가상의 방송 화면이에요
  */
 import { el } from '../dom.js';
-import { applyPaint } from '../block-paint.js?v=ntc1';
+import { applyPaint } from '../block-paint.js?v=ppr1';
 
 const CROWD = {
   fun: ['ㅋㅋㅋㅋㅋㅋ', 'ㅋㅋㅋㅋㅋㅋㅋㅋㅋ 아', '개웃기네', 'ㅋㅋ 미쳤다', '방장 폼 미쳤다', 'ㄹㅇㅋㅋ', '아 배아파', 'ㅋㅋㅋㅋ 이게 되네', '클립각', 'ㅋㅋㅋ 레전드', '아니 ㅋㅋㅋ', '숨 쉬어 방장'],

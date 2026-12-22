@@ -13,13 +13,16 @@
  * 꾸미기는 정해진 값만 (CSS를 넣을 수 없어요).
  */
 import { el } from '../../reader/dom.js';
-import { paperNode, setFlap, fitBoard, ensurePaperFonts, drawPaperboard, readEditable } from '../../reader/blocks/paperboard.js?v=cv2';
-import { styleBubble } from './style-bubble.js?v=cv2';
+import { paperNode, setFlap, fitBoard, ensurePaperFonts, drawPaperboard, readEditable, tintVars } from '../../reader/blocks/paperboard.js?v=ppr1';
+import { paintTools } from './paint-panel.js?v=ppr1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ppr1';
+import { FX_COLORS } from '../../engine/effect-options.js?v=fxs2';
+import { styleBubble } from './style-bubble.js?v=ppr1';
 import {
   PAPERBOARD_LIMITS, PAPERBOARD_BGS, PAPERBOARD_BG_NAMES, PAPER_PINS, PAPER_PIN_NAMES, PAPER_COLORS, PAPER_COLOR_NAMES,
   PAPER_FONTS, PAPER_FONT_NAMES, paperboardBgWord, readPaperMeta, readPaperText, writePaperMeta, writePaperText,
   normalizePaper, blankPaper, paperClip, encodePaperStyles,
-} from '../../engine/paperboard.js?v=pbs1';
+} from '../../engine/paperboard.js?v=ppr1';
 
 const HEAD = /^(\s*)\[(3D\s?종이|종이보드)\s*(?:[:：]\s*([^\]]*))?\]\s*$/i;
 const L = PAPERBOARD_LIMITS;
@@ -29,13 +32,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * @typedef {ReturnType<typeof normalizePaper>} Paper
  * @typedef {{ paper: Paper, orig: Paper | null, lines: string[] }} Sheet
- * @typedef {{ nl: string, pad: string, head: { indent: string, word: string, name: string, bg: string, orig: string, origName: string, origBg: string }, sheets: Sheet[], extra: string[] }} PaperboardModel
+ * @typedef {{ nl: string, pad: string, head: { indent: string, word: string, name: string, bg: string, orig: string, origName: string, origBg: string }, paint: Record<string, any>, sheets: Sheet[], extra: string[] }} PaperboardModel
  */
 
 /** @param {string} raw @returns {PaperboardModel | null} */
 export function readPaperboardSource(raw) {
   const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
-  const lines = raw.split(/\r\n|\n|\r/);
+  const { paint, lines } = takePaint('paperboard', raw.split(/\r\n|\n|\r/));
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   const parts = (h[3] ?? '').split('|').map((x) => x.trim());
@@ -43,7 +46,7 @@ export function readPaperboardSource(raw) {
   for (const part of parts.slice(1)) bg = paperboardBgWord(part.replace(/^보드\s*[:：]\s*/, '')) ?? bg;
   const name = parts[0] ?? '';
   /** @type {PaperboardModel} */
-  const m = { nl, pad: `${h[1]}  `, head: { indent: h[1], word: h[2], name, bg, orig: lines[0], origName: name, origBg: bg }, sheets: [], extra: [] };
+  const m = { nl, pad: `${h[1]}  `, head: { indent: h[1], word: h[2], name, bg, orig: lines[0], origName: name, origBg: bg }, paint, sheets: [], extra: [] };
   const body = lines.slice(1).find((l) => l.trim());
   if (body) m.pad = body.match(/^\s*/)?.[0] || m.pad;
   /** @type {Sheet | null} */
@@ -91,6 +94,7 @@ export function writePaperboardSource(m) {
   const headSame = head.name === head.origName && head.bg === head.origBg;
   const clean = (s) => String(s ?? '').replace(/[\]|\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, L.name);
   const out = [headSame ? head.orig : `${head.indent}[3D 종이: ${clean(head.name)} | ${PAPERBOARD_BG_NAMES[head.bg]}]`];
+  if (paintLine(m.paint)) out.push(`${m.pad}${paintLine(m.paint)}`);
   for (const s of m.sheets) {
     const p = normalizePaper(s.paper);
     if (s.orig && same(p, s.orig) && s.lines.length) { out.push(...s.lines); continue; }
@@ -135,6 +139,14 @@ export function paperboardVisualFields(raw) {
     },
   });
   const bubble = bubbleUi.node;
+  const paint = paintTools('paperboard', { get: () => model.paint, set: (v) => { model.paint = v; }, redraw: () => draw(), look,
+    nodes: () => [...root.querySelectorAll('.b-paperboard')] });
+  /** 보드가 없거나 팔랑이는 종이가 없으면 그 막대는 숨겨요 */
+  function look() {
+    const parts = [model.head.bg === 'none' ? 'none' : '', model.sheets.some((s) => s.paper.flutter) ? '' : 'still'];
+    return parts.filter(Boolean).join('-');
+  }
+  let lastLook = look();
 
   /** 글 칸 → 원고 글 ({{글꾸: …}} 포함) */
   function editedText(n, f) {
@@ -166,6 +178,7 @@ export function paperboardVisualFields(raw) {
     return el('div', { class: 'pbv-head' },
       el('span', { class: 'pbv-tag', text: '3D 종이' }), name,
       reading ? btn('↺ 종이 다시 붙이기', () => draw(), 'pbv-hb pbv-amber') : null,
+      codeOpen ? null : paint.button('pbv-hb'),
       reading ? null : btn('{ }', toggleCode, `pbv-hb pbv-code-btn${codeOpen ? ' is-on' : ''}`, { 'aria-label': codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기' }),
       codeOpen ? null : btn(reading ? '편집 모드로' : '독자 화면', () => { reading = !reading; draw(); }, `pbv-hb ${reading ? 'pbv-purple' : 'pbv-dark'}`));
   }
@@ -174,7 +187,7 @@ export function paperboardVisualFields(raw) {
     const list = el('div', { class: 'pbv-chiplist' }, ...model.sheets.map((s, i) => btn('', () => pick(i, true), `pbv-chip${i === sel ? ' is-on' : ''}`, { 'aria-pressed': String(i === sel) })));
     [...list.children].forEach((b, i) => {
       const p = model.sheets[i].paper;
-      b.append(el('i', { class: `pbv-dot pbd-c-${p.color}`, 'aria-hidden': 'true' }), `종이 ${i + 1}${p.dropOnTap ? '🍂' : ''}`);
+      b.append(el('i', { class: `pbv-dot pbd-c-${p.color}`, 'aria-hidden': 'true', vars: tintVars(p.tint) }), `종이 ${i + 1}${p.dropOnTap ? '🍂' : ''}`);
     });
     const add = btn('+ 종이 추가', addPaper, 'pbv-add', { disabled: model.sheets.length >= L.papers || undefined });
     return el('div', { class: 'pbv-chips' }, list, add);
@@ -208,13 +221,14 @@ export function paperboardVisualFields(raw) {
 
   function boardRead() {
     const host = el('div', { class: 'pbv-readwrap' });
-    const block = { name: model.head.name, boardBg: model.head.bg, papers: papers().map((p) => normalizePaper(p)) };
+    const block = { name: model.head.name, boardBg: model.head.bg, paint: model.paint, papers: papers().map((p) => normalizePaper(p)) };
     drawPaperboard(block, { text: (s) => s, append: (n) => host.append(n), onDispose: (fn) => disposers.push(fn) });
     return host;
   }
 
   function scale() {
-    const v = fitBox ? parseFloat(getComputedStyle(fitBox).getPropertyValue('--pbd-scale')) : 1;
+    const css = fitBox ? getComputedStyle(fitBox) : null;
+    const v = css ? parseFloat(css.getPropertyValue('--pbd-scale')) * (parseFloat(css.getPropertyValue('--pt-zoom')) || 1) : 1;
     return v > 0 ? v : 1;
   }
 
@@ -302,7 +316,8 @@ export function paperboardVisualFields(raw) {
     if (tab === 'color') {
       panel = [
         el('div', { class: 'pbv-row' }, el('span', { class: 'pbv-lab', text: '종이 색' }),
-          ...PAPER_COLORS.map((c) => btn('', set(() => { p.color = c; redrawChips(); }), `pbv-sw pbd-c-${c}${p.color === c ? ' is-on' : ''}`, { 'aria-label': `${PAPER_COLOR_NAMES[c]} 종이`, 'aria-pressed': String(p.color === c) }))),
+          ...PAPER_COLORS.map((c) => btn('', set(() => { p.color = c; delete p.tint; redrawChips(); }), `pbv-sw pbd-c-${c}${!p.tint && p.color === c ? ' is-on' : ''}`, { 'aria-label': `${PAPER_COLOR_NAMES[c]} 종이`, 'aria-pressed': String(!p.tint && p.color === c) })),
+          tintInput(p)),
         el('div', { class: 'pbv-row' },
           el('div', { class: 'pbv-seg', role: 'group', 'aria-label': '고칠 글' },
             b('제목', w === 'title', () => { target = 'title'; redrawTools(); }), b('본문', w === 'body', () => { target = 'body'; redrawTools(); })),
@@ -353,6 +368,18 @@ export function paperboardVisualFields(raw) {
         btn('복제', duplicate, 'pbv-u', { disabled: model.sheets.length >= L.papers || undefined }),
         btn('삭제', remove, 'pbv-u pbv-del')));
   }
+  /** 종이색 직접 고르기: 고르는 동안 창이 닫히지 않게 도구는 다시 그리지 않아요 */
+  function tintInput(p) {
+    const input = el('input', { type: 'color', class: `w-look-custom pbv-tint${p.tint ? ' on' : ''}`, value: p.tint ?? FX_COLORS['햇빛'], 'aria-label': '종이색 직접 고르기' });
+    input.addEventListener('input', () => {
+      p.tint = input.value.toLowerCase();
+      input.classList.add('on');
+      input.closest('.pbv-row')?.querySelectorAll('.pbv-sw').forEach((b) => { b.classList.remove('is-on'); b.setAttribute('aria-pressed', 'false'); });
+      for (const [k, v] of Object.entries(tintVars(p.tint))) wrappers[sel]?.style.setProperty(k, v);
+      redrawChips();
+    });
+    return input;
+  }
   const utilText = (p) => `종이 ${sel + 1} · ${p.widthPx}×${p.minHeight}px`;
 
   function addPaper() {
@@ -391,6 +418,7 @@ export function paperboardVisualFields(raw) {
       const next = readPaperboardSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄이 [3D 종이: 이름 | 코르크]여야 화면으로 볼 수 있어요.'; return; }
       model = next;
+      paint.reset();
       sel = model.sheets.length ? 0 : -1;
       codeOpen = false;
     } else {
@@ -409,11 +437,14 @@ export function paperboardVisualFields(raw) {
     root.classList.toggle('is-reading', reading);
     bubbleUi.reset();
     if (codeOpen) { root.replaceChildren(head(), code, codeNote); return; }
-    if (reading) { root.replaceChildren(head(), boardRead()); return; }
+    if (look() !== lastLook) { lastLook = look(); paint.reset(); }
+    const kids = [head(), paint.panel()].filter(Boolean);
+    if (reading) { root.replaceChildren(...kids, boardRead()); paint.show(); return; }
     chipsBox = chips();
     const boardWrap = boardEdit();
     toolsBox = tools();
-    root.replaceChildren(head(), chipsBox, boardWrap, toolsBox, bubble);
+    root.replaceChildren(...kids, chipsBox, boardWrap, toolsBox, bubble);
+    paint.show();
     if (fitBox) fitBoard(fitBox, fitBox.firstElementChild, (fn) => disposers.push(fn));
   }
   draw();

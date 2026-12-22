@@ -18,10 +18,11 @@ import { drawCabinet } from './cabinet.js';
  */
 import { el } from '../dom.js';
 import { fxColor, fxSize, fxRgba } from '../../engine/effect-options.js?v=fxs2';
+import { BREATH_HOLD_BASE, tuneVars, writeSeconds } from '../../engine/device-options.js?v=ppr1';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, jigsawPieces, jigsawShapes, bakeShade, plainPaper, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=fxs2';
 import { redactSheet } from '../gl/paper3d-b.js?v=fxs2';
 import { flashWall } from '../gl/props3d.js?v=fxs2';
-import { panicTunnel } from '../gl/props3d-b.js?v=fxs2';
+import { panicTunnel } from '../gl/props3d-b.js?v=ppr1';
 import { playGl } from '../gl/runtime.js?v=fxs2';
 
 /** 검은 줄을 이만큼(0~1) 지우면 비밀 글이 드러남 */
@@ -32,7 +33,7 @@ export const TUNE_HOLD_MS = 1000;
 export const TABOO_MS = 800;
 export const CLUE_MS = 600;
 /** 과호흡: 이만큼(ms) 꾹 누르면 진정 */
-export const BREATH_HOLD_MS = 1500;
+export const BREATH_HOLD_MS = BREATH_HOLD_BASE;
 /** 과호흡: 숨 주기(초)가 이렇게 빨라짐 */
 export const BREATH_PERIODS = [2.5, 1.2, 0.6];
 
@@ -342,7 +343,9 @@ export function drawTune(block, ctx) {
     zone,
     el('div', { class: 'tn-steps' }, minus, plus),
     voice);
-  const box = el('section', { class: 'b-tune' }, panel);
+  const look = tuneVars(block);
+  const holdMs = block.holdMs ?? TUNE_HOLD_MS;
+  const box = el('section', { class: `b-tune${Object.keys(look).length ? ' tn-painted' : ''}`, vars: look }, panel);
   const memo = el('div', { class: 'hw-memo' }, el('p', { class: 'hw-text', 'aria-label': text }));
 
   const setValue = (v) => {
@@ -387,7 +390,7 @@ export function drawTune(block, ctx) {
     voice.style.setProperty('--c', c.toFixed(2));
     box.classList.toggle('near', c > 0.6);
     box.classList.toggle('locked', c >= 1);
-    noise?.set(1 - c);
+    noise?.set((1 - c) * (block.noise ?? 1));
     return c;
   };
 
@@ -427,7 +430,7 @@ export function drawTune(block, ctx) {
     const c = update();
     if (c >= 1) {
       holdFrom ||= performance.now();
-      if (performance.now() - holdFrom >= TUNE_HOLD_MS) success();
+      if (performance.now() - holdFrom >= holdMs) success();
     } else holdFrom = 0;
   }, ctx.reduceMotion ? 250 : 110);
 
@@ -659,6 +662,7 @@ export function drawFlashlight(block, ctx) {
     vars: { '--fl-r': `${radius}px`, ...(glow ? { '--fl-glow': glow } : {}),
       ...(night ? { '--color-dark-room': night, '--color-dark-room-edge': fxRgba(night, 0.78) } : {}) } }, clue, taboo, dark);
   const slack = Math.max(8, 16 + (radius - 44) * 0.6);
+  const clueNeed = block.clueMs ?? CLUE_MS, tabooNeed = block.tabooMs ?? TABOO_MS;
   const box = el('section', { class: 'b-flash' },
     block.text ? el('p', { class: 'fl-caption', text: ctx.text(block.text) }) : null,
     room);
@@ -740,10 +744,10 @@ export function drawFlashlight(block, ctx) {
     const dt = lastAt ? Math.min(now - lastAt, 120) : 0;
     lastAt = now;
     tabooMs = onTaboo ? tabooMs + dt : 0; // 0.8초 '계속' 비출 때만
-    if (tabooMs >= TABOO_MS) return trip();
+    if (tabooMs >= tabooNeed) return trip();
     if (!found && hits(clue, clientX, clientY)) {
       clueMs += dt;
-      if (clueMs >= CLUE_MS) find();
+      if (clueMs >= clueNeed) find();
     }
   };
   function tick(now) {
@@ -925,6 +929,9 @@ function breathText(text) {
 
 export function drawBreath(block, ctx) {
   const strong = block.strength === 'strong';
+  const power = block.power ?? 1, holdMs = block.holdMs ?? BREATH_HOLD_BASE;
+  const periods = BREATH_PERIODS.map((s) => s / (block.speed ?? 1));
+  const tone = fxColor(block.darkColor);
   const para = el('p', { class: 'br-text' }, ...breathText(ctx.text(block.text ?? '')));
   const box = el('section', { class: `b-breath${strong ? ' strong' : ''}` }, para);
 
@@ -936,9 +943,16 @@ export function drawBreath(block, ctx) {
 
   const stage = ctx.stage ?? document.body;
   const vignette = el('div', { class: `br-vignette${strong ? ' strong' : ''}`, 'aria-hidden': 'true' });
-  document.body.append(vignette);
+  if (tone || power !== 1) {
+    vignette.classList.add('br-tuned');
+    vignette.style.setProperty('--br-alpha', `${Math.min(96, Math.round((strong ? 68 : 50) * power))}%`);
+    vignette.style.setProperty('--br-clear', `${Math.round((strong ? 32 : 40) - (power - 1) * 18)}%`);
+    if (tone) vignette.style.setProperty('--br-tone', tone);
+    stage.style?.setProperty?.('--br-power', String(power));
+  }
+  (ctx.fxHost ?? document.body).append(vignette);
   // 3D: 좁아지는 시야 + 박동마다 번지는 핏줄 (못 쓰면 원래 CSS 가장자리 어둠)
-  const glState = { period: BREATH_PERIODS[0], pressing: false, calmAt: 0, strong };
+  const glState = { period: periods[0], pressing: false, calmAt: 0, strong, power, tone };
   const gl = paper3dOk(ctx) ? playGl(panicTunnel(glState), Infinity, clipOf(ctx)) : null;
   if (gl) vignette.classList.add('br-gl');
   const setPeriod = (s) => {
@@ -946,7 +960,7 @@ export function drawBreath(block, ctx) {
     vignette.style.setProperty('--br-period', `${s}s`);
     stage.style?.setProperty?.('--br-period', `${s}s`);
   };
-  setPeriod(BREATH_PERIODS[0]);
+  setPeriod(periods[0]);
   stage.classList?.add('breathing');
   if (strong) stage.classList?.add('breathing-strong');
 
@@ -954,14 +968,14 @@ export function drawBreath(block, ctx) {
   let level = 0;
   let calming = false;
   const speedUp = setInterval(() => {
-    if (calming || level >= BREATH_PERIODS.length - 1) return;
+    if (calming || level >= periods.length - 1) return;
     level += 1;
-    setPeriod(BREATH_PERIODS[level]);
+    setPeriod(periods[level]);
   }, strong ? 3500 : 5000);
 
   const fill = el('span', { class: 'br-fill', 'aria-hidden': 'true' });
   const hold = el('button', { class: 'btn br-hold', type: 'button' }, fill, el('span', { class: 'br-label', text: '길게 눌러 숨 고르기' }));
-  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: '단추를 1.5초 동안 꾹 누르고 있어 보세요.' });
+  const status = el('p', { class: 'hr-hint', 'aria-live': 'polite', text: `단추를 ${writeSeconds(holdMs)} 동안 꾹 누르고 있어 보세요.` });
   box.append(hold, status);
 
   let held = 0;
@@ -975,16 +989,17 @@ export function drawBreath(block, ctx) {
     vignette.remove();
     stage.classList?.remove('breathing', 'breathing-strong', 'calming');
     stage.style?.removeProperty?.('--br-period');
+    stage.style?.removeProperty?.('--br-power');
   };
   const loop = (now) => {
     if (!box.isConnected) return cleanup();
     const dt = lastAt ? Math.min(now - lastAt, 60) : 0;
     lastAt = now;
     held = pressing ? held + dt : Math.max(0, held - dt * 1.5); // 손을 떼면 천천히 줄어듦
-    fill.style.setProperty('--p', String(Math.min(1, held / BREATH_HOLD_MS)));
-    if (pressing) setPeriod(Math.max(BREATH_PERIODS[level], 2.5 + (held / BREATH_HOLD_MS) * 1.5)); // 누르는 동안 숨이 느려짐
-    else if (!calming) setPeriod(BREATH_PERIODS[level]);
-    if (held >= BREATH_HOLD_MS) return calm();
+    fill.style.setProperty('--p', String(Math.min(1, held / holdMs)));
+    if (pressing) setPeriod(Math.max(periods[level], 2.5 + (held / holdMs) * 1.5)); // 누르는 동안 숨이 느려짐
+    else if (!calming) setPeriod(periods[level]);
+    if (held >= holdMs) return calm();
     frame = requestAnimationFrame(loop);
   };
   frame = requestAnimationFrame(loop);

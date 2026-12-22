@@ -232,6 +232,41 @@
 .pt-cut.pt-text { --color-cc-title: var(--pt-text); --color-cc-sub: color-mix(in srgb, var(--pt-text) 76%, transparent); }
 .pt-cut.pt-accent { --color-cc-amber: var(--pt-accent); --color-cc-amber-fade: color-mix(in srgb, var(--pt-accent) 0%, transparent); }
 
+/* ════ 종이 (3D 종이 보드 · 여권) ════ */
+/* 기울기는 다른 움직임(팔랑임·여권 떠오르기)과 섞이지 않게 rotate로 따로 */
+.pt-paperboard.pt-tilt .pbd-fit { perspective: 900px; perspective-origin: 50% 40%; }
+.pt-paperboard.pt-tilt .pbd-board { rotate: y var(--pt-tilt); }
+.pt-paperboard.pt-bg {
+  --color-pb-cork: var(--pt-bg); --color-pb-chalk: var(--pt-bg); --color-pb-grid: var(--pt-bg);
+  --color-pb-wall-top: color-mix(in srgb, var(--color-pp-visa-ink) 10%, var(--pt-bg)); --color-pb-wall-bottom: color-mix(in srgb, var(--color-pp-stamp-black) 10%, var(--pt-bg));
+  --color-pb-cork-dot: color-mix(in srgb, var(--color-pp-stamp-black) 28%, transparent); --color-pb-cork-inset: var(--color-pb-cork-dot); --color-pb-chalk-inset: var(--color-pb-cork-dot);
+  --color-pb-cork-frame: color-mix(in srgb, var(--color-pp-stamp-black) 42%, var(--pt-bg)); --color-pb-chalk-frame: var(--color-pb-cork-frame);
+  --color-pb-grid-line: color-mix(in srgb, var(--pt-text) 16%, var(--pt-bg)); --color-pb-grid-frame: color-mix(in srgb, var(--pt-text) 26%, var(--pt-bg));
+}
+.pt-passport.pt-bg {
+  --color-pp-desk-base: var(--pt-bg); --color-pp-desk-1: var(--pt-bg);
+  --color-pp-desk-2: color-mix(in srgb, var(--color-pp-visa-ink) 5%, var(--pt-bg)); --color-pp-desk-3: color-mix(in srgb, var(--color-pp-stamp-black) 9%, var(--pt-bg));
+}
+.pt-passport.pt-cover {
+  --color-pp-cover-1: color-mix(in srgb, var(--color-pp-visa-ink) 16%, var(--pt-cover)); --color-pp-cover-2: var(--pt-cover);
+  --color-pp-cover-3: color-mix(in srgb, var(--color-pp-stamp-black) 28%, var(--pt-cover)); --color-pp-cover-deep: color-mix(in srgb, var(--color-pp-stamp-black) 55%, var(--pt-cover));
+}
+.pt-passport.pt-cover :is(.pp-cko, .pp-cen, .pp-title, .pp-emb) { color: color-mix(in srgb, var(--pt-on-cover) 60%, var(--color-pp-gold)); text-shadow: none; }
+.pt-passport.pt-paper {
+  --color-pp-page-2: var(--pt-paper); --color-pp-page-1: color-mix(in srgb, var(--pt-on-paper) 6%, var(--pt-paper)); --color-pp-edge: color-mix(in srgb, var(--pt-on-paper) 18%, var(--pt-paper));
+  --color-pp-stack-1: color-mix(in srgb, var(--pt-on-paper) 10%, var(--pt-paper)); --color-pp-stack-2: color-mix(in srgb, var(--pt-on-paper) 15%, var(--pt-paper)); --color-pp-stack-3: color-mix(in srgb, var(--pt-on-paper) 20%, var(--pt-paper));
+  --color-pp-ink: var(--pt-on-paper); --color-pp-muted: color-mix(in srgb, var(--pt-on-paper) 72%, var(--pt-paper)); --color-pp-rule: color-mix(in srgb, var(--pt-on-paper) 28%, var(--pt-paper));
+}
+.pt-passport.pt-paper .pp-stamp { mix-blend-mode: normal; }
+.pt-passport.pt-stamp { --color-pp-ink-spread: color-mix(in srgb, var(--pt-stamp) 18%, transparent); }
+.pt-passport.pt-stamp .pp-stamp { color: var(--pt-stamp); }
+.pt-passport.pt-visa .pp-visa {
+  color: var(--pt-on-visa); --color-pp-visa-rule: color-mix(in srgb, var(--pt-on-visa) 25%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-pp-stamp-black) 18%, var(--pt-visa)), var(--pt-visa) 55%, color-mix(in srgb, var(--color-pp-page-2) 20%, var(--pt-visa)));
+}
+.pt-passport.pt-zoom .pp-book { zoom: var(--pt-zoom); width: min(360px, calc(100% * var(--pt-zoom))); }
+.pt-passport.pt-tilt .pp-book { rotate: y var(--pt-tilt); }
+
 /* 보며 고치기: 투명도를 고를 때 뒤에 깔린 글을 흉내 내요 */
 .pt-stage.has-alpha { border-radius: 14px; background: repeating-linear-gradient(180deg, var(--color-bg) 0 15px, color-mix(in srgb, var(--color-text) 20%, var(--color-bg)) 15px 20px); }
 .pt-stage.has-alpha > :is(.chv-hint, .syv-tools) { padding: 6px 8px; border-radius: 8px; background: var(--color-bg); }

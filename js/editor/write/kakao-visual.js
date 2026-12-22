@@ -12,10 +12,10 @@
  * 말풍선 줄 앞의 [느림]·[빠름]·[2.5초 뒤]·[망설임]·[동시 발송]·[보낸 시각]·[날짜]는 말풍선 설정으로 읽고,
  * 줄 끝의 (3초 뒤 읽음)도 그대로 지켜요. 모르는 줄은 '원문' 줄로 그대로 둬요.
  */
-import { paintTools } from './paint-panel.js?v=ntc1';
+import { paintTools } from './paint-panel.js?v=ppr1';
 import { el } from '../../reader/dom.js';
 import { formatKakaoDate } from '../../engine/kakao-date.js';
-import { parseMessengerHeader, messengerHeader } from '../parser.js?v=ntc1';
+import { parseMessengerHeader, messengerHeader } from '../parser.js?v=ppr1';
 
 const HEAD = /^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]$/;
 const READ_AFTER = /\s*[（(]\s*\d+(?:\.\d+)?\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;

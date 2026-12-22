@@ -9,10 +9,10 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=ntc1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=ppr1';
 
 import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=ink1';
-import { blankPaper } from '../engine/paperboard.js?v=pbs1';
+import { blankPaper } from '../engine/paperboard.js?v=ppr1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';
 import { hasQuestButtons } from '../engine/quest-notice.js?v=da2';

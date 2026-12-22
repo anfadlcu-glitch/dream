@@ -19,6 +19,10 @@ export function visualBlockTitle(unit) {
   // 일반 선택지만 (타이머·침묵·통화 중 선택지는 제외). 들여쓰지 않은 줄이 모두 ? 줄이어야 해요
   if (unit.type === 'choice' && !unit.block?.timer && !unit.block?.silence && unit.block?.style !== 'call'
     && /^\s*\?/.test(unit.raw) && !/^(?!\?)\S/m.test(unit.raw)) return '선택지 보며 고치기';
+  // 무전기·캐비닛은 모양이 달라서 빼요 (사물함 장면도 불빛 규칙이 따로 있어요)
+  if (unit.type === 'tune' && unit.block?.variant !== 'walkie' && /^\s*\[(?:주파수|라디오)\s*[:：]/.test(unit.raw)) return '라디오 주파수 보며 고치기';
+  if (unit.type === 'flashlight' && !unit.block?.cabinet && !/^0001~0006은/.test(unit.block?.clue ?? '') && /^\s*\[손전등/.test(unit.raw)) return '손전등 보며 고치기';
+  if (unit.type === 'breath' && /^\s*\[과호흡[^\n]*$/.test(unit.raw.trimEnd())) return '과호흡 보며 고치기';
   if (unit.type === 'system' && /^\s*\[(?:시스템|경고)(?:\s*[:：][^\]]*)?\]/.test(unit.raw)) return unit.block?.style === 'warning' ? '경고창 보며 고치기' : '시스템창 보며 고치기';
   // [효과: 꽃잎] · [화면: 문틈 빛]: 슬라이더로 조절해요 (진동처럼 조절할 게 없으면 제외)
   if (['narration', 'effect', 'photo', 'imageScene', 'cctv'].includes(unit.type) && readFxTag(unit.raw)) return '화면 효과 보며 고치기';
@@ -29,7 +33,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning', 'device:tune', 'device:flashlight', 'fx:breath',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

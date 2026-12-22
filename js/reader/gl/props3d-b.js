@@ -249,17 +249,20 @@ void main(){
 /* ───────── 과호흡: 시야가 좁아지고 가장자리에 핏줄이 번지며, 심장 박동(쿵-쿵)에 맞춰 조여요 ─────────
    state.period: 숨 한 번의 길이(초, 짧을수록 가쁨), state.pressing, state.calmAt, state.strong */
 export const panicTunnel = (state) => (THREE, tools) => {
+  const dark = tools.tokenColor('--color-gl-panic-dark', [0.03, 0.01, 0.015, 0.94]);
+  if (state.tone) { const [r, g, b] = tools.cssColor(state.tone); dark.splice(0, 3, r, g, b); }
   let phase = 0, panic = 0, calm = 0, lastT = -1;
   return overlay(THREE, {
     uBeat: { value: 0 }, uPanic: { value: 0 }, uCalm: { value: 0 }, uStrong: { value: state.strong ? 1 : 0 },
-    uDark: vec4u(THREE, tools.tokenColor('--color-gl-panic-dark', [0.03, 0.01, 0.015, 0.94])),
+    uPower: { value: state.power ?? 1 },
+    uDark: vec4u(THREE, dark),
     uVein: vec4u(THREE, tools.tokenColor('--color-gl-vein', [0.6, 0.04, 0.07, 0.85])),
-  }, `uniform float uBeat, uPanic, uCalm, uStrong; uniform vec4 uDark, uVein;
+  }, `uniform float uBeat, uPanic, uCalm, uStrong, uPower; uniform vec4 uDark, uVein;
 void main(){
   vec2 q = (vUv - .5) * vec2(uAsp, 1.) / vec2(max(uAsp, .6), 1.);
   float d = length(q * vec2(1., 1.1));
   float n = fbm(vUv * 4. + vec2(uT * .04, 0.));
-  float r0 = mix(.62, .36, uPanic) - uBeat * (.04 + .03 * uStrong);
+  float r0 = mix(.62, .36, uPanic) - uBeat * (.04 + .03 * uStrong) - (uPower - 1.) * .1;
   float dark = smoothstep(r0 - .22, r0 + .22, d + (n - .5) * .16);
   // 핏줄: 갈라지는 능선 무늬를 가장자리에서 안쪽으로
   vec2 p = vec2(atan(q.y, q.x) * 2.2, d * 6. - uT * .05);
@@ -274,7 +277,7 @@ void main(){
   // 박동마다 가장자리가 붉게 번져요
   float flush = smoothstep(r0 - .3, r0 + .4, d) * uBeat * .25 * (.5 + uPanic);
   col = mix(col, uVein.rgb, flush); a = max(a, flush);
-  a *= 1. - uCalm;
+  a = min(a * uPower, max(a, .97)) * (1. - uCalm);
   gl_FragColor = vec4(col * a, a);
 }`, (u, k, t, view) => {
     const dt = lastT < 0 ? 0 : Math.min(0.05, Math.max(0, t - lastT));

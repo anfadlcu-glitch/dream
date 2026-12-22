@@ -1,0 +1,16 @@
+/* 손전등 · 라디오 주파수 · 과호흡 보며 고치기: 화면 효과(fx-visual.css) 칸을 같이 쓰고, 높이만 장치에 맞춰요 */
+.dcv-host { height: auto; max-height: 46dvh; overflow-y: auto; }
+.dcv-host.is-breath { overflow: hidden; }
+.dcv-stage { position: relative; }
+.dcv-page { padding: 14px 16px; }
+.dcv-host.is-breath .dcv-page { padding: 34px 26px 24px; }
+.dcv-page > section { margin: 0; animation: none; }
+.dcv-host.is-flashlight .fl-room { aspect-ratio: auto; height: min(215px, 27dvh); }
+.dcv-frozen { pointer-events: none; }
+.dcv-host .br-vignette { position: absolute; z-index: 1; }
+.dcv-words { display: grid; gap: 10px; }
+.dcv-words .qv-pills { justify-self: start; }
+.dcv-number { flex: 0 1 110px; width: 110px; }
+.dcv .dcv-label { flex-basis: 76px; }
+.dcv .cp-group .cp-label { flex-basis: 66px; }
+.dcv .cp-group, .dcv .cp { grid-template-columns: minmax(0, 1fr); }

@@ -1,8 +1,8 @@
 // @ts-check
 /** 게시판·메신저 「색·크기」, 알림창·장면 「색·효과」 조절판: 색 → 크기 순서로 묶고, 미리보기 카드에 바로 입혀요 */
 import { el } from '../../reader/dom.js';
-import { applyPaint } from '../../reader/block-paint.js?v=ntc1';
-import { PAINT_KINDS, PAINT_LABELS, PAINT_LIMITS, PAINT_CUT_MS, cleanPaint, contrast } from '../../engine/block-paint.js?v=ntc1';
+import { applyPaint } from '../../reader/block-paint.js?v=ppr1';
+import { PAINT_KINDS, PAINT_LABELS, PAINT_LIMITS, PAINT_CUT_MS, cleanPaint, contrast } from '../../engine/block-paint.js?v=ppr1';
 import { controlPanel } from './control-panel.js?v=pnt1';
 
 /** 본문 글자는 4.5, 포인트 색은 2보다 낮으면 알려요 */
@@ -22,23 +22,26 @@ const SHAPES = {
   'disaster:basic': { skip: ['flash', 'ms'] },
   'disaster:alarm': { ms: 4800, step: 1200 },
   cut: { ms: PAINT_CUT_MS, step: 100, max: 8000 },
+  // 보드가 없으면 칠할 곳이, 팔랑이는 종이가 없으면 흔들 것이 없어요
+  'paperboard:none': { skip: ['bg'] }, 'paperboard:still': { skip: ['sway'] }, 'paperboard:none-still': { skip: ['bg', 'sway'] },
+  'passport:novisa': { skip: ['visa'] },
 };
 const pct = (n) => `${Math.round(n * 100)}%`;
-const SHOW = { corner: (n) => String(Math.round(n)), ms: (n) => `${(n / 1000).toFixed(1)}초` };
-const STEP = { corner: 1, glow: 0.1, flash: 0.1 };
+const SHOW = { corner: (n) => String(Math.round(n)), ms: (n) => `${(n / 1000).toFixed(1)}초`, tilt: (n) => `${Math.round(n)}도` };
+const STEP = { corner: 1, tilt: 1, depth: 0.1, sway: 0.1, glow: 0.1, flash: 0.1 };
 
 export function paintGroups(type, look = '') {
   const shape = SHAPES[look ? `${type}:${look}` : type] ?? {};
   const keys = PAINT_KINDS[type].filter((k) => !shape.skip?.includes(k));
   const range = (key) => ({
     key, type: /** @type {const} */ ('range'), label: PAINT_LABELS[key], min: PAINT_LIMITS[key][0], max: (key === 'ms' && shape.max) || PAINT_LIMITS[key][1],
-    step: key === 'ms' ? shape.step : STEP[key] ?? 0.05, base: shape[key] ?? (key === 'alpha' ? 0 : 1), show: SHOW[key] ?? pct,
+    step: key === 'ms' ? shape.step : STEP[key] ?? 0.05, base: shape[key] ?? (key === 'alpha' || key === 'tilt' ? 0 : 1), show: SHOW[key] ?? pct,
   });
   const pick = (...want) => want.filter((k) => keys.includes(k)).map(range);
   return [
     { title: '색', controls: keys.filter((k) => !Object.hasOwn(PAINT_LIMITS, k)).map((key) => ({ key, type: /** @type {const} */ ('color'), label: PAINT_LABELS[key], inline: true })) },
-    { title: '크기·모양', controls: pick('size', 'round', 'corner', 'alpha') },
-    { title: '빛·시간', controls: pick('glow', 'flash', 'ms') },
+    { title: '크기·모양', controls: pick('size', 'round', 'corner', 'alpha', 'zoom', 'tilt') },
+    { title: keys.includes('depth') ? '그림자·움직임' : '빛·시간', controls: pick('glow', 'flash', 'ms', 'depth', 'sway') },
   ];
 }
 
@@ -52,6 +55,7 @@ const TONES = {
   'disaster:basic': ['notice-ink', 'notice-glass', 'notice-alert'],
   'disaster:alarm': ['da-ink', 'da-box', ''],
   cut: ['cc-title', 'cc-film', 'cc-amber'],
+  passport: ['pp-ink', 'pp-page-2', ''],
 };
 
 /** 계산된 색 글 → [r, g, b, 불투명도] */
@@ -64,7 +68,7 @@ export function readRgb(value) {
 
 /** 그려진 블록의 실제 색으로 읽기 쉬운지 확인 (투명하면 뒤의 본문 배경과 섞어서) */
 function toneWarning(node, tone, paint) {
-  if (!node?.isConnected) return '';
+  if (!node?.isConnected || !tone) return '';
   const probe = document.createElement('i');
   probe.hidden = true;
   node.append(probe);
@@ -74,6 +78,8 @@ function toneWarning(node, tone, paint) {
   if (!text || !bg || !page) return '';
   const solid = bg[3] * (1 - (paint.alpha ?? 0));
   const seen = [0, 1, 2].map((i) => bg[i] * solid + page[i] * (1 - solid));
+  const stamp = node.querySelector('.pp-stamp');
+  if (stamp) return paintWarning(text.slice(0, 3), seen, readRgb(getComputedStyle(stamp).color)?.slice(0, 3)).replace('포인트 색이 배경', '도장 색이 종이');
   return paintWarning(text.slice(0, 3), seen, accent ? accent.slice(0, 3) : paint.accent ?? null);
 }
 
@@ -97,7 +103,7 @@ export function paintTools(type, { get, set, redraw, look = () => '', nodes, sta
       const clean = cleanPaint(type, paint);
       for (const node of list) applyPaint(node, type, clean);
       stage?.()?.classList.toggle('has-alpha', Boolean(clean?.alpha));
-      if (list[0]?.isConnected) tell(clean ? toneWarning(list[0], TONES[look() ? `${type}:${look()}` : type], clean) : '');
+      if (list[0]?.isConnected) tell(clean ? toneWarning(list[0], TONES[look() ? `${type}:${look()}` : type] ?? TONES[type], clean) : '');
       return;
     }
     applyPaint(card, type, paint);

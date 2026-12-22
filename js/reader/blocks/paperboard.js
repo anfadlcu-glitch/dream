@@ -7,11 +7,13 @@
  * 글은 모두 textContent로만 넣고, 색은 tokens.css 변수(클래스)로만 칠해요.
  */
 import { el } from '../dom.js';
-import { styledSpan, fillEditable, readEditable } from '../styled-text.js?v=cv2';
+import { styledSpan, fillEditable, readEditable } from '../styled-text.js?v=ppr1';
 
 export { fillEditable, readEditable };
+import { applyPaint } from '../block-paint.js?v=ppr1';
+import { inkOn } from '../../engine/block-paint.js?v=ppr1';
 import { ensureReaderFont } from '../font-options.js';
-import { PAPERBOARD_SIZE, PAPER_CORNERS, paperClip, paperTextParts, decodePaperStyles, paperStyleChunks } from '../../engine/paperboard.js?v=pbs1';
+import { PAPERBOARD_SIZE, PAPER_CORNERS, paperClip, paperTextParts, decodePaperStyles, paperStyleChunks } from '../../engine/paperboard.js?v=ppr1';
 
 const TYPING = ['typewriter', 'typewriterSound'];
 
@@ -31,6 +33,13 @@ export function ensurePaperFonts(papers, doc = document) {
 export function setFlap(flap, s) {
   flap.style.setProperty('--s', `${s}px`);
   flap.classList.toggle('is-flat', !s);
+}
+
+/** 직접 고른 종이색 → CSS 변수 (글자는 읽히는 쪽으로, 접힌 곳은 조금 다르게) */
+export function tintVars(tint) {
+  if (!tint) return {};
+  const ink = inkOn(tint);
+  return { '--pbd-paper': tint, '--pbd-ink': ink, '--pbd-flap': `color-mix(in srgb, ${ink} 18%, ${tint})` };
 }
 
 /**
@@ -64,7 +73,7 @@ export function paperNode(p, opt = {}) {
     : p.pin === 'none' ? null : el('i', { class: `pbd-pin pbd-${p.pin}`, 'aria-hidden': 'true' });
   return el('div', {
     class: `pbd-pw pbd-c-${p.color}`,
-    vars: { '--x': `${p.x}px`, '--y': `${p.y}px`, '--w': `${p.widthPx}px`, '--z': String(p.z), '--tilt': `${p.tilt}deg` },
+    vars: { '--x': `${p.x}px`, '--y': `${p.y}px`, '--w': `${p.widthPx}px`, '--z': String(p.z), '--tilt': `${p.tilt}deg`, ...tintVars(p.tint) },
   }, el('div', { class: `pbd-3d${p.flutter ? ' is-flutter' : ''}` }, paper, ...flaps, pin));
 }
 
@@ -193,7 +202,7 @@ export function drawPaperboard(block, ctx) {
     }
     board.append(node);
   });
-  ctx.append(section);
+  ctx.append(applyPaint(section, 'paperboard', block.paint));
   fitBoard(fit, board, ctx.onDispose);
   if (!typers.length) return;
   // 타자 꾸미기: 보드가 화면에 보이면 시작해요

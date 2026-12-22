@@ -9,7 +9,7 @@
  * - 실제 서비스 이름·로고는 넣지 않은 가상의 채팅방이에요
  */
 import { el } from '../dom.js';
-import { applyPaint } from '../block-paint.js?v=ntc1';
+import { applyPaint } from '../block-paint.js?v=ppr1';
 
 const nickTone = (nick) => { let h = 0; for (const ch of nick) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 8; };
 

@@ -3,7 +3,7 @@ import { el } from '../dom.js';
 import { playGl } from '../gl/runtime.js?v=fxs2';
 import { paper3dOk, clipOf } from '../gl/paper3d.js?v=fxs2';
 import { snapPage } from '../gl/fx.js?v=fxs2';
-import { tearFilm } from '../gl/props3d-b.js?v=fxs2';
+import { tearFilm } from '../gl/props3d-b.js?v=ppr1';
 
 const BLINK_MS = 260;
 const BLUR_MAX = 9;

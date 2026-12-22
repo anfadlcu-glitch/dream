@@ -80,7 +80,7 @@ export interface Ending {
 
 /** 모든 블록 공통: if가 있으면 조건이 맞을 때만 보여요 */
 /** 게시판·메신저 꾸밈: 색은 '#rrggbb', size·round는 기본의 몇 배 */
-export interface BlockPaint { bg?: string; text?: string; accent?: string; mine?: string; other?: string; size?: number; round?: number; alpha?: number; corner?: number; glow?: number; flash?: number; ms?: number }
+export interface BlockPaint { bg?: string; text?: string; accent?: string; mine?: string; other?: string; size?: number; round?: number; alpha?: number; corner?: number; glow?: number; flash?: number; ms?: number; cover?: string; paper?: string; stamp?: string; visa?: string; zoom?: number; tilt?: number; depth?: number; sway?: number }
 interface BlockBase {
   paint?: BlockPaint;
   if?: Condition;

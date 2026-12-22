@@ -5,7 +5,7 @@
  * 쓰는 곳: 3D 종이, 기본 통화, 디코 통화
  */
 import { el, formatClass } from './dom.js';
-import { decodePaperStyles, paperStyleChunks } from '../engine/paperboard.js?v=cv1';
+import { decodePaperStyles, paperStyleChunks } from '../engine/paperboard.js?v=ppr1';
 
 export const TYPING = ['typewriter', 'typewriterSound'];
 const STYLE_LABEL = (format) => Object.entries(format).map(([k, v]) => `${k}:${v}`).join(' ');

@@ -13,8 +13,8 @@
  *   systemVisualFields(raw, { scenes })  { node, value(), newScenes() }
  */
 import { el } from '../../reader/dom.js';
-import { paintTools } from './paint-panel.js?v=ntc1';
-import { takeHeadPaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
+import { paintTools } from './paint-panel.js?v=ppr1';
+import { takeHeadPaint, paintLine } from '../../engine/block-paint.js?v=ppr1';
 import { readChoiceSource, writeChoiceSource, editable, gotoPanel, gotoTag } from './choice-visual.js?v=chv4';
 
 const HEAD = /^(\s*)\[(시스템|경고)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/;

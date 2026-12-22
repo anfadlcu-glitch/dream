@@ -8,6 +8,8 @@
  *   [카톡: 은우, 배경색 하늘, 내 말풍선 노랑, 상대 말풍선 하양, 글자 크기 110%, 모서리 50%]
  *   [시스템] · [경고] · [공지: 퀘스트] · [공지: 재난] · [전환: 타이틀] 아래
  *     꾸밈: 배경색 남색 | 포인트색 하늘 | 투명도 30% | 둥근 모서리 16 | 빛 번짐 150% | 번쩍임 50% | 시간 3.6초
+ *   [3D 종이: …] · [여권 도장] 아래
+ *     꾸밈: 배경색 남색 | 표지색 와인 | 종이색 크림 | 도장색 파랑 | 비자색 보라 | 크기 80% | 기울기 -12도 | 그림자 150% | 팔랑임 50%
  *
  * 작가는 정해진 항목의 값만 골라요. 색은 '#rrggbb'만, 숫자는 정해진 범위만 통과해요 (CSS를 직접 넣는 길은 없음).
  */
@@ -19,24 +21,29 @@ const PANEL = [...BASE, 'corner', 'alpha', 'glow'];
 const CHAT = ['bg', 'mine', 'other', 'size', 'round'];
 /** 블록 종류 → 고칠 수 있는 항목 */
 export const PAINT_KINDS = Object.freeze({ board: TONE, guild: TONE, live: TONE, twitter_x: TONE, dm: CHAT, messenger: CHAT,
-  system: PANEL, quest: PANEL, disaster: [...BASE, 'flash', 'ms'], cut: [...BASE, 'ms'] });
+  system: PANEL, quest: PANEL, disaster: [...BASE, 'flash', 'ms'], cut: [...BASE, 'ms'],
+  paperboard: ['bg', 'zoom', 'tilt', 'depth', 'sway'], passport: ['bg', 'cover', 'paper', 'stamp', 'visa', 'zoom', 'tilt'] });
 export const PAINT_LABELS = Object.freeze({ bg: '배경색', text: '글자색', accent: '포인트색', mine: '내 말풍선', other: '상대 말풍선', size: '글자 크기', round: '모서리',
-  alpha: '투명도', corner: '둥근 모서리', glow: '빛 번짐', flash: '번쩍임', ms: '시간' });
-/** 고를 수 있는 범위. size·round·glow·flash는 기본의 몇 배, alpha는 비치는 정도, corner는 px, ms는 1/1000초 */
-export const PAINT_LIMITS = Object.freeze({ size: [0.8, 1.5], round: [0, 2], alpha: [0, 0.7], corner: [0, 32], glow: [0, 3], flash: [0, 2], ms: [1200, 9600] });
+  alpha: '투명도', corner: '둥근 모서리', glow: '빛 번짐', flash: '번쩍임', ms: '시간',
+  cover: '표지색', paper: '종이색', stamp: '도장색', visa: '비자색', zoom: '크기', tilt: '기울기', depth: '그림자', sway: '팔랑임' });
+/** 고를 수 있는 범위. size·round·glow·flash는 기본의 몇 배, alpha는 비치는 정도, corner는 px, ms는 1/1000초, tilt는 도 */
+export const PAINT_LIMITS = Object.freeze({ size: [0.8, 1.5], round: [0, 2], alpha: [0, 0.7], corner: [0, 32], glow: [0, 3], flash: [0, 2], ms: [1200, 9600],
+  zoom: [0.6, 1], tilt: [-30, 30], depth: [0, 3], sway: [0, 2] });
 /** 경보가 한 번 번쩍이는 시간 · 타이틀이 원래 떠 있는 시간 */
 export const PAINT_BEAT_MS = 1200;
 export const PAINT_CUT_MS = 2900;
 const KEYS = /** @type {(keyof typeof PAINT_LABELS)[]} */ (Object.keys(PAINT_LABELS));
-const isRatio = (key) => key === 'size' || key === 'round';
+/** 이 값이면 기본이라 저장하지 않아요 */
+const BASIC = { size: 1, round: 1, zoom: 1, tilt: 0, depth: 1, sway: 1 };
 const isNumber = (key) => Object.hasOwn(PAINT_LIMITS, key);
 /** 숫자 항목마다 원고에 쓰는 단위: [읽기, 숫자로, 글로] */
 const UNIT = {
   '%': [/^(\d{1,3})\s*%$/, (n) => n / 100, (v) => `${Math.round(v * 100)}%`],
   px: [/^(\d{1,2})(?:\s*px)?$/i, (n) => n, (v) => String(v)],
   초: [/^(\d{1,2}(?:\.\d)?)\s*초$/, (n) => n * 1000, (v) => `${(v / 1000).toFixed(1)}초`],
+  도: [/^([-−]?\d{1,2})\s*[도°]$/, (n) => n, (v) => `${v}도`],
 };
-const unitOf = (key) => UNIT[key === 'corner' ? 'px' : key === 'ms' ? '초' : '%'];
+const unitOf = (key) => UNIT[key === 'corner' ? 'px' : key === 'ms' ? '초' : key === 'tilt' ? '도' : '%'];
 
 /** 이 블록에 쓰는 꾸밈 종류 (못 꾸미는 블록은 '') */
 export function paintKind(block) {
@@ -49,7 +56,7 @@ const paintRatio = (key, v) => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return null;
   const [min, max] = PAINT_LIMITS[key];
   const n = Math.max(min, Math.min(max, v));
-  return key === 'corner' ? Math.round(n) : key === 'ms' ? Math.round(n / 100) * 100 : Math.round(n * 100) / 100;
+  return key === 'corner' || key === 'tilt' ? Math.round(n) || 0 : key === 'ms' ? Math.round(n / 100) * 100 : Math.round(n * 100) / 100;
 };
 
 /** '배경색 하늘' · '글자 크기: 110%' → [항목, 값] (모르는 말이면 null) */
@@ -61,7 +68,7 @@ export function readPaintPart(part) {
     if (!isNumber(key)) { const c = readFxColor(m[1]); return c ? [key, c] : null; }
     const [shape, toNumber] = unitOf(key);
     const n = m[1].trim().match(shape);
-    return n ? [key, paintRatio(key, toNumber(Number(n[1])))] : null;
+    return n ? [key, paintRatio(key, toNumber(Number(n[1].replace('−', '-'))))] : null;
   }
   return null;
 }
@@ -73,7 +80,7 @@ export function cleanPaint(type, paint) {
   for (const key of PAINT_KINDS[type]) {
     if (!Object.hasOwn(paint, key)) continue;
     const v = isNumber(key) ? paintRatio(key, paint[key]) : fxColor(paint[key]);
-    if (v !== null && !(isRatio(key) && v === 1)) out[key] = v;
+    if (v !== null && v !== BASIC[key]) out[key] = v;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -137,9 +144,11 @@ export function paintProps(type, raw) {
   put('bg', p.bg); put('text', text); put('accent', p.accent); put('mine', p.mine); put('other', p.other); put('size', p.size); put('round', p.round);
   put('corner', p.corner == null ? null : `${p.corner}px`); put('glow', p.glow); put('flash', p.flash);
   put('solid', p.alpha == null ? null : `${Math.round((1 - p.alpha) * 100)}%`);
+  for (const k of ['cover', 'paper', 'stamp', 'visa', 'zoom', 'depth', 'sway']) put(k, p[k]);
+  put('tilt', p.tilt == null ? null : `${p.tilt}deg`);
   if (p.ms != null) put('time', type === 'cut' ? (p.ms / PAINT_CUT_MS).toFixed(3) : Math.max(1, Math.round(p.ms / PAINT_BEAT_MS)));
   if (text) vars['--pt-on-text'] = inkOn(text);
-  for (const k of ['accent', 'mine', 'other']) if (p[k]) vars[`--pt-on-${k}`] = inkOn(p[k]);
+  for (const k of ['accent', 'mine', 'other', 'cover', 'paper', 'visa']) if (p[k]) vars[`--pt-on-${k}`] = inkOn(p[k]);
   if (p.bg || text) classes.push('pt-tone');
   return { classes: classes.length ? [`pt-${type}`, ...classes] : [], vars };
 }

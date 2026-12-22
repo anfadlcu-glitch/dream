@@ -4,8 +4,10 @@
  * 본문은 드래그하면 글 꾸미기 풍선 ({{글꾸: …}}).
  */
 import { el } from '../../reader/dom.js';
-import { drawPassport } from '../../reader/blocks/passport.js?v=pp3';
-import { styleBubble, fillEditable, richMarkup } from './style-bubble.js?v=cv2';
+import { drawPassport } from '../../reader/blocks/passport.js?v=ppr1';
+import { paintTools } from './paint-panel.js?v=ppr1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ppr1';
+import { styleBubble, fillEditable, richMarkup } from './style-bubble.js?v=ppr1';
 import {
   defaultPassport, readPassportLine, writePassportSource, stampDate, normalizePassport,
   STAMP_COLORS, STAMP_COLOR_NAMES, VISA_COLORS, VISA_COLOR_NAMES, PASSPORT_LIMITS,
@@ -15,7 +17,7 @@ const HEAD = /^\s*\[(여권\s*도장|여권|입국\s*심사|입국\s*도장)(?:\
 
 /** 원고 → 모양 (머리 줄이 아니면 null) */
 export function readPassportSource(raw) {
-  const rows = String(raw).split(/\r\n|\n|\r/);
+  const { paint, lines: rows } = takePaint('passport', String(raw).split(/\r\n|\n|\r/));
   if (!HEAD.test(rows[0] ?? '')) return null;
   const block = defaultPassport();
   const state = { field: null };
@@ -25,7 +27,13 @@ export function readPassportSource(raw) {
     if (!indent) indent = row.match(/^\s*/)[0];
     readPassportLine(block, row.trim(), state);
   }
-  return { head: rows[0].trim(), indent: indent || '  ', block: normalizePassport(block) };
+  return { head: rows[0].trim(), indent: indent || '  ', block: { ...normalizePassport(block), paint } };
+}
+
+/** 머리 줄 바로 아래에 꾸밈 줄 */
+export function withPaint(text, indent, paint) {
+  const [head, ...rest] = text.split('\n');
+  return [head, ...(paintLine(paint) ? [`${indent}${paintLine(paint)}`] : []), ...rest].join('\n');
 }
 
 export function passportVisualFields(raw) {
@@ -37,6 +45,19 @@ export function passportVisualFields(raw) {
   /** @type {Array<() => void>} */
   let disposers = [];
   const root = el('div', { class: 'ppv' });
+  /** @type {HTMLElement | null} */
+  let stage = null;
+  const look = () => (m.visa.on ? '' : 'novisa');
+  let lastLook = look();
+  const paint = paintTools('passport', { get: () => m.paint, redraw: () => draw(), look,
+    set: (v) => {
+      // 표지색을 고르면 표지를, 안쪽 색을 고르면 비자 면을 보여 줘요
+      const changed = (/** @type {string[]} */ ...keys) => keys.some((k) => (m.paint[k] ?? null) !== (v[k] ?? null));
+      const next = changed('paper', 'stamp', 'visa') ? 'page' : changed('cover') ? 'cover' : mode;
+      m.paint = v;
+      if (mode !== 'play' && next !== mode) { mode = next; drawStage(); }
+    },
+    nodes: () => [...root.querySelectorAll('.b-passport')] });
   const bubble = styleBubble(root, {
     field: '.ppv-rich',
     off: () => mode !== 'page',
@@ -129,27 +150,39 @@ export function passportVisualFields(raw) {
     return box;
   }
 
+  const makeStage = () => {
+    if (mode === 'play') return play();
+    const book = el('div', { class: 'pp-book' }, mode === 'cover' ? cover() : null, el('div', { class: 'pp-edge' }), page());
+    return el('div', { class: `b-passport is-still is-slam${mode === 'cover' ? ' ppv-is-cover' : ' is-open'}` }, el('div', { class: 'pp-desk' }, book));
+  };
+  const tabs = () => el('span', { class: 'ppv-segs' },
+    seg('비자 면', mode === 'page', () => { mode = 'page'; draw(); }),
+    seg('표지', mode === 'cover', () => { mode = 'cover'; draw(); }));
+  /** 색을 고르는 중에 면만 바꾸기 (조절판은 그대로 둬야 색 고르는 창이 안 닫혀요) */
+  function drawStage() {
+    const next = makeStage();
+    stage?.replaceWith(next);
+    stage = next;
+    root.querySelector('.ppv-segs')?.replaceWith(tabs());
+    bubble.reset();
+  }
+
   function draw() {
     for (const fn of disposers.splice(0)) fn();
+    if (look() !== lastLook) { lastLook = look(); paint.reset(); }
     const top = el('div', { class: 'ppv-top' },
-      el('span', { class: 'ppv-segs' },
-        seg('비자 면', mode === 'page', () => { mode = 'page'; draw(); }),
-        seg('표지', mode === 'cover', () => { mode = 'cover'; draw(); })),
+      tabs(), paint.button('ppv-btn'),
       btn(mode === 'play' ? '✎ 편집으로' : '▶ 연출 보기', () => { mode = mode === 'play' ? 'page' : 'play'; draw(); }, 'ppv-btn ppv-play-btn'));
-    let stage;
-    if (mode === 'play') stage = play();
-    else {
-      const book = el('div', { class: 'pp-book' }, mode === 'cover' ? cover() : null, el('div', { class: 'pp-edge' }), page());
-      stage = el('div', { class: `b-passport is-still is-slam${mode === 'cover' ? ' ppv-is-cover' : ' is-open'}` }, el('div', { class: 'pp-desk' }, book));
-    }
-    root.replaceChildren(...[top,
+    stage = makeStage();
+    root.replaceChildren(...[top, paint.panel(),
       el('p', { class: 'ppv-hint', text: mode === 'play' ? '독자 화면처럼 재생해요. 도장을 탭으로 바꿨다면 도장 칸을 눌러 보세요.' : '글자를 눌러 바로 고쳐요. 본문을 드래그하면 떨림·타자 같은 꾸미기를 줄 수 있어요.' }),
       stage, mode === 'play' ? null : options(), bubble.node].filter(Boolean));
     bubble.reset();
+    paint.show();
   }
   draw();
   return {
     node: root,
-    value: () => (JSON.stringify(m) === first ? raw : writePassportSource(m, src.indent, src.head)),
+    value: () => (JSON.stringify(m) === first ? raw : withPaint(writePassportSource(m, src.indent, src.head), src.indent, m.paint)),
   };
 }

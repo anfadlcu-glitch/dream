@@ -1,4 +1,4 @@
-import { styleBubble, fillEditable, richMarkup } from '../write/style-bubble.js?v=cv2';
+import { styleBubble, fillEditable, richMarkup } from '../write/style-bubble.js?v=ppr1';
 const colors = ['#5865f2','#eb459e','#23a55a','#f0b232','#ed4245','#3b82f6'];
 const icons = ['🎧','🐱','🦊','🌙','⚡','🎮'];
 const delays = [1.5,2.2,3,4];
