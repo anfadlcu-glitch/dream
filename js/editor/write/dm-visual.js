@@ -12,8 +12,8 @@
  * 줄 종류: "@이름: 말", "@이름: [사진: 설명]", "하트"(바로 위 말풍선에 ♥), "읽음"(맨 아래 '읽음').
  * 모르는 줄은 '원문' 줄로 그대로 둬요.
  */
-import { paintTools } from './paint-panel.js?v=pnt1';
-import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
 import { el } from '../../reader/dom.js';
 
 const HEAD = /^(\s*)\[(DM|디엠)(?:\s*[:：]\s*([^\]]*))?\]\s*$/i;

@@ -12,8 +12,8 @@
  * 줄 종류: "닉: 말", "닉 > 답장할 닉: 말", "반응: ㅋㅋ 3"(바로 위 말에 붙음), "시간: 오전 3:12"(아래 말들의 시각),
  * "구분선: 새 메시지", "채팅 입력: 켜기". 모르는 줄은 '원문' 줄로 그대로 둬요.
  */
-import { paintTools } from './paint-panel.js?v=pnt1';
-import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
 import { el } from '../../reader/dom.js';
 
 const HEAD = /^(\s*)\[(디코|디스코드|서버\s?채팅)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;

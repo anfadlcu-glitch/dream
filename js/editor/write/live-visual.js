@@ -11,8 +11,8 @@
  *
  * 모르는 줄(후원·투표·틀린 줄)은 건드리지 않고 '원문 줄'로 그대로 둬요.
  */
-import { paintTools } from './paint-panel.js?v=pnt1';
-import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
 import { el } from '../../reader/dom.js';
 
 const KEYS = { 게임: 'game', 카테고리: 'game', 시청자: 'viewers', 분위기: 'mood', 화면: 'screen', 스트리머: 'streamer', 방장: 'streamer', 후원: 'donate', 투표: 'poll', 채팅입력: 'input', 군중채팅: 'crowd', 자동채팅: 'crowd' };

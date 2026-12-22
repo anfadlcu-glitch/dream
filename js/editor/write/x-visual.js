@@ -3,10 +3,10 @@
  * 아래 밝은 편집 카드에서 시작 화면 · 테마 · 트윗 고르기/추가/삭제 · 프로필 색 · 인증 · 인용 · 멘션 추가.
  * 「{ }」는 저장될 원고를, 「독자 화면」은 독자가 보는 그대로(눌러서 스레드·인용 원글로) 보여 줘요.
  */
-import { paintTools } from './paint-panel.js?v=pnt1';
-import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
 import { el } from '../../reader/dom.js';
-import { xView, xIcon } from '../../reader/blocks/twitter-x.js?v=pnt1';
+import { xView, xIcon } from '../../reader/blocks/twitter-x.js?v=ntc1';
 import {
   defaultTwitterX, defaultTweet, defaultMention, readTwitterXLine, writeTwitterXSource, normalizeTwitterX, removeTweet,
   X_THEMES, X_THEME_NAMES, X_COLORS, X_COLOR_NAMES, X_VERIFIED, X_VERIFIED_NAMES, X_LIMITS,

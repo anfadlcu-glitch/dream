@@ -36,8 +36,8 @@ export function normalizeDisasterAlert(block) {
 }
 
 /** 원고로 다시 쓰기 (보며 고치기) */
-export function writeDisasterSource({ prefix = '', indent = '  ', look, label, text, kind }) {
+export function writeDisasterSource({ prefix = '', indent = '  ', look, label, text, kind, deco = '' }) {
   const clean = (v) => String(v ?? '').replace(/[\r\n|\]]/g, ' ').trim();
   const head = `${prefix}[공지: 재난${look === 'alarm' ? ' · 경보' : ''}] ${clean(label)} | ${clean(text)}`;
-  return kind && kind !== 'emergency' && look === 'alarm' ? `${head}\n${indent}종류: ${DISASTER_KIND_NAMES[kind]}` : head;
+  return [head, deco && `${indent}${deco}`, kind && kind !== 'emergency' && look === 'alarm' && `${indent}종류: ${DISASTER_KIND_NAMES[kind]}`].filter(Boolean).join('\n');
 }

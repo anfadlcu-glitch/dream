@@ -1,6 +1,6 @@
 // @ts-check
 /** 게시판·메신저 꾸밈을 화면에 입히기 (독자 화면과 보며 고치기가 같이 써요) */
-import { paintProps } from '../engine/block-paint.js?v=pnt1';
+import { paintProps } from '../engine/block-paint.js?v=ntc1';
 
 const painted = new WeakSet();
 

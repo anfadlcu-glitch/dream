@@ -1,7 +1,7 @@
-import { SCREEN_LIMITS } from '../../engine/story.js?v=ink1';
+import { SCREEN_LIMITS } from '../../engine/story.js?v=ntc1';
 import { el } from '../../reader/dom.js';
-import { drawDelivery, drawMarket } from '../../reader/blocks/screens.js?v=ink1';
-import { parseStory } from '../parser.js?v=ink1';
+import { drawDelivery, drawMarket } from '../../reader/blocks/screens.js?v=ntc1';
+import { parseStory } from '../parser.js?v=ntc1';
 
 const HEAD = /^([\t ]*(?:\[(?:소리|화면)\s*[:：][^\]]*\][\t ]*)*)\[(중고거래|배달)(?:\s*:\s*([^\]]*))?\][\t ]*$/;
 const CHAT = /^@\s*([^:：]{1,20})[:：]\s?(.*)$/;

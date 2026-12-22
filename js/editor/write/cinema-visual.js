@@ -4,10 +4,12 @@
  * 재난문자 종류는 빨간 머리띠의 이름을 눌러 골라요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=ink1';
-import { alarmScene } from '../../reader/blocks/disaster-alarm.js?v=da2';
-import { cutCardStage } from '../../reader/blocks/cinema-cuts.js?v=da3';
-import { DISASTER_KINDS, DISASTER_KIND_NAMES, writeDisasterSource } from '../../engine/disaster-alert.js?v=da2';
+import { drawNotice } from '../../reader/blocks/notice.js?v=ntc1';
+import { alarmScene } from '../../reader/blocks/disaster-alarm.js?v=ntc1';
+import { cutCardStage } from '../../reader/blocks/cinema-cuts.js?v=ntc1';
+import { DISASTER_KINDS, DISASTER_KIND_NAMES, writeDisasterSource } from '../../engine/disaster-alert.js?v=ntc1';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takeHeadPaint, paintLine, cleanPaint } from '../../engine/block-paint.js?v=ntc1';
 import { CUT_LIMITS, writeCutCard } from '../../engine/cut-presets.js?v=da3';
 
 const ctxFor = (stage) => ({
@@ -19,13 +21,13 @@ const DIS_HEAD = /^(\s*)\[공지\s*[:：]\s*재난(?:\s*[·・,，]\s*([^\]]*?))
 
 /** 재난문자 원고 → 고칠 거리 */
 export function readDisasterSource(raw) {
-  const rows = String(raw).split(/\r\n|\n|\r/);
+  const { paint, lines: rows } = takeHeadPaint('disaster', String(raw).split(/\r\n|\n|\r/));
   const head = (rows[0] ?? '').match(DIS_HEAD);
   if (!head) return null;
   const lookWord = head[2]?.replace(/\s/g, '');
   if (lookWord && lookWord !== '경보') return null;
   const sep = head[3].indexOf('|');
-  const data = { prefix: head[1], indent: '  ', look: lookWord ? 'alarm' : 'basic', label: sep < 0 ? '' : head[3].slice(0, sep).trim(), text: sep < 0 ? head[3].trim() : head[3].slice(sep + 1).trim(), kind: 'emergency' };
+  const data = { prefix: head[1], indent: '  ', look: lookWord ? 'alarm' : 'basic', label: sep < 0 ? '' : head[3].slice(0, sep).trim(), text: sep < 0 ? head[3].trim() : head[3].slice(sep + 1).trim(), kind: 'emergency', paint };
   for (const row of rows.slice(1)) {
     const m = row.trim().match(/^종류\s*[:：]\s*(.*)$/);
     if (!m) { if (row.trim()) return null; continue; } // 모르는 줄이 있으면 원문 편집으로
@@ -69,6 +71,21 @@ export function disasterVisualFields(raw) {
   let dirty = false;
   let kindOpen = false;
   const stage = el('div', { class: 'qv-stage cvv-stage' });
+  const root = el('div', { class: 'qv cvv' });
+  const box = () => /** @type {HTMLElement | null} */ (stage.firstElementChild);
+  const color = paintTools('disaster', { get: () => data.paint, set: (v) => { data.paint = v; dirty = true; }, redraw: () => layout(),
+    look: () => data.look, nodes: () => (box() ? [/** @type {HTMLElement} */ (box())] : []), onShow: () => later() });
+  const layout = () => { drawBar(); root.replaceChildren(...[bar, color.panel(), stage].filter(Boolean)); color.show(); };
+  // 화면 경보: 번쩍임을 한 번 더 보여 줘요
+  const replay = () => {
+    const scene = box();
+    if (data.look !== 'alarm' || !scene) return;
+    scene.classList.add('still');
+    void scene.offsetWidth;
+    scene.classList.remove('still');
+  };
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = setTimeout(replay, 250); };
   const bar = el('div', { class: 'cvv-bar' });
   const changed = () => { dirty = true; };
   const kindMenu = () => el('div', { class: 'cvv-menu', role: 'radiogroup', 'aria-label': '재난문자 종류' },
@@ -107,26 +124,28 @@ export function disasterVisualFields(raw) {
     }
   };
   const look = (value, text) => el('button', { type: 'button', class: `qv-pill${data.look === value ? ' on' : ''}`, role: 'radio', 'aria-checked': String(data.look === value), text,
-    onclick: () => { if (data.look !== value) { data.look = value; kindOpen = false; changed(); drawBar(); paint(); } } });
+    onclick: () => { if (data.look !== value) { data.look = value; kindOpen = false; color.reset(); changed(); paint(); layout(); } } });
   const drawBar = () => bar.replaceChildren(
     el('div', { class: 'qv-pills', role: 'radiogroup', 'aria-label': '양식' }, look('basic', '기본 카드'), look('alarm', '화면 경보')),
+    el('div', { class: 'qv-pills-row' }, color.button('qv-small'), data.look === 'alarm' ? el('button', { type: 'button', class: 'qv-small', text: '▶ 번쩍임 보기', onclick: replay }) : null),
     el('p', { class: 'qv-hint', text: data.look === 'alarm'
       ? '글자를 눌러 바로 고쳐요. 빨간 머리띠의 이름을 누르면 종류를 골라요. 처음 뜰 때 화면이 붉게 번쩍이고 휴대폰이 세 번 떨려요.'
       : '글자를 눌러 바로 고쳐요. 기본 카드는 글 사이에 조용히 남아요. 화면 경보로 바꾸면 크게 떠요.' }));
-  drawBar();
   paint();
-  return { node: el('div', { class: 'qv cvv' }, bar, stage), value: () => (dirty ? writeDisasterSource(data) : raw) };
+  layout();
+  return { node: root, value: () => (dirty ? writeDisasterSource({ ...data, deco: paintLine(data.paint) }) : raw) };
 }
 
 const CUT_HEAD = /^(\s*)\[전환\s*[:：]\s*(타이틀)()\s*\]\s*(.*)$/;
 
 /** 장면 전환 원고 → 고칠 거리 (타이틀만) */
 export function readCutSource(raw) {
-  const rows = String(raw).split(/\r\n|\n|\r/).filter((r) => r.trim());
+  const { paint, lines } = takeHeadPaint('cut', String(raw).split(/\r\n|\n|\r/));
+  const rows = lines.filter((r) => r.trim());
   const head = (rows[0] ?? '').match(CUT_HEAD);
   if (!head || rows.length > 1) return null;
   const [text = '', kicker = '', sub = ''] = head[4].split('|').map((v) => v.trim());
-  return { prefix: head[1], block: { style: 'title', text, kicker, sub } };
+  return { prefix: head[1], paint, block: { style: 'title', text, kicker, sub } };
 }
 
 export function cutVisualFields(raw) {
@@ -149,16 +168,31 @@ export function cutVisualFields(raw) {
     inPlace(sub, block.sub, '아래 작은 글 (예: 해월고 · 오후 4시 12분)', (v) => typed(v, 'sub'), CUT_LIMITS.small);
   };
   const paint = (play = false) => {
-    const card = cutCardStage(block, ctxFor(stage));
+    const card = cutCardStage({ ...block, paint: cleanPaint('cut', data.paint) }, ctxFor(stage));
     card.removeAttribute('aria-hidden');
     if (play) card.classList.add('play');
     attach(card);
     stage.replaceChildren(card, el('button', { class: 'qv-small qv-replay', type: 'button', text: '▶ 다시 보기', onclick: () => paint(true) }));
   };
+  const root = el('div', { class: 'qv cvv' });
+  let timer = 0;
+  const color = paintTools('cut', { get: () => data.paint, set: (v) => { data.paint = v; dirty = true; }, redraw: () => layout(),
+    nodes: () => [...stage.querySelectorAll('.cc-stage')], onShow: () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const card = stage.querySelector('.cc-stage');
+        if (!card) return;
+        card.classList.remove('play');
+        void (/** @type {HTMLElement} */ (card).offsetWidth);
+        card.classList.add('play');
+      }, 250);
+    } });
+  const hint = el('p', { class: 'qv-hint', text: '검은 화면 위의 글자를 눌러 바로 고쳐요. 작은 글은 비워 둬도 돼요. 검은 띠가 닫혔다 열리며 3초쯤 타이틀이 떠요. 뜨는 시간은 「색·효과」에서 바꿔요.' });
+  const layout = () => { root.replaceChildren(...[el('div', { class: 'pt-tool' }, color.button('qv-small')), color.panel(), stage, hint].filter(Boolean)); color.show(); };
   paint();
+  layout();
   return {
-    node: el('div', { class: 'qv cvv' }, stage,
-      el('p', { class: 'qv-hint', text: '검은 화면 위의 글자를 눌러 바로 고쳐요. 작은 글은 비워 둬도 돼요. 검은 띠가 닫혔다 열리며 3초쯤 타이틀이 떠요.' })),
-    value: () => (dirty ? `${data.prefix}${writeCutCard(block)}` : raw),
+    node: root,
+    value: () => (dirty ? [`${data.prefix}${writeCutCard(block)}`, paintLine(data.paint) && `${data.prefix}  ${paintLine(data.paint)}`].filter(Boolean).join('\n') : raw),
   };
 }

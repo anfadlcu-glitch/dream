@@ -6,25 +6,50 @@
  *   [익명게시판: …] · [디코: …] · [방송: …] · [DM: …] · [X: …] 아래
  *     꾸밈: 배경색 #1b2340 | 글자색 하양 | 포인트색 노랑 | 글자 크기 110% | 모서리 50%
  *   [카톡: 은우, 배경색 하늘, 내 말풍선 노랑, 상대 말풍선 하양, 글자 크기 110%, 모서리 50%]
+ *   [시스템] · [경고] · [공지: 퀘스트] · [공지: 재난] · [전환: 타이틀] 아래
+ *     꾸밈: 배경색 남색 | 포인트색 하늘 | 투명도 30% | 둥근 모서리 16 | 빛 번짐 150% | 번쩍임 50% | 시간 3.6초
  *
  * 작가는 정해진 항목의 값만 골라요. 색은 '#rrggbb'만, 숫자는 정해진 범위만 통과해요 (CSS를 직접 넣는 길은 없음).
  */
 import { FX_COLORS, readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs2';
 
 const TONE = ['bg', 'text', 'accent', 'size', 'round'];
+const BASE = ['bg', 'text', 'accent', 'size'];
+const PANEL = [...BASE, 'corner', 'alpha', 'glow'];
 const CHAT = ['bg', 'mine', 'other', 'size', 'round'];
 /** 블록 종류 → 고칠 수 있는 항목 */
-export const PAINT_KINDS = Object.freeze({ board: TONE, guild: TONE, live: TONE, twitter_x: TONE, dm: CHAT, messenger: CHAT });
-export const PAINT_LABELS = Object.freeze({ bg: '배경색', text: '글자색', accent: '포인트색', mine: '내 말풍선', other: '상대 말풍선', size: '글자 크기', round: '모서리' });
-/** 기본의 몇 배까지 */
-export const PAINT_LIMITS = Object.freeze({ size: [0.8, 1.5], round: [0, 2] });
+export const PAINT_KINDS = Object.freeze({ board: TONE, guild: TONE, live: TONE, twitter_x: TONE, dm: CHAT, messenger: CHAT,
+  system: PANEL, quest: PANEL, disaster: [...BASE, 'flash', 'ms'], cut: [...BASE, 'ms'] });
+export const PAINT_LABELS = Object.freeze({ bg: '배경색', text: '글자색', accent: '포인트색', mine: '내 말풍선', other: '상대 말풍선', size: '글자 크기', round: '모서리',
+  alpha: '투명도', corner: '둥근 모서리', glow: '빛 번짐', flash: '번쩍임', ms: '시간' });
+/** 고를 수 있는 범위. size·round·glow·flash는 기본의 몇 배, alpha는 비치는 정도, corner는 px, ms는 1/1000초 */
+export const PAINT_LIMITS = Object.freeze({ size: [0.8, 1.5], round: [0, 2], alpha: [0, 0.7], corner: [0, 32], glow: [0, 3], flash: [0, 2], ms: [1200, 9600] });
+/** 경보가 한 번 번쩍이는 시간 · 타이틀이 원래 떠 있는 시간 */
+export const PAINT_BEAT_MS = 1200;
+export const PAINT_CUT_MS = 2900;
 const KEYS = /** @type {(keyof typeof PAINT_LABELS)[]} */ (Object.keys(PAINT_LABELS));
 const isRatio = (key) => key === 'size' || key === 'round';
+const isNumber = (key) => Object.hasOwn(PAINT_LIMITS, key);
+/** 숫자 항목마다 원고에 쓰는 단위: [읽기, 숫자로, 글로] */
+const UNIT = {
+  '%': [/^(\d{1,3})\s*%$/, (n) => n / 100, (v) => `${Math.round(v * 100)}%`],
+  px: [/^(\d{1,2})(?:\s*px)?$/i, (n) => n, (v) => String(v)],
+  초: [/^(\d{1,2}(?:\.\d)?)\s*초$/, (n) => n * 1000, (v) => `${(v / 1000).toFixed(1)}초`],
+};
+const unitOf = (key) => UNIT[key === 'corner' ? 'px' : key === 'ms' ? '초' : '%'];
+
+/** 이 블록에 쓰는 꾸밈 종류 (못 꾸미는 블록은 '') */
+export function paintKind(block) {
+  if (block?.type === 'notice') return block.style === 'quest' || block.style === 'disaster' ? block.style : '';
+  if (block?.type === 'cut') return block.style === 'title' ? 'cut' : '';
+  return Object.hasOwn(PAINT_KINDS, block?.type) ? block.type : '';
+}
 
 const paintRatio = (key, v) => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return null;
   const [min, max] = PAINT_LIMITS[key];
-  return Math.round(Math.max(min, Math.min(max, v)) * 100) / 100;
+  const n = Math.max(min, Math.min(max, v));
+  return key === 'corner' ? Math.round(n) : key === 'ms' ? Math.round(n / 100) * 100 : Math.round(n * 100) / 100;
 };
 
 /** '배경색 하늘' · '글자 크기: 110%' → [항목, 값] (모르는 말이면 null) */
@@ -33,9 +58,10 @@ export function readPaintPart(part) {
   for (const key of KEYS) {
     const m = t.match(new RegExp(`^${PAINT_LABELS[key].replace(' ', '\\s*').replace(/색$/, '\\s*색')}(?:\\s*[:：]\\s*|\\s+)(.+)$`));
     if (!m) continue;
-    if (!isRatio(key)) { const c = readFxColor(m[1]); return c ? [key, c] : null; }
-    const n = m[1].match(/^(\d{1,3})\s*%$/);
-    return n ? [key, paintRatio(key, Number(n[1]) / 100)] : null;
+    if (!isNumber(key)) { const c = readFxColor(m[1]); return c ? [key, c] : null; }
+    const [shape, toNumber] = unitOf(key);
+    const n = m[1].trim().match(shape);
+    return n ? [key, paintRatio(key, toNumber(Number(n[1])))] : null;
   }
   return null;
 }
@@ -46,7 +72,7 @@ export function cleanPaint(type, paint) {
   const out = {};
   for (const key of PAINT_KINDS[type]) {
     if (!Object.hasOwn(paint, key)) continue;
-    const v = isRatio(key) ? paintRatio(key, paint[key]) : fxColor(paint[key]);
+    const v = isNumber(key) ? paintRatio(key, paint[key]) : fxColor(paint[key]);
     if (v !== null && !(isRatio(key) && v === 1)) out[key] = v;
   }
   return Object.keys(out).length ? out : undefined;
@@ -69,7 +95,7 @@ export function readPaintLine(type, line) {
 
 /** 꾸밈 → 원고에 쓸 낱말들 */
 export function paintWords(paint) {
-  return KEYS.filter((k) => paint?.[k] != null).map((k) => `${PAINT_LABELS[k]} ${isRatio(k) ? `${Math.round(paint[k] * 100)}%` : fxColorName(paint[k])}`);
+  return KEYS.filter((k) => paint?.[k] != null).map((k) => `${PAINT_LABELS[k]} ${isNumber(k) ? unitOf(k)[2](paint[k]) : fxColorName(paint[k])}`);
 }
 export const paintLine = (paint) => { const w = paintWords(paint); return w.length ? `꾸밈: ${w.join(' | ')}` : ''; };
 
@@ -109,7 +135,27 @@ export function paintProps(type, raw) {
   const classes = [];
   const put = (name, value) => { if (value != null) { vars[`--pt-${name}`] = String(value); classes.push(`pt-${name}`); } };
   put('bg', p.bg); put('text', text); put('accent', p.accent); put('mine', p.mine); put('other', p.other); put('size', p.size); put('round', p.round);
+  put('corner', p.corner == null ? null : `${p.corner}px`); put('glow', p.glow); put('flash', p.flash);
+  put('solid', p.alpha == null ? null : `${Math.round((1 - p.alpha) * 100)}%`);
+  if (p.ms != null) put('time', type === 'cut' ? (p.ms / PAINT_CUT_MS).toFixed(3) : Math.max(1, Math.round(p.ms / PAINT_BEAT_MS)));
+  if (text) vars['--pt-on-text'] = inkOn(text);
   for (const k of ['accent', 'mine', 'other']) if (p[k]) vars[`--pt-on-${k}`] = inkOn(p[k]);
   if (p.bg || text) classes.push('pt-tone');
   return { classes: classes.length ? [`pt-${type}`, ...classes] : [], vars };
+}
+
+/** 저장 정리: 시스템창 · 퀘스트 · 재난문자 · 타이틀 (못 꾸미는 블록이면 지워요) */
+export function normalizePaint(block) {
+  if (block.paint === undefined) return block;
+  const paint = cleanPaint(paintKind(block), block.paint);
+  if (paint) block.paint = paint; else delete block.paint;
+  return block;
+}
+
+/** 편집기: 머리 줄 바로 아래(버튼 줄 앞)의 꾸밈만 빼내요. 버튼을 누르면 나오는 글은 건드리지 않아요 */
+export function takeHeadPaint(type, lines) {
+  const at = lines.findIndex((l, i) => i > 0 && l.trim().startsWith('?'));
+  const cut = at < 0 ? lines.length : at;
+  const top = takePaint(type, lines.slice(0, cut));
+  return { paint: top.paint, lines: [...top.lines, ...lines.slice(cut)] };
 }

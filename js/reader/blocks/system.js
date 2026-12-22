@@ -1,8 +1,9 @@
 // 시스템창: 상태창(status) / 알림(alert) / 퀘스트(quest) / 경고(warning)
 // display: 'inline'(기본, 글 사이에 뜸) / 'popup'(화면 가운데 팝업 + 안쪽 버튼, 눌러야 넘어감)
 import { el } from '../dom.js';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js?v=ink1';
-import { visibleOptions } from '../../engine/player.js?v=ink1';
+import { applyPaint } from '../block-paint.js?v=ntc1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js?v=ntc1';
+import { visibleOptions } from '../../engine/player.js?v=ntc1';
 
 const DEFAULT_TITLES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const ICONS = { status: '▣', alert: '🔔', quest: '❖', warning: '⚠' };
@@ -21,7 +22,7 @@ function systemBox(block, ctx, { animate, closable, id }) {
   const tint = SYSTEM_TINTS.includes(block.tint) ? ` tinted sys-tint-${block.tint}` : '';
   const notice = ['basic', 'warning'].includes(block.notice) ? block.notice : null;
   const ribbon = notice === 'warning' ? 'EMERGENCY // ALERT' : notice === 'basic' ? 'SYSTEM // NOTICE' : 'SYSTEM';
-  return el('section', { class: `b-system sys-${style} skin-${skin}${tint}${notice ? ` notice-system notice-${notice}` : ''}${animate ? ' enter' : ''}`, role: style === 'warning' && closable ? 'alert' : null },
+  const box = el('section', { class: `b-system sys-${style} skin-${skin}${tint}${notice ? ` notice-system notice-${notice}` : ''}${animate ? ' enter' : ''}`, role: style === 'warning' && closable ? 'alert' : null },
     el('div', { class: 's-bar' },
       el('span', { class: 's-label', 'aria-hidden': 'true', text: ribbon }),
       // ✕: 이 창만 작게 접어요 (이야기 진행에는 영향 없음). 다시 누르면 펼침
@@ -33,6 +34,7 @@ function systemBox(block, ctx, { animate, closable, id }) {
     ),
     el('p', { class: 's-text', text: ctx.text(block.text) }),
   );
+  return applyPaint(box, 'system', block.paint);
 }
 
 let popupCount = 0;

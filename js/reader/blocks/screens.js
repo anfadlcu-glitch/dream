@@ -14,11 +14,11 @@
  * 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
-import { applyPaint } from '../block-paint.js?v=pnt1';
+import { applyPaint } from '../block-paint.js?v=ntc1';
 import { ensureReaderFont } from '../font-options.js';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=fxs2';
 import { bakeLayer } from '../gl/paper3d-b.js?v=fxs2';
-import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=ink1';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=ntc1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {

@@ -4,8 +4,10 @@
  * 고치는 대로 위 화면이 바로 바뀌어요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=ink1';
-import { questScene } from '../../reader/blocks/quest-notice.js?v=ink1';
+import { drawNotice } from '../../reader/blocks/notice.js?v=ntc1';
+import { questScene } from '../../reader/blocks/quest-notice.js?v=ntc1';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takeHeadPaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
 import { QUEST_LOOKS, QUEST_LOOK_NAMES, QUEST_LIMITS, readQuestLine } from '../../engine/quest-notice.js?v=da2';
 
 const HEAD = /^(\s*)\[공지\s*[:：]\s*퀘스트(?:\s*[·・,，]\s*([^\]]*?))?\s*\]\s*(.*)$/;
@@ -13,7 +15,7 @@ const FIELD = /^(목표|표시|보상|제한|실패|대사)\s*[:：]/;
 
 /** 원고 → 고칠 거리 (퀘스트 공지 머리 줄이 아니면 null) */
 export function readQuestSource(raw) {
-  const rows = String(raw).split(/\r\n|\n|\r/);
+  const { paint, lines: rows } = takeHeadPaint('quest', String(raw).split(/\r\n|\n|\r/));
   const head = (rows[0] ?? '').match(HEAD);
   if (!head) return null;
   const look = head[2] ? QUEST_LOOKS[head[2].replace(/\s/g, '')] ?? null : null;
@@ -37,14 +39,15 @@ export function readQuestSource(raw) {
     } else extra.push(row);
   }
   block.goals ??= [];
-  return { prefix: head[1], indent: indent || '  ', block, buttons, extra };
+  return { prefix: head[1], indent: indent || '  ', block, buttons, extra, paint };
 }
 
 /** 고친 모양 → 원고 */
-export function writeQuestSource({ prefix = '', indent = '  ', block, buttons = [], extra = [] }) {
+export function writeQuestSource({ prefix = '', indent = '  ', block, buttons = [], extra = [], paint = {} }) {
   const clean = (v) => String(v ?? '').replace(/[\r\n|\]]/g, ' ').trim();
   const look = QUEST_LOOK_NAMES[block.look];
   const lines = [`${prefix}[공지: 퀘스트${look ? ` · ${look}` : ''}] ${clean(block.label)} | ${clean(block.text)}`];
+  if (paintLine(paint)) lines.push(`${prefix}${indent}${paintLine(paint)}`);
   if (look) {
     if (clean(block.tag)) lines.push(`${indent}표시: ${clean(block.tag)}`);
     for (const goal of block.goals ?? []) if (clean(goal)) lines.push(`${indent}목표: ${clean(goal)}`);
@@ -64,9 +67,18 @@ export function questVisualFields(raw) {
   if (!read) return null;
   const { block, buttons } = read;
   let dirty = false;
-  const stage = el('div', { class: 'qv-stage' });
+  const stage = el('div', { class: 'qv-stage pt-stage' });
   const editor = el('div', { class: 'qv-card' });
 
+  const tool = el('div', { class: 'pt-tool' });
+  const root = el('div', { class: 'qv' });
+  const color = paintTools('quest', { get: () => read.paint, set: (v) => { read.paint = v; dirty = true; }, redraw: () => layout(),
+    look: () => block.look, nodes: () => /** @type {any} */ ([...stage.children]), stage: () => stage });
+  const layout = () => {
+    tool.replaceChildren(color.button('qv-small'));
+    root.replaceChildren(...[tool, color.panel(), stage, editor].filter(Boolean));
+    color.show();
+  };
   const paint = () => {
     stage.replaceChildren();
     const ctx = {
@@ -82,6 +94,7 @@ export function questVisualFields(raw) {
     }
     // 미리보기 단추는 눌러도 넘어가지 않아요 (실제 선택은 독자 화면에서)
     for (const b of stage.querySelectorAll('button')) b.disabled = true;
+    color.show();
   };
   const changed = () => { dirty = true; paint(); };
 
@@ -98,7 +111,7 @@ export function questVisualFields(raw) {
     const styled = block.look !== 'basic';
     const lookPills = el('div', { class: 'qv-pills', role: 'radiogroup', 'aria-label': '양식' }, ...LOOK_ORDER.map((look) => el('button', {
       class: `qv-pill${block.look === look ? ' on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(block.look === look), text: LOOK_LABELS[look],
-      onclick: () => { if (block.look === look) return; block.look = look; changed(); draw(); },
+      onclick: () => { if (block.look === look) return; block.look = look; color.reset(); changed(); draw(); layout(); },
     })));
     const goals = el('div', { class: 'qv-list' }, ...block.goals.map((goal, i) => el('div', { class: 'qv-item' },
       input(`목표 ${i + 1}`, goal, (v) => { block.goals[i] = v; }, { max: QUEST_LIMITS.goal }),
@@ -128,8 +141,9 @@ export function questVisualFields(raw) {
 
   draw();
   paint();
+  layout();
   return {
-    node: el('div', { class: 'qv' }, stage, editor),
+    node: root,
     value: () => (dirty ? writeQuestSource(read) : raw),
   };
 }

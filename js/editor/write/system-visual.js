@@ -13,6 +13,8 @@
  *   systemVisualFields(raw, { scenes })  { node, value(), newScenes() }
  */
 import { el } from '../../reader/dom.js';
+import { paintTools } from './paint-panel.js?v=ntc1';
+import { takeHeadPaint, paintLine } from '../../engine/block-paint.js?v=ntc1';
 import { readChoiceSource, writeChoiceSource, editable, gotoPanel, gotoTag } from './choice-visual.js?v=chv4';
 
 const HEAD = /^(\s*)\[(시스템|경고)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/;
@@ -22,13 +24,13 @@ const one = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').replace(/[\]]/g
 
 /**
  * @typedef {import('./choice-visual.js?v=chv4').ChoiceModel} ChoiceModel
- * @typedef {{ nl: string, indent: string, kind: '시스템' | '경고', title: string, text: string, head: string, bodyLines: string[], dirty: boolean, buttons: ChoiceModel }} SystemModel
+ * @typedef {{ nl: string, indent: string, kind: '시스템' | '경고', title: string, text: string, head: string, bodyLines: string[], paint: Record<string, any>, dirty: boolean, buttons: ChoiceModel }} SystemModel
  */
 
 /** @param {string} raw @returns {SystemModel | null} */
 export function readSystemSource(raw) {
   const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
-  const lines = raw.split(/\r\n|\n|\r/);
+  const { paint, lines } = takeHeadPaint('system', raw.split(/\r\n|\n|\r/));
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   const at = lines.findIndex((l, i) => i > 0 && l.trim().startsWith('?') && !/^\s/.test(l));
@@ -40,7 +42,7 @@ export function readSystemSource(raw) {
   return {
     nl, indent: h[1], kind: /** @type {'시스템' | '경고'} */ (h[2]), title: (h[3] ?? '').trim(),
     text: h[4].trim() || bodyLines.map((l) => l.trim()).filter(Boolean).join('\n'),
-    head: lines[0], bodyLines, dirty: false, buttons,
+    head: lines[0], bodyLines, paint, dirty: false, buttons,
   };
 }
 
@@ -51,6 +53,7 @@ export function writeSystemSource(m) {
   const out = !m.dirty ? [m.head, ...m.bodyLines.filter((l) => l.trim())]
     : lines.length <= 1 ? [`${m.indent}[${m.kind}${title ? `: ${title}` : ''}] ${lines[0] ?? ''}`.trimEnd()]
     : [`${m.indent}[${m.kind}${title ? `: ${title}` : ''}]`, ...lines];
+  if (paintLine(m.paint)) out.splice(1, 0, `${m.indent}  ${paintLine(m.paint)}`);
   const buttons = writeChoiceSource(m.buttons);
   return buttons ? [...out, buttons].join(m.nl) : out.join(m.nl);
 }
@@ -77,12 +80,16 @@ export function systemVisualFields(raw, { scenes = [] } = {}) {
   const btn = (text, onclick, cls = '', label = '') => el('button', { type: 'button', class: `chv-btn ${cls}`.trim(), text, onclick, ...(label ? { 'aria-label': label } : {}) });
   const opts = () => model.buttons.opts;
 
+  const paint = paintTools('system', { get: () => model.paint, set: (v) => { model.paint = v; }, redraw: () => draw(),
+    nodes: () => [...root.querySelectorAll('.syv-box')], stage: () => root.querySelector('.syv-area') });
+
   function head() {
     const pill = (kind, text) => el('button', { type: 'button', class: `chv-pill${model.kind === kind ? ' is-on' : ''}`, 'aria-pressed': String(model.kind === kind), text,
       onclick: () => { if (model.kind !== kind) { model.kind = kind; model.dirty = true; draw(); } } });
     return el('div', { class: 'chv-head' },
       el('span', { class: 'chv-head-title', text: '시스템창' }),
       codeOpen ? null : el('span', { class: 'chv-pills', role: 'group', 'aria-label': '창 종류' }, pill('시스템', '시스템창'), pill('경고', '경고창')),
+      codeOpen ? null : paint.button('chv-btn chv-head-btn'),
       btn('{ }', toggleCode, `chv-head-btn chv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
 
@@ -98,7 +105,7 @@ export function systemVisualFields(raw, { scenes = [] } = {}) {
       el('p', { class: 's-text' },
         editable('span', model.text, '창에 띄울 내용을 써 주세요', (v) => { model.text = v; model.dirty = true; }, { cls: 'syv-text', multi: true })),
       actions());
-    return el('div', { class: 'chv-area syv-area' }, section,
+    return el('div', { class: 'chv-area syv-area pt-stage' }, section,
       picked >= 0 && opts()[picked] ? buttonTools(picked) : null,
       el('p', { class: 'chv-hint', text: '제목·내용·버튼 글자를 눌러 바로 고쳐요. 버튼이 없으면 독자 화면에 「확인」 하나가 떠요.' }));
   }
@@ -154,7 +161,7 @@ export function systemVisualFields(raw, { scenes = [] } = {}) {
     if (codeOpen) {
       const next = readSystemSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄이 [시스템] 또는 [경고]이고, 버튼은 "? 버튼 글" 줄이어야 화면으로 볼 수 있어요.'; return; }
-      model = next; picked = -1; codeOpen = false; gotoOpen = false;
+      model = next; paint.reset(); picked = -1; codeOpen = false; gotoOpen = false;
     } else {
       code.value = writeSystemSource(model);
       codeOpen = true;
@@ -164,7 +171,8 @@ export function systemVisualFields(raw, { scenes = [] } = {}) {
   }
 
   function draw() {
-    root.replaceChildren(head(), ...(codeOpen ? [code, codeNote] : [box()]));
+    root.replaceChildren(...[head(), ...(codeOpen ? [code, codeNote] : [paint.panel(), box()])].filter(Boolean));
+    if (!codeOpen) paint.show();
   }
   draw();
   const current = () => (codeOpen ? code.value : writeSystemSource(model));

@@ -8,7 +8,7 @@ import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
 import { drawEffect } from './effect.js?v=fxs2';
 import { blackoutTiming } from '../../engine/blackout.js?v=fxs2';
-import { officialDoc } from './desktop.js?v=ink1';
+import { officialDoc } from './desktop.js?v=ntc1';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };

@@ -10,7 +10,7 @@
  */
 import { el } from './dom.js';
 import { openSheet } from './screens.js';
-import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=ink1';
+import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=ntc1';
 import { glSupported, warmGl } from './gl/runtime.js?v=fxs2';
 import { yarnBoard } from './gl/yarn3d.js?v=fxs2';
 import { boardDecor } from './board-decor.js?v=felt2';

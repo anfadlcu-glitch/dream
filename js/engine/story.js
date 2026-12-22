@@ -23,7 +23,7 @@ import { normalizePaperboard } from './paperboard.js?v=pbs1';
 import { normalizePassport } from './passport.js?v=pp3';
 import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
-import { normalizeDisasterAlert } from './disaster-alert.js?v=da2';
+import { normalizeDisasterAlert } from './disaster-alert.js?v=ntc1';
 export { POSTIT_COLORS } from './postit.js';
 import { INK_LIMITS, INK_SURFACES, cleanStrokes, inkNumber } from './ink.js?v=ink1';
 import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=ink1';
@@ -41,7 +41,7 @@ import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
 import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
-import { cleanPaint } from './block-paint.js?v=pnt1';
+import { cleanPaint, normalizePaint } from './block-paint.js?v=ntc1';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale, fxStrength } from './effect-options.js?v=fxs2';
 import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs2';
 
@@ -510,6 +510,7 @@ export function prepareStory(raw) {
       if (b.type === 'cut') {
         if (!CUT_STYLES.includes(b.style)) b.style = 'quiet';
         normalizeCutCard(b);
+        normalizePaint(b);
       }
       if (b.type === 'tactile') {
         if (!TACTILE_STYLES.includes(b.style)) b.style = 'flip';
@@ -636,6 +637,7 @@ export function prepareStory(raw) {
         else delete b.label;
         normalizeQuestNotice(b);
         normalizeDisasterAlert(b);
+        normalizePaint(b);
       }
       if (b.type === 'system') { // 모양·색은 정해진 이름만 (작가가 CSS를 넣을 수 없게)
         if (b.skin !== undefined && !SYSTEM_SKINS.includes(b.skin)) delete b.skin;
@@ -647,6 +649,7 @@ export function prepareStory(raw) {
           b.notice = b.style === 'warning' ? 'warning' : 'basic';
         }
         if (b.buttons !== undefined) b.buttons = (Array.isArray(b.buttons) ? b.buttons : []).filter(isObject).slice(0, 4);
+        normalizePaint(b);
       }
       if (b.type === 'pause') b.ms = clampInt(b.ms, 100, 3000, 800);
       if (b.type === 'note' && !NOTE_DIRECTIONS.includes(b.direction)) b.direction = 'right';

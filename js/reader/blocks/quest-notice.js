@@ -2,7 +2,8 @@
 // 처음 뜰 때는 화면 전체 연출(장면), 지나간 뒤에는 글 사이에 작은 기록 카드로 남아요.
 // 버튼이 있으면 독자가 눌러야 넘어가요 (진짜 선택지와 같은 기록·효과).
 import { el } from '../dom.js';
-import { visibleOptions } from '../../engine/player.js?v=ink1';
+import { applyPaint } from '../block-paint.js?v=ntc1';
+import { visibleOptions } from '../../engine/player.js?v=ntc1';
 import { questGoalParts } from '../../engine/quest-notice.js?v=da2';
 
 const WORDS = {
@@ -41,7 +42,7 @@ function recordCard(block, ctx, picked) {
   const look = looks(block);
   const words = WORDS[look];
   const label = ctx.text(block.label ?? '');
-  return el('section', { class: `qn qn-${look} still`, 'aria-label': words.aria },
+  return applyPaint(el('section', { class: `qn qn-${look} still`, 'aria-label': words.aria },
     el('div', { class: 'qn-bar' },
       el('span', { class: 'qn-mark', text: words.bar }),
       block.tag ? el('span', { class: 'qn-tag', text: ctx.text(block.tag) }) : null),
@@ -53,7 +54,7 @@ function recordCard(block, ctx, picked) {
       goalList(block, ctx, words, 'qn'),
       facts(block, ctx, words, 'qn'),
       picked ? el('p', { class: 'qn-picked', text: `→ ${picked}` }) : null),
-  );
+  ), 'quest', block.paint);
 }
 
 /** 장면 안의 단추 줄 */
@@ -136,7 +137,7 @@ export function questScene(block, ctx, { labels = [], onPick = () => {}, framed 
         labels.length ? actionRow('qs-actions qs-comic-actions', labels, onPick) : null),
       line ? el('p', { class: 'qs-bubble', text: line }) : null));
   }
-  return overlay;
+  return applyPaint(overlay, 'quest', block.paint);
 }
 
 let sceneCount = 0;

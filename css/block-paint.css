@@ -120,7 +120,7 @@
 .pt-card.pt-twitter_x { display: block; }
 .pt-card.pt-round { overflow: hidden; }
 /* 잘라 내기(hidden)면 조절판이 위에 붙어 있지 못해서 clip으로 */
-.sheet :is(.bvv, .gvv, .lvv, .dvv, .kvv):has(> .pt-panel) { overflow: clip; }
+.sheet :is(.bvv, .gvv, .lvv, .dvv, .kvv, .chv):has(> .pt-panel) { overflow: clip; }
 .pt-panel {
   position: sticky; top: 0; z-index: 3; box-sizing: border-box; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px;
   background: var(--color-pbv-card); color: var(--color-pbv-dark); border-bottom: 1px solid var(--color-pbv-line); box-shadow: var(--shadow-card);
@@ -133,3 +133,110 @@
 .cp-row-inline .w-look-colors { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 3px; }
 .cp-row-inline .w-look-colors > * { flex: none; }
 .cp-row-inline .w-look-colors::-webkit-scrollbar { display: none; }
+
+/* ════ 알림창 · 장면 (시스템창 · 퀘스트 · 재난문자 · 타이틀) ════ */
+/* 화면을 덮는 연출은 덮개 말고 안쪽 상자만 키워요 */
+.sys-overlay.pt-size, .scene-cut.pt-size, .cc-stage.pt-size { zoom: 1; }
+.sys-overlay.pt-size :is(.qs-holo-wrap, .qs-cine-wrap, .qs-comic-wrap, .da-box), :is(.scene-cut, .cc-stage).pt-size .cc-title-box { zoom: var(--pt-size); }
+.da-overlay.pt-size { overflow: hidden auto; }
+
+/* 시스템창 · 경고창, 기본 퀘스트 · 재난 카드 */
+.pt-system { --color-notice-glass: var(--color-system-bg-solid); }
+:is(.pt-system, .notice-card).pt-bg { --color-notice-glass: var(--pt-bg); --color-notice-paper: var(--pt-bg); }
+:is(.pt-system, .notice-card).pt-text { --color-notice-ink: var(--pt-text); --color-notice-line: color-mix(in srgb, var(--pt-text) 25%, transparent); }
+.b-system.notice-system.pt-system.pt-text .s-action.primary { color: var(--pt-on-text); }
+.pt-system { --pt-shine: var(--color-primary); }
+.pt-system.notice-warning { --pt-shine: var(--color-notice-alert); }
+.pt-system.pt-accent { --pt-shine: var(--pt-accent); }
+.b-system.notice-system.pt-system.pt-accent { border-color: var(--pt-accent); }
+.b-system.notice-system.pt-system.pt-accent .s-label { color: var(--pt-accent); }
+.b-system.notice-system.pt-system.pt-accent .s-action.primary { background: var(--pt-accent); border-color: var(--pt-accent); color: var(--pt-on-accent); }
+.b-system.notice-system.pt-system:is(.pt-bg, .pt-solid), .notice-card.pt-solid { background: color-mix(in srgb, var(--color-notice-glass) var(--pt-solid, 100%), transparent); }
+.b-system.notice-system.pt-system.pt-corner, .notice-card.pt-corner { border-radius: var(--pt-corner); }
+.b-system.notice-system.pt-system.pt-corner .s-action { border-radius: calc(var(--pt-corner) * 0.6); }
+.b-system.notice-system.pt-system.pt-glow { box-shadow: 0 0 calc(30px * var(--pt-glow)) calc(3px * var(--pt-glow)) color-mix(in srgb, var(--pt-shine) 60%, transparent), 0 12px 45px var(--color-notice-shadow); }
+.notice-card.notice-quest.pt-accent { --color-notice-quest-type: var(--pt-accent); --color-notice-quest-border: color-mix(in srgb, var(--pt-accent) 45%, transparent); }
+.notice-card.notice-disaster.pt-accent { --color-notice-alert: var(--pt-accent); }
+.notice-card.pt-glow { box-shadow: 0 0 calc(26px * var(--pt-glow)) color-mix(in srgb, var(--color-notice-quest-type) 50%, transparent); }
+
+/* 퀘스트 A 홀로그램 */
+.pt-quest.pt-bg:is(.qs-holo, .qn-holo) { --color-qn-holo-bg: var(--pt-bg); --color-qn-holo-bg-2: color-mix(in srgb, var(--pt-text) 9%, var(--pt-bg)); --color-qs-holo-dim: color-mix(in srgb, var(--pt-bg) 88%, transparent); --color-qs-holo-foot: color-mix(in srgb, var(--pt-text) 75%, transparent); }
+.pt-quest.pt-text:is(.qs-holo, .qn-holo) {
+  --color-qs-holo-ink: var(--pt-text); --color-qn-holo-text: var(--pt-text); --color-qn-holo-strong: var(--pt-text);
+  --color-qs-holo-quiet: color-mix(in srgb, var(--pt-text) 80%, transparent); --color-qs-holo-count: color-mix(in srgb, var(--pt-text) 72%, transparent);
+  --color-qs-holo-fail-ink: var(--pt-text); --color-qs-holo-fail-head: var(--pt-text); --color-qn-holo-danger: var(--pt-text);
+}
+.pt-quest.pt-accent:is(.qs-holo, .qn-holo) {
+  --color-qn-holo-line: var(--pt-accent); --color-qs-holo-edge: color-mix(in srgb, var(--pt-accent) 70%, transparent); --color-qs-holo-ring: color-mix(in srgb, var(--pt-accent) 12%, transparent);
+  --color-qn-holo-glow: color-mix(in srgb, var(--pt-accent) 45%, transparent); --color-qs-holo-inner: color-mix(in srgb, var(--pt-accent) 16%, transparent); --color-qs-holo-scan: color-mix(in srgb, var(--pt-accent) 10%, transparent);
+  --color-qs-holo-rule: color-mix(in srgb, var(--pt-accent) 30%, transparent); --color-qs-holo-box: color-mix(in srgb, var(--pt-accent) 6%, transparent); --color-qs-holo-shine: color-mix(in srgb, var(--pt-accent) 80%, transparent);
+  --color-qs-holo-btn: color-mix(in srgb, var(--pt-accent) 16%, transparent); --color-qs-holo-btn-glow: color-mix(in srgb, var(--pt-accent) 40%, transparent); --color-qn-holo-soft: color-mix(in srgb, var(--pt-accent) 18%, transparent);
+  --color-qn-holo-faint: color-mix(in srgb, var(--pt-accent) 40%, transparent); --color-qn-holo-sweep: color-mix(in srgb, var(--pt-accent) 16%, transparent);
+}
+.pt-quest.pt-accent.qs-holo .qs-corner { color: var(--pt-accent); }
+.qs-holo.qs-framed.pt-quest { background: var(--color-qs-holo-dim); }
+.pt-quest.pt-solid.qs-holo { background: color-mix(in srgb, var(--color-qs-holo-dim) var(--pt-solid), transparent); }
+.pt-quest.pt-solid.qs-holo .qs-panel, .pt-quest.pt-solid.qn-holo {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-qn-holo-bg-2) var(--pt-solid), transparent), color-mix(in srgb, var(--color-qn-holo-bg) var(--pt-solid), transparent));
+}
+.pt-quest.pt-glow.qs-holo .qs-panel, .pt-quest.pt-glow.qn-holo {
+  box-shadow: 0 0 0 1px var(--color-qs-holo-ring), 0 0 calc(28px * var(--pt-glow)) calc(5px * (var(--pt-glow) - 1)) var(--color-qn-holo-glow), inset 0 0 calc(36px * var(--pt-glow)) var(--color-qs-holo-inner);
+}
+.pt-quest.pt-glow.qs-holo .qs-holo-head p, .pt-quest.pt-glow.qn-holo .qn-title { text-shadow: 0 0 calc(10px * var(--pt-glow)) var(--color-qs-holo-shine); }
+.pt-quest.pt-glow.qs-holo .qs-action.primary { box-shadow: 0 0 calc(14px * var(--pt-glow)) var(--color-qs-holo-btn-glow); }
+
+/* 퀘스트 B 영화 */
+.pt-quest.pt-bg:is(.qs-cinema, .qn-cinema) { --color-qn-cine-bg: var(--pt-bg); --color-qs-cine-glow: color-mix(in srgb, var(--pt-text) 10%, var(--pt-bg)); --color-qn-cine-bar: color-mix(in srgb, var(--pt-text) 14%, var(--pt-bg)); }
+.pt-quest.pt-text:is(.qs-cinema, .qn-cinema) {
+  --color-qn-cine-title: var(--pt-text); --color-qn-cine-text: var(--pt-text); --color-qs-cine-copy: var(--pt-text); --color-qs-cine-cream: var(--pt-text);
+  --color-qn-cine-muted: color-mix(in srgb, var(--pt-text) 72%, transparent); --color-qn-cine-line: color-mix(in srgb, var(--pt-text) 30%, transparent); --color-qn-cine-rec: var(--pt-text);
+}
+.pt-quest.pt-bg.qs-cinema .qs-cine-subtitle { text-shadow: none; }
+.pt-quest.pt-accent:is(.qs-cinema, .qn-cinema) {
+  --color-qn-cine-amber: var(--pt-accent); --color-qn-cine-amber-soft: color-mix(in srgb, var(--pt-accent) 35%, transparent); --color-qs-cine-fade: color-mix(in srgb, var(--pt-accent) 0%, transparent); --color-qn-cine-on-amber: var(--pt-on-accent);
+}
+.pt-quest.pt-solid.qs-cinema { background: color-mix(in srgb, var(--color-qn-cine-bg) var(--pt-solid), transparent); }
+.pt-quest.pt-solid.qs-cinema .qs-lb { background: color-mix(in srgb, var(--color-qn-cine-bar) var(--pt-solid), transparent); }
+.pt-quest.pt-solid.qn-cinema { background: color-mix(in srgb, var(--color-qn-cine-bg) var(--pt-solid), transparent); }
+.pt-quest.pt-solid:is(.qs-cinema, .qs-comic) { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+.pt-quest.pt-glow.qs-cinema .qs-frame { box-shadow: 0 0 calc(24px * var(--pt-glow)) var(--color-qn-cine-amber-soft), inset 0 0 calc(24px * var(--pt-glow)) var(--color-qn-cine-amber-soft); }
+.pt-quest.pt-glow:is(.qs-cinema, .qn-cinema) :is(.qs-cine-title, .qn-title) { text-shadow: 0 0 calc(16px * var(--pt-glow)) var(--color-qn-cine-amber); }
+
+/* 퀘스트 C 웹툰 */
+.pt-quest.pt-bg:is(.qs-comic, .qn-comic) { --color-qn-comic-paper: var(--pt-bg); --color-qn-comic-cream: color-mix(in srgb, var(--pt-text) 5%, var(--pt-bg)); --color-qs-comic-fade: color-mix(in srgb, var(--pt-bg) 0%, transparent); }
+.pt-quest.pt-text:is(.qs-comic, .qn-comic) {
+  --color-qn-comic-ink: var(--pt-text); --color-qn-comic-blue: var(--pt-text); --color-qn-comic-blue-deep: var(--pt-text); --color-qn-comic-dot: color-mix(in srgb, var(--pt-text) 12%, transparent);
+  --color-qs-comic-speed: color-mix(in srgb, var(--pt-text) 85%, transparent); --color-qs-comic-halftone: color-mix(in srgb, var(--pt-text) 25%, transparent);
+}
+.pt-quest.pt-text.qs-comic .qs-chip.dark { color: var(--pt-on-text); }
+.pt-quest.pt-accent:is(.qs-comic, .qn-comic) { --color-qn-comic-yellow: var(--pt-accent); --color-qn-comic-yellow-soft: color-mix(in srgb, var(--pt-accent) 75%, transparent); }
+.pt-quest.pt-accent :is(.qs-comic-sub, .qs-comic-actions .qs-action.primary), .pt-quest.pt-accent.qn-comic .qn-sub { color: var(--pt-on-accent); }
+.pt-quest.pt-solid.qs-comic, .pt-quest.pt-solid.qn-comic { background: color-mix(in srgb, var(--color-qn-comic-paper) var(--pt-solid), transparent); }
+.pt-quest.pt-solid.qs-comic .qs-comic-card { background: color-mix(in srgb, var(--color-qn-comic-cream) var(--pt-solid), transparent); }
+
+.pt-quest.pt-corner.qn, .pt-quest.pt-corner :is(.qs-panel, .qs-frame, .qs-comic-card, .qs-comic-panel) { border-radius: var(--pt-corner); }
+.pt-quest.pt-corner .qs-action { border-radius: calc(var(--pt-corner) * 0.6); }
+.pt-quest.pt-corner :is(.qs-frame, .qs-panel) .qs-corner, .pt-quest.pt-corner.qn-holo::before, .pt-quest.pt-corner.qn-holo::after { display: none; }
+
+/* 재난문자 화면 경보 */
+.da-overlay.pt-bg { --color-da-box: var(--pt-bg); }
+.da-overlay.pt-text { --color-da-ink: var(--pt-text); --color-da-muted: color-mix(in srgb, var(--pt-text) 68%, transparent); --color-da-line: color-mix(in srgb, var(--pt-text) 16%, transparent); }
+.da-overlay.pt-tone { --color-da-ok: var(--pt-text); }
+.da-overlay.pt-accent {
+  --color-da-red: var(--pt-accent); --color-da-orange: var(--pt-accent); --color-da-safety: var(--pt-accent); --color-da-flash: var(--pt-accent); --color-da-top: var(--pt-accent); --color-da-head-ink: var(--pt-on-accent);
+}
+.da-safety.pt-flash .da-flash { display: block; }
+
+/* 장면 전환 타이틀 */
+.pt-cut.pt-bg { --color-cc-film: var(--pt-bg); --color-cc-film-glow: color-mix(in srgb, var(--pt-text) 9%, var(--pt-bg)); }
+.pt-cut.pt-text { --color-cc-title: var(--pt-text); --color-cc-sub: color-mix(in srgb, var(--pt-text) 76%, transparent); }
+.pt-cut.pt-accent { --color-cc-amber: var(--pt-accent); --color-cc-amber-fade: color-mix(in srgb, var(--pt-accent) 0%, transparent); }
+
+/* 보며 고치기: 투명도를 고를 때 뒤에 깔린 글을 흉내 내요 */
+.pt-stage.has-alpha { border-radius: 14px; background: repeating-linear-gradient(180deg, var(--color-bg) 0 15px, color-mix(in srgb, var(--color-text) 20%, var(--color-bg)) 15px 20px); }
+.pt-stage.has-alpha > :is(.chv-hint, .syv-tools) { padding: 6px 8px; border-radius: 8px; background: var(--color-bg); }
+.pt-tool { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pt-tool > .qv-small.is-on { border-color: var(--color-pbv-accent); }
+.qv:has(> .pt-panel) { grid-template-columns: minmax(0, 1fr); }
+.qv > .pt-panel { border-radius: 12px; border: 1px solid var(--color-pbv-line); }
+.qv-pills-row { display: flex; flex-wrap: wrap; gap: 6px; }

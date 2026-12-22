@@ -15,21 +15,21 @@ import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=ink1';
-import { ITEM_LABELS } from './blocks/item.js?v=ink1';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=ink1';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=ntc1';
+import { ITEM_LABELS } from './blocks/item.js?v=ntc1';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=ntc1';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=ink1';
+import { DRAWERS } from './blocks/index.js?v=ntc1';
 import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=ink1';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=ink1';
+import { closeCallCard } from './blocks/call.js?v=ntc1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=ntc1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=ink1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=ink1';
+import { knockBeats } from './blocks/narration.js?v=ntc1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=ntc1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
@@ -37,7 +37,7 @@ import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
-import { applyCutFocus, clearCuts } from './blocks/cut.js?v=fxs2';
+import { applyCutFocus, clearCuts } from './blocks/cut.js?v=ntc1';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
 export function isFinalAuthoredLink(blocks, block) {

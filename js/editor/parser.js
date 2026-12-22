@@ -135,7 +135,7 @@ import { POSTIT_STYLE_KEYS, postitLabel, postitStyleValue } from '../engine/post
 import { defaultPassport, readPassportLine, PASSPORT_LIMITS } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, readTwitterXLine, X_LIMITS } from '../engine/twitter-x.js?v=tx2';
 import { questLook, readQuestLine } from '../engine/quest-notice.js?v=da2';
-import { disasterLook, readDisasterLine } from '../engine/disaster-alert.js?v=da2';
+import { disasterLook, readDisasterLine } from '../engine/disaster-alert.js?v=ntc1';
 import { PAPERBOARD_LIMITS, PAPERBOARD_BG_NAMES, paperboardBgWord, readPaperMeta, readPaperText, blankPaper, decodePaperStyles } from '../engine/paperboard.js?v=pbs1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { decodeTextStyles } from '../engine/text-style-presets.js?v=authorstyle1';
@@ -146,7 +146,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=ink1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=ntc1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -154,7 +154,7 @@ import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readCinematicEffect, cinematicOptions, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneModeEffect } from '../engine/scene-mode.js';
-import { readPaintLine, readPaintPart, paintWords, PAINT_KINDS } from '../engine/block-paint.js?v=pnt1';
+import { readPaintLine, readPaintPart, paintWords, paintKind, PAINT_KINDS } from '../engine/block-paint.js?v=ntc1';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
@@ -164,7 +164,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=ink1';
+import { hashAnswer } from '../engine/player.js?v=ntc1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -3272,6 +3272,17 @@ export function parseStory(source, options = {}) {
     }
     ensureScene(line);
 
+    // 시스템창 · 퀘스트 · 재난문자 · 타이틀 바로 아래의 "꾸밈: …" (버튼의 반응 글은 제외)
+    const painted = indented && prevLine === line - 1 && !lastOption && /^꾸밈\s*[:：]/.test(t) ? scene.blocks.at(-1) : null;
+    if (painted && ['system', 'quest', 'disaster', 'cut'].includes(paintKind(painted)) && anchors.get(prevLine)?.block === painted) {
+      const hit = readPaintLine(paintKind(painted), t);
+      if (hit) {
+        painted.paint = { ...painted.paint, ...hit.paint };
+        if (hit.bad.length) warn(line, `꾸밈에서 모르는 말: ${hit.bad.join(', ')}`);
+        anchors.set(line, { sceneId: scene.id, block: painted });
+        return;
+      }
+    }
     if (indented && docBlock) {
       anchors.set(line, { sceneId: scene.id, block: docBlock });
       const ref = docBlock.format?.layout === 'official' ? t.match(/^(?:그림|사진)\s*[:：]\s*([^|]*)/)?.[1]?.trim() : '';
