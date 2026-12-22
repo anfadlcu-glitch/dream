@@ -73,7 +73,7 @@
 @keyframes pp-slam { 0% { opacity: 0; transform: rotate(-14deg) scale(3.2); } 80% { opacity: 1; transform: rotate(-14deg) scale(.92); } 100% { opacity: 1; transform: rotate(-14deg) scale(1); } }
 .is-slam .pp-desk { animation: pp-quake .4s .42s; }
 @keyframes pp-quake { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-3px, 2px); } 80% { transform: translate(2px, -1px); } }
-.pp-ink { position: absolute; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(circle, var(--color-pp-ink-spread), transparent 65%); opacity: 0; transform: scale(.4); }
+.pp-ink { position: absolute; pointer-events: none; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(circle, var(--color-pp-ink-spread), transparent 65%); opacity: 0; transform: scale(.4); }
 .is-slam .pp-ink { opacity: 1; transform: scale(1.25); animation: pp-ink .6s .42s ease-out both; }
 @keyframes pp-ink { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1.25); } }
 

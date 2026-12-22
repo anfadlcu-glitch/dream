@@ -55,3 +55,10 @@ test('여권 도장: CSS가 쓰는 --color 변수는 모두 tokens.css에 있어
     for (const [, name] of css.matchAll(/var\((--color-[\w-]+)/g)) assert.ok(tokens.includes(`${name}:`), `${f}: ${name}`);
   }
 });
+
+test('여권 보며 고치기: 잉크 번짐이 본문을 덮어도 눌리고, 넣을 때 양식 단추가 바로 보여요', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('css/passport.css'), /\.pp-ink \{[^}]*pointer-events: none/);
+  assert.match(read('js/editor/write/effect-library.js'), /OPEN_FORMS = new Set\(\[[^\]]*'paper:passport'/);
+});

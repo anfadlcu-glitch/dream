@@ -67,8 +67,8 @@ export function passportVisualFields(raw) {
   const seg = (label, on, onclick) => btn(label, onclick, `ppv-seg${on ? ' is-on' : ''}`, { 'aria-pressed': String(on) });
 
   /** 한 줄 글 칸: 고치면 바로 모양에 */
-  function line(tag, cls, value, label, set, max = PASSPORT_LIMITS.short) {
-    const n = el(tag, { class: `${cls} ppv-edit`, contenteditable: 'plaintext-only', role: 'textbox', 'aria-label': label, 'data-placeholder': label, spellcheck: 'false', text: value });
+  function line(tag, cls, value, label, set, max = PASSPORT_LIMITS.short, hint = label) {
+    const n = el(tag, { class: `${cls} ppv-edit`, contenteditable: 'plaintext-only', role: 'textbox', 'aria-label': label, 'data-placeholder': hint, spellcheck: 'false', text: value });
     n.addEventListener('input', () => set(n.textContent.replace(/\n/g, ' ').slice(0, max)));
     n.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); n.blur(); } });
     return n;
@@ -87,6 +87,9 @@ export function passportVisualFields(raw) {
         el('div', { class: 'pp-chip' })));
   }
 
+  /** 날짜를 비웠거나 '오늘'이면 독자가 읽는 날이 찍혀요 */
+  const auto = (date) => !date || stampDate(date) !== date;
+
   function page() {
     const st = m.stamp, v = m.visa;
     const body = el('p', { class: 'pp-body ppv-rich', contenteditable: 'true', role: 'textbox', 'aria-label': '본문 · 드래그하면 글 꾸미기', 'data-placeholder': '본문 (없어도 돼요)', spellcheck: 'false' });
@@ -95,7 +98,11 @@ export function passportVisualFields(raw) {
     const stamp = el('div', { class: `pp-stamp c-${st.color}` },
       line('small', 'ppv-s-top', st.top, '도장 위 글', (x) => { st.top = x; }),
       line('b', 'ppv-s-word', st.word, '도장 글자', (x) => { st.word = x; stamp.style.setProperty('--n', String(Math.max(6, Array.from(x).length))); }, 16),
-      el('span', { text: stampDate(st.date) }),
+      line('span', 'ppv-s-date', auto(st.date) ? '' : st.date, '도장 날짜 (비우면 읽는 날)', (x) => {
+        st.date = x.trim();
+        const box = /** @type {HTMLInputElement | null} */ (root.querySelector('.ppv-date'));
+        if (box) box.value = st.date;
+      }, 24, stampDate('')),
       line('small', 'ppv-s-bottom', st.bottom, '도장 아래 글', (x) => { st.bottom = x; }));
     stamp.style.setProperty('--n', String(Math.max(6, Array.from(st.word).length)));
     const visa = v.on ? el('div', { class: `pp-visa v-${v.color}` },
@@ -175,7 +182,7 @@ export function passportVisualFields(raw) {
       btn(mode === 'play' ? '✎ 편집으로' : '▶ 연출 보기', () => { mode = mode === 'play' ? 'page' : 'play'; draw(); }, 'ppv-btn ppv-play-btn'));
     stage = makeStage();
     root.replaceChildren(...[top, paint.panel(),
-      el('p', { class: 'ppv-hint', text: mode === 'play' ? '독자 화면처럼 재생해요. 도장을 탭으로 바꿨다면 도장 칸을 눌러 보세요.' : '글자를 눌러 바로 고쳐요. 본문을 드래그하면 떨림·타자 같은 꾸미기를 줄 수 있어요.' }),
+      el('p', { class: 'ppv-hint', text: mode === 'play' ? '독자 화면처럼 재생해요. 도장을 탭으로 바꿨다면 도장 칸을 눌러 보세요.' : '점선 칸을 누르면 바로 쓸 수 있어요. 「표지」를 누르면 겉면도 고쳐요. 본문을 드래그하면 떨림·타자 같은 꾸미기를 줄 수 있어요.' }),
       stage, mode === 'play' ? null : options(), bubble.node].filter(Boolean));
     bubble.reset();
     paint.show();

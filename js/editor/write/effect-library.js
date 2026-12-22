@@ -18,6 +18,9 @@ import { cardArt } from './card-art.js?v=ink1';
 import { withPreviewCopy } from './preview-copy.js?v=ink1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
+/** 양식 단추를 접지 않고 바로 보여 주는 블록 (누르면 보며 고치기가 열려요) */
+const OPEN_FORMS = new Set(['device:inkdraw', 'paper:passport']);
+
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
   ['notice', '공지'], ['talk', '대화'], ['paper', '종이·단서'],
@@ -373,7 +376,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           () => { if (!look || look.check()) select(item, 'form', withLook(lines)); }, !acts.some((node) => node.tagName === 'BUTTON') && forms.length === 1,
           forms.length === 1 ? `${item.label} ${(item.category === 'notice' || item.sceneMode) ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
-        else acts.push(el('details', { class: 'w-library-forms', open: item.id === 'device:inkdraw' }, el('summary', { text: item.id === 'device:inkdraw' ? '양식 고르기' : `방식 고르기 (${forms.length})` }),
+        else acts.push(el('details', { class: 'w-library-forms', open: OPEN_FORMS.has(item.id) }, el('summary', { text: OPEN_FORMS.has(item.id) ? '양식을 고르면 바로 고치는 화면이 열려요' : `방식 고르기 (${forms.length})` }),
           el('div', { class: 'w-library-actions' }, forms.map(formButton))));
       }
       if (item.alternatives?.length) acts.push(el('details', { class: 'w-library-forms' },

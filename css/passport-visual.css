@@ -15,12 +15,12 @@
 .ppv-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--color-pbv-muted); }
 .ppv .ppv-cover { pointer-events: auto; }
 .ppv-is-cover .pp-pg { visibility: hidden; }
-.ppv-edit { outline: none; border-radius: 4px; min-width: 2em; }
-.ppv-edit:focus, .ppv-rich:focus { box-shadow: 0 0 0 2px var(--color-pbv-accent); }
+.ppv-edit, .ppv .ppv-rich { outline: 1px dashed color-mix(in srgb, currentColor 50%, transparent); outline-offset: 2px; border-radius: 4px; min-width: 2em; cursor: text; }
+.ppv-edit:focus, .ppv .ppv-rich:focus { outline: 2px solid var(--color-pbv-accent); }
 .ppv-edit:empty::before, .ppv-rich:empty::before { content: attr(data-placeholder); opacity: 0.45; }
 .ppv .pp-stamp .ppv-edit { display: block; }
 .ppv .pp-vh .ppv-edit, .ppv .pp-pgh .ppv-edit { display: inline-block; }
-.ppv-rich { min-height: 1.6em; outline: none; border-radius: 4px; }
+.ppv-rich { min-height: 1.6em; }
 .ppv .pp-vrow { align-items: center; }
 .ppv .pp-vrow .ppv-edit:nth-child(2) { flex: 1; text-align: right; }
 .ppv-x {
