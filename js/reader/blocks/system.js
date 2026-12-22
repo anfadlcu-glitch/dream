@@ -2,8 +2,8 @@
 // display: 'inline'(기본, 글 사이에 뜸) / 'popup'(화면 가운데 팝업 + 안쪽 버튼, 눌러야 넘어감)
 import { el } from '../dom.js';
 import { applyPaint } from '../block-paint.js?v=ppr1';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js?v=ppr1';
-import { visibleOptions } from '../../engine/player.js?v=ppr1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS } from '../../engine/story.js?v=wir1';
+import { visibleOptions } from '../../engine/player.js?v=wir1';
 
 const DEFAULT_TITLES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const ICONS = { status: '▣', alert: '🔔', quest: '❖', warning: '⚠' };

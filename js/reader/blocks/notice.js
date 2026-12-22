@@ -3,7 +3,7 @@ import { el } from '../dom.js';
 import { applyPaint } from '../block-paint.js?v=ppr1';
 import { showDisasterAlarm, alarmKind } from './disaster-alarm.js?v=ppr1';
 import { DISASTER_KIND_NAMES } from '../../engine/disaster-alert.js?v=ntc1';
-import { drawQuestLook } from './quest-notice.js?v=ppr1';
+import { drawQuestLook } from './quest-notice.js?v=wir1';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const BELL_ICON = 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0';

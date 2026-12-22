@@ -401,6 +401,22 @@ export interface WindowDrawBlock extends BlockBase {
   hint?: string;
   success?: SportOutcome;
 }
+export interface WiresBlock extends BlockBase {
+  type: 'wires';
+  prompt?: string;
+  look: 'box' | 'studio' | 'ship';
+  level: 'easy' | 'mid' | 'hard';
+  title?: string;
+  /** 자리 1~6번에 꽂힐 전선 (-1: 고장 난 자리). 없으면 볼 때마다 섞여요 */
+  seats?: number[];
+  clues?: string[];
+  missing: number;
+  tries: number;
+  seconds: number;
+  success?: SportOutcome;
+  fail?: SportOutcome;
+}
+
 export interface InkDrawBlock extends BlockBase {
   type: 'inkdraw';
   prompt?: string;
@@ -460,7 +476,7 @@ export interface CheerBlock extends BlockBase {
 export type TextBlock =
   | NarrationBlock | MessengerBlock | ChoiceBlock | SystemBlock | MusicBlock
   | ManagerNoteBlock | ScoreboardBlock | CourtCallBlock | CourtTapingBlock
-  | EyecontactBlock | WindowDrawBlock | InkDrawBlock | BenchBlock | CatchballBlock | MvpnoteBlock
+  | EyecontactBlock | WindowDrawBlock | InkDrawBlock | WiresBlock | BenchBlock | CatchballBlock | MvpnoteBlock
   | ReceiveBlock | HighfiveBlock | CheerBlock
   | PhoneBlock | ClockBlock | MatchClockBlock | BuzzerQteBlock | SoundBlock | NoticeBlock | AmbientBlock | EchoBlock | CompareBlock | CutBlock | TactileBlock | ReceiptWaitBlock | ImageSceneBlock | PauseBlock | NoteBlock | CrumpleBlock | InkBlock | GotoBlock | EndingBlock;
 

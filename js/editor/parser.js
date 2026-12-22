@@ -48,6 +48,7 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *   [유튜브노래: URL | 시작초 | 끝초 | 곡제목]   독자가 눌렀을 때만 한 소절 재생
  *   [눈맞춤: 3] 시선을 피하지 않고 바라보기     초 단위. 계속 누르고 있으면 성공
  *   [이어그리기: 창문 | 눈밭] 안내        아래에 그림:, 이어:, 속도:, 성공: (그림은 「보며 고치기」에서 그려요)
+ *   [전선 끼우기: 배전함 | 어려움] 안내   아래에 이름:, 자리: 네모 | 비움 | 세모 …, 쪽지:, 빠진 전선:, 기회:, 시간:, 성공:, 실패:
  *   [창문그림: 반쪽 하트] 빈 곳에 이어 그려 보기
  *   [작전타임: 15 | 순서] / 움직임     초 단위. 아래에 아이템: 수건 | 물병 | 얼음팩
  *   [공잡기: 2200 | ⚽] 날아오는 공을 잡아 보기     밀리초 단위 또는 2.2초, 공 모양 이모지 (선택)
@@ -125,7 +126,8 @@ import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=ink1';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=wir1';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=wir1';
 import { INK_LIMITS, INK_SURFACES, readStrokes } from '../engine/ink.js?v=ink1';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -146,7 +148,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=ppr1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=wir1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -165,7 +167,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=ppr1';
+import { hashAnswer } from '../engine/player.js?v=wir1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -678,6 +680,16 @@ export function parseStory(source, options = {}) {
       Object.assign(block, { surface: look ?? 'window', strokes: [], speed: INK_LIMITS.speed[2] });
       delete block.fail;
     }
+    if (type === 'wires') {
+      Object.assign(block, { look: 'box', level: 'easy' });
+      for (const word of arg.split('|').map((v) => v.trim()).filter(Boolean)) {
+        const look = Object.entries(WIRE_LOOKS).find(([, label]) => label === word)?.[0], level = Object.entries(WIRE_LEVELS).find(([, label]) => label === word)?.[0];
+        if (look) block.look = look;
+        else if (level) block.level = level;
+        else fail(line, `전선 끼우기 모양은 배전함·방송실·우주선, 난이도는 쉬움·보통·어려움이에요. 예: [전선 끼우기: 배전함 | 어려움]`);
+      }
+      Object.assign(block, WIRE_DEFAULTS[block.level]);
+    }
     if (type === 'bench') {
       const [rawTime = '', mode = '', ...rest] = arg.split('|').map((v) => v.trim());
       if (rest.length || (mode && !['순서', '움직임', 'order', 'moving'].includes(mode))) {
@@ -821,7 +833,7 @@ export function parseStory(source, options = {}) {
       return;
     }
 
-    const sport = t.match(/^\[(눈맞춤|창문그림|이어\s*그리기|작전타임|공잡기|MVP수첩|리시브|타이밍\s*맞추기|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
+    const sport = t.match(/^\[(눈맞춤|창문그림|이어\s*그리기|전선\s*끼우기|작전타임|공잡기|MVP수첩|리시브|타이밍\s*맞추기|하이파이브|응원게이지|버저비터)(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/i);
     if (sport) {
       narr = chat = null;
       return startSport(sport[1], sport[2]?.trim() || '', sport[3].trim(), line, cond);
@@ -2606,6 +2618,27 @@ export function parseStory(source, options = {}) {
       block.strokes.push(...strokes.map((s) => (key === '이어' ? { ...s, hint: true } : s)));
       return;
     }
+    if (block.type === 'wires' && ['이름', '자리', '쪽지', '빠진전선', '기회', '시간'].includes(key)) {
+      if (key === '이름') {
+        if (value.length > WIRE_LIMITS.title) return fail(line, `판 이름은 ${WIRE_LIMITS.title}자까지 쓸 수 있어요.`);
+        block.title = value;
+      } else if (key === '자리') {
+        const seats = readSeats(value);
+        if (!seats) return fail(line, '자리에는 세모·네모·동그라미·마름모·십자·비움을 한 번씩 써 주세요. 예: 자리: 네모 | 비움 | 세모 | 십자 | 마름모 | 동그라미');
+        block.seats = seats;
+      } else if (key === '쪽지') {
+        if (!value || value.length > WIRE_LIMITS.clue) return fail(line, `쪽지 단서는 1~${WIRE_LIMITS.clue}자로 써 주세요.`);
+        if ((block.clues ??= []).length >= WIRE_LIMITS.clues) return fail(line, `쪽지 단서는 ${WIRE_LIMITS.clues}줄까지 쓸 수 있어요.`);
+        block.clues.push(value);
+        (active.clueLines ??= []).push(line);
+      } else {
+        const field = key === '빠진전선' ? 'missing' : key === '기회' ? 'tries' : 'seconds', [min, max] = WIRE_LIMITS[field];
+        const text = value.replace(/\s*(개|번|초)$/, ''), n = /^제한\s*없음$/.test(value) ? 0 : /^\d+$/.test(text) ? Number(text) : NaN;
+        if (!(n >= min && n <= max)) return fail(line, `${key === '빠진전선' ? '빠진 전선' : key}: ${min}~${max} 사이 숫자로 써 주세요.`);
+        block[field] = n;
+      }
+      return;
+    }
     if (key === '안내') {
       if (value.length > SPORT_LIMITS.prompt) return fail(line, '안내 문구는 400자까지 적을 수 있어요.');
       block.prompt = value;
@@ -3120,6 +3153,11 @@ export function parseStory(source, options = {}) {
     const { block, line } = screen;
     if (screen.kind === "ticket") return;
     if (screen.kind === 'sport') {
+      if (block.type === 'wires' && block.clues) {
+        if (block.level !== 'hard') warn(line, '쪽지:는 난이도가 어려움일 때만 보여요.');
+        else if (!block.seats) fail(line, '쪽지:를 직접 쓰면 정답 자리도 정해 주세요. 예: 자리: 네모 | 비움 | 십자 | 세모 | 동그라미 | 마름모');
+        else for (const i of checkClues(block.clues, block.seats).wrong) warn(screen.clueLines?.[i] ?? line, `이 단서는 「자리:」에 적은 정답과 어긋나요: ${block.clues[i]}`);
+      }
       if (block.type === 'mvpnote' && !block.options.length) fail(line, 'MVP수첩 아래에 “후보:”를 한 줄 이상 써 주세요.');
       return;
     }

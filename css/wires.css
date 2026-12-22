@@ -1,0 +1,87 @@
+/* 전선 끼우기: 읽기 화면과 보며 고치기. 색은 tokens.css 의 --color-wir-* */
+.wir-box { --wir-case: var(--color-wir-box-case); --wir-case-2: var(--color-wir-box-case-2); --wir-edge: var(--color-wir-box-edge); --wir-deep: var(--color-wir-box-deep); --wir-plate: var(--color-wir-box-plate); --wir-plate-ink: var(--color-wir-box-plate-ink); --wir-hot: var(--color-wir-box-hot); --wir-ok: var(--color-wir-box-ok); --wir-bad: var(--color-wir-box-bad); --wir-0: var(--color-wir-box-0); --wir-1: var(--color-wir-box-1); --wir-2: var(--color-wir-box-2); --wir-3: var(--color-wir-box-3); --wir-4: var(--color-wir-box-4); }
+.wir-studio { --wir-case: var(--color-wir-studio-case); --wir-case-2: var(--color-wir-studio-case-2); --wir-edge: var(--color-wir-studio-edge); --wir-deep: var(--color-wir-studio-deep); --wir-plate: var(--color-wir-studio-plate); --wir-plate-ink: var(--color-wir-studio-plate-ink); --wir-hot: var(--color-wir-studio-hot); --wir-ok: var(--color-wir-studio-ok); --wir-bad: var(--color-wir-studio-bad); --wir-0: var(--color-wir-studio-0); --wir-1: var(--color-wir-studio-1); --wir-2: var(--color-wir-studio-2); --wir-3: var(--color-wir-studio-3); --wir-4: var(--color-wir-studio-4); }
+.wir-ship { --wir-case: var(--color-wir-ship-case); --wir-case-2: var(--color-wir-ship-case-2); --wir-edge: var(--color-wir-ship-edge); --wir-deep: var(--color-wir-ship-deep); --wir-plate: var(--color-wir-ship-plate); --wir-plate-ink: var(--color-wir-ship-plate-ink); --wir-hot: var(--color-wir-ship-hot); --wir-ok: var(--color-wir-ship-ok); --wir-bad: var(--color-wir-ship-bad); --wir-0: var(--color-wir-ship-0); --wir-1: var(--color-wir-ship-1); --wir-2: var(--color-wir-ship-2); --wir-3: var(--color-wir-ship-3); --wir-4: var(--color-wir-ship-4); }
+.wir-c0 { --wir-c: var(--wir-0); }
+.wir-c1 { --wir-c: var(--wir-1); }
+.wir-c2 { --wir-c: var(--wir-2); }
+.wir-c3 { --wir-c: var(--wir-3); }
+.wir-c4 { --wir-c: var(--wir-4); }
+.wir-dull { --wir-c: var(--color-wir-dull); }
+.b-wires { margin-inline: auto; max-inline-size: 26rem; padding: 10px 0 48px; scroll-margin-block-start: 60px; }
+/* 읽기 화면 맨 아래 손잡이에 가리지 않게 */
+.wir-acts { scroll-margin-block-end: 64px; }
+.wir-prompt, .wir-outcome { margin: 0 0 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wir-outcome { margin: 14px 0 0; }
+.wir-note { margin: 0 0 12px; padding: 8px 14px 8px 30px; background: var(--color-wir-note); color: var(--color-wir-note-ink); font-size: 0.95em; line-height: 1.6; box-shadow: 0 5px 12px var(--color-wir-dark); transform: rotate(-0.6deg); list-style: disc; overflow-wrap: anywhere; }
+.wir-stat { display: flex; justify-content: space-between; margin-block-end: 8px; font-size: 0.9em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wir-stat:empty { display: none; }
+.wir-case { position: relative; padding: 14px 18px 18px; border: 2px solid var(--wir-edge); border-radius: 18px; background: linear-gradient(135deg, var(--wir-case), var(--wir-case-2)); box-shadow: 0 8px 0 -2px var(--color-wir-shade); user-select: none; -webkit-user-select: none; }
+.wir-screw { position: absolute; inline-size: 9px; block-size: 9px; border-radius: 50%; background: linear-gradient(35deg, var(--wir-case-2) 42%, var(--color-wir-shade) 42% 58%, var(--wir-case-2) 58%); box-shadow: 0 0 0 1px var(--color-wir-shade); }
+.wir-screw.is-1 { inset: 5px auto auto 5px; } .wir-screw.is-2 { inset: 5px 5px auto auto; } .wir-screw.is-3 { inset: auto auto 5px 5px; } .wir-screw.is-4 { inset: auto 5px 5px auto; }
+.wir-top { display: flex; align-items: center; gap: 10px; min-block-size: 40px; margin-block-end: 10px; }
+.wir-plate { flex: 0 1 auto; min-inline-size: 0; margin: 0 auto 0 0; padding: 5px 12px; border-radius: 4px; background: var(--wir-plate); color: var(--wir-plate-ink); font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.wir-lamps { display: inline-flex; flex: none; gap: 7px; }
+.wir-lamps i { inline-size: 11px; block-size: 11px; border-radius: 50%; background: var(--color-wir-off); box-shadow: 0 0 0 1px var(--color-wir-shade); }
+.wir-lamps i.is-on { background: var(--wir-ok); }
+.wir-bulb { flex: none; inline-size: 30px; block-size: 30px; border: 5px solid var(--wir-case-2); border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--color-wir-shine), transparent 45%) var(--color-wir-off); box-shadow: 0 0 0 1px var(--color-wir-shade); }
+.is-lit .wir-bulb { background-color: var(--wir-hot); box-shadow: 0 0 30px 12px var(--wir-hot); }
+.wir-deep { position: relative; overflow: hidden; border-radius: 10px; background: var(--wir-deep); box-shadow: inset 0 12px 10px -6px var(--color-wir-shade); }
+.wir-svg { display: block; inline-size: 100%; block-size: auto; }
+.wir-post { fill: var(--wir-case-2); stroke: var(--color-wir-shade); }
+.wir-white { fill: var(--color-wir-white); }
+.wir-ink { fill: var(--color-wir-ink); }
+.wir-num { fill: var(--color-wir-ink); font: 700 14px sans-serif; }
+.wir-fill { fill: var(--wir-c); }
+.wir-body { stroke: var(--color-wir-shade); stroke-width: 1.5; }
+.wir-hole { fill: var(--color-wir-hole); stroke: var(--wir-c); stroke-width: 2.5; }
+.wir-hit { fill: transparent; }
+.wir-tip { fill: var(--color-wir-tip); }
+.wir-broken { stroke: var(--color-wir-dull); stroke-width: 2.5; }
+.wir-cable { fill: none; stroke-linecap: round; pointer-events: none; }
+.wir-shade { stroke: var(--color-wir-shade); stroke-width: 13; }
+.wir-line { stroke: var(--wir-c); stroke-width: 10; }
+.wir-dark { stroke: var(--color-wir-dark); stroke-width: 4; }
+.wir-shine { stroke: var(--color-wir-shine); stroke-width: 2.2; }
+.wir-gloss { stroke: var(--color-wir-shine); stroke-width: 3; stroke-linecap: round; }
+.wir-grip { stroke: var(--color-wir-shade); stroke-width: 2.5; stroke-linecap: round; }
+.wir-pick, .wir-ring { fill: none; stroke: var(--wir-hot); stroke-width: 3; pointer-events: none; }
+.wir-spark { stroke-width: 3; stroke: var(--wir-hot); }
+.wir-spark.is-ok { stroke: var(--wir-ok); }
+.wir-spark.is-bad { stroke: var(--wir-bad); }
+.wir-plug { pointer-events: none; }
+/* 플러그 위에서만 손가락 스크롤을 막아요 */
+.wir-plug.is-free { pointer-events: auto; touch-action: none; cursor: grab; }
+.wir-plug.is-held { cursor: grabbing; }
+.wir-seat[tabindex] { cursor: pointer; }
+.wir-svg g:focus { outline: none; }
+.wir-svg g:focus-visible { outline: 3px solid var(--wir-hot); outline-offset: 1px; border-radius: 6px; }
+.wir-badge { position: absolute; inset: 50% auto auto 50%; margin: 0; padding: 12px 28px; border-radius: 99px; background: var(--wir-hot); color: var(--color-wir-ink); font-size: 22px; font-weight: 700; line-height: 1.4; white-space: nowrap; transform: translate(-50%, -50%); animation: wir-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.is-lost .wir-badge { background: var(--wir-bad); }
+@keyframes wir-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
+.wir-say { min-block-size: 1.6em; margin: 16px 0 0; font-size: 0.9em; line-height: 1.6; text-align: center; color: var(--color-text); word-break: keep-all; }
+.wir-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wir-acts:not(:empty) { margin-block-start: 10px; }
+.wir-acts .btn { flex: none; inline-size: auto; margin: 0; min-block-size: 44px; }
+.b-wires [hidden], .wpd [hidden] { display: none; }
+.w-library-demo .b-wires { max-inline-size: 15rem; }
+@media (prefers-reduced-motion: reduce) { .wir-badge { animation: none; } }
+
+/* 작가 화면 */
+.wpd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.wpd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wpd-row > span:first-child { flex: none; inline-size: 64px; font-size: 13px; color: var(--color-app-muted); }
+.wpd-row .chv-pill { min-block-size: 40px; padding: 0 14px; font-size: 14px; }
+.wpd .wir-case { box-shadow: none; }
+.wpd > .wir-note { margin: 0; transform: none; }
+.wpd .wir-note li { padding-block: 3px; }
+.wpd .wir-note .chv-ed { display: inline-block; min-inline-size: 7em; max-inline-size: calc(100% - 44px); vertical-align: middle; }
+.wpd .wir-note li.is-wrong .chv-ed { outline: 2px solid var(--color-danger); }
+.wpd-del { inline-size: 36px; min-block-size: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer; }
+.wpd-btn, .wpd-step { min-block-size: 40px; padding: 0 12px; border: 1px solid var(--color-app-line); border-radius: 10px; background: var(--color-app-bg); color: var(--color-app-text); font: inherit; font-size: 13px; cursor: pointer; }
+.wpd-step { inline-size: 40px; padding: 0; font-size: 18px; }
+.wpd-row output { min-inline-size: 5em; text-align: center; font-size: 14px; font-weight: 700; }
+.wpd :is(.wpd-btn, .wpd-step, .wpd-del):focus-visible { outline: 2px solid var(--color-lvv-edit-focus); outline-offset: 2px; }
+.wpd-warn { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-danger); word-break: keep-all; }
+.wpd .chv-hint { margin: 0; word-break: keep-all; }
+.wires-visual .chv-goto-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

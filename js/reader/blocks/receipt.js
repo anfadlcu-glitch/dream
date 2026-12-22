@@ -7,7 +7,7 @@
 import { ticketNode } from './ticket.js?v=2';
 import { mountTicketStock } from '../gl/ticket-stock.js?v=fxs2';
 import { el } from '../dom.js';
-import { RECEIPT_STYLES } from '../../engine/story.js?v=ppr1';
+import { RECEIPT_STYLES } from '../../engine/story.js?v=wir1';
 import { paper3dOk, paintDom, frameOf, clipOf, afterFonts, hold3d, release3d, bakeShade } from '../gl/paper3d.js?v=fxs2';
 import { playTimed, receiptPrint, receiptMs, scallopEdge, ticketDrop, paperBack, greyLike } from '../gl/paper3d-c.js?v=fxs2';
 

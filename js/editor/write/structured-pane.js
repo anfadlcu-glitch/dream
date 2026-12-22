@@ -1,12 +1,12 @@
-import { createReader } from '../../reader/renderer.js?v=alv1';
-import { newGame } from '../../engine/player.js?v=ppr1';
+import { createReader } from '../../reader/renderer.js?v=wir1';
+import { newGame } from '../../engine/player.js?v=wir1';
 import { resolveNames } from '../../engine/names.js';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { blockCard } from '../views/blocks.js?v=ppr1';
-import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=ppr1';
-import { blockSummary } from '../studio.js?v=ppr1';
+import { blockCard } from '../views/blocks.js?v=wir1';
+import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=wir1';
+import { blockSummary } from '../studio.js?v=wir1';
 
 const fields = {
   headline:'제목', title:'제목', label:'이름', text:'내용', body:'본문', content:'내용', name:'이름', comment:'댓글',

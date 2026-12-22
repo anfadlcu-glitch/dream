@@ -1,10 +1,10 @@
 import { drawStoryVn } from './story-vn.js?v=2';
 import { drawDocumentSheet } from './document-sheet.js?v=reservation1';
 // 블록 종류 → 그리는 함수. 여기 없는 종류(미래 버전 블록)는 renderer가 조용히 건너뜁니다.
-import { drawNarration } from './narration.js?v=ppr1';
+import { drawNarration } from './narration.js?v=wir1';
 import { drawEcho } from './echo.js';
-import { drawLink } from './link.js?v=ppr1';
-import { drawDesktop } from './desktop.js?v=ppr1';
+import { drawLink } from './link.js?v=wir1';
+import { drawDesktop } from './desktop.js?v=wir1';
 import { drawDeposit } from './deposit.js?v=fxs2';
 import { drawCompare } from './compare.js?v=fxs2';
 import { drawCut } from './cut.js?v=ppr1';
@@ -12,48 +12,48 @@ import { drawTactile } from './tactile.js?v=fxs2';
 import { drawReceiptWait } from './receipt-wait.js';
 import { drawImageScene } from './photo-scene.js';
 import { drawRedact, drawTune, drawFlashlight, drawJigsaw, drawBreath } from './horror.js?v=ppr1';
-import { drawDialogue } from './dialogue.js?v=ppr1';
-import { drawChoice } from './choice.js?v=ppr1';
-import { drawMessenger } from './messenger.js?v=ppr1';
-import { drawSystem } from './system.js?v=ppr1';
-import { drawEnding } from './ending.js?v=ppr1';
+import { drawDialogue } from './dialogue.js?v=wir1';
+import { drawChoice } from './choice.js?v=wir1';
+import { drawMessenger } from './messenger.js?v=wir1';
+import { drawSystem } from './system.js?v=wir1';
+import { drawEnding } from './ending.js?v=wir1';
 import { drawSns } from './sns.js';
-import { drawCall, drawCallEnd } from './call.js?v=ppr1';
-import { drawLetter } from './letter.js?v=ppr1';
+import { drawCall, drawCallEnd } from './call.js?v=wir1';
+import { drawLetter } from './letter.js?v=wir1';
 import { drawEffect } from './effect.js?v=fxs2';
-import { drawMood } from './mood.js?v=ppr1';
+import { drawMood } from './mood.js?v=wir1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=fxs2';
 import { drawNotify } from './notify.js?v=fate1';
-import { drawNotice } from './notice.js?v=alv1';
-import { drawBreak } from './break.js?v=ppr1';
-import { drawInput } from './input.js?v=ppr1';
-import { drawItem } from './item.js?v=ppr1';
-import { drawDeduce } from './deduce.js?v=ppr1';
+import { drawNotice } from './notice.js?v=wir1';
+import { drawBreak } from './break.js?v=wir1';
+import { drawInput } from './input.js?v=wir1';
+import { drawItem } from './item.js?v=wir1';
+import { drawDeduce } from './deduce.js?v=wir1';
 import { drawRewrite, drawRename } from './trick.js';
 import { drawInvestigate } from './investigate.js';
-import { drawDocument } from './document.js?v=ppr1';
+import { drawDocument } from './document.js?v=wir1';
 import { drawCctv } from './cctv.js';
 import { drawCountdown } from './countdown.js?v=ppr1';
 import { drawProfile } from './profile.js';
-import { drawGauge } from './gauge.js?v=ppr1';
+import { drawGauge } from './gauge.js?v=wir1';
 import { drawCalendar } from './calendar.js?v=fxs2';
 import { drawLocation } from './location.js';
 import { drawSearch } from './search.js';
-import { drawDice } from './dice.js?v=ppr1';
+import { drawDice } from './dice.js?v=wir1';
 import { drawQte } from './qte.js?v=place1';
-import { drawRandomBlock } from './random.js?v=ppr1';
+import { drawRandomBlock } from './random.js?v=wir1';
 import { drawEmail } from './email.js';
 import { drawVoice } from './voice.js?v=ppr1';
 import { drawMusic } from './music.js?v=fxs2';
-import { drawPhoto } from './photo.js?v=ppr1';
-import { drawReceipt } from './receipt.js?v=ppr1';
+import { drawPhoto } from './photo.js?v=wir1';
+import { drawReceipt } from './receipt.js?v=wir1';
 import { drawTimeline } from './timeline.js';
 import { drawPoll } from './poll.js';
 import { drawQuote } from './quote.js';
-import { drawPhone } from './phone.js?v=ppr1';
-import { drawFlipPhone } from './flip-phone.js?v=ppr1';
-import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=ppr1';
+import { drawPhone } from './phone.js?v=wir1';
+import { drawFlipPhone } from './flip-phone.js?v=wir1';
+import { drawBoard, drawPostit, drawMarket, drawDm, drawDelivery, drawPoster } from './screens.js?v=wir1';
 import { drawPaperboard } from './paperboard.js?v=ppr1';
 import { drawPassport } from './passport.js?v=ppr1';
 import { drawTwitterX } from './twitter-x.js?v=ppr1';
@@ -68,6 +68,7 @@ import { drawAlbum } from './album.js?v=fxs2';
 import { drawClock } from './clock.js';
 
 import { drawEyecontact, drawWindowdraw } from './sports-touch.js';
+import { drawWires } from './wires.js?v=wir1';
 import { drawInkdraw } from './inkdraw.js?v=ink1';
 import { drawBench, drawCatchball } from './sports-games.js?v=fxs2';
 import { drawMvpnote } from './sports-note.js?v=fxs2';
@@ -84,6 +85,7 @@ export const DRAWERS = {
   eyecontact: drawEyecontact,
   windowdraw: drawWindowdraw,
   inkdraw: drawInkdraw,
+  wires: drawWires,
   bench: drawBench,
   catchball: drawCatchball,
   mvpnote: drawMvpnote,

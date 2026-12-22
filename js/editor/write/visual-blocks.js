@@ -6,7 +6,7 @@ const TITLES = {
   messenger: '카톡 보며 고치기', guild: '서버 채팅 보며 고치기', dm: 'DM 보며 고치기',
   discord_voice: '디스코드 통화 보며 고치기', paperboard: '3D 자유 종이 · 보드 스튜디오',
   passport: '여권 도장 보며 고치기', document_sheet: '서류 보며 고치기', twitter_x: 'X 타임라인 보며 고치기',
-  inkdraw: '이어그리기 보며 고치기',
+  inkdraw: '이어그리기 보며 고치기', wires: '전선 끼우기 보며 고치기',
 };
 
 const SMALL_NOTICES = { push: '앱 푸시 알림', toast: '토스트 알림', widget: '시간 위젯' };
@@ -37,7 +37,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning', 'notice:기본', 'notice:경고', 'notice:푸시', 'notice:토스트', 'notice:위젯', 'device:deposit', 'device:tune', 'device:flashlight', 'fx:breath',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'device:wires', 'fx:system', 'fx:warning', 'notice:기본', 'notice:경고', 'notice:푸시', 'notice:토스트', 'notice:위젯', 'device:deposit', 'device:tune', 'device:flashlight', 'fx:breath',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

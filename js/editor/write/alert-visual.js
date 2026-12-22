@@ -7,9 +7,9 @@
  *   alertVisualFields(raw)  화면 { node, value() }
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice, outlineIcon, BELL_ICON } from '../../reader/blocks/notice.js?v=alv1';
+import { drawNotice, outlineIcon, BELL_ICON } from '../../reader/blocks/notice.js?v=wir1';
 import { drawNotify } from '../../reader/blocks/notify.js';
-import { CLOCK_TIME } from '../../engine/story.js?v=ppr1';
+import { CLOCK_TIME } from '../../engine/story.js?v=wir1';
 import { editable } from './choice-visual.js?v=ppr1';
 
 const LINE = /^(\s*(?:\[(?:소리|화면)\s*[:：][^\]]*\]\s*)*)(\[(?:알림\s*[:：]\s*(카톡|카카오톡)|공지\s*[:：]\s*(푸시|토스트|위젯))\s*\])\s*(.*)$/;

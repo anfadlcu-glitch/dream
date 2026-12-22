@@ -431,6 +431,11 @@ const COPY = {
   "device:inkdraw": {
     "창문": ["[이어그리기: 창문] 김 서린 창문에 글씨가 나타났다.", "  그림: 17-2i563o50564u60505u6c5c804c9i30ao 17-7o4c7r6i7o8u7rb6 17-7u7c8o799o76 17-bu5idc5cfi56f06ie080cu9cboac 17-dx83eo90fua0 17-hi4ihl70hi9chlbi 17-ko5ikr70kx96 17-ko5im659nu56nx6unr8u 17-kx96mc93nu8x 17-po4cpr6upo90prbc 17-pu7iqu7fru7c 17-exkiexkdeujyenjbebimdshxd4hecch3bih3anhe9wi09aiv8xjw8sl08xm59ana9woeanpfbiqeccrdd4s9dst4ebtwenukeuv2exveexvi", "  이어: 17-exkiexkdf0jyf7jbfjimg2hxgqhehih3ich3j7hejyi0kkivkxjwl2l0kxm5kknajyoej7pficqehirdgqs9g2t4fjtwf7ukf0v2exveexvi", "  성공: 창문 위에서 두 선이 만났다."],
   },
+  "device:wires": {
+    "쉬움": ["[전선 끼우기: 배전함 | 쉬움] 온실 스위치에서 전선 두 개가 빠졌다.", "  이름: 온실 배전함", "  성공: 온실 전구가 차례로 켜졌다."],
+    "보통": ["[전선 끼우기: 방송실 | 보통] 축제 스피커의 선이 엉켜 있다.", "  이름: 축제 방송", "  성공: 스피커에서 안내 방송이 나왔다."],
+    "어려움": ["[전선 끼우기: 우주선 | 어려움] 전시관 우주선의 선이 모두 빠져 있다.", "  이름: 전시관 07", "  자리: 네모 | 비움 | 십자 | 세모 | 동그라미 | 마름모", "  쪽지: 세모는 네모보다 아래쪽", "  쪽지: 세모는 짝수 번호", "  쪽지: 동그라미와 마름모의 번호를 더하면 11", "  쪽지: 동그라미는 마름모보다 위쪽", "  쪽지: 네모는 십자보다 위쪽", "  성공: 전시관 천장에 별이 켜졌다."],
+  },
   "device:cheer": {
     "예시": ["[응원게이지: 6 | 15] 마지막 공을 앞두고 코트에 응원을 보내세요.","  성공: 옆자리 사람도 같이 손뼉을 쳤다.","  실패: 한 박자 늦었지만 박수는 쳤다."],
   },

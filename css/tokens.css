@@ -2784,3 +2784,60 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --color-ink-snow-shade: #7086b2;
   --color-ink-snow-light: #fbfcfd;
 }
+
+/* 전선 끼우기: 배전함 · 방송실 · 우주선 (밝은/어두운 화면 같은 색) */
+:root {
+  --color-wir-white: #ffffff;
+  --color-wir-ink: #1c1c1c;
+  --color-wir-dull: #8d9793;
+  --color-wir-tip: #d9dee0;
+  --color-wir-hole: #000000;
+  --color-wir-off: #3a3f3d;
+  --color-wir-shade: rgb(0 0 0 / 0.4);
+  --color-wir-dark: rgb(0 0 0 / 0.14);
+  --color-wir-shine: rgb(255 255 255 / 0.5);
+  --color-wir-note: #fff6cf;
+  --color-wir-note-ink: #2b2618;
+  --color-wir-box-case: #59675f;
+  --color-wir-box-case-2: #3d4a43;
+  --color-wir-box-edge: #7f8f85;
+  --color-wir-box-deep: #151b18;
+  --color-wir-box-plate: #d9d3b8;
+  --color-wir-box-plate-ink: #23281f;
+  --color-wir-box-hot: #ffd76a;
+  --color-wir-box-ok: #8df0a4;
+  --color-wir-box-bad: #ff8a73;
+  --color-wir-box-0: #e2563f;
+  --color-wir-box-1: #3f8fe0;
+  --color-wir-box-2: #f0c03c;
+  --color-wir-box-3: #4fb477;
+  --color-wir-box-4: #c583e6;
+  --color-wir-studio-case: #c39b6b;
+  --color-wir-studio-case-2: #a67d4f;
+  --color-wir-studio-edge: #e0be92;
+  --color-wir-studio-deep: #3a2a1c;
+  --color-wir-studio-plate: #fbf5e4;
+  --color-wir-studio-plate-ink: #2c241b;
+  --color-wir-studio-hot: #ff9d3c;
+  --color-wir-studio-ok: #a8e05a;
+  --color-wir-studio-bad: #ff7d5e;
+  --color-wir-studio-0: #c8402f;
+  --color-wir-studio-1: #2f6fa8;
+  --color-wir-studio-2: #efb93a;
+  --color-wir-studio-3: #4d8a4a;
+  --color-wir-studio-4: #8f5da3;
+  --color-wir-ship-case: #f6f9fa;
+  --color-wir-ship-case-2: #cbd7dc;
+  --color-wir-ship-edge: #ffffff;
+  --color-wir-ship-deep: #1b3541;
+  --color-wir-ship-plate: #17242b;
+  --color-wir-ship-plate-ink: #f3f8fa;
+  --color-wir-ship-hot: #59e6ff;
+  --color-wir-ship-ok: #6ff5cf;
+  --color-wir-ship-bad: #ff7f8f;
+  --color-wir-ship-0: #ff5a5f;
+  --color-wir-ship-1: #2f7bff;
+  --color-wir-ship-2: #ffb400;
+  --color-wir-ship-3: #12b886;
+  --color-wir-ship-4: #9b5de5;
+}

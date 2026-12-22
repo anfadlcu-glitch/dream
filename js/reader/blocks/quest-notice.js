@@ -3,7 +3,7 @@
 // 버튼이 있으면 독자가 눌러야 넘어가요 (진짜 선택지와 같은 기록·효과).
 import { el } from '../dom.js';
 import { applyPaint } from '../block-paint.js?v=ppr1';
-import { visibleOptions } from '../../engine/player.js?v=ppr1';
+import { visibleOptions } from '../../engine/player.js?v=wir1';
 import { questGoalParts } from '../../engine/quest-notice.js?v=da2';
 
 const WORDS = {

@@ -9,9 +9,9 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=ppr1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=wir1';
 
-import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=ink1';
+import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=wir1';
 import { blankPaper } from '../engine/paperboard.js?v=ppr1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';
@@ -87,6 +87,7 @@ export const BLOCK_LABELS = {
   eyecontact: { icon: '◉', label: '눈맞춤' },
   windowdraw: { icon: '◇', label: '창문에 이어 그리기' },
   inkdraw: { icon: '◇', label: '이어그리기' },
+  wires: { icon: '◇', label: '전선 끼우기' },
   bench: { icon: '≡', label: '작전타임 보급' },
   catchball: { icon: '○', label: '날아오는 공 잡기' },
   mvpnote: { icon: '▤', label: 'MVP 수첩' },
@@ -129,7 +130,7 @@ export const GENRE_INFO = {
   free: { icon: '📝', label: '자유', desc: '장르를 정하지 않아요. 모든 블록을 똑같이 보여 줘요.', theme: 'default', blocks: [], effects: [] },
   romance: {
     icon: '💕', label: '로맨스·드림', desc: '메신저·전화·편지, 프로필 카드, 호감도 게이지, 추억 모으기', theme: 'spring',
-    blocks: ['journal', 'teary', 'album', 'managerNote', 'scoreboard', 'receive', 'highfive', 'cheer', 'clock', 'eyecontact', 'inkdraw', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
+    blocks: ['journal', 'teary', 'album', 'managerNote', 'scoreboard', 'receive', 'highfive', 'cheer', 'clock', 'eyecontact', 'inkdraw', 'wires', 'bench', 'catchball', 'mvpnote', 'messenger', 'phone', 'call', 'voice', 'letter', 'sns', 'notify', 'profile', 'gauge', 'photo', 'music', 'calendar', 'receipt', 'item', 'random', 'location'],
     effects: ['hearts', 'petals', 'blush', 'bloom', 'sparkle', 'stars', 'heartbeat'],
   },
   thriller: {
@@ -313,6 +314,7 @@ export function newBlock(type, story) {
     case 'eyecontact': return { type, prompt: '', seconds: SPORT_LIMITS.eyeSeconds[2], success: { effects: [] }, fail: { effects: [] } };
     case 'windowdraw': return { type, prompt: '', hint: '반쪽 하트', success: { effects: [] } };
     case 'inkdraw': return { type, prompt: '', surface: 'window', strokes: [], speed: 100, success: { effects: [] } };
+    case 'wires': return { type, prompt: '', look: 'box', level: 'easy', title: '', missing: 2, tries: 0, seconds: 0, success: { effects: [] }, fail: { effects: [] } };
     case 'bench': return { type, prompt: '', time: SPORT_LIMITS.benchSeconds[2], items: [...BENCH_ITEMS], mode: 'order', success: { effects: [] }, fail: { effects: [] } };
     case 'catchball': return { type, prompt: '', durationMs: SPORT_LIMITS.catchMs[2], success: { effects: [] }, fail: { effects: [] } };
     case 'mvpnote': return { type, title: '', stats: '', prompt: '', options: [] };
@@ -355,8 +357,8 @@ export function sceneUsage(story, sceneId) {
       if (b.type === 'call' && b.decline?.goto === sceneId) uses.push(`「${name}」의 전화 거절`);
       if (b.type === 'input' && b.correct?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (맞혔을 때)`);
       if (b.type === 'input' && b.wrong?.goto === sceneId) uses.push(`「${name}」의 정답 입력 (틀렸을 때)`);
-      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'inkdraw', 'bench', 'catchball', 'cheer', 'vaultPuzzle'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
-      if (['dice', 'qte', 'eyecontact', 'bench', 'catchball', 'cheer'].includes(b.type) && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
+      if (['dice', 'qte', 'eyecontact', 'windowdraw', 'inkdraw', 'wires', 'bench', 'catchball', 'cheer', 'vaultPuzzle'].includes(b.type) && b.success?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (성공)`);
+      if (['dice', 'qte', 'eyecontact', 'wires', 'bench', 'catchball', 'cheer'].includes(b.type) && b.fail?.goto === sceneId) uses.push(`「${name}」의 ${BLOCK_LABELS[b.type].label} (실패)`);
       if (b.type === 'receive') {
         for (const [key, label] of [['perfect', '완벽'], ['good', '좋음'], ['miss', '놓침']]) {
           if (b[key]?.goto === sceneId) uses.push(`「${name}」의 타이밍 맞추기 (${label})`);

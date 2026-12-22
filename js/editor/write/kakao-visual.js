@@ -15,7 +15,7 @@
 import { paintTools } from './paint-panel.js?v=ppr1';
 import { el } from '../../reader/dom.js';
 import { formatKakaoDate } from '../../engine/kakao-date.js';
-import { parseMessengerHeader, messengerHeader } from '../parser.js?v=ppr1';
+import { parseMessengerHeader, messengerHeader } from '../parser.js?v=wir1';
 
 const HEAD = /^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]$/;
 const READ_AFTER = /\s*[（(]\s*\d+(?:\.\d+)?\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;

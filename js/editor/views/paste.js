@@ -2,8 +2,8 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { textArea, toast } from '../ui.js';
-import { convertManuscript } from '../convert.js?v=ppr1';
-import { BLOCK_LABELS, sceneLabel } from '../model.js?v=ppr1';
+import { convertManuscript } from '../convert.js?v=wir1';
+import { BLOCK_LABELS, sceneLabel } from '../model.js?v=wir1';
 
 export function openPasteSheet(ctx, sceneId) {
   const scene = ctx.story.scenes[sceneId];

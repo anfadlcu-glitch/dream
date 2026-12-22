@@ -25,8 +25,9 @@ import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
 import { normalizeDisasterAlert } from './disaster-alert.js?v=ntc1';
 export { POSTIT_COLORS } from './postit.js';
+import { normalizeWires } from './wires.js?v=wir1';
 import { INK_LIMITS, INK_SURFACES, cleanStrokes, inkNumber } from './ink.js?v=ink1';
-import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=ink1';
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=wir1';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs2';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
@@ -1025,6 +1026,7 @@ function normalizeSport(b) {
     b.strokes = cleanStrokes(b.strokes);
     b.speed = inkNumber(b.speed, INK_LIMITS.speed);
   }
+  if (b.type === 'wires') normalizeWires(b);
   if (b.type === 'bench') {
     b.time = sportInteger(b.time, SPORT_LIMITS.benchSeconds);
     b.mode = b.mode === 'moving' ? 'moving' : 'order';

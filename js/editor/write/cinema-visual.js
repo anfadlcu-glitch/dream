@@ -4,7 +4,7 @@
  * 재난문자 종류는 빨간 머리띠의 이름을 눌러 골라요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=alv1';
+import { drawNotice } from '../../reader/blocks/notice.js?v=wir1';
 import { alarmScene } from '../../reader/blocks/disaster-alarm.js?v=ppr1';
 import { cutCardStage } from '../../reader/blocks/cinema-cuts.js?v=ppr1';
 import { DISASTER_KINDS, DISASTER_KIND_NAMES, writeDisasterSource } from '../../engine/disaster-alert.js?v=ntc1';

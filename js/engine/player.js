@@ -20,12 +20,12 @@
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
-import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js?v=ink1';
+import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js?v=wir1';
 import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=ppr1';
+import { PLACE_MOODS } from './story.js?v=wir1';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
 import { hasQuestButtons } from './quest-notice.js?v=da2';

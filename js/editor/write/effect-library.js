@@ -7,16 +7,16 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da3';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=ink1';
-import { TOOL_GROUPS } from './groups.js?v=ink1';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=wir1';
+import { TOOL_GROUPS } from './groups.js?v=wir1';
 import { NOTICE_TEMPLATES } from './notice-templates.js?v=da2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js?v=fxs2';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
-import { cardArt } from './card-art.js?v=ink1';
-import { withPreviewCopy } from './preview-copy.js?v=ink1';
-import { openVisualAfterInsert } from './visual-blocks.js?v=alv1';
+import { cardArt } from './card-art.js?v=wir1';
+import { withPreviewCopy } from './preview-copy.js?v=wir1';
+import { openVisualAfterInsert } from './visual-blocks.js?v=wir1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 /** 양식이 여러 개면 접지 않고 단추를 바로 보여 줘요 */
@@ -49,7 +49,7 @@ const specificShelves = {
   'device:vaultPuzzle': 'interaction', 'device:lock': 'interaction', 'device:dial': 'interaction',
   'device:tune': 'interaction', 'device:walkie': 'interaction', 'device:jigsaw': 'interaction',
   'device:deduce': 'interaction', 'device:flashlight': 'interaction',
-  'paper:passport': 'visual', 'flow:courtLook': 'branch', 'device:eyecontact': 'interaction', 'device:inkdraw': 'interaction',
+  'paper:passport': 'visual', 'flow:courtLook': 'branch', 'device:eyecontact': 'interaction', 'device:inkdraw': 'interaction', 'device:wires': 'interaction',
 };
 export const shelfFor = (item) => specificShelves[item.id] ?? ({
   talk: 'messenger', notice: 'notification', paper: 'props', device: 'props',
@@ -157,6 +157,7 @@ const SYNONYMS = {
   'device:highfive': '손바닥 터치 하이파이브 팀 대사 스포츠',
   'device:cheer': '응원 관중석 연타 게이지',
   'device:eyecontact': '시선 바라보기 눈 마주침 로맨스',
+  'device:wires': '전선 끼우기 전선 연결 배선 플러그 배전함 전기 정전 퓨즈 미니게임 퍼즐 단서 쪽지 드래그 끌기 방송실 우주선',
   'device:inkdraw': '이어그리기 손그림 손글씨 낙서 김 서린 창문 유리 눈밭 눈 겨울 그리기 하트',
   'device:bench': '수건 물병 얼음팩 벤치 작전타임 보급 배구',
   'device:mvpnote': '최우수 선수 경기 기록 MVP 후보 수첩',
