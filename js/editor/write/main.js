@@ -1,5 +1,5 @@
 import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=ppr1';
-import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=ppr1';
+import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=alv1';
 import { charactersView } from '../views/characters.js?v=ppr1';
 import { endingsView } from '../views/endings.js?v=ppr1';
 import { variablesView } from '../views/variables.js?v=ppr1';
@@ -38,7 +38,7 @@ import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=ppr1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=ppr1';
+import { createReader } from '../../reader/renderer.js?v=alv1';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { applyPaint } from '../../reader/block-paint.js?v=ppr1';
@@ -58,7 +58,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=ppr1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=opn1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=alv1';
 import { fxOptionsTail } from '../../engine/effect-options.js?v=fxs2';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js?v=fxs2';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -74,10 +74,11 @@ import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=ppr1';
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=ppr1';
-import { drawBoard } from './block-board-view.js?v=opn1';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=opn1';
+import { drawBoard } from './block-board-view.js?v=alv1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=alv1';
 import { commerceVisualFields } from './commerce-visual.js?v=cmv1';
-import { notificationVisualFields } from './notification-visual.js?v=ppr1';
+import { alertVisualFields } from './alert-visual.js?v=alv1';
+import { depositVisualFields } from './deposit-visual.js?v=alv1';
 import { liveVisualFields } from './live-visual.js?v=ppr1';
 import { boardVisualFields } from './board-visual.js?v=ppr1';
 import { kakaoVisualFields } from './kakao-visual.js?v=ppr1';
@@ -86,9 +87,9 @@ import { dmVisualFields } from './dm-visual.js?v=ppr1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=ppr1';
 import { passportVisualFields } from './passport-visual.js?v=pve1';
 import { xVisualFields } from './x-visual.js?v=ppr1';
-import { questVisualFields } from './quest-visual.js?v=ppr1';
+import { questVisualFields } from './quest-visual.js?v=alv1';
 import { fxVisualFields } from './fx-visual.js?v=pnt1';
-import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=ppr1';
+import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=alv1';
 import { callVisualFields } from './call-visual.js?v=ppr1';
 import { choiceVisualFields } from './choice-visual.js?v=chv4';
 import { inkVisualFields } from './ink-visual.js?v=ink1';
@@ -1048,6 +1049,8 @@ function openBoardDetail(unit) {
       : unit.type === 'inkdraw' && !unit.blocked ? inkVisualFields(unit.raw)
       : unit.type === 'notice' && unit.block?.style === 'disaster' && visualTitle ? disasterVisualFields(unit.raw)
       : unit.type === 'cut' && visualTitle ? cutVisualFields(unit.raw)
+      : visualTitle && (unit.type === 'notify' || (unit.type === 'notice' && ['push', 'toast', 'widget'].includes(unit.block?.style))) ? alertVisualFields(unit.raw)
+      : unit.type === 'deposit' && visualTitle ? depositVisualFields(unit.raw)
       : unit.type === 'notice' && visualTitle ? questVisualFields(unit.raw)
       : visualTitle === '화면 효과 보며 고치기' ? fxVisualFields(unit.raw, { type: unit.type })
       : ['tune', 'flashlight', 'breath'].includes(unit.type) && visualTitle ? deviceVisualFields(unit.raw)
@@ -1075,11 +1078,6 @@ function openBoardDetail(unit) {
       fields = [node];
       value = () => dirty ? writeDocumentSheetSource(edited) : unit.raw;
     }
-    if (unit.type === 'notify' && visualTitle) {
-      const notice = notificationVisualFields(unit.block);
-      fields = [notice.node];
-      value = () => notice.value(unit.raw);
-    }
     if (unit.type==='discord_voice' && !unit.blocked) {
       const node=el('div',{class:'dv-editor'});
       const edited=structuredClone(unit.block);
@@ -1095,7 +1093,7 @@ function openBoardDetail(unit) {
     const apply = (keep = false) => {
       if (!current()) { warnHere('원고가 바뀌었어요. 블록을 다시 열어 주세요.'); return null; }
       const nextRaw = value();
-      if (nextRaw == null) { warnHere(['market', 'delivery'].includes(unit.type) ? '이름·숫자 칸이나 |, ] 기호를 확인해 주세요.' : unit.type === 'notify' ? '보낸 사람과 알림 내용, 시간을 다시 확인해 주세요.' : unit.type === 'choice' ? '선택지 문장을 하나 이상 써 주세요.' : unit.type === 'system' ? '창에 띄울 내용을 써 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
+      if (nextRaw == null) { warnHere(['market', 'delivery'].includes(unit.type) ? '이름·숫자 칸이나 |, ] 기호를 확인해 주세요.' : unit.type === 'deposit' ? '들어온 돈을 써 주세요.' : unit.type === 'notify' ? '보낸 사람과 알림 내용을 쓰고, 시간은 17:05처럼 써 주세요.' : unit.type === 'notice' && unit.block?.style === 'widget' ? '내용을 쓰고, 시각은 01:02처럼 써 주세요.' : unit.type === 'notice' ? '알림에 띄울 내용을 써 주세요.' : unit.type === 'choice' ? '선택지 문장을 하나 이상 써 주세요.' : unit.type === 'system' ? '창에 띄울 내용을 써 주세요.' : callVisual ? '전화 건 사람 이름을 써 주세요.' : '보낸 사람 이름이나 시각을 다시 확인해 주세요.'); return null; }
       if (!nextRaw.trim()) { warnHere('블록을 비우려면 바깥의 삭제 버튼을 눌러 주세요.'); return null; }
       if (unit.blocked && !callVisual && nextRaw !== unit.raw) { warnHere('이 블록은 다른 조건이나 장면에 연결돼 있어요. 원문 편집에서 직접 고칠 수 있어요.'); return null; }
       // 「가는 곳」에서 새로 만든 장면은 원고 맨 아래에 붙여요 (빈 장면)

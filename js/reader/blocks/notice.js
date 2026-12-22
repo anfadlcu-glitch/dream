@@ -6,7 +6,8 @@ import { DISASTER_KIND_NAMES } from '../../engine/disaster-alert.js?v=ntc1';
 import { drawQuestLook } from './quest-notice.js?v=ppr1';
 
 const NS = 'http://www.w3.org/2000/svg';
-function outlineIcon(pathData, className = 'notice-svg') {
+export const BELL_ICON = 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0';
+export function outlineIcon(pathData, className = 'notice-svg') {
   const icon = document.createElementNS(NS, 'svg');
   icon.setAttribute('class', className);
   icon.setAttribute('viewBox', '0 0 24 24');
@@ -40,7 +41,7 @@ function transient(style, label, text, ctx) {
   if (style === 'push') {
     dock.append(el('button', { class: 'notice-banner', type: 'button', onclick: close, title: '알림 닫기' },
       el('span', { class: 'notice-banner-head' },
-        outlineIcon('M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0'),
+        outlineIcon(BELL_ICON),
         el('strong', { text: label || '알림' }),
         el('small', { text: '방금 전' })),
       el('span', { class: 'notice-banner-text', text }),

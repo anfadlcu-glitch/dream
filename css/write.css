@@ -865,3 +865,30 @@ body.write-page #app { max-width: none; padding: 0; }
   .w-saved-pane .wb-actions .btn { padding-inline: 4px; }
   .w-saved-block-form .studio-block-form { padding: 9px; }
 }
+/* 입금 확인·작은 알림 보며 고치기 */
+.dpv-tools { display: flex; }
+.dpv-tools[hidden] { display: none; }
+.dpv .b-deposit { margin-block: 0; }
+.dpv .dp-screen, .dpv .dp-lock, .dpv .dp-app { min-height: 0; }
+.dpv .dp-lock { padding: 1.4rem .7rem 1rem; }
+.dpv .dp-lock-time { margin-bottom: 1rem; }
+.dpv .dp-banner { cursor: default; box-sizing: border-box; }
+.dpv .dp-banner-text, .dpv .dp-recent-label { overflow: visible; white-space: normal; }
+.dpv-next { margin: 0 0 .9rem; font-size: .75rem; color: var(--dp-muted); }
+.dpv-li { display: grid; grid-template-columns: minmax(3rem, max-content) 1fr auto; gap: .6rem; align-items: center; padding: .3rem; border-radius: 8px; font-size: .84rem; }
+.dpv-li.is-fresh { background: var(--dp-fresh); }
+.dpv .dp-recent-when { white-space: normal; max-width: 6rem; }
+.dpv .pb-row { min-height: 2.1rem; align-items: center; }
+.dpv .pb-row > span { overflow: visible; }
+.dpv .pb-row .chv-ed { display: block; min-width: 0; min-height: 1.5rem; line-height: 1.5rem; outline-offset: 0; white-space: nowrap; overflow: hidden; }
+.dpv .pb-row .cmv-num { text-align: right; }
+.dpv .pb-row .chv-ed:focus { position: relative; z-index: 2; width: max-content; min-width: 100%; background: var(--pb-paper); overflow: visible; }
+.dpv .pb-row > span:nth-child(n+4):nth-child(-n+7) { display: flex; justify-content: flex-end; }
+.dpv .pb-row > span:nth-child(n+4) .chv-ed { flex: 1 0 100%; }
+.alv-page { position: relative; display: grid; gap: 12px; align-content: start; min-width: 0; padding: 14px 12px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-bg); overflow: hidden; }
+.alv-page.is-playing { min-height: 170px; }
+.alv-line { display: block; height: 9px; border-radius: 5px; background: var(--color-border); opacity: .55; }
+.alv-line:last-of-type { width: 60%; }
+.alv-page:not(.is-playing) :is(.notice-banner, .notice-pill) { animation: none; cursor: default; box-sizing: border-box; }
+.alv-page :is(.b-notify, .notice-card) { margin: 0; }
+.alv-page .n-time .chv-ed { min-width: 2.6em; text-align: center; }

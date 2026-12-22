@@ -16,7 +16,7 @@ import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsT
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
 import { cardArt } from './card-art.js?v=ink1';
 import { withPreviewCopy } from './preview-copy.js?v=ink1';
-import { openVisualAfterInsert } from './visual-blocks.js?v=opn1';
+import { openVisualAfterInsert } from './visual-blocks.js?v=alv1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 /** 양식이 여러 개면 접지 않고 단추를 바로 보여 줘요 */

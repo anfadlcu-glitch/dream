@@ -4,7 +4,7 @@
  * 고치는 대로 위 화면이 바로 바뀌어요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawNotice } from '../../reader/blocks/notice.js?v=ppr1';
+import { drawNotice } from '../../reader/blocks/notice.js?v=alv1';
 import { questScene } from '../../reader/blocks/quest-notice.js?v=ppr1';
 import { paintTools } from './paint-panel.js?v=ppr1';
 import { takeHeadPaint, paintLine } from '../../engine/block-paint.js?v=ppr1';

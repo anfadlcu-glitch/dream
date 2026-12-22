@@ -1,4 +1,4 @@
-import { createReader } from '../../reader/renderer.js?v=ppr1';
+import { createReader } from '../../reader/renderer.js?v=alv1';
 import { newGame } from '../../engine/player.js?v=ppr1';
 import { resolveNames } from '../../engine/names.js';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';

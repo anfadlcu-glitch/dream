@@ -9,12 +9,16 @@ const TITLES = {
   inkdraw: '이어그리기 보며 고치기',
 };
 
+const SMALL_NOTICES = { push: '앱 푸시 알림', toast: '토스트 알림', widget: '시간 위젯' };
+
 export function visualBlockTitle(unit) {
   if (unit.type === 'call' && unit.visual === true) return '통화 보며 고치기';
   if (unit.blocked) return '';
   if (unit.type === 'notify' && unit.block?.app === '카톡' && /^\s*\[알림\s*[:：]\s*(?:카톡|카카오톡)\s*\]/.test(unit.raw)) return '카톡 알림 보며 고치기';
   if (unit.type === 'notice' && unit.block?.style === 'quest' && /^\s*\[공지\s*[:：]\s*퀘스트/.test(unit.raw)) return '퀘스트 알림 보며 고치기';
   if (unit.type === 'notice' && unit.block?.style === 'disaster' && /^\s*\[공지\s*[:：]\s*재난/.test(unit.raw)) return '재난문자 보며 고치기';
+  if (unit.type === 'notice' && Object.hasOwn(SMALL_NOTICES, unit.block?.style ?? '') && /^\s*(?:\[(?:소리|화면)[^\]]*\]\s*)*\[공지\s*[:：]\s*(?:푸시|토스트|위젯)/.test(unit.raw)) return `${SMALL_NOTICES[unit.block.style]} 보며 고치기`;
+  if (unit.type === 'deposit') return unit.block?.style === 'book' ? '통장 보며 고치기' : '입금 알림 보며 고치기';
   if (unit.type === 'cut' && unit.block?.style === 'title') return '장면 전환 보며 고치기';
   // 일반 선택지만 (타이머·침묵·통화 중 선택지는 제외). 들여쓰지 않은 줄이 모두 ? 줄이어야 해요
   if (unit.type === 'choice' && !unit.block?.timer && !unit.block?.silence && unit.block?.style !== 'call'
@@ -33,7 +37,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning', 'notice:기본', 'notice:경고', 'device:tune', 'device:flashlight', 'fx:breath',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning', 'notice:기본', 'notice:경고', 'notice:푸시', 'notice:토스트', 'notice:위젯', 'device:deposit', 'device:tune', 'device:flashlight', 'fx:breath',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

@@ -25,7 +25,7 @@ import { drawMood } from './mood.js?v=ppr1';
 import { drawPause } from './pause.js';
 import { drawNote, drawCrumple, drawInk } from './paper.js?v=fxs2';
 import { drawNotify } from './notify.js?v=fate1';
-import { drawNotice } from './notice.js?v=ppr1';
+import { drawNotice } from './notice.js?v=alv1';
 import { drawBreak } from './break.js?v=ppr1';
 import { drawInput } from './input.js?v=ppr1';
 import { drawItem } from './item.js?v=ppr1';
