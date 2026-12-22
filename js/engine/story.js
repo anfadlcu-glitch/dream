@@ -40,6 +40,7 @@ import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
 import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
+import { cleanPaint } from './block-paint.js?v=pnt1';
 import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale, fxStrength } from './effect-options.js?v=fxs2';
 import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs2';
 
@@ -1142,6 +1143,10 @@ function normalizeSilence(b) {
 }
 
 function normalizeScreen(b) {
+  if (b.paint !== undefined) {
+    const paint = cleanPaint(b.type, b.paint);
+    if (paint) b.paint = paint; else delete b.paint;
+  }
   const L = SCREEN_LIMITS;
   const list = (v, max) => (Array.isArray(v) ? v.filter(isObject).slice(0, max) : []);
   if (b.type === 'board') {
@@ -1299,6 +1304,8 @@ function normalizeMessengerLook(b) {
     if (look.avatar === false) clean.avatar = false;
     if (look.animation === 'typewriter' || look.animation === 'pop') clean.animation = look.animation;
     if (look.hideTyping === true) clean.hideTyping = true;
+    const paint = cleanPaint('messenger', look.paint);
+    if (paint) clean.paint = paint;
     if (Object.keys(clean).length) b.look = clean;
     else delete b.look;
   }

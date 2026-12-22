@@ -10,7 +10,7 @@ import { warmGl } from '../../reader/gl/runtime.js?v=fxs2';
 import { GL_MS } from '../../reader/gl/fx.js?v=fxs2';
 import { fxGlyph } from '../../engine/effect-options.js?v=fxs2';
 import { readFxTag, writeFxTag } from './fx-tag.js?v=fxs2';
-import { controlPanel } from './control-panel.js?v=fxs2';
+import { controlPanel } from './control-panel.js?v=pnt1';
 import { editable } from './choice-visual.js?v=chv4';
 
 const percent = (n) => `${Math.round(n * 100)}%`;

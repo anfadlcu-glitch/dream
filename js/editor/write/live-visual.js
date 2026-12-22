@@ -11,6 +11,8 @@
  *
  * 모르는 줄(후원·투표·틀린 줄)은 건드리지 않고 '원문 줄'로 그대로 둬요.
  */
+import { paintTools } from './paint-panel.js?v=pnt1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
 import { el } from '../../reader/dom.js';
 
 const KEYS = { 게임: 'game', 카테고리: 'game', 시청자: 'viewers', 분위기: 'mood', 화면: 'screen', 스트리머: 'streamer', 방장: 'streamer', 후원: 'donate', 투표: 'poll', 채팅입력: 'input', 군중채팅: 'crowd', 자동채팅: 'crowd' };
@@ -34,19 +36,19 @@ const nickTone = (nick) => { let h = 0; for (const ch of nick) h = (h * 31 + /**
  *   | { kind: 'streamer', text: string, silent: boolean, ms: number|null, delay: number|null }
  *   | { kind: 'chat', from: string, text: string, at: boolean, delay: number|null }
  *   | { kind: 'raw', text: string }} LiveRow
- * @typedef {{ nl: string, indent: string, head: { indent: string, word: string, channel: string, title: string },
+ * @typedef {{ nl: string, paint: Record<string, any>, indent: string, head: { indent: string, word: string, channel: string, title: string },
  *   game: string|null, viewers: string|null, mood: string|null, input: boolean|null, crowd: boolean|null, rows: LiveRow[] }} LiveModel
  */
 
 /** @param {string} raw @returns {LiveModel | null} */
 export function readLiveSource(raw) {
   const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
-  const lines = raw.split(/\r\n|\n|\r/);
+  const { paint, lines } = takePaint('live', raw.split(/\r\n|\n|\r/));
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   const [channel = '', ...rest] = (h[3] ?? '').split('|').map((x) => x.trim());
   /** @type {LiveModel} */
-  const model = { nl, indent: '  ', head: { indent: h[1], word: h[2], channel, title: rest.join(' | ') },
+  const model = { nl, paint, indent: '  ', head: { indent: h[1], word: h[2], channel, title: rest.join(' | ') },
     game: null, viewers: null, mood: null, input: null, crowd: null, rows: [] };
   let indentSeen = false;
   for (const line of lines.slice(1)) {
@@ -84,6 +86,7 @@ export function writeLiveSource(m) {
   const head = `${m.head.indent}[${m.head.word}: ${clean(m.head.channel, 40).replace(/[|\]]/g, '').trim() || '게임 방송'}${m.head.title.trim() ? ` | ${clean(m.head.title, 100).replace(/\]/g, '').trim()}` : ''}]`;
   const out = [head];
   const add = (s) => out.push(m.indent + s);
+  if (paintLine(m.paint)) add(paintLine(m.paint));
   if (m.game !== null && m.game.trim()) add(`게임: ${clean(m.game, 40).trim()}`);
   if (m.viewers !== null && m.viewers.trim()) add(`시청자: ${clean(m.viewers, 14).trim()}`);
   if (m.mood) add(`분위기: ${m.mood}`);
@@ -168,10 +171,12 @@ export function liveVisualFields(raw) {
   };
   const chipText = (r, n) => `${n + 1}. ${r.kind === 'screen' ? '화면' : r.silent ? '정적' : '자막'} ${r.delay === null ? '바로' : `${secText(r.delay)}초 뒤`}${r.kind === 'streamer' && r.ms !== null ? ` · ${secText(r.ms)}초` : ''}`;
 
+  const paint = paintTools('live', { get: () => model.paint, set: (v) => { model.paint = v; }, redraw: () => draw() });
   function head() {
     return el('div', { class: 'lvv-head' },
       el('span', { class: 'lvv-head-title', text: '방송 블록' }),
       codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `lvv-head-btn${styleOpen ? ' is-on' : ''}`, '방송 분위기·군중 채팅·독자 채팅 설정'),
+      codeOpen ? null : paint.button('lvv-btn lvv-head-btn'),
       btn('{ }', toggleCode, `lvv-head-btn lvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
   function stylePop() {
@@ -311,7 +316,7 @@ export function liveVisualFields(raw) {
     if (codeOpen) {
       const next = readLiveSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄은 [방송: 채널 | 제목] 모양이어야 화면으로 볼 수 있어요.'; return; }
-      model = next;
+      model = next; paint.reset();
       pickedStep = model.rows.findIndex(isStep);
       pickedRow = -1;
       codeOpen = false;
@@ -324,7 +329,7 @@ export function liveVisualFields(raw) {
     draw();
   }
   function draw() {
-    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [screen(), stepBar(), info(), chat()])].filter(Boolean));
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [paint.panel(), paint.card(screen(), stepBar(), info(), chat())])].filter(Boolean));
   }
   draw();
   return { node: root, value: () => (codeOpen ? code.value : writeLiveSource(model)) };

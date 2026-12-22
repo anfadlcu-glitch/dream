@@ -12,8 +12,10 @@
  * 댓글은 '처음 보이는 댓글'과 '[새로고침] 뒤에 올라오는 댓글'로 나눠 탭으로 보여 줘요.
  * 모르는 줄은 건드리지 않고 '원문' 줄로 그대로 둬요.
  */
+import { paintTools } from './paint-panel.js?v=pnt1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
 import { el } from '../../reader/dom.js';
-import { readBoardCommentMeta } from '../parser.js?v=fxs2';
+import { readBoardCommentMeta } from '../parser.js?v=pnt1';
 
 const HEAD = /^(\s*)\[(익명게시판|학교게시판|커뮤게시판|팬게시판)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
 const POST_KEYS = ['제목', '본문', '작성자', '말머리', '모양', '공감', '조회'];
@@ -42,19 +44,19 @@ function metaText(meta) {
  * @typedef {{ date: string, likes: number|null, delay: number|null, gray: boolean, raw: string, orig: string }} CommentMeta 줄 앞 [01.19 · 좋아요 122 · 2초 뒤 · 회색] (delay는 초)
  * @typedef {{ kind: 'c', reply: boolean, pre: string, name: string, tag: string, text: string, meta?: CommentMeta | null } | { kind: 'raw', text: string }} CommentRow
  * @typedef {{ marker: 'refresh' | 'raw', raw: string, auto: number|null, rows: CommentRow[] }} Page
- * @typedef {{ nl: string, indent: string, head: { indent: string, word: string, name: string, rest: string[] },
+ * @typedef {{ nl: string, paint: Record<string, any>, indent: string, head: { indent: string, word: string, name: string, rest: string[] },
  *   compose: boolean, post: PostRow[], pages: Page[] }} BoardModel
  */
 
 /** @param {string} raw @returns {BoardModel | null} */
 export function readBoardSource(raw) {
   const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
-  const lines = raw.split(/\r\n|\n|\r/);
+  const { paint, lines } = takePaint('board', raw.split(/\r\n|\n|\r/));
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   const [name = '', ...rest] = (h[3] ?? '').split('|').map((x) => x.trim());
   /** @type {BoardModel} */
-  const m = { nl, indent: '  ', head: { indent: h[1], word: h[2], name, rest }, compose: false, post: [], pages: [{ marker: 'raw', raw: '', auto: null, rows: [] }] };
+  const m = { nl, paint, indent: '  ', head: { indent: h[1], word: h[2], name, rest }, compose: false, post: [], pages: [{ marker: 'raw', raw: '', auto: null, rows: [] }] };
   let indentSeen = false;
   let inComments = false;
   for (const line of lines.slice(1)) {
@@ -104,6 +106,7 @@ export function writeBoardSource(m) {
   const arg = [name, ...m.head.rest].filter((x, i) => i === 0 || x).join(' | ');
   const out = [`${m.head.indent}[${m.head.word}${arg.trim() ? `: ${arg}` : ''}]`];
   const add = (s) => out.push(m.indent + s);
+  if (paintLine(m.paint)) add(paintLine(m.paint));
   for (const r of m.post) {
     if (r.kind === 'raw') add(r.text);
     else if (clean(r.value, 1000).trim()) add(`${r.key}: ${clean(r.value, 1000).trim()}`);
@@ -211,10 +214,12 @@ export function boardVisualFields(raw) {
     if (word) model.head.rest.push(word);
   };
 
+  const paint = paintTools('board', { get: () => model.paint, set: (v) => { model.paint = v; }, redraw: () => draw() });
   function head() {
     return el('div', { class: 'bvv-head' },
       el('span', { class: 'bvv-head-title' }, el('span', { class: 'bvv-head-icon', 'aria-hidden': 'true' }), model.head.word === '학교게시판' ? '학교게시판 블록' : '익명게시판 블록'),
       codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `bvv-head-btn${styleOpen ? ' is-on' : ''}`, '게시판 모양·독자 댓글 설정'),
+      codeOpen ? null : paint.button('bvv-btn bvv-head-btn'),
       btn('{ }', toggleCode, `bvv-head-btn bvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
   function stylePop() {
@@ -388,7 +393,7 @@ export function boardVisualFields(raw) {
     if (codeOpen) {
       const next = readBoardSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄은 [익명게시판: 이름] 모양이어야 화면으로 볼 수 있어요.'; return; }
-      model = next; tab = 0; picked = -1; codeOpen = false;
+      model = next; paint.reset(); tab = 0; picked = -1; codeOpen = false;
     } else {
       code.value = writeBoardSource(model);
       codeOpen = true; styleOpen = false;
@@ -398,7 +403,7 @@ export function boardVisualFields(raw) {
   }
   function draw() {
     if (tab >= model.pages.length) tab = 0;
-    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [...post(), comments()])].filter(Boolean));
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [paint.panel(), paint.card(...post(), comments())])].filter(Boolean));
   }
   draw();
   return { node: root, value: () => (codeOpen ? code.value : writeBoardSource(model)) };

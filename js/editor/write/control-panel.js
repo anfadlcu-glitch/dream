@@ -51,7 +51,7 @@ export function fitPreset(values, controls) {
 
 /**
  * @typedef {{ key: string, type: 'range'|'color'|'text', label: string, min?: number, max?: number, step?: number, base?: number,
- *   show?: (n: number) => string, hint?: string, check?: (v: string) => string | null }} Control
+ *   show?: (n: number) => string, hint?: string, inline?: boolean, check?: (v: string) => string | null }} Control
  * @param {{ kind: string, groups: Array<{ title: string, controls: Control[] }>, values: Record<string, any>,
  *   onInput: (values: Record<string, any>) => void, onCompare: (before: boolean) => void }} spec
  */
@@ -96,7 +96,9 @@ export function controlPanel({ kind, groups, values: start, onInput, onCompare }
       custom.classList.toggle('on', Boolean(now) && !FX_COLOR_PICKS.some((n) => FX_COLORS[n] === now));
       if (now) custom.value = now;
     });
-    return el('div', { class: 'cp-row cp-row-color' }, chips);
+    // inline: 색이 여러 개인 블록은 이름을 붙이고 한 줄로 밀어 봐요 (직접 고르기가 앞)
+    if (c.inline) chips.firstElementChild?.after(custom);
+    return el('div', { class: `cp-row cp-row-color${c.inline ? ' cp-row-inline' : ''}` }, c.inline ? el('span', { class: 'cp-label', text: c.label }) : null, chips);
   };
   const text = (c) => {
     const input = el('input', { type: 'text', class: 'w-look-glyph', maxlength: '8', placeholder: '🍁', 'aria-label': c.label });

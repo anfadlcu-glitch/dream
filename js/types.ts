@@ -79,7 +79,10 @@ export interface Ending {
 }
 
 /** 모든 블록 공통: if가 있으면 조건이 맞을 때만 보여요 */
+/** 게시판·메신저 꾸밈: 색은 '#rrggbb', size·round는 기본의 몇 배 */
+export interface BlockPaint { bg?: string; text?: string; accent?: string; mine?: string; other?: string; size?: number; round?: number }
 interface BlockBase {
+  paint?: BlockPaint;
   if?: Condition;
   /** Optional visual effect on a supported narration, photograph or CCTV block. */
   screenFx?: string;
@@ -141,6 +144,7 @@ export interface MessengerMessage {
 
 /** 메신저 방 꾸미기: 정해진 이름만 (engine/story.js MESSENGER_LOOK) */
 export interface MessengerLook {
+  paint?: BlockPaint;
   theme?: 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'mono' | 'dark';
   font?: 'sans' | 'round' | 'hand';
   bg?: 'sky' | 'gray' | 'white' | 'dark';

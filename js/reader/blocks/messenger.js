@@ -11,9 +11,10 @@
  * - look: 방 꾸미기 (말풍선 색·글꼴·배경·글씨 크기·1/시간/프로필 보이기). 정해진 이름만 클래스로 (CSS는 tokens.css)
  */
 import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
+import { applyPaint } from '../block-paint.js?v=pnt1';
 import { messengerNotices } from './messenger-notices.js?v=kakao-room2';
 import { makeMessengerThreads } from "./messenger-threads.js";
-import { MESSENGER_LOOK } from '../../engine/story.js?v=fxs2';
+import { MESSENGER_LOOK } from '../../engine/story.js?v=pnt1';
 
 import { formatKakaoDate } from '../../engine/kakao-date.js';
 
@@ -130,6 +131,7 @@ export async function drawMessenger(block, ctx) {
   );
   const cut = makeMessageCut(room, list, older, ctx);
   const threads = makeMessengerThreads(room, block.threads, ctx);
+  applyPaint(room, 'messenger', look.paint);
   ctx.append(room);
 
   const messages = [...(ctx.phonePrelude ?? []), ...(Array.isArray(block.messages) ? block.messages : [])];

@@ -12,6 +12,8 @@
  * 줄 종류: "@이름: 말", "@이름: [사진: 설명]", "하트"(바로 위 말풍선에 ♥), "읽음"(맨 아래 '읽음').
  * 모르는 줄은 '원문' 줄로 그대로 둬요.
  */
+import { paintTools } from './paint-panel.js?v=pnt1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
 import { el } from '../../reader/dom.js';
 
 const HEAD = /^(\s*)\[(DM|디엠)(?:\s*[:：]\s*([^\]]*))?\]\s*$/i;
@@ -22,17 +24,17 @@ const clean = (s, max) => String(s ?? '').replace(/[\r\n]+/g, ' ').slice(0, max)
 /**
  * @typedef {{ kind: 'msg', who: string, text: string, photo: boolean, heart: boolean, raw: string, heartRaw: string }} Msg
  * @typedef {{ kind: 'seen', on: boolean, raw: string } | { kind: 'raw', text: string }} Other
- * @typedef {{ nl: string, indent: string, head: { indent: string, word: string, account: string, orig: string, dirty: boolean }, rows: Array<Msg|Other> }} DmModel
+ * @typedef {{ nl: string, paint: Record<string, any>, indent: string, head: { indent: string, word: string, account: string, orig: string, dirty: boolean }, rows: Array<Msg|Other> }} DmModel
  */
 
 /** @param {string} raw @returns {DmModel | null} */
 export function readDmSource(raw) {
   const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
-  const lines = raw.split(/\r\n|\n|\r/);
+  const { paint, lines } = takePaint('dm', raw.split(/\r\n|\n|\r/));
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   /** @type {DmModel} */
-  const m = { nl, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], account: (h[3] ?? '').trim(), orig: lines[0], dirty: false }, rows: [] };
+  const m = { nl, paint, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], account: (h[3] ?? '').trim(), orig: lines[0], dirty: false }, rows: [] };
   const body = lines.slice(1).find((l) => l.trim());
   if (body) m.indent = body.match(/^\s*/)?.[0] ?? m.indent;
   for (const line of lines.slice(1)) {
@@ -55,6 +57,7 @@ export function writeDmSource(m) {
   const { head } = m;
   const out = [head.dirty ? `${head.indent}[${head.word}: ${clean(head.account, 40).replace(/[\]]/g, '').trim() || 'unknown'}]` : head.orig];
   const pad = m.indent;
+  if (paintLine(m.paint)) out.push(`${pad}${paintLine(m.paint)}`);
   for (const r of m.rows) {
     if (r.kind === 'raw') out.push(r.text);
     else if (r.kind === 'seen') { if (r.on) out.push(r.raw || `${pad}읽음`); }
@@ -117,10 +120,12 @@ export function dmVisualFields(raw) {
   const otherName = () => [...msgs()].reverse().find((x) => x.who !== '나')?.who || '상대';
   const seenRow = () => /** @type {{ kind: 'seen', on: boolean, raw: string } | undefined} */ (model.rows.find((r) => r.kind === 'seen'));
 
+  const paint = paintTools('dm', { get: () => model.paint, set: (v) => { model.paint = v; }, redraw: () => draw() });
   function head() {
     return el('div', { class: 'dvv-head' },
       el('span', { class: 'dvv-head-title' }, el('span', { class: 'dvv-head-icon', 'aria-hidden': 'true' }), 'DM 블록'),
       codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `dvv-head-btn${styleOpen ? ' is-on' : ''}`, '맨 아래 읽음 표시'),
+      codeOpen ? null : paint.button('dvv-btn dvv-head-btn'),
       btn('{ }', toggleCode, `dvv-head-btn dvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
   function stylePop() {
@@ -227,7 +232,7 @@ export function dmVisualFields(raw) {
     if (codeOpen) {
       const next = readDmSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄이 [DM: 계정]이어야 화면으로 볼 수 있어요.'; return; }
-      model = next; picked = -1; codeOpen = false;
+      model = next; paint.reset(); picked = -1; codeOpen = false;
     } else {
       code.value = writeDmSource(model);
       codeOpen = true; styleOpen = false;
@@ -236,7 +241,7 @@ export function dmVisualFields(raw) {
     draw();
   }
   function draw() {
-    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [bar(), list()])].filter(Boolean));
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [paint.panel(), paint.card(bar(), list())])].filter(Boolean));
   }
   draw();
   return { node: root, value: () => (codeOpen ? code.value : writeDmSource(model)) };

@@ -144,7 +144,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=fxs2';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=pnt1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -152,6 +152,7 @@ import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readCinematicEffect, cinematicOptions, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneModeEffect } from '../engine/scene-mode.js';
+import { readPaintLine, readPaintPart, paintWords, PAINT_KINDS } from '../engine/block-paint.js?v=pnt1';
 import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
@@ -161,7 +162,7 @@ import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=fxs2';
+import { hashAnswer } from '../engine/player.js?v=pnt1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -228,6 +229,7 @@ export function parseMessengerHeader(inside) {
     if (!word) continue;
     const named = word.match(/^방\s*(?:이름)?\s*[:=]\s*(.+)$/);
     const hit = MESSENGER_LOOK_WORDS[word];
+    const paint = readPaintPart(word);
     if (named) room = named[1].trim();
     else if (hit) {
       const [key, value] = hit;
@@ -235,7 +237,8 @@ export function parseMessengerHeader(inside) {
       if ((key === 'read' || key === 'avatar') && value === true) delete look[key];
       else if (key === 'time' && value === false) delete look[key];
       else look[key] = value;
-    } else if (!room) room = word.slice(0, 30);
+    } else if (paint && PAINT_KINDS.messenger.includes(paint[0])) look.paint = { ...look.paint, [paint[0]]: paint[1] };
+    else if (!room) room = word.slice(0, 30);
     else unknown.push(word);
   }
   return { room, look, unknown };
@@ -248,7 +251,7 @@ export function parseMessengerHeader(inside) {
 export function messengerHeader({ room = '', look = {} } = {}) {
   const words = [];
   const name = String(room).replace(/[,，|\]\[]/g, ' ').trim();
-  if (name) words.push(MESSENGER_LOOK_WORDS[name] ? `방: ${name}` : name);
+  if (name) words.push(MESSENGER_LOOK_WORDS[name] || readPaintPart(name) ? `방: ${name}` : name);
   for (const key of ['theme', 'font', 'bg', 'size']) if (look[key] && LOOK_WORD_OF[key][look[key]]) words.push(LOOK_WORD_OF[key][look[key]]);
   if (look.read === false) words.push('1 숨김');
   if (look.time === true) words.push('시간 보임');
@@ -256,6 +259,7 @@ export function messengerHeader({ room = '', look = {} } = {}) {
   if (look.animation === 'typewriter') words.push('한 글자씩 타이핑');
   if (look.animation === 'pop') words.push('문장 전체 톡');
   if (look.hideTyping === true) words.push('입력 중 숨김');
+  words.push(...paintWords(look.paint));
   return words.length ? `[카톡: ${words.join(', ')}]` : '[카톡]';
 }
 
@@ -2607,6 +2611,13 @@ export function parseStory(source, options = {}) {
   const addScreenLine = (t, line) => {
     const { kind, block } = screen;
     chars += t.length;
+    // 꾸밈: 배경색 … | 글자색 … (게시판·디코·방송·DM·X 공용)
+    const paint = Object.hasOwn(PAINT_KINDS, block.type) ? readPaintLine(block.type, t) : null;
+    if (paint) {
+      block.paint = { ...block.paint, ...paint.paint };
+      if (paint.bad.length) warn(line, `꾸밈에서 모르는 말: ${paint.bad.join(', ')}`);
+      return undefined;
+    }
     if (kind === 'sport') return addSportLine(t, line, screen);
     if (kind === 'live') return addLiveLine(t, line);
     if (kind === 'guild') return addGuildLine(t, line);

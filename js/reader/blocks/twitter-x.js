@@ -5,6 +5,7 @@
  * 편집기 「X 보며 고치기」도 xView를 같이 써요 (edit: true면 글자 칸을 바로 고침).
  */
 import { el } from '../dom.js';
+import { applyPaint } from '../block-paint.js?v=pnt1';
 import { formatXCount, xTextParts } from '../../engine/twitter-x.js?v=tx2';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -232,5 +233,5 @@ export function drawTwitterX(block, ctx) {
   const root = el('section', { class: 'b-x', 'aria-label': `X 타임라인: ${block.feedTitle}` }, view.node);
   // 카드 안을 누르는 건 다음 장면으로 넘기는 탭이 아니에요
   root.addEventListener('click', (e) => e.stopPropagation());
-  ctx.append(root);
+  ctx.append(applyPaint(root, 'twitter_x', block.paint));
 }

@@ -3,8 +3,10 @@
  * 아래 밝은 편집 카드에서 시작 화면 · 테마 · 트윗 고르기/추가/삭제 · 프로필 색 · 인증 · 인용 · 멘션 추가.
  * 「{ }」는 저장될 원고를, 「독자 화면」은 독자가 보는 그대로(눌러서 스레드·인용 원글로) 보여 줘요.
  */
+import { paintTools } from './paint-panel.js?v=pnt1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
 import { el } from '../../reader/dom.js';
-import { xView, xIcon } from '../../reader/blocks/twitter-x.js?v=tx2';
+import { xView, xIcon } from '../../reader/blocks/twitter-x.js?v=pnt1';
 import {
   defaultTwitterX, defaultTweet, defaultMention, readTwitterXLine, writeTwitterXSource, normalizeTwitterX, removeTweet,
   X_THEMES, X_THEME_NAMES, X_COLORS, X_COLOR_NAMES, X_VERIFIED, X_VERIFIED_NAMES, X_LIMITS,
@@ -14,7 +16,7 @@ const HEAD = /^\s*\[(X\s*타임라인|X|엑스|트위터)(?:\s*[:：]\s*([^\]]*)
 
 /** 원고 → 모양 (머리 줄이 아니면 null) */
 export function readTwitterXSource(raw) {
-  const rows = String(raw).split(/\r\n|\n|\r/);
+  const { paint, lines: rows } = takePaint('twitter_x', String(raw).split(/\r\n|\n|\r/));
   const head = (rows[0] ?? '').match(HEAD);
   if (!head) return null;
   const block = defaultTwitterX();
@@ -26,7 +28,7 @@ export function readTwitterXSource(raw) {
     if (!indent) indent = row.match(/^\s*/)[0];
     readTwitterXLine(block, row.trim(), state);
   }
-  return { word: head[1].replace(/^x/, 'X'), head: rows[0].trim(), indent: indent || '  ', block: normalizeTwitterX(block) };
+  return { word: head[1].replace(/^x/, 'X'), head: rows[0].trim(), indent: indent || '  ', paint, block: normalizeTwitterX(block) };
 }
 
 export function xVisualFields(raw) {
@@ -34,9 +36,14 @@ export function xVisualFields(raw) {
   if (!src) return null;
   const m = src.block;
   if (!m.tweets.length) m.tweets.push(Object.assign(defaultTweet(1), { text: '새 트윗을 써 주세요' }));
-  const first = JSON.stringify(m);
+  const state = () => JSON.stringify([m, src.paint]);
+  const first = state();
   const firstFeed = m.feedTitle;
-  const write = () => writeTwitterXSource(m, src.indent, m.feedTitle === firstFeed ? src.head : `[${src.word}: ${m.feedTitle}]`);
+  const write = () => {
+    const [head, ...rest] = writeTwitterXSource(m, src.indent, m.feedTitle === firstFeed ? src.head : `[${src.word}: ${m.feedTitle}]`).split('\n');
+    return [head, ...(paintLine(src.paint) ? [`${src.indent}${paintLine(src.paint)}`] : []), ...rest].join('\n');
+  };
+  const paint = paintTools('twitter_x', { get: () => src.paint, set: (v) => { src.paint = v; code(); }, redraw: () => redraw() });
   let edit = true;
   let showCode = false;
   let active = m.tweets[0].id;
@@ -133,16 +140,19 @@ export function xVisualFields(raw) {
     const top = el('div', { class: 'xv-top' },
       el('span', { class: 'xv-title', text: edit ? '편집 모드' : '독자 화면 미리보기' }),
       el('span', { class: 'xv-topr' },
-        btn('{ }', () => { showCode = !showCode; code(); top.querySelector('.xv-code-btn')?.setAttribute('aria-pressed', String(showCode)); top.querySelector('.xv-code-btn')?.classList.toggle('is-on', showCode); },
-          `xv-code-btn${showCode ? ' is-on' : ''}`, { 'aria-label': '저장될 원고 보기', 'aria-pressed': String(showCode) }),
+        edit ? paint.button('xv-code-btn') : null,
+        btn('{ }', () => { showCode = !showCode; code(); top.querySelector('.xv-src-btn')?.setAttribute('aria-pressed', String(showCode)); top.querySelector('.xv-src-btn')?.classList.toggle('is-on', showCode); },
+          `xv-code-btn xv-src-btn${showCode ? ' is-on' : ''}`, { 'aria-label': '저장될 원고 보기', 'aria-pressed': String(showCode) }),
         btn(edit ? '독자 화면' : '편집 모드로', () => { edit = !edit; redraw(); }, 'xv-mode')));
-    root.replaceChildren(top, codeHost, el('div', { class: 'b-x' }, view.node), cardHost);
+    const shown = paint.card(view.node);
+    shown.classList.add('b-x');
+    root.replaceChildren(...[top, codeHost, edit ? paint.panel() : null, shown, cardHost].filter(Boolean));
     card();
     code();
   }
   redraw();
   return {
     node: root,
-    value: () => (JSON.stringify(m) === first ? raw : write()),
+    value: () => (state() === first ? raw : write()),
   };
 }

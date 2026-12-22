@@ -12,9 +12,10 @@
  * 말풍선 줄 앞의 [느림]·[빠름]·[2.5초 뒤]·[망설임]·[동시 발송]·[보낸 시각]·[날짜]는 말풍선 설정으로 읽고,
  * 줄 끝의 (3초 뒤 읽음)도 그대로 지켜요. 모르는 줄은 '원문' 줄로 그대로 둬요.
  */
+import { paintTools } from './paint-panel.js?v=pnt1';
 import { el } from '../../reader/dom.js';
 import { formatKakaoDate } from '../../engine/kakao-date.js';
-import { parseMessengerHeader, messengerHeader } from '../parser.js?v=fxs2';
+import { parseMessengerHeader, messengerHeader } from '../parser.js?v=pnt1';
 
 const HEAD = /^\[(카톡|메신저)(?:\s*:\s*([^\]]*))?\]$/;
 const READ_AFTER = /\s*[（(]\s*\d+(?:\.\d+)?\s*초\s*(?:뒤|후)?\s*읽음\s*[)）]\s*$/;
@@ -205,10 +206,12 @@ export function kakaoVisualFields(raw) {
     model.head.dirty = true;
   };
 
+  const paint = paintTools('messenger', { get: () => model.head.look.paint ?? {}, set: (v) => setLook('paint', Object.keys(v).length ? v : ''), redraw: () => draw() });
   function head() {
     return el('div', { class: 'kvv-head' },
       el('span', { class: 'kvv-head-title' }, el('span', { class: 'kvv-head-icon', 'aria-hidden': 'true' }), '카톡 블록'),
       codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `kvv-head-btn${styleOpen ? ' is-on' : ''}`, '말풍선 색·배경·전체 속도'),
+      codeOpen ? null : paint.button('kvv-btn kvv-head-btn'),
       btn('{ }', toggleCode, `kvv-head-btn kvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
   function stylePop() {
@@ -470,7 +473,7 @@ export function kakaoVisualFields(raw) {
     if (codeOpen) {
       const next = readKakaoSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '@이름: 말 줄이 하나는 있어야 화면으로 볼 수 있어요.'; return; }
-      model = next; picked = -1; codeOpen = false;
+      model = next; paint.reset(); picked = -1; codeOpen = false;
     } else {
       code.value = writeKakaoSource(model);
       codeOpen = true; styleOpen = false;
@@ -481,7 +484,7 @@ export function kakaoVisualFields(raw) {
   function draw() {
     const { theme, bg } = model.head.look;
     root.className = `kvv b-messenger${theme ? ` mt-${theme}` : ''}${bg ? ` mb-${bg}` : ''}`;
-    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [room(), noticePanel(), chat()])].filter(Boolean));
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [paint.panel(), paint.card(room(), noticePanel(), chat())])].filter(Boolean));
   }
   draw();
   return { node: root, value: () => (codeOpen ? code.value : writeKakaoSource(model)) };

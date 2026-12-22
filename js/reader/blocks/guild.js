@@ -9,6 +9,7 @@
  * - 실제 서비스 이름·로고는 넣지 않은 가상의 채팅방이에요
  */
 import { el } from '../dom.js';
+import { applyPaint } from '../block-paint.js?v=pnt1';
 
 const nickTone = (nick) => { let h = 0; for (const ch of nick) h = (h * 31 + ch.codePointAt(0)) | 0; return Math.abs(h) % 8; };
 
@@ -43,6 +44,7 @@ export function drawGuild(block, ctx) {
       block.server ? el('span', { class: 'gd-server', text: ctx.text(block.server) }) : null),
     list,
     el('div', { class: 'gd-bottom' }, form ?? el('div', { class: 'gd-form gd-locked' }, el('span', { text: `#${channel}` })), typing));
+  applyPaint(card, 'guild', block.paint);
   ctx.append(card);
 
   let lastFrom = null;

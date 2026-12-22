@@ -1,0 +1,135 @@
+/* 게시판·메신저 꾸밈: --pt-* (js/engine/block-paint.js) 를 각 블록의 색 변수에 이어요. 흐린 글자·줄·칸 색은 배경과 글자를 섞어서 만들어요 */
+.pt-size { zoom: var(--pt-size); }
+
+/* 게시판 */
+.pt-board.pt-bg { --color-app-bg: var(--pt-bg); --color-blind-bg: var(--pt-bg); }
+.pt-board.pt-text { --color-app-text: var(--pt-text); --color-blind-text: var(--pt-text); }
+.pt-board.pt-tone {
+  --pt-1: color-mix(in srgb, var(--color-app-text) 6%, var(--color-app-bg));
+  --pt-2: color-mix(in srgb, var(--color-app-text) 16%, var(--color-app-bg));
+  --pt-3: color-mix(in srgb, var(--color-app-text) 68%, var(--color-app-bg));
+  --color-app-soft: var(--pt-1); --color-app-line: var(--pt-2); --color-app-muted: var(--pt-3);
+  --color-board-anon-head: var(--pt-1); --color-board-new: var(--pt-2);
+  --color-look-qoo-soft: var(--pt-1); --color-look-qoo-line: var(--pt-2);
+  --color-look-instiz-soft: var(--pt-1); --color-look-instiz-head: var(--pt-1); --color-look-et-soft: var(--pt-1);
+  --color-blind-reply-bg: var(--pt-1); --color-blind-line: var(--pt-2); --color-blind-reply-line: var(--pt-2);
+  --color-blind-dot: var(--pt-3); --color-blind-nick: var(--pt-3); --color-blind-more: var(--pt-3);
+  --color-bvv-panel: var(--pt-1); --color-bvv-red-soft: var(--pt-2); --color-bvv-green-soft: var(--pt-2);
+}
+.pt-board.pt-accent {
+  --color-board-accent: var(--pt-accent); --forum-accent: var(--pt-accent); --color-blind-company: var(--pt-accent);
+  --color-look-qoo-accent: var(--pt-accent); --color-look-instiz-accent: var(--pt-accent); --color-look-et-red: var(--pt-accent); --color-look-et-cyan: var(--pt-accent);
+  --color-board-school-head: var(--pt-accent); --color-board-school-head-text: var(--pt-on-accent); --color-bvv-green: var(--pt-accent);
+}
+
+/* 서버 채팅 */
+.pt-guild.pt-bg { --color-guild-bg: var(--pt-bg); }
+.pt-guild.pt-text { --color-guild-text: var(--pt-text); }
+.pt-guild.pt-tone {
+  --color-guild-head: color-mix(in srgb, var(--color-guild-text) 6%, var(--color-guild-bg));
+  --color-guild-line: color-mix(in srgb, var(--color-guild-text) 16%, var(--color-guild-bg));
+  --color-guild-dim: color-mix(in srgb, var(--color-guild-text) 68%, var(--color-guild-bg));
+  --color-guild-input: color-mix(in srgb, var(--color-guild-text) 8%, var(--color-guild-bg));
+  --color-guild-react: color-mix(in srgb, var(--color-guild-text) 10%, var(--color-guild-bg));
+}
+.pt-guild.pt-accent {
+  --color-guild-cme: var(--pt-accent); --color-guild-react-ring: var(--pt-accent); --color-guild-mention-bar: var(--pt-accent);
+  --color-guild-react-on: color-mix(in srgb, var(--pt-accent) 25%, transparent); --color-guild-mention: color-mix(in srgb, var(--pt-accent) 30%, transparent);
+  --color-guild-mine: color-mix(in srgb, var(--pt-accent) 8%, transparent); --color-guild-mention-me: color-mix(in srgb, var(--pt-accent) 12%, transparent);
+}
+.pt-guild:is(.pt-tone, .pt-accent) { --color-guild-mention-text: var(--color-guild-text); }
+.pt-guild.pt-accent .gd-cme { color: var(--pt-on-accent); }
+
+/* 방송 (영상 화면 안의 글자는 어두운 띠 위라서 그대로) */
+.pt-live.pt-bg { --color-live-bg: var(--pt-bg); --color-lvv-chat-bg: var(--pt-bg); }
+.pt-live.pt-text { --color-live-text: var(--pt-text); }
+.pt-live.pt-tone {
+  --color-live-panel: color-mix(in srgb, var(--color-live-text) 6%, var(--color-live-bg));
+  --color-lvv-info-bg: color-mix(in srgb, var(--color-live-text) 6%, var(--color-live-bg));
+  --color-live-line: color-mix(in srgb, var(--color-live-text) 16%, var(--color-live-bg));
+  --color-live-dim: color-mix(in srgb, var(--color-live-text) 68%, var(--color-live-bg));
+}
+.pt-live.pt-accent {
+  --color-live-accent: var(--pt-accent); --color-live-accent-soft: color-mix(in srgb, var(--pt-accent) 20%, transparent); --color-live-mine-bg: color-mix(in srgb, var(--pt-accent) 16%, transparent);
+}
+.pt-live.pt-accent :is(.lv-avatar, .lv-send), .pt-live.pt-accent .lv-row.lv-host .lv-nick::before { color: var(--pt-on-accent); }
+.pt-live :is(.lv-stream, .lvv-stream) { --color-live-text: var(--color-live-scene); }
+
+/* 닉네임 색은 새 배경에서도 읽히게 글자 색을 섞어요 */
+.pt-live.pt-tone .lv-n0 { color: color-mix(in srgb, var(--color-live-nick-0) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n1 { color: color-mix(in srgb, var(--color-live-nick-1) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n2 { color: color-mix(in srgb, var(--color-live-nick-2) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n3 { color: color-mix(in srgb, var(--color-live-nick-3) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n4 { color: color-mix(in srgb, var(--color-live-nick-4) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n5 { color: color-mix(in srgb, var(--color-live-nick-5) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n6 { color: color-mix(in srgb, var(--color-live-nick-6) 50%, var(--color-live-text)); }
+.pt-live.pt-tone .lv-n7 { color: color-mix(in srgb, var(--color-live-nick-7) 50%, var(--color-live-text)); }
+.pt-guild.pt-tone .gd-t0 { color: color-mix(in srgb, var(--color-guild-c0) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t1 { color: color-mix(in srgb, var(--color-guild-c1) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t2 { color: color-mix(in srgb, var(--color-guild-c2) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t3 { color: color-mix(in srgb, var(--color-guild-c3) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t4 { color: color-mix(in srgb, var(--color-guild-c4) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t5 { color: color-mix(in srgb, var(--color-guild-c5) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t6 { color: color-mix(in srgb, var(--color-guild-c6) 50%, var(--color-guild-text)); }
+.pt-guild.pt-tone .gd-t7 { color: color-mix(in srgb, var(--color-guild-c7) 50%, var(--color-guild-text)); }
+
+/* DM: 상대 말풍선을 안 고르면 배경에 맞춰 살짝 다른 색 */
+.pt-dm.pt-bg {
+  --color-app-bg: var(--pt-bg); --color-app-text: var(--pt-text);
+  --color-app-soft: color-mix(in srgb, var(--pt-text) 6%, var(--pt-bg)); --color-app-line: color-mix(in srgb, var(--pt-text) 16%, var(--pt-bg));
+  --color-app-muted: color-mix(in srgb, var(--pt-text) 68%, var(--pt-bg)); --color-dm-other: color-mix(in srgb, var(--pt-text) 12%, var(--pt-bg));
+}
+.pt-dm.pt-mine { --color-dm-mine: var(--pt-mine); --color-dm-mine-text: var(--pt-on-mine); }
+.pt-dm.pt-other { --color-dm-other: var(--pt-other); }
+.pt-dm.pt-other .sc-row:not(.mine) .sc-bubble { color: var(--pt-on-other); }
+
+/* 카톡 */
+.pt-messenger.pt-bg {
+  --color-chat-area: var(--pt-bg); --color-chat-text: var(--pt-text); --color-chat-head: color-mix(in srgb, var(--pt-text) 8%, var(--pt-bg));
+  --color-chat-muted: color-mix(in srgb, var(--pt-text) 68%, var(--pt-bg)); --color-unread: var(--pt-text);
+}
+.pt-messenger.pt-mine { --color-bubble-mine: var(--pt-mine); --color-bubble-mine-text: var(--pt-on-mine); }
+.pt-messenger.pt-other { --color-bubble-other: var(--pt-other); --color-bubble-other-text: var(--pt-on-other); }
+.pt-messenger:is(.pt-bg, .pt-other) :is(.typing, .m-row.hesitate) .m-bubble { color: color-mix(in srgb, var(--color-bubble-other-text) 68%, var(--color-bubble-other)); }
+
+/* X: 테마 색이 .xx에 있어서 한 겹 안쪽을 덮어요 */
+.pt-twitter_x.pt-bg .xx { --x-bg: var(--pt-bg); }
+.pt-twitter_x.pt-text .xx { --x-text: var(--pt-text); }
+.pt-twitter_x.pt-tone .xx {
+  --x-head: var(--x-bg); --x-hover: color-mix(in srgb, var(--x-text) 4%, var(--x-bg)); --x-active: color-mix(in srgb, var(--x-text) 8%, var(--x-bg));
+  --x-subtle: color-mix(in srgb, var(--x-text) 10%, var(--x-bg)); --x-border: color-mix(in srgb, var(--x-text) 16%, var(--x-bg));
+  --x-quote: color-mix(in srgb, var(--x-text) 22%, var(--x-bg)); --x-thread: color-mix(in srgb, var(--x-text) 22%, var(--x-bg)); --x-sub: color-mix(in srgb, var(--x-text) 65%, var(--x-bg));
+  --color-x-follow-bg: var(--x-text); --color-x-follow-text: var(--x-bg); --color-x-follow-deep-bg: var(--x-text); --color-x-follow-deep-text: var(--x-bg);
+}
+.pt-twitter_x.pt-accent { --color-x-blue: var(--pt-accent); --color-x-check: var(--pt-on-accent); }
+
+.pt-twitter_x.pt-tone .xx-top { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* 모서리 */
+.pt-round:is(.pt-board, .pt-guild, .pt-live), .pt-twitter_x.pt-round .xx, .pt-twitter_x.pt-round .xx .xx-quote { border-radius: calc(14px * var(--pt-round)); }
+.pt-dm.pt-round .sc-row .sc-bubble { border-radius: calc(20px * var(--pt-round)); }
+.pt-messenger.pt-round .m-row .m-bubble { border-radius: calc(4px * var(--pt-round)) calc(16px * var(--pt-round)) calc(16px * var(--pt-round)); }
+.pt-messenger.pt-round .m-row.mine .m-bubble { border-radius: calc(16px * var(--pt-round)) calc(4px * var(--pt-round)) calc(16px * var(--pt-round)) calc(16px * var(--pt-round)); }
+
+/* 보며 고치기: 독자가 보는 부분(카드)과 조절판 */
+.pt-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pt-card:is(.pt-board, .pt-dm) { background: var(--color-app-bg); color: var(--color-app-text); }
+.pt-card.pt-guild { background: var(--color-guild-bg); color: var(--color-guild-text); }
+.pt-card.pt-live { background: var(--color-live-bg); color: var(--color-live-text); }
+.pt-card.pt-messenger { background: var(--color-chat-area); color: var(--color-chat-text); }
+.pt-card.pt-twitter_x { display: block; }
+.pt-card.pt-round { overflow: hidden; }
+/* 잘라 내기(hidden)면 조절판이 위에 붙어 있지 못해서 clip으로 */
+.sheet :is(.bvv, .gvv, .lvv, .dvv, .kvv):has(> .pt-panel) { overflow: clip; }
+.pt-panel {
+  position: sticky; top: 0; z-index: 3; box-sizing: border-box; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px;
+  background: var(--color-pbv-card); color: var(--color-pbv-dark); border-bottom: 1px solid var(--color-pbv-line); box-shadow: var(--shadow-card);
+}
+.pt-panel-top { position: sticky; top: 0; z-index: 1; display: grid; gap: 6px; padding: 10px 0 8px; background: var(--color-pbv-card); }
+.pt-warn { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--color-pbv-panel); color: var(--color-pbv-del-ink); font-size: 12px; font-weight: 700; line-height: 1.45; }
+.pt-panel :is(.cp, .cp-group), .pt-panel-top { grid-template-columns: minmax(0, 1fr); }
+.pt-panel .cp-label { flex-basis: 68px; }
+.xv:has(> .pt-card) { grid-template-columns: minmax(0, 1fr); }
+.cp-row-inline .w-look-colors { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 3px; }
+.cp-row-inline .w-look-colors > * { flex: none; }
+.cp-row-inline .w-look-colors::-webkit-scrollbar { display: none; }

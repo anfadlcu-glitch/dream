@@ -14,10 +14,11 @@
  * 글은 전부 textContent로만 넣어요.
  */
 import { el } from '../dom.js';
+import { applyPaint } from '../block-paint.js?v=pnt1';
 import { ensureReaderFont } from '../font-options.js';
 import { paper3dOk, paintDom, frameOf, clipOf, play3d, landSheets, tiltOf, bakeSheet, afterFonts, hold3d, release3d } from '../gl/paper3d.js?v=fxs2';
 import { bakeLayer } from '../gl/paper3d-b.js?v=fxs2';
-import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=fxs2';
+import { BOARD_COMMENT_LENGTH, BOARD_STYLE_LABELS, BOARD_LOOK_LABELS, DELIVERY_STEPS } from '../../engine/story.js?v=pnt1';
 
 const wonText = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const icon = (paths, size = 18) => {
@@ -294,6 +295,7 @@ export function drawBoard(block, ctx) {
     list, form,
     refresh || compose ? el('div', { class: 'bd-foot' }, refresh, status, jump) : null,
   );
+  applyPaint(section, 'board', block.paint);
   ctx.append(section);
   if (instantFirst >= 0) {
     revealing = true;
@@ -528,14 +530,14 @@ export async function drawMarket(block, ctx) {
 export async function drawDm(block, ctx) {
   const account = ctx.text(block.account || '');
   const list = el('div', { class: 'sc-list' });
-  ctx.append(el('section', { class: `b-dm${ctx.instant ? '' : ' enter'}`, 'aria-label': `DM: ${account}` },
+  ctx.append(applyPaint(el('section', { class: `b-dm${ctx.instant ? '' : ' enter'}`, 'aria-label': `DM: ${account}` },
     el('div', { class: 'dm-head' },
       el('span', { class: 'dm-ring', 'aria-hidden': 'true' }, el('span', { text: Array.from(account)[0] ?? '?' })),
       el('span', { class: 'dm-who' }, el('b', { text: account }), el('small', { text: '활동 중' })),
     ),
     list,
     el('div', { class: 'dm-input', 'aria-hidden': 'true', text: '메시지 보내기…' }),
-  ));
+  ), 'dm', block.paint));
   await bubbles(block, ctx, list, { other: account });
   if (block.seen) {
     if (!ctx.instant) await ctx.wait(700);

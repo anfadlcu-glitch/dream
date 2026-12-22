@@ -9,6 +9,7 @@
  * - 실제 방송 사이트 이름·로고는 넣지 않은 가상의 방송 화면이에요
  */
 import { el } from '../dom.js';
+import { applyPaint } from '../block-paint.js?v=pnt1';
 
 const CROWD = {
   fun: ['ㅋㅋㅋㅋㅋㅋ', 'ㅋㅋㅋㅋㅋㅋㅋㅋㅋ 아', '개웃기네', 'ㅋㅋ 미쳤다', '방장 폼 미쳤다', 'ㄹㅇㅋㅋ', '아 배아파', 'ㅋㅋㅋㅋ 이게 되네', '클립각', 'ㅋㅋㅋ 레전드', '아니 ㅋㅋㅋ', '숨 쉬어 방장'],
@@ -79,6 +80,7 @@ export function drawLive(block, ctx) {
   const card = el('section', { class: `b-live lv-${mood}${ctx.instant ? '' : ' enter'}`, 'aria-label': `${channel} 방송` },
     stream, info,
     el('div', { class: 'lv-chat-wrap' }, el('div', { class: 'lv-chat-head' }, el('span', { text: '채팅' }), el('small', { text: '실시간' })), pollBox, log, form));
+  applyPaint(card, 'live', block.paint);
   ctx.append(card);
 
   function appendChatRow(row, { trim = false, own = false } = {}) {

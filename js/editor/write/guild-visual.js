@@ -12,6 +12,8 @@
  * 줄 종류: "닉: 말", "닉 > 답장할 닉: 말", "반응: ㅋㅋ 3"(바로 위 말에 붙음), "시간: 오전 3:12"(아래 말들의 시각),
  * "구분선: 새 메시지", "채팅 입력: 켜기". 모르는 줄은 '원문' 줄로 그대로 둬요.
  */
+import { paintTools } from './paint-panel.js?v=pnt1';
+import { takePaint, paintLine } from '../../engine/block-paint.js?v=pnt1';
 import { el } from '../../reader/dom.js';
 
 const HEAD = /^(\s*)\[(디코|디스코드|서버\s?채팅)(?:\s*[:：]\s*([^\]]*))?\]\s*$/;
@@ -26,18 +28,18 @@ const KEY_WORDS = new Set(['반응', '시간', '구분선', '채팅입력', '메
  * @typedef {{ label: string, count: number, raw: string }} Reaction
  * @typedef {{ kind: 'msg', who: string, to: string, text: string, at: boolean, reactions: Reaction[], raw: string }} Msg
  * @typedef {{ kind: 'time', value: string } | { kind: 'divider', value: string } | { kind: 'input', on: boolean, raw: string } | { kind: 'raw', text: string }} Other
- * @typedef {{ nl: string, indent: string, head: { indent: string, word: string, server: string, channel: string, orig: string, dirty: boolean }, rows: Array<Msg|Other> }} GuildModel
+ * @typedef {{ nl: string, paint: Record<string, any>, indent: string, head: { indent: string, word: string, server: string, channel: string, orig: string, dirty: boolean }, rows: Array<Msg|Other> }} GuildModel
  */
 
 /** @param {string} raw @returns {GuildModel | null} */
 export function readGuildSource(raw) {
   const nl = raw.match(/\r\n|\n|\r/)?.[0] ?? '\n';
-  const lines = raw.split(/\r\n|\n|\r/);
+  const { paint, lines } = takePaint('guild', raw.split(/\r\n|\n|\r/));
   const h = lines[0]?.match(HEAD);
   if (!h) return null;
   const [server = '', ...rest] = (h[3] ?? '').split('|').map((x) => x.trim());
   /** @type {GuildModel} */
-  const m = { nl, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], server, channel: rest.join(' ').replace(/^#+/, '').trim(), orig: lines[0], dirty: false }, rows: [] };
+  const m = { nl, paint, indent: `${h[1]}  `, head: { indent: h[1], word: h[2], server, channel: rest.join(' ').replace(/^#+/, '').trim(), orig: lines[0], dirty: false }, rows: [] };
   const body = lines.slice(1).find((l) => l.trim());
   if (body) m.indent = body.match(/^\s*/)?.[0] ?? m.indent;
   for (const line of lines.slice(1)) {
@@ -73,6 +75,7 @@ export function writeGuildSource(m) {
     ? `${head.indent}[${head.word}: ${clean(head.server, 40).replace(/[|\]]/g, '').trim() || '서버'} | #${clean(head.channel, 40).replace(/[|\]#]/g, '').trim() || '일반'}]`
     : head.orig];
   const pad = m.indent;
+  if (paintLine(m.paint)) out.push(`${pad}${paintLine(m.paint)}`);
   const keyLine = (word, value) => `${pad}${word}: ${clean(value, 400).trim()}`;
   for (const r of m.rows) {
     if (r.kind === 'raw') out.push(r.text);
@@ -141,10 +144,12 @@ export function guildVisualFields(raw) {
     return [...all].reverse().find((x) => x.who !== last)?.who || last || '익명';
   };
 
+  const paint = paintTools('guild', { get: () => model.paint, set: (v) => { model.paint = v; }, redraw: () => draw() });
   function head() {
     return el('div', { class: 'gvv-head' },
       el('span', { class: 'gvv-head-title' }, el('span', { class: 'gvv-head-icon', 'aria-hidden': 'true', text: '#' }), '서버 채팅 블록'),
       codeOpen ? null : btn('스타일', () => { styleOpen = !styleOpen; draw(); }, `gvv-head-btn${styleOpen ? ' is-on' : ''}`, '독자 채팅 입력'),
+      codeOpen ? null : paint.button('gvv-btn gvv-head-btn'),
       btn('{ }', toggleCode, `gvv-head-btn gvv-mono${codeOpen ? ' is-on' : ''}`, codeOpen ? '보며 고치기로 돌아가기' : '코드로 보기'));
   }
   function stylePop() {
@@ -258,7 +263,7 @@ export function guildVisualFields(raw) {
     if (codeOpen) {
       const next = readGuildSource(code.value);
       if (!next) { codeNote.hidden = false; codeNote.textContent = '첫 줄이 [디코: 서버 | #채널]이어야 화면으로 볼 수 있어요.'; return; }
-      model = next; picked = -1; codeOpen = false;
+      model = next; paint.reset(); picked = -1; codeOpen = false;
     } else {
       code.value = writeGuildSource(model);
       codeOpen = true; styleOpen = false;
@@ -267,7 +272,7 @@ export function guildVisualFields(raw) {
     draw();
   }
   function draw() {
-    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [channelBar(), list()])].filter(Boolean));
+    root.replaceChildren(...[head(), stylePop(), ...(codeOpen ? [code, codeNote] : [paint.panel(), paint.card(channelBar(), list())])].filter(Boolean));
   }
   draw();
   return { node: root, value: () => (codeOpen ? code.value : writeGuildSource(model)) };
