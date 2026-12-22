@@ -33,7 +33,7 @@ const OPEN_AFTER_INSERT = new Set([
   'screen:story-vn',
   'paper:document_sheet', 'paper:paperboard', 'paper:passport',
   'talk:market', 'talk:delivery', 'talk:dm', 'talk:live', 'talk:guild', 'talk:anon', 'talk:fictionForum',
-  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning', 'device:tune', 'device:flashlight', 'fx:breath',
+  'talk:school', 'talk:xTimeline', 'talk:call', 'notice:카톡', 'notice:퀘스트', 'notice:재난', 'cut:title', 'flow:choice', 'device:inkdraw', 'fx:system', 'fx:warning', 'notice:기본', 'notice:경고', 'device:tune', 'device:flashlight', 'fx:breath',
 ]);
 
 export function openVisualAfterInsert(item, mode, raw) {

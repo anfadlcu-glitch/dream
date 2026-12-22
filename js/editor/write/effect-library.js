@@ -16,10 +16,12 @@ import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsT
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
 import { cardArt } from './card-art.js?v=ink1';
 import { withPreviewCopy } from './preview-copy.js?v=ink1';
+import { openVisualAfterInsert } from './visual-blocks.js?v=opn1';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
-/** 양식 단추를 접지 않고 바로 보여 주는 블록 (누르면 보며 고치기가 열려요) */
-const OPEN_FORMS = new Set(['device:inkdraw', 'paper:passport']);
+/** 양식이 여러 개면 접지 않고 단추를 바로 보여 줘요 */
+const formGroup = (title, buttons) => el('div', { class: 'w-library-forms', role: 'group', 'aria-label': title },
+  el('p', { text: title }), el('div', { class: 'w-library-actions' }, buttons));
 
 export const EFFECT_CATEGORIES = [
   ['home', '추천'], ['sound', '소리'], ['screen', '화면·글자'],
@@ -376,12 +378,10 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
           () => { if (!look || look.check()) select(item, 'form', withLook(lines)); }, !acts.some((node) => node.tagName === 'BUTTON') && forms.length === 1,
           forms.length === 1 ? `${item.label} ${(item.category === 'notice' || item.sceneMode) ? '넣기' : '예시 넣기'}` : label);
         if (forms.length === 1) acts.push(formButton(forms[0]));
-        else acts.push(el('details', { class: 'w-library-forms', open: OPEN_FORMS.has(item.id) }, el('summary', { text: OPEN_FORMS.has(item.id) ? '양식을 고르면 바로 고치는 화면이 열려요' : `방식 고르기 (${forms.length})` }),
-          el('div', { class: 'w-library-actions' }, forms.map(formButton))));
+        else acts.push(formGroup(openVisualAfterInsert(item, 'form', false) ? '누르면 원고에 들어가고, 바로 고치는 화면이 열려요' : '누르면 원고에 들어가요', forms.map(formButton)));
       }
-      if (item.alternatives?.length) acts.push(el('details', { class: 'w-library-forms' },
-        el('summary', { text: '다른 양식' }), el('div', { class: 'w-library-actions' },
-          item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines))))));
+      if (item.alternatives?.length) acts.push(formGroup('다른 양식',
+        item.alternatives.map(({ label, lines }) => action(label.split(': ').at(-1), () => select(item, 'form', lines)))));
       const demo = el('div', { class: 'w-library-demo', hidden: true });
       const dragControl = item.audio ? null : previewDragControl(demo, { library: true });
       const run = (event, sound = false, phonePopup = false) => {

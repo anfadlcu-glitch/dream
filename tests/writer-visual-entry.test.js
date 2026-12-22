@@ -40,3 +40,7 @@ test('카톡 시각 편집으로 바꾼 알림만 적용하고 다음 지문은 
   assert.equal(notificationSource({title:'켄마',text:'안녕|',time:''}), null);
   assert.equal(notificationSource({title:'켄마',text:'안녕',time:'27:05'}), null);
 });
+
+test('기본 시스템창·경고창도 넣으면 바로 고치는 화면이 열려요', () => {
+  for (const id of ['notice:기본', 'notice:경고']) assert.equal(openVisualAfterInsert({ id }, 'form', false), true);
+});

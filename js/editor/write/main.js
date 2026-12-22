@@ -58,7 +58,7 @@ import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
 import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=ppr1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=pve1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=opn1';
 import { fxOptionsTail } from '../../engine/effect-options.js?v=fxs2';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js?v=fxs2';
 import { insertSound } from './sound-edit.js?v=repeat1';
@@ -74,8 +74,8 @@ import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText
 import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=ppr1';
 
 import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=ppr1';
-import { drawBoard } from './block-board-view.js?v=ppr1';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=ppr1';
+import { drawBoard } from './block-board-view.js?v=opn1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=opn1';
 import { commerceVisualFields } from './commerce-visual.js?v=ppr1';
 import { notificationVisualFields } from './notification-visual.js?v=ppr1';
 import { liveVisualFields } from './live-visual.js?v=ppr1';
