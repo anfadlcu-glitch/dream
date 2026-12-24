@@ -14,7 +14,7 @@ import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
 import { createCutLog } from './one-cut.js';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
-import { sceneHeading } from './scene-heading.js';
+import { sceneHeading } from './scene-heading.js?v=ephead1';
 import { refreshMessengerCuts } from './blocks/messenger.js?v=wir1';
 import { ITEM_LABELS } from './blocks/item.js?v=wir1';
 import { captureReplayCheckpoint } from '../engine/replay.js?v=wir1';
@@ -674,7 +674,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     for (const card of root.querySelectorAll('.b-call.open')) closeCallCard(card); // 장면이 바뀌면 통화도 끝
     const title = story.scenes[state.sceneId]?.title;
     topTitle.textContent = title ? fillText(title, { names, vars: state.vars }) : story.meta.title;
-    const heading = sceneHeading(title ? topTitle.textContent : '', episodes.indexOf(state.sceneId), episodes.length);
+    const heading = sceneHeading(title ? topTitle.textContent : '', episodes.indexOf(state.sceneId), episodes.length, actions?.publishedEpisodeNo);
     if (heading) {
       cutLog.append(el('h2', { class: 'scene-title', text: heading }), cutLog.newUnit());
     }
