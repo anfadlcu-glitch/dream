@@ -19,7 +19,7 @@ import { resolveNames, fillText } from '../engine/names.js';
 import { ITEM_LABELS } from './blocks/item.js?v=wir1';
 import { openBoard } from './board.js?v=wir1';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=wir1';
+import { createReader } from './renderer.js?v=ephead1';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';

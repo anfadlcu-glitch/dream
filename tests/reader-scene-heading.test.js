@@ -18,3 +18,12 @@ test('단편은 작가가 정한 장면 이름만 쓴다', () => {
   assert.equal(sceneHeading('야간 호출', -1, 0), '야간 호출');
   assert.equal(sceneHeading('', -1, 0), '');
 });
+
+test('따로 묶인 4화는 내부 첫 장면 번호 대신 실제 연재 회차를 사용한다', () => {
+  assert.equal(sceneHeading('스트리머 키우기 4', 0, 1, 4), '4화 · 스트리머 키우기');
+  assert.equal(sceneHeading('나미모리 시설관리과 3화', 0, 1, 3), '3화 · 나미모리 시설관리과');
+  assert.equal(sceneHeading('4화 · 야간 호출', 0, 1, 4), '4화 · 야간 호출');
+  assert.equal(sceneHeading('', 0, 1, 4), '4화');
+  assert.equal(sceneHeading('다음 날', 1, 3, 4), '다음 날');
+  assert.equal(sceneHeading('야간 호출', -1, 0, 4), '야간 호출');
+});
