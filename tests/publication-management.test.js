@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createStorage } from '../js/engine/storage.js';
 import { parseStory } from '../js/editor/parser.js';
 import { loadWork, saveWork } from '../js/editor/works.js';
-import { forgetPause, openPublicationDraft, pausePublication, wasPausedHere } from '../js/editor/publication-management.js';
+import { forgetPause, openOwnedPublicationDraft, openPublicationDraft, pausePublication, wasPausedHere } from '../js/editor/publication-management.js';
 import { studioEditKey } from '../js/editor/studio.js';
 
 const id = 'd9e98ff8-12ea-4c56-9b53-d7586eea0c79';
@@ -97,4 +97,31 @@ test('같은 발행 작품에 연결된 텍스트 원고만 남아 있는 경우
   store.set('editor:publish:draft_a', { remoteId:id });
   assert.equal(openPublicationDraft(store, remote()), 'write.html?id=draft_a');
   assert.equal(store.get('write:doc:draft_a').text, '아직 올리지 않은 수정');
+});
+
+
+test('작품 상세에서 수정할 때 정확한 발행 ID와 소유자를 다시 확인하고 기존 원고를 유지한다', async () => {
+  const store = fresh();
+  const work = { ...remote(), author_id: 'owner' };
+  const fetched = [];
+  const api = { getWork: async (requested) => { fetched.push(requested); return work; } };
+  const href = await openOwnedPublicationDraft(api, store, id, 'owner');
+  assert.equal(href, 'write.html?id=draft_a');
+  assert.equal(store.get('editor:publish:draft_a').remoteId, id);
+  store.set('write:doc:draft_a', { text: '아직 발행하지 않은 원고' });
+  assert.equal(await openOwnedPublicationDraft(api, store, id, 'owner'), href);
+  assert.equal(store.get('write:doc:draft_a').text, '아직 발행하지 않은 원고');
+  assert.deepEqual(fetched, [id, id]);
+});
+
+test('다른 작가의 작품, 바뀐 작품 ID, 조회 실패는 수정 연결을 만들지 않는다', async () => {
+  for (const row of [null, { ...remote(), author_id: 'other' }, { ...remote(), id: 'wrong', author_id: 'owner' }]) {
+    const store = fresh();
+    await assert.rejects(openOwnedPublicationDraft({ getWork: async () => row }, store, id, 'owner'), /내 작품 원고/);
+    assert.equal(loadWork(store, 'draft_a'), null);
+    assert.equal(store.get('editor:publish:draft_a'), null);
+  }
+  const store = fresh();
+  await assert.rejects(openOwnedPublicationDraft({ getWork: async () => { throw new Error('network'); } }, store, id, 'owner'), /network/);
+  assert.equal(loadWork(store, 'draft_a'), null);
 });

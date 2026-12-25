@@ -180,6 +180,30 @@ function generalActions(story, linked = null) {
   ];
 }
 
+/** 작품 상세에서 작가만 같은 발행 작품의 편집기로 바로 들어갈 수 있어요. */
+function ownerEditAction(work, me, linked) {
+  if (!me?.user || work.author_id !== me.user.id) return null;
+  const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const label = linked?.no ? `${linked.no}화 수정` : '이 작품 수정';
+  const button = el('button', { class: 'btn', type: 'button', text: label });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = '원고 불러오는 중…';
+    error.hidden = true;
+    try {
+      const { openOwnedPublicationDraft } = await import('../editor/publication-management.js?v=ownededit1');
+      location.href = await openOwnedPublicationDraft(api, storage, work.id, me.user.id);
+    } catch (e) {
+      error.textContent = e.message || '원고를 불러오지 못했어요. 다시 시도해 주세요.';
+      error.hidden = false;
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+  return el('div', { class: 'detail-actions', 'aria-label': '작가 도구' },
+    button, error, el('p', { class: 'detail-note', text: '고친 내용은 발행하기 전까지 독자에게 보이지 않아요.' }));
+}
+
 /** 휴대폰: 큰 읽기 단추가 화면 밖으로 나가면 아래에 같은 단추를 띄워 둠 (댓글을 보다가도 바로 읽기) */
 function readDock(page) {
   const main = page.querySelector('.detail-actions .btn.primary');
@@ -267,6 +291,7 @@ async function boot() {
       el('span', { text: `${work.warnings.join(' · ')} 장면이 있어요.` })) : null,
     entryAction,
     resumeNotice,
+    ownerEditAction(work, me, linked),
     work.summary ? el('p', { class: 'detail-summary', text: work.summary }) : null,
     tags.length ? el('ul', { class: 'detail-tags', 'aria-label': '장르·태그' }, tags.map((t) => el('li', { text: t }))) : null,
     el('div', { class: 'detail-meta' }, metaBar(work, mine, needLogin)),
@@ -277,7 +302,7 @@ async function boot() {
       const num = page.querySelector('.meta-comments .meta-num');
       if (num) num.textContent = String(work.comments);
     }),
-    online.titleBottom(work, me),
+    me?.user && work.author_id === me.user.id ? null : online.titleBottom(work, me),
   ].filter(Boolean)); // replaceChildren는 null을 "null" 글자로 넣어 버려서 걸러 냄
   app.replaceChildren(page);
   readDock(page);

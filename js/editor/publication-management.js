@@ -28,6 +28,16 @@ export async function pausePublication(api, store, id, userId) {
   return { ...current, ...saved };
 }
 
+/** Re-check ownership and fetch the current publication before opening its local draft. */
+export async function openOwnedPublicationDraft(api, store, id, userId) {
+  if (!id || !userId) throw new Error('내 작품 원고를 불러오지 못했어요.');
+  const remote = await api.getWork(id);
+  if (!remote || remote.id !== id || remote.author_id !== userId) {
+    throw new Error('내 작품 원고를 불러오지 못했어요.');
+  }
+  return openPublicationDraft(store, remote);
+}
+
 /** Edit the linked local draft when present; otherwise bring down the exact published draft once. */
 export function openPublicationDraft(store, remote) {
   const { story, errors } = prepareStory(remote?.story);
