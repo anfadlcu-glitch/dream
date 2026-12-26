@@ -38,9 +38,9 @@ import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
 import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=vnring1';
 import { recordRecent } from '../platform/recent.js';
-import { isPublishedSequel, publishedEpisodeUrl, loadSeries } from '../platform/published-series.js?v=st1';
+import { isPublishedSequel, publishedEpisodeEntry, loadSeries } from '../platform/published-series.js?v=epresume1';
 import { markEpisodeRead, readEpisodeIds, episodeLabel } from '../engine/episode-reads.js?v=ep1';
-import { episodeSection } from '../platform/episode-list.js?v=st1';
+import { episodeSection } from '../platform/episode-list.js?v=epresume1';
 import { episodeList } from '../engine/summary.js?v=dv3';
 import { isNextWorkLink } from './blocks/link.js?v=wir1';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
@@ -73,7 +73,10 @@ function episodeUrl(id) {
 /** 지금 작품의 회차 목록: 따로 올린 회차 / 한 작품 안 회차(장면) / 줄글 연재 */
 function readerEpisodes() {
   if (linkedEpisodes) {
-    return { rows: linkedEpisodes.rows, scope: linkedEpisodes.scope, complete: linkedEpisodes.complete, href: (row) => publishedEpisodeUrl(row.id) };
+    const entries = new Map(linkedEpisodes.rows.map(row => [row.id, publishedEpisodeEntry(storage, row.id)]));
+    return { rows: linkedEpisodes.rows, scope: linkedEpisodes.scope, complete: linkedEpisodes.complete,
+      resumeIds: new Set([...entries].filter(([, entry]) => entry.resume).map(([key]) => key)),
+      href: (row) => entries.get(row.id).href };
   }
   if (!story) return null;
   const prose = plainEpisodes(story);
@@ -99,7 +102,7 @@ function openEpisodeSheet(currentId) {
   const eps = readerEpisodes();
   if (!eps) return;
   screens.openSheet('회차 목록', episodeSection({ rows: eps.rows, serial: true, completed: eps.complete,
-    readIds: readEpisodeIds(storage, eps.scope), currentId, hrefFor: eps.href }));
+    readIds: readEpisodeIds(storage, eps.scope), currentId, resumeIds: eps.resumeIds, hrefFor: eps.href }));
 }
 let me = null; // 로그인 정보 (신고 버튼용)
 let meReady = Promise.resolve({ user: null, profile: null }); // 엔딩 화면용 (늦게 도착할 수 있음)
@@ -674,7 +677,7 @@ async function loadRaw(params) {
       markEpisodeRead(storage, series.scope, work.id);
       const index = series.rows.findIndex(row => row.id === work.id);
       const next = series.rows[index + 1];
-      if (next && !hasAuthoredNext) nextPublishedEpisode = { href: publishedEpisodeUrl(next.id), no: next.no };
+      if (next && !hasAuthoredNext) nextPublishedEpisode = { href: publishedEpisodeEntry(storage, next.id).href, no: next.no };
     }
     return work.story;
   }

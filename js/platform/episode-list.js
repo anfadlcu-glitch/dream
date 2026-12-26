@@ -10,9 +10,9 @@ const PAGE = 10;
 
 /**
  * @param {{ rows: {id:string,no:number,title?:string,chars?:number,date?:string}[], serial: boolean, completed: boolean,
- *   readIds: Set<string>, currentId?: string|null, hrefFor: (row) => string }} opts
+ *   readIds: Set<string>, currentId?: string|null, resumeIds?: Set<string>, hrefFor: (row) => string }} opts
  */
-export function episodeSection({ rows, serial, completed, readIds, currentId = null, hrefFor }) {
+export function episodeSection({ rows, serial, completed, readIds, currentId = null, resumeIds = new Set(), hrefFor }) {
   let order = 'asc';
   let shown = PAGE;
   const latestId = serial && !completed ? rows.at(-1)?.id : null;
@@ -24,7 +24,8 @@ export function episodeSection({ rows, serial, completed, readIds, currentId = n
 
   function item(row) {
     const own = episodeOwnTitle(row.title, row.no);
-    const read = readIds.has(row.id);
+    const resume = resumeIds.has(row.id);
+    const read = readIds.has(row.id) && !resume;
     const meta = [episodeDate(row.date), row.chars ? `${Number(row.chars).toLocaleString('ko-KR')}자` : ''].filter(Boolean).join(' · ');
     return el('li', { class: `ep-item${read ? ' is-read' : ''}${row.id === currentId ? ' is-current' : ''}` },
       el('a', { class: 'ep-row', href: hrefFor(row), 'aria-current': row.id === currentId ? 'true' : null },
@@ -32,9 +33,9 @@ export function episodeSection({ rows, serial, completed, readIds, currentId = n
           el('span', { class: 'ep-head' },
             el('b', { class: 'ep-no', text: `${row.no}화` }),
             own ? el('span', { class: 'ep-title', text: own }) : null),
-          meta || read ? el('span', { class: 'ep-meta' },
+          meta || read || resume ? el('span', { class: 'ep-meta' },
             meta ? el('span', { text: meta }) : null,
-            read ? el('span', { class: 'ep-read', text: '읽음' }) : null) : null),
+            resume ? el('span', { text: '이어 읽기' }) : read ? el('span', { class: 'ep-read', text: '읽음' }) : null) : null),
         row.id === latestId ? el('span', { class: 'ep-badge', text: '최신' }) : null));
   }
 

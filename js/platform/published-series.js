@@ -1,5 +1,7 @@
 import { getClient, getSeriesRows } from './api.js?v=st1';
 import { seriesTitle, episodeOwnTitle } from '../engine/episode-reads.js?v=ep1';
+import { loadAuto } from '../engine/saves.js?v=series1';
+import { prosePositionKey, proseEpisodeKey } from '../engine/plain-prose.js?v=proseserial1';
 
 // Separately published installments keep their existing URLs, comments and saves.
 // Membership is explicit: a similar title is not enough to join a series.
@@ -42,6 +44,20 @@ export function publicEpisodeRows(series, current, rows) {
 export const seriesReadScope = (series) => `series:${series.ids[0]}`;
 
 export const publishedEpisodeUrl = (id) => `read.html?id=${encodeURIComponent(id)}&start=1`;
+
+/** A normal episode selection must not silently discard an unfinished local save.
+ * The reader checks validity against the freshly fetched manuscript before resuming.
+ * Explicit "처음부터" actions continue to use publishedEpisodeUrl.
+ */
+export function publishedEpisodeEntry(storage, id) {
+  const workId = `w-${id}`;
+  const auto = loadAuto(storage, workId);
+  const last = storage.get('plain-last:' + workId);
+  const prose = storage.get(prosePositionKey(typeof last === 'string' ? proseEpisodeKey(workId, last) : workId));
+  const partialProse = typeof prose?.version === 'string' && Number.isFinite(prose.ratio) && prose.ratio > 0 && prose.ratio < 1;
+  const resume = Boolean((auto && !auto.game.endingId) || partialProse);
+  return { resume, href: resume ? `read.html?id=${encodeURIComponent(id)}&continue=1` : publishedEpisodeUrl(id) };
+}
 
 // No story content is needed to display a linked table of contents.
 export async function getPublicEpisodeInfo(ids) {
