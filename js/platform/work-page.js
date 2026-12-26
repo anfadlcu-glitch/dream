@@ -19,9 +19,9 @@ import { markCover, readCard } from './transition.js';
 import { commentSection } from './comments.js?v=st1';
 import * as online from './reader-online.js?v=st1';
 import * as api from './api.js?v=st1';
-import { publishedEpisodeUrl, loadSeries } from './published-series.js?v=st1';
+import { publishedEpisodeUrl, publishedEpisodeEntry, loadSeries } from './published-series.js?v=epresume1';
 import { readEpisodeIds, nextUnreadEpisode } from '../engine/episode-reads.js?v=ep1';
-import { episodeSection } from './episode-list.js?v=st1';
+import { episodeSection } from './episode-list.js?v=epresume1';
 import { statusBadge } from './work-status.js?v=st1';
 
 const app = document.getElementById('app');
@@ -156,7 +156,10 @@ function generalActions(story, linked = null) {
   const firstHref = first ? publishedEpisodeUrl(first.id) : readHref('&start=1');
   const current = linked?.rows.find(ep => ep.id === id);
   const auto = loadAuto(storage, `w-${id}`, story);
-  const resume = auto && !auto.game.endingId;
+  const entries = new Map((linked?.rows ?? []).map(row => [row.id, publishedEpisodeEntry(storage, row.id)]));
+  const resumeIds = new Set([...entries].filter(([, entry]) => entry.resume).map(([key]) => key));
+  // 따로 올린 회차는 줄글의 저장 위치도 유지해요.
+  const resume = (auto && !auto.game.endingId) || Boolean(linked && resumeIds.has(id));
   const stale = !auto && loadAuto(storage, `w-${id}`);
   // 따로 올린 회차: 열어 본 회차 다음 화로 이어 읽기
   const upNext = linked ? nextUnreadEpisode(linked.rows, readIds) : null;
@@ -165,7 +168,7 @@ function generalActions(story, linked = null) {
   const primary = resume
     ? { href: readHref('&continue=1'), text: isSerial && resumeNo ? `이어 읽기 · ${resumeNo}화` : '이어 읽기' }
     : upNext
-      ? { href: publishedEpisodeUrl(upNext.id), text: `이어 읽기 · ${upNext.no}화` }
+      ? { href: entries.get(upNext.id).href, text: `이어 읽기 · ${upNext.no}화` }
       : { href: startRow ? publishedEpisodeUrl(startRow.id) : firstHref, text: isSerial ? `${startRow?.no ?? 1}화 읽기` : stale ? '처음부터 읽기' : '읽기 시작' };
   const showFirst = resume || upNext || (startRow?.no ?? 1) > 1;
   return [
@@ -174,8 +177,8 @@ function generalActions(story, linked = null) {
       showFirst ? el('a', { class: 'btn', href: firstHref, text: isSerial ? '1화부터 읽기' : '처음부터 읽기' }) : null),
     stale ? el('p', { class: 'hint', role: 'note', text: UNAVAILABLE_READING_POSITION }) : null,
     isSerial || eps.length > 1
-      ? episodeSection({ rows: eps, serial: isSerial, completed, readIds, currentId: linked ? id : null,
-        hrefFor: (row) => linked ? publishedEpisodeUrl(row.id) : readHref(`&ep=${encodeURIComponent(row.id)}`) })
+      ? episodeSection({ rows: eps, serial: isSerial, completed, readIds, currentId: linked ? id : null, resumeIds,
+        hrefFor: (row) => linked ? entries.get(row.id).href : readHref(`&ep=${encodeURIComponent(row.id)}`) })
       : null,
   ];
 }
