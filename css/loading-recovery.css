@@ -1,0 +1,15 @@
+.loading-recovery {
+  display: grid;
+  gap: 10px;
+  width: min(100% - 32px, 320px);
+  margin: 16px auto 0;
+  padding: 0 0 24px;
+}
+.loading-recovery[hidden] { display: none; }
+.loading-recovery p {
+  margin: 0 0 4px;
+  font-size: var(--text-ui);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+.loading-recovery :is(button, a) { min-height: 44px; }

@@ -81,11 +81,20 @@
   <link rel="stylesheet" href="css/block-paint.css?v=ppr1">
   <link rel="stylesheet" href="css/ink.css?v=ink1">
   <link rel="stylesheet" href="css/wires.css?v=wir1">
+  <link rel="stylesheet" href="css/loading-recovery.css?v=1">
 </head>
 <body data-theme="default">
   <div id="app">
-    <p class="loading">불러오는 중…</p>
+    <div class="loading">
+      <p role="status">불러오는 중…</p>
+      <div class="loading-recovery" data-loading-recovery hidden>
+        <p role="status">불러오는 데 시간이 오래 걸리고 있어요. 조금 더 기다리거나 다시 불러와 주세요.</p>
+        <button class="btn primary" type="button" data-loading-retry>다시 불러오기</button>
+        <a class="btn ghost" href="./">작품 목록으로</a>
+      </div>
+    </div>
   </div>
+  <script src="js/platform/loading-recovery.js?v=1"></script>
   <noscript>이 사이트는 자바스크립트가 필요해요. 브라우저 설정에서 켜 주세요.</noscript>
 </body>
 </html>
