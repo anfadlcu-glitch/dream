@@ -25,7 +25,7 @@ import { variablesView } from './views/variables.js?v=wir1';
 import { checkView } from './views/check.js?v=wir1';
 import { backupView } from './views/backup.js?v=wir1';
 import { draftReadingStory } from '../engine/series.js?v=proseserial1';
-import { publishView } from './views/publish.js?v=wir1';
+import { publishView } from './views/publish.js?v=pubsync1';
 import { openPreviewSheet } from './views/preview.js?v=wir1';
 import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=wir1';
 
