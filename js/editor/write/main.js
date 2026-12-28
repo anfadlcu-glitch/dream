@@ -54,6 +54,8 @@ import { studioEditKey } from '../studio.js?v=stg1';
 import { infoView } from '../views/info.js?v=stg1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
 import { publishView } from '../views/publish.js?v=stg1';
+import * as publicationApi from '../../platform/api.js?v=st1';
+import { publicationLink, openOwnedPublicationDraft, isArchivedPublicationDraft } from '../publication-management.js?v=stg1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
@@ -148,7 +150,8 @@ function loadDoc(id) {
   };
 }
 function myDocs() {
-  return listWorks(storage).filter((w) => storage.get(docKey(w.id)) || loadWork(storage, w.id));
+  return listWorks(storage).filter((w) => storage.get(docKey(w.id)) || loadWork(storage, w.id))
+    .map(w => isArchivedPublicationDraft(storage, w.id) ? { ...w, title: `${w.title || '제목 없음'} (이전 원고 보관)` } : w);
 }
 function openDoc(id) {
   saveNow();
@@ -178,6 +181,40 @@ function openDoc(id) {
   render();
   return true;
 }
+// When entering a linked local draft from a bookmark, recent draft or local
+// list, verify the server revision before painting it. Archived copies remain
+// accessible for recovering unpublished sentences, but cannot republish over it.
+let openingDraft = false;
+async function openLatestDoc(id) {
+  if (openingDraft) return true;
+  const link = publicationLink(storage, id);
+  if (!link.remoteId || link.archived) {
+    const opened = openDoc(id);
+    if (opened && link.archived) toast('이전 원고 보관본이에요. 최신 발행본은 작품 상세의 수정 버튼에서 열 수 있어요.');
+    return opened;
+  }
+  openingDraft = true;
+  saveNow();
+  const prior = state.id;
+  let synced = false, verified = false;
+  try {
+    const me = await publicationApi.getMe();
+    if (me.user) {
+      const href = await openOwnedPublicationDraft(publicationApi, storage, link.remoteId, me.user.id);
+      const target = new URL(href, location.href);
+      id = target.searchParams.get('id');
+      synced = target.searchParams.has('synced');
+      verified = true;
+    }
+  } catch { /* Offline drafts are still readable; publishing stays revision-guarded. */ }
+  finally { openingDraft = false; }
+  if (state.id !== prior) return true;
+  const opened = openDoc(id);
+  if (opened && synced) toast('최신 발행 원고를 열었어요. 이전 원고는 내 글 목록에 보관했어요.');
+  else if (opened && !verified) toast('최신 발행본을 확인하지 못했어요. 현재 기기의 원고를 열었어요.');
+  return opened;
+}
+
 function newDoc(text = SAMPLE_TEXT, plain = false) {
   const id = randomWorkId();
   storage.set(docKey(id), { text, plain, meta: {}, reader: null, assets: {} });
@@ -1844,7 +1881,7 @@ function openDocList() {
     el('a', { class: 'btn', href: 'write.html?mode=json', text: 'JSON 불러오기' }),
     el('a', { class: 'btn primary', href: 'write.html?entry=1', text: '+ 새 글 쓰기' }),
     el('ul', { class: 'w-doclist' }, docs.map((w) => el('li', {},
-      el('button', { class: `btn w-doc${w.id === state.id ? ' current' : ''}`, type: 'button', onclick: () => { close(); openDoc(w.id); } },
+      el('button', { class: `btn w-doc${w.id === state.id ? ' current' : ''}`, type: 'button', onclick: async () => { close(); await openLatestDoc(w.id); } },
         el('strong', { text: w.title || '제목 없음' }), el('small', { class: 'hint', text: formatDate(w.updatedAt) })),
     ))),
     el('p', { class: 'hint', text: '글은 이 브라우저에만 저장돼요. 다른 기기에서도 원고가 필요하면 JSON 백업을 저장해 주세요.' }),
@@ -2072,7 +2109,7 @@ function showWritingEntry(missing = false, importOpen = false) {
     onNew: () => newDoc(''),
     onPlain: () => newDoc('', true),
     onExample: () => newDoc(),
-    onContinue: (id) => { if (!openDoc(id)) showWritingEntry(true); },
+    onContinue: async (id) => { if (!await openLatestDoc(id)) showWritingEntry(true); },
     onList:openDocList,
     onImport: (source) => importWriterJSON(storage, source),
     onImported: (story) => {
@@ -2086,5 +2123,17 @@ function showWritingEntry(missing = false, importOpen = false) {
 }
 
 const entry = writingEntryRoute(location.search);
-if (!(entry.id && openDoc(entry.id))) showWritingEntry(entry.missing || Boolean(entry.id), entry.importOpen);
-else if (location.hash === '#publish') go('publish');
+const initialSync = new URLSearchParams(location.search).has('synced');
+if (entry.id) {
+  // Do not expose stale editable content while the latest revision is loading.
+  openLatestDoc(entry.id).then(opened => {
+    if (!opened) showWritingEntry(true, entry.importOpen);
+    else {
+      if (initialSync) {
+        const url = new URL(location.href); url.searchParams.delete('synced'); history.replaceState(null, '', url);
+        toast('최신 발행 원고를 열었어요. 이전 원고는 내 글 목록에 보관했어요.');
+      }
+      if (location.hash === '#publish') go('publish');
+    }
+  });
+} else showWritingEntry(entry.missing, entry.importOpen);

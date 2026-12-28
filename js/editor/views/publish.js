@@ -12,7 +12,7 @@ import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=storyvn2';
 import * as api from '../../platform/api.js?v=st1';
-import { forgetPause, pausePublication, wasPausedHere } from '../publication-management.js?v=stg1';
+import { forgetPause, pausePublication, wasPausedHere, publicationNeedsSync, publicationLink, openOwnedPublicationDraft } from '../publication-management.js?v=stg1';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
 import { serialPublishGuide } from './serial-guide.js?v=stg1';
@@ -74,6 +74,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
   const plain = plainEpisodes(story) !== null;
   const s = {
     remoteId: resolved?.id ?? saved.remoteId ?? null,
+    baseRevision: saved.baseRevision ?? null, archived: saved.archived === true,
     pendingInsert: Boolean(saved.pendingInsert && !resolved),
     passwordPending: saved.passwordPending === true,
     format: plain ? 'general' : saved.format ?? resolved?.format ?? suggestFormat(story),
@@ -90,7 +91,13 @@ function form(ctx, box, me, story, saved, initialStatus) {
     links: (Array.isArray(saved.links) ? saved.links : Array.isArray(resolved?.links) ? resolved.links : []).slice(0, MAX_LINKS),
     commentsOff: (saved.commentsOff ?? resolved?.comments_off) === true,
   };
-  const remember = () => storage.set(entry, { ...s });
+  const remember = () => {
+    // A tab that existed before another tab opened the latest revision must not
+    // reactivate an archived manuscript when it saves publication preferences.
+    const stored = storage.get(entry, {});
+    if (stored.archived) s.archived = true;
+    return storage.set(entry, { ...s });
+  };
   if (resolved && (saved.remoteId !== resolved.id || saved.pendingInsert)) remember();
   let newCover = null; // 새로 고른 표지 파일
   let password = '';
@@ -206,16 +213,29 @@ function form(ctx, box, me, story, saved, initialStatus) {
   const problems = el('ul', { class: 'issues', 'aria-live': 'polite', tabindex: '-1' });
   const publishBtn = el('button', { class: 'btn primary big', type: 'button' });
   const unpublishArea = el('div', { class: 'publish-unpublish', hidden: true });
-  const publishReady = () => publishState.kind === 'new' || publishState.kind === 'verified';
+  const needsSync = () => s.archived || publicationLink(storage, story.meta.id).archived === true ||
+    (publishState.kind === 'verified' && publicationNeedsSync(s, publishState.work));
+  const publishReady = () => !needsSync() && (publishState.kind === 'new' || publishState.kind === 'verified');
   function reflect() {
     const busy = publishing.has(entry);
     publishBtn.disabled = busy || Boolean(errors.length) || !publishReady();
     publishBtn.textContent = busy ? '올리는 중…' : publishState.kind === 'verified'
       ? paused ? '같은 작품 다시 발행하기' : '고친 내용 다시 올리기' : publishState.kind === 'new' ? '사이트에 올리기' : '서버 확인 후 올리기';
     showPublication(result, publishState, s, () => ctx.refresh(), paused);
-    unpublishArea.hidden = publishState.kind !== 'verified' || paused || busy;
+    if (needsSync()) {
+      const button = el('button', { class: 'btn primary', type: 'button', text: '최신 발행 원고 열기' });
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try { location.href = await openOwnedPublicationDraft(api, storage, s.remoteId, me.user.id); }
+        catch (e) { showProblem(e.message); button.disabled = false; }
+      });
+      result.append(el('section', { class: 'card check-summary', role: 'status' },
+        el('strong', { text: '다른 기기의 발행 내용이 더 최신이에요.' }),
+        el('p', { class: 'hint', text: '이전 원고는 내 글 목록에 보관돼요. 최신 발행 원고를 열어 이어서 수정해 주세요.' }), button));
+    }
+    unpublishArea.hidden = publishState.kind !== 'verified' || paused || busy || needsSync();
     unpublishArea.replaceChildren();
-    if (publishState.kind === 'verified' && !paused && !busy) {
+    if (publishState.kind === 'verified' && !paused && !busy && !needsSync()) {
       unpublishArea.append(
         el('p', { class: 'hint', text: '발행을 취소해도 원고와 작품 주소는 그대로 남아요. 비공개 작품의 읽기 비밀번호는 해제됩니다.' }),
         confirmButton({
@@ -227,7 +247,8 @@ function form(ctx, box, me, story, saved, initialStatus) {
           publishing.set(entry, pending);
           reflect();
           try {
-            const work = await pausePublication(api, storage, s.remoteId, me.user.id);
+            const work = await pausePublication(api, storage, s.remoteId, me.user.id, s.baseRevision);
+            s.baseRevision = work.updated_at;
             publishState = { kind: 'verified', work };
             paused = true;
             Object.assign(s, { visibility: 'private', hadPassword: false, passwordPending: false });
@@ -254,7 +275,8 @@ function form(ctx, box, me, story, saved, initialStatus) {
   };
 
   publishBtn.addEventListener('click', async () => {
-    if (publishing.has(entry) || publishBtn.disabled || !publishReady()) return;
+    if (publishing.has(entry) || publishBtn.disabled) return;
+    if (!publishReady()) { reflect(); return; }
     problems.replaceChildren();
     const prior = publishState.work;
     const isNew = !prior;
@@ -307,7 +329,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       publishState = { kind: 'verified', work: verified };
       paused = false;
       forgetPause(storage, id);
-      Object.assign(s, { remoteId: id, pendingInsert: false, coverPath: row.cover_path, coverSource: row.cover_source ?? '' });
+      Object.assign(s, { remoteId: id, baseRevision: savedRow.updated_at, archived: false, pendingInsert: false, coverPath: row.cover_path, coverSource: row.cover_source ?? '' });
       s.passwordPending = row.visibility === 'private' && Boolean(chosenPassword);
       // 비밀번호 요청 실패나 새로고침이 있어도, 성공한 서버 작품 ID를 먼저 저장해요.
       remember();

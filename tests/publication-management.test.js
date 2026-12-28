@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStorage } from '../js/engine/storage.js';
 import { parseStory } from '../js/editor/parser.js';
-import { loadWork, saveWork } from '../js/editor/works.js';
-import { forgetPause, openOwnedPublicationDraft, openPublicationDraft, pausePublication, wasPausedHere } from '../js/editor/publication-management.js';
+import { loadWork, saveWork, listWorks } from '../js/editor/works.js';
+import { forgetPause, openOwnedPublicationDraft, openPublicationDraft, pausePublication, wasPausedHere, publicationNeedsSync } from '../js/editor/publication-management.js';
 import { studioEditKey } from '../js/editor/studio.js';
 
 const id = 'd9e98ff8-12ea-4c56-9b53-d7586eea0c79';
@@ -91,12 +91,19 @@ test('원고 ID가 같아도 연결을 확인하지 못한 글과 발행 원고�
   }
 });
 
-test('같은 발행 작품에 연결된 텍스트 원고만 남아 있는 경우 내용을 보존한다', () => {
+test('기존 버전을 알 수 없는 원고는 보관하고 최신 발행 원고를 연다', () => {
   const store = fresh();
   store.set('write:doc:draft_a', { text:'아직 올리지 않은 수정' });
   store.set('editor:publish:draft_a', { remoteId:id });
-  assert.equal(openPublicationDraft(store, remote()), 'write.html?id=draft_a');
+  const href = openPublicationDraft(store, remote());
+  const next = workIdAt(href);
+  assert.notEqual(next, 'draft_a');
+  assert.equal(new URL(href, 'https://example.test').searchParams.get('synced'), '1');
   assert.equal(store.get('write:doc:draft_a').text, '아직 올리지 않은 수정');
+  assert.equal(store.get('editor:publish:draft_a').archived, true);
+  assert.equal(store.get('editor:publish:'+next).baseRevision, 'before');
+  assert.ok(listWorks(store).some(w => w.id === 'draft_a'));
+  assert.equal(openPublicationDraft(store, remote()), 'write.html?id='+next);
 });
 
 
@@ -124,4 +131,41 @@ test('다른 작가의 작품, 바뀐 작품 ID, 조회 실패는 수정 연결�
   const store = fresh();
   await assert.rejects(openOwnedPublicationDraft({ getWork: async () => { throw new Error('network'); } }, store, id, 'owner'), /network/);
   assert.equal(loadWork(store, 'draft_a'), null);
+});
+
+test('다른 기기에서 공개 원고가 바뀌면 원본 링크를 유지한 최신 사본을 열고 미발행 수정과 타임머신을 보관한다', () => {
+ const store=fresh(), first=remote();
+ const localId=workIdAt(openPublicationDraft(store,first));
+ const draft=loadWork(store,localId);draft.scenes[draft.start].blocks[0].text='내가 수정 중인 문장';
+ saveWork(store,draft);store.set('write:doc:'+localId,{text:'내가 수정 중인 원문',meta:{title:'미발행'}});
+ store.set(studioEditKey(localId),true);store.set('write:snaps:'+localId,[{text:'이전 문장'}]);
+ const second={...first,updated_at:'after',story:parseStory('# 새 버전\n다른 기기에서 공개한 문장.\n\n[엔딩: 귀가]',{id:'other-device-draft'}).story};
+ const href=openPublicationDraft(store,second),latest=workIdAt(href);
+ assert.notEqual(latest,localId);assert.equal(loadWork(store,latest).scenes[second.story.start].blocks[0].text,'다른 기기에서 공개한 문장.');
+ assert.deepEqual(loadWork(store,localId),draft);assert.equal(store.get('write:doc:'+localId).text,'내가 수정 중인 원문');
+ assert.equal(store.get('editor:publish:'+localId).archived,true);
+ assert.equal(store.get('editor:publish:'+latest).remoteId,id);
+ assert.equal(store.get('editor:publish:'+latest).baseRevision,'after');
+ assert.equal(store.get('write:doc:'+latest),null);assert.equal(store.get(studioEditKey(latest)),null);
+ assert.equal(openPublicationDraft(store,second),'write.html?id='+latest);
+ assert.equal(listWorks(store).length,2);
+ assert.equal(publicationNeedsSync(store.get('editor:publish:'+localId),second),true);
+ assert.equal(publicationNeedsSync(store.get('editor:publish:'+latest),second),false);
+});
+
+test('같은 발행 버전의 미발행 수정은 유지하고 오래 열린 탭의 발행은 차단한다', () => {
+ const work=remote(), store=fresh();const local=workIdAt(openPublicationDraft(store,work));
+ const link=store.get('editor:publish:'+local);
+ assert.equal(publicationNeedsSync(link,work),false);
+ assert.equal(publicationNeedsSync(link,{...work,updated_at:'after'}),true);
+ assert.equal(publicationNeedsSync({remoteId:id},work),true);
+ assert.equal(publicationNeedsSync({...link,archived:true},work),true);
+});
+
+test('최신 사본 저장 실패 시 기존 원고와 기존 연결을 건드리지 않는다', () => {
+ const store=fresh(),work=remote();const local=workIdAt(openPublicationDraft(store,work));const old=loadWork(store,local);
+ const failed={...store,set(k,v){ if(k.startsWith('editor:work:')&&k!=='editor:work:'+local)return false;return store.set(k,v);}};
+ assert.throws(()=>openPublicationDraft(failed,{...work,updated_at:'new'}),/저장할 공간/);
+ assert.deepEqual(loadWork(store,local),old);
+ assert.equal(store.get('editor:publish:'+local).archived,false);
 });
