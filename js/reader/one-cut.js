@@ -34,6 +34,8 @@ export function createCutLog(log) {
   return {
     disclosure,
     newUnit: () => ++sequence,
+    /** 지금 보이는 컷인지 (아니면 새 컷이 시작돼요) */
+    isShown: (unit) => unit === visibleUnit,
     reviewing: () => enabled && disclosure.open,
     append(node, unit) {
       units.set(node, unit);

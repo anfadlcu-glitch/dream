@@ -1,0 +1,70 @@
+/* 한 화면 모드 (meta.stage): 스크롤 없이 화면 하나에서 눌러 넘겨요. 색은 테마·밝기 모드를 따라가요. */
+.reader.stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column;
+  height: 100dvh; min-height: 0;
+}
+.reader.stage-preview { height: 100%; min-height: 420px; }
+.stage-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; animation: place-in 0.8s ease both; }
+img.stage-bg { object-fit: cover; object-position: center; }
+.stage-bg.leaving { animation: place-out 0.8s ease both; }
+body.reduce-motion .stage-bg { animation: none; }
+.reader.stage .reader-head { flex: none; }
+.reader.stage .topbar { background: color-mix(in srgb, var(--color-surface) 88%, transparent); border-bottom-color: transparent; }
+
+.reader.stage .page {
+  flex: 1; min-height: 0; width: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column;
+  padding: 14px 16px 12px;
+  margin-bottom: calc(68px + env(safe-area-inset-bottom)); /* 아래 버튼 자리 */
+  overflow: hidden auto; overscroll-behavior: contain;
+}
+.reader.stage.clock-active .page { margin-bottom: var(--clock-height); }
+/* 글이 아닌 블록(메신저·문서·선택지…)은 가운데 카드로 */
+.reader.stage .page > .log { width: 100%; min-width: 0; margin-block: auto; }
+.reader.stage .page > .log > :last-child { margin-bottom: 0; }
+/* 글상자: 위·가운데·아래 */
+.reader.stage .page > .log:is([data-kind='text'], [data-kind='panel']) {
+  box-sizing: border-box; padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.reader.stage .page > .log[data-kind='text'] > * { margin-bottom: 12px; }
+.reader.stage .page > .log[data-kind='text'] > :last-child { margin-bottom: 0; }
+.reader.stage[data-stage-at='bottom'] .page > .log[data-kind='text'] { margin-block: auto 0; }
+.reader.stage[data-stage-at='top'] .page > .log[data-kind='text'] { margin-block: 0 auto; }
+.reader.stage .page > .log[data-kind='panel'] { padding: 14px 12px; }
+.reader.stage .page > .log[data-kind='panel'] > :first-child { margin-top: 0; }
+.reader.stage .page > .log > .scene-title {
+  width: fit-content; margin-inline: auto; padding: 6px 16px; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+@media (min-width: 700px) { .reader.stage .page > .log { max-width: 640px; margin-inline: auto; } }
+
+.reader.stage .reader-next, .reader.stage > .onecut-history > summary {
+  position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2;
+  min-height: 44px; margin: 0; padding: 6px 16px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; list-style: none;
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-size: 0.85rem;
+}
+.reader.stage .reader-next[hidden] { display: none; }
+.reader.stage .reader-next { right: 16px; }
+.reader.stage > .onecut-history > summary { left: 16px; }
+.reader.stage > .onecut-history > summary::-webkit-details-marker { display: none; }
+.reader.stage.clock-active > .onecut-history:not([open]) { display: none; }
+/* 지난 글: 화면을 덮는 목록. 스크롤해서 다시 읽고 「닫기」로 돌아와요 */
+.reader.stage > .onecut-history { margin: 0; padding: 0; border: 0; }
+.reader.stage > .onecut-history[open] { position: absolute; inset: 0; z-index: 20; background: var(--color-bg); }
+.reader.stage > .onecut-history[open] > .onecut-past {
+  position: absolute; inset: 0; box-sizing: border-box; max-height: none;
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(84px + env(safe-area-inset-bottom));
+  font-size: var(--read-size, 17px); line-height: var(--read-leading, 1.75); font-family: var(--read-font, inherit);
+}
+
+/* 글쓰기: 배경 고르기 */
+.stage-picker { display: grid; gap: 8px; }
+.stage-thumb { width: 54px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--color-border); }
+.stage-thumb[hidden] { display: none; }
+.reader.stage .notice-toast { top: calc(66px + env(safe-area-inset-top)); bottom: auto; }

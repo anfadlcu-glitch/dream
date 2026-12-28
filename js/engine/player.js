@@ -20,14 +20,15 @@
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
-import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js?v=wir1';
+import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js?v=stg1';
 import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=wir1';
+import { PLACE_MOODS } from './story.js?v=stg1';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
+import { nextStage } from './stage.js?v=1';
 import { hasQuestButtons } from './quest-notice.js?v=da2';
 
 export function newGame(story) {
@@ -105,6 +106,17 @@ export function step(story, game) {
       // 장소 배경은 세이브에 남겨서, 장면을 넘기거나 불러와도 그대로 깔려 있게
       if (block.mood === 'paper' || block.mood === 'none') delete next.place;
       else next.place = block.mood;
+      // 한 화면 모드: [배경: 기본]은 바꿔 둔 사진도 걷고 작품 기본 배경으로
+      if (next.stage && !next.place) {
+        next.stage = nextStage(next.stage, { reset: true });
+        if (!next.stage) delete next.stage;
+      }
+    }
+    if (block.type === 'stage') {
+      const stage = nextStage(game.stage, block);
+      if (stage) next.stage = stage;
+      else delete next.stage;
+      if (block.image || block.place || block.reset) delete next.place;
     }
     if (block.type === 'memory') {
       // 기억: 화면에 아무것도 안 그리고 변수만 바꿈 ([기억: 해원을_믿음])

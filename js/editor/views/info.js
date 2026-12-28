@@ -2,10 +2,13 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=wir1';
-import { GENRE_INFO } from '../model.js?v=wir1';
+import { THEMES } from '../../engine/story.js?v=stg1';
+import { GENRE_INFO } from '../model.js?v=stg1';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
+import { STAGE_SPOTS, STAGE_STACKS } from '../../engine/stage.js?v=1';
+import { SPEECH_STYLES } from '../../engine/speech.js?v=1';
+import { backdropPicker } from './stage-image.js?v=1';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },
@@ -86,6 +89,18 @@ export function infoView(ctx) {
       { 'aria-label': '흩날리는 입자 밀도' }), '독자가 \'연출 효과 끄기\'를 켜면 나오지 않아요. 미리보기 칸 말고 읽기 화면에서 보여요.'));
   ambientOptions.hidden = !meta.ambient;
 
+  // 한 화면 모드: 스크롤 없이 배경 위에서 눌러 넘기기. 껐다 켜도 고른 값이 남아요
+  const stage = { at: 'bottom', stack: 'short', ...(meta.stage ?? {}) };
+  const stageCtx = Object.create(ctx, { changed: { value: () => { if (meta.stage) meta.stage = { ...stage }; ctx.changed(); } } });
+  const stageOptions = el('div', { class: 'ambient-options' },
+    field('처음 배경', backdropPicker(stageCtx, stage, { empty: [{ value: '', label: '배경 없음 (테마 색)' }] }),
+      '세로로 긴 사진이 잘 맞아요. 중간에 바꾸려면 본문에 [배경: 사진] 블록을 넣어요.'),
+    field('글상자 자리', selectBox(Object.entries(STAGE_SPOTS).map(([value, label]) => ({ value, label })), stage.at, (v) => { stage.at = v; stageCtx.changed(); }, { 'aria-label': '글상자 자리' }),
+      '중간에 바꾸려면 본문에 [글상자: 위], [글상자: 가운데]처럼 써요.'),
+    field('지문 쌓기', selectBox(Object.entries(STAGE_STACKS).map(([value, { label }]) => ({ value, label })), stage.stack, (v) => { stage.stack = v; stageCtx.changed(); }, { 'aria-label': '지문 쌓기' }),
+      '이어지는 독백을 한 상자에 몇 문장씩 모아 보여 줘요. 대사는 늘 따로 나와요.'));
+  stageOptions.hidden = !meta.stage;
+
   updatePreview();
   return el('div', { class: 'view' },
     el('section', { class: 'card' },
@@ -118,6 +133,21 @@ export function infoView(ctx) {
         ctx.changed();
       }, '작품 처음부터 끝까지 계속 흩날리게'),
       ambientOptions,
+    ),
+    meta.plainProse ? null : el('h2', { class: 'section-title', text: '읽는 화면' }),
+    meta.plainProse ? null : el('section', { class: 'card' },
+      field('넘기는 방식', selectBox([{ value: 'scroll', label: '스크롤 (지금까지처럼)' }, { value: 'stage', label: '한 화면 (눌러서 넘기기)' }], meta.stage ? 'stage' : 'scroll', (v) => {
+        if (v === 'stage') meta.stage = { ...stage };
+        else delete meta.stage;
+        stageOptions.hidden = v !== 'stage';
+        ctx.changed();
+      }, { 'aria-label': '넘기는 방식' }), '「한 화면」은 미연시처럼 배경 위에서 눌러 넘겨요. 독자가 「한 번에 다 보기」를 고르면 스크롤로 읽을 수 있어요.'),
+      stageOptions,
+      field('대사 꾸미기', selectBox([{ value: '', label: '본문과 똑같이' }, ...Object.entries(SPEECH_STYLES).map(([value, { label }]) => ({ value, label }))], meta.speech ?? '', (v) => {
+        if (v) meta.speech = v;
+        else delete meta.speech;
+        ctx.changed();
+      }, { 'aria-label': '대사 꾸미기' }), '따옴표로만 된 문단을 한꺼번에 꾸며요. 원고는 그대로고, 직접 꾸민 문장은 그 꾸미기가 먼저예요.'),
     ),
     el('h2', { class: 'section-title', text: '드림주 이름 칸' }),
     el('p', { class: 'view-intro', text: '독자가 시작할 때 입력하는 칸이에요. 본문에 {이름}, {이름:은}처럼 쓰면 바뀌어요. 칸을 모두 지우면 이름 입력 없이 바로 시작해요(일반 글).' }),

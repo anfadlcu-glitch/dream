@@ -33,6 +33,7 @@ export function openImageLibrary({ assets, text, pickedText, isAssigned, onUpdat
     }
   } });
   const insert = el('button', { class: 'btn primary', type: 'button', text: '본문에 넣기', onclick: () => apply(true) });
+  const backdrop = el('button', { class: 'btn ghost', type: 'button', text: '여기부터 배경으로', onclick: () => apply('backdrop') });
   const store = el('button', { class: 'btn ghost', type: 'button', text: '보관만 하기', onclick: () => apply(false) });
   const deleteArea = el('div', { class: 'w-photo-remove' });
 
@@ -44,7 +45,8 @@ export function openImageLibrary({ assets, text, pickedText, isAssigned, onUpdat
     presetNote,
     el('div', { class: 'w-photo-id-row', hidden: true }, pickedId, copy),
     el('p', { class: 'hint w-photo-reuse', hidden: true, text: '[기록비교]의 이전사진: 또는 이후사진:에 위 ID를 적어 이 사진을 다시 쓸 수 있어요.' }),
-    el('div', { class: 'row-tools' }, insert, store),
+    el('div', { class: 'row-tools' }, insert, backdrop, store),
+    el('p', { class: 'hint', text: '「여기부터 배경으로」는 작품 정보에서 읽는 화면을 「한 화면」으로 고른 작품에서 보여요.' }),
     deleteArea,
   );
 
@@ -64,7 +66,7 @@ export function openImageLibrary({ assets, text, pickedText, isAssigned, onUpdat
     return el('label', { class: 'w-photo-field' }, el('strong', { text: label }), node, help ? el('small', { class: 'hint', text: help }) : null);
   }
   function syncBusy() {
-    insert.disabled = store.disabled = pending;
+    insert.disabled = backdrop.disabled = store.disabled = pending;
     area.setAttribute('aria-busy', String(pending));
   }
   function syncList() {
@@ -125,7 +127,7 @@ export function openImageLibrary({ assets, text, pickedText, isAssigned, onUpdat
     try {
       const id = selectedId || newImageId(shelf);
       const next = putImageAsset(shelf, id, { data: selected.data, alt: alt.value });
-      const tag = insertTag ? imageTag(preset.value, id, caption.value) : '';
+      const tag = insertTag === 'backdrop' ? `[배경: 사진] ${id}` : insertTag ? imageTag(preset.value, id, caption.value) : '';
       if (!onUpdate(next, tag)) return report('원고가 바뀌었어요. 사진 창을 다시 열어 주세요.', true);
       if (insertTag) return close();
       shelf = next;

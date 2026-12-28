@@ -1,7 +1,7 @@
 import { makeStoryVnRing } from '../story-vn-ring.js?v=1';
 import { el } from '../dom.js';
 import { normalizeStoryVn, STUDIO_BG } from '../../engine/story-vn.js?v=2';
-import { validateImageAsset } from '../../engine/image-assets.js?v=storyvn1';
+import { validateImageAsset } from '../../engine/image-assets.js?v=stg1';
 
 export function drawStoryVn(block, ctx) {
   const { config: c, scenes } = normalizeStoryVn({ ...block });

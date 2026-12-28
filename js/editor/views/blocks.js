@@ -1,6 +1,6 @@
 import { mountStoryVnEditor } from '../write/story-vn-editor.js?v=2';
 import { inkPad } from '../write/ink-pad.js?v=ink1';
-import { wirePad } from '../write/wire-pad.js?v=wir1';
+import { wirePad } from '../write/wire-pad.js?v=stg1';
 import { storyVnImageOptions } from '../write/story-vn-images.js?v=1';
 import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=emptydoc1';
 import { mountDiscordVoiceEditor } from './discord-voice.js?v=ppr1';
@@ -13,12 +13,14 @@ import { ticketColorControls } from '../write/ticket-editor.js?v=fxs2';
  *   ▸ 고급: 보이는 조건
  */
 import { openBoxPicker } from '../write/box-picker.js?v=1';
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=wir1';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS } from '../../engine/story.js?v=stg1';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js?v=fxs2';
 import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
 import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
+import { STAGE_SPOTS } from '../../engine/stage.js?v=1';
+import { backdropPicker } from './stage-image.js?v=1';
 import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 import { openStylePicker } from '../write/text-styles.js?v=typingtone1';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
@@ -33,13 +35,13 @@ import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { SPORT_LIMITS } from '../../engine/sports.js?v=wir1';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=wir1';
+import { SPORT_LIMITS } from '../../engine/sports.js?v=stg1';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg1';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=dep1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js?v=fxs2';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=wir1';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg1';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -204,7 +206,7 @@ export function blockCard(ctx, scene, index, { studio = false, fallbackEditor } 
 
   const body = el('div', { class: 'blk-body' });
   const editors = {
-    narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, input, notify, break: breakBlock,
+    narration, dialogue, choice, messenger, system, goto: gotoBlock, ending, sns, call, letter, effect, mood, stage: stageBlock, input, notify, break: breakBlock,
     item, investigate, document: documentBlock, cctv, countdown, profile, gauge, calendar, location, search, dice, qte,
     random: randomBlock, email, voice, music, photo, receipt, timeline, poll, quote, phone, pause, note, crumple, ink, receive: receiveBlock, highfive: highFiveBlock, cheer: cheerBlock, eyecontact: eyeContactBlock, windowdraw: windowDrawBlock, inkdraw: inkDrawBlock, wires: wiresBlock, bench: benchBlock, catchball: catchBallBlock, mvpnote: mvpNoteBlock, flashlight: flashlightBlock, jigsaw: jigsawBlock, tune: tuneBlock, breath: breathBlock, redact: redactBlock, sound: soundBlock, matchclock: matchClockBlock, tapscore: tapScoreBlock, clock: clockBlock, notice: noticeBlock, ambient: ambientBlock, echo: echoBlock, compare: compareBlock, cut: cutBlock, tactile: tactileBlock, courtCall: courtCallBlock, courtTaping: courtTapingBlock, managerNote: courtBlock, journal: journalBlock, teary: tearyBlock, album: albumBlock, link: linkBlock, desktop: desktopBlock, deposit: depositBlock, scoreboard: courtBlock, vaultPuzzle: vaultPuzzleBlock, receiptWait: receiptWaitBlock, imageScene: imageSceneBlock, postit: postitBlock, board: forumBlock,
     story_vn: (ctx, b, body) => {
@@ -1495,6 +1497,15 @@ function effectOptions(genre) {
     ...picks.filter((v) => EFFECTS.includes(v)).map((v) => ({ value: v, label: `★ ${EFFECT_NAMES[v]}` })),
     ...EFFECTS.filter((v) => !picks.includes(v)).map((v) => ({ value: v, label: EFFECT_NAMES[v] })),
   ];
+}
+
+function stageBlock(ctx, block, body) {
+  body.append(
+    field('배경', backdropPicker(ctx, block, { empty: [{ value: '', label: '그대로 두기' }, { value: 'reset', label: '작품 기본 배경으로' }] })),
+    field('글상자 자리', selectBox([{ value: '', label: '그대로 두기' }, ...Object.entries(STAGE_SPOTS).map(([value, label]) => ({ value, label })), { value: 'base', label: '작품 기본 자리로' }],
+      block.at ?? '', (v) => { if (v) block.at = v; else delete block.at; ctx.changed(); }, { 'aria-label': '글상자 자리' })),
+    el('p', { class: 'hint', text: '여기부터 바뀌고, 장면이 바뀌어도 다음에 바꿀 때까지 이어져요. 작품 정보에서 「한 화면」을 고른 작품에서만 보여요.' }),
+  );
 }
 
 function mood(ctx, block, body) {

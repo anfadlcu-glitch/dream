@@ -8,10 +8,10 @@
  *   pushSnapshot   타임머신 (최근 5개만)
  *   findRoom / applyRoom   [카톡] 설정 창: 커서가 있는 대화방 찾기 / 방 설정 줄 넣기·바꾸기
  */
-import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=wir1';
+import { parseStory, parseMessengerHeader, messengerHeader } from '../parser.js?v=stg1';
 import { blackoutTag } from '../../engine/blackout.js?v=fxs2';
-import { normalizeStoryImages } from '../../engine/image-assets.js?v=storyvn1';
-import { CURRENT_SCHEMA_VERSION } from '../../engine/story.js?v=wir1';
+import { normalizeStoryImages } from '../../engine/image-assets.js?v=stg1';
+import { CURRENT_SCHEMA_VERSION } from '../../engine/story.js?v=stg1';
 import { textStats } from '../../engine/summary.js';
 import { loadAvatarRefs } from './avatar-settings.js?v=writeravatar1';
 
@@ -58,7 +58,7 @@ export function buildStory(doc, id) {
     if (Object.hasOwn(avatars, c.name) && Object.hasOwn(doc.assets ?? {}, avatars[c.name])) c.avatarAsset = avatars[c.name];
   }
   // 블록에서 실제로 쓰는 사진만 작품에 전달. 메모나 지문에 ID만 쓴 사진은 로컬에 남아요.
-  const assets = normalizeStoryImages(story, doc.assets);
+  const assets = normalizeStoryImages({ ...story, meta: doc.meta }, doc.assets);
   if (Object.keys(assets).length) Object.assign(story, { assets });
   // 작품 정보 탭에서 고친 값을 덮어써요 (같은 객체를 그대로 써서, 정보 탭이 고치면 바로 반영)
   if (!doc.meta.title || doc.meta.title === doc.autoTitle) {

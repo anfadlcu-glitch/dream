@@ -1,9 +1,9 @@
-import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=wir1';
-import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=wir1';
-import { charactersView } from '../views/characters.js?v=wir1';
-import { endingsView } from '../views/endings.js?v=wir1';
-import { variablesView } from '../views/variables.js?v=wir1';
-import { checkView } from '../views/check.js?v=wir1';
+import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=stg1';
+import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg1';
+import { charactersView } from '../views/characters.js?v=stg1';
+import { endingsView } from '../views/endings.js?v=stg1';
+import { variablesView } from '../views/variables.js?v=stg1';
+import { checkView } from '../views/check.js?v=stg1';
 import { writeStoryVnSource } from '../../engine/story-vn.js?v=2';
 import { mountStoryVnEditor } from './story-vn-editor.js?v=2';
 import { storyVnImageOptions } from './story-vn-images.js?v=1';
@@ -32,68 +32,69 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=wir1';
+import { prepareStory } from '../../engine/story.js?v=stg1';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=wir1';
+import { newGame } from '../../engine/player.js?v=stg1';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=wir1';
+import { createReader } from '../../reader/renderer.js?v=stg1';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { applyPaint } from '../../reader/block-paint.js?v=ppr1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=wir1';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=stg1';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=wir1';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=stg1';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=wir1';
-import { saveWork, listWorks, loadWork } from '../works.js?v=wir1';
-import { studioEditKey } from '../studio.js?v=wir1';
-import { infoView } from '../views/info.js?v=wir1';
+import { randomWorkId } from '../model.js?v=stg1';
+import { saveWork, listWorks, loadWork } from '../works.js?v=stg1';
+import { studioEditKey } from '../studio.js?v=stg1';
+import { infoView } from '../views/info.js?v=stg1';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=wir1';
+import { publishView } from '../views/publish.js?v=stg1';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=wir1';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=wir1';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=stg1';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=stg1';
 import { fxOptionsTail } from '../../engine/effect-options.js?v=fxs2';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js?v=fxs2';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { writerPreviewDestination } from './preview-return.js?v=wir1';
-import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=wir1';
-import { lineRange, reviewDraft } from './draft-review.js?v=wir1';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=wir1';
+import { writerPreviewDestination } from './preview-return.js?v=stg1';
+import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=stg1';
+import { lineRange, reviewDraft } from './draft-review.js?v=stg1';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=stg1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor, messengerAvatarNames } from './avatar-settings.js?v=chatavatar1';
-import { openImageLibrary } from './image-library.js?v=writeravatar1';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=wir1';
+import { nextStage } from '../../engine/stage.js?v=1';
+import { openImageLibrary } from './image-library.js?v=stg1';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=stg1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=wir1';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=stg1';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=wir1';
-import { drawBoard } from './block-board-view.js?v=wir1';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=wir1';
-import { commerceVisualFields } from './commerce-visual.js?v=wir1';
-import { alertVisualFields } from './alert-visual.js?v=wir1';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=stg1';
+import { drawBoard } from './block-board-view.js?v=stg1';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=stg1';
+import { commerceVisualFields } from './commerce-visual.js?v=stg1';
+import { alertVisualFields } from './alert-visual.js?v=stg1';
 import { depositVisualFields } from './deposit-visual.js?v=alv1';
 import { liveVisualFields } from './live-visual.js?v=ppr1';
-import { boardVisualFields } from './board-visual.js?v=wir1';
-import { kakaoVisualFields } from './kakao-visual.js?v=wir1';
+import { boardVisualFields } from './board-visual.js?v=stg1';
+import { kakaoVisualFields } from './kakao-visual.js?v=stg1';
 import { guildVisualFields } from './guild-visual.js?v=ppr1';
 import { dmVisualFields } from './dm-visual.js?v=ppr1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=ppr1';
 import { passportVisualFields } from './passport-visual.js?v=pve1';
 import { xVisualFields } from './x-visual.js?v=ppr1';
-import { questVisualFields } from './quest-visual.js?v=wir1';
+import { questVisualFields } from './quest-visual.js?v=stg1';
 import { fxVisualFields } from './fx-visual.js?v=pnt1';
-import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=wir1';
+import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=stg1';
 import { callVisualFields } from './call-visual.js?v=ppr1';
 import { choiceVisualFields } from './choice-visual.js?v=chv4';
 import { inkVisualFields } from './ink-visual.js?v=ink1';
-import { wireVisualFields } from './wire-visual.js?v=wir1';
+import { wireVisualFields } from './wire-visual.js?v=stg1';
 import { deviceVisualFields } from './device-visual.js?v=ppr1';
 import { systemVisualFields } from './system-visual.js?v=ppr1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
@@ -403,7 +404,7 @@ function openSavedSettings(title, view) {
   openSheet(title, close => {
     const region = el('div');
     const draw = ({ focus } = {}) => {
-      region.replaceChildren(view({ ...sideCtx, story:state.doc.structured, refresh:draw, go:(_tab, sceneId) => { close(); if(sceneId) state.savedScene=sceneId; go('write'); } }));
+      region.replaceChildren(view({ ...sideCtx, get assets() { return sideCtx.assets; }, set assets(next) { sideCtx.assets = next; }, story:state.doc.structured, refresh:draw, go:(_tab, sceneId) => { close(); if(sceneId) state.savedScene=sceneId; go('write'); } }));
       if (focus) region.querySelector(focus)?.focus();
     };
     draw();
@@ -1435,7 +1436,7 @@ function openPhotoPicker({ at = null } = {}) {
   const range = selectionRange();
   openImageLibrary({
     assets: doc.assets,
-    isAssigned: (id) => Object.values(doc.avatarRefs ?? {}).includes(id),
+    isAssigned: (id) => Object.values(doc.avatarRefs ?? {}).includes(id) || doc.meta?.stage?.image === id,
     text: range.original,
     pickedText: range.original.slice(range.start, range.end).trim(),
     onUpdate(assets, tag) {
@@ -1684,9 +1685,17 @@ function openSuggestions() {
 const sideCtx = {
   get story() { return state.parsed.story; },
   storage,
+  get assets() { return state.doc.structured ? state.doc.structured.assets : state.doc.assets; },
+  set assets(next) {
+    if (state.doc.structured) state.doc.structured.assets = next;
+    else state.doc.assets = next;
+  },
   get returnTo() { return `write.html?id=${encodeURIComponent(state.id)}`; },
   changed() {
     // 작품 정보 탭에서 고친 값은 state.doc.meta·reader에 그대로 들어 있어요
+    // 새로 고른 배경 사진이 발행본에서 빠지지 않게 바로 작품에 넣어요
+    const backdrop = state.doc.meta?.stage?.image;
+    if (!state.doc.structured && backdrop && !state.parsed.story.assets?.[backdrop]) reparse();
     changed();
     if (refs.title) refs.title.textContent = state.doc.meta.title || '제목 없음';
   },
@@ -1781,6 +1790,7 @@ function previewPane(activation) {
       if (clock) game.matchClock = clock;
       const score = tapScoreBefore(ready.scenes[game.sceneId]?.blocks, game.index, game.vars);
       if (score) game.tapScore = score;
+      for (const b of ready.scenes[game.sceneId]?.blocks.slice(0, game.index) ?? []) if (b.type === 'stage') game.stage = nextStage(game.stage, b);
     }
     contextHint.hidden = from.value !== 'selected';
     screen.dataset.theme = ready.meta.theme ?? 'default';
@@ -1956,6 +1966,8 @@ const SYNTAX = [
   ['[소리: 노크] 똑. 똑. 똑.', '효과음 이름을 골라 빈 줄이나 문장 앞에 써요. 소리를 켠 독자가 탭으로 진행할 때 재생돼요.'],
   ['[소리: 유리 긁기]', '연출 넣기 → 소리에서 미리 듣고 넣을 수 있어요.'],
   ['[배경: 체육관]', '본문 뒤에 아주 연한 장소 배경. 체육관·교실·버스·빗속·카페·밤하늘·복도 / [배경: 기본]이면 원래 종이. 다음 [배경]까지 장면이 바뀌어도 남아요'],
+  ['[배경: 사진] img-…', '한 화면 모드의 배경을 여기부터 이 사진으로 바꿔요. 사진 넣기 → 「여기부터 배경으로」로 넣을 수 있어요. [배경: 기본]이면 처음 배경으로'],
+  ['[글상자: 위] / [글상자: 가운데] / [글상자: 아래] / [글상자: 기본]', '한 화면 모드에서 글상자가 뜨는 자리를 여기부터 바꿔요'],
   ['[배경음: 빗소리] / [배경음: 끊기]', '빗소리를 시작하거나 현재 배경음을 끊어요. [배경음: 끊기] @여진: 먼저 가.처럼 쓰면 그 말풍선이 도착할 때 끊어요.'],
   ['[여운] 먼저 가.', '다음 장면으로 넘어가기 전 남겨 둘 한 줄. # 장면 제목 바로 앞에 넣어 보세요.'],
   ['[기록비교: 당일과 오늘]', '다음 줄에 2칸 들여 쓰고 이전: 이름 | 설명, 이후: 이름 | 설명, 단서: 발견한 점을 적어요. 이전사진: / 이후사진:은 선택이에요. 종이·단서 → 두 기록 비교에서 예시를 넣을 수 있어요.'],

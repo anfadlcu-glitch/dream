@@ -126,8 +126,8 @@ import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=wir1';
-import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=wir1';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg1';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg1';
 import { INK_LIMITS, INK_SURFACES, readStrokes } from '../engine/ink.js?v=ink1';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -148,7 +148,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=wir1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg1';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -163,11 +163,11 @@ import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options
 import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
-import { IMAGE_ID } from '../engine/image-assets.js?v=storyvn1';
+import { IMAGE_ID } from '../engine/image-assets.js?v=stg1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=wir1';
+import { hashAnswer } from '../engine/player.js?v=stg1';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -488,7 +488,7 @@ export function parseStory(source, options = {}) {
     scene.blocks.push(block);
     if (!authored.has(sourceLine)) authored.set(sourceLine, []);
     authored.get(sourceLine).push({ sceneId: scene.id, block });
-    if (!['goto', 'memory', 'pause', 'rename', 'mood', 'callend'].includes(block.type) && !anchors.has(sourceLine)) {
+    if (!['goto', 'memory', 'pause', 'rename', 'mood', 'stage', 'callend'].includes(block.type) && !anchors.has(sourceLine)) {
       anchors.set(sourceLine, { sceneId: scene.id, block });
     }
     return block;
@@ -1467,6 +1467,22 @@ export function parseStory(source, options = {}) {
       if (!text) return fail(line, '[대화: 이름] 뒤에 말할 내용을 써 주세요.');
       push({ type: 'dialogue', character: characterId(speaker), presentation: 'face', text }, cond);
       chars += text.length;
+      return;
+    }
+
+    // 한 화면 모드: [배경: 사진] img-… → 화면 전체 배경 / [글상자: 위] → 글상자 자리 (둘 다 다음에 바꿀 때까지)
+    const backdrop = t.match(/^\[배경\s*[:：]\s*사진\s*\]\s*(.*)$/);
+    if (backdrop) {
+      narr = chat = null;
+      const id = backdrop[1].split('|')[0].trim();
+      if (!IMAGE_ID.test(id)) return fail(line, '사진을 먼저 넣고 사진 ID를 써 주세요. 예: [배경: 사진] img-abc123');
+      push({ type: 'stage', image: id }, cond);
+      return;
+    }
+    const spot = t.match(/^\[글상자\s*[:：]\s*(위|가운데|중간|아래|기본)\s*\]$/);
+    if (spot) {
+      narr = chat = null;
+      push({ type: 'stage', at: /** @type {const} */ ({ 위: 'top', 가운데: 'middle', 중간: 'middle', 아래: 'bottom', 기본: 'base' })[spot[1]] }, cond);
       return;
     }
 

@@ -12,29 +12,31 @@ import { el } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { createCutLog } from './one-cut.js';
+import { createCutLog } from './one-cut.js?v=stg1';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=wir1';
-import { ITEM_LABELS } from './blocks/item.js?v=wir1';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=wir1';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg1';
+import { ITEM_LABELS } from './blocks/item.js?v=stg1';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg1';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=wir1';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js';
+import { DRAWERS } from './blocks/index.js?v=stg1';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg1';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=wir1';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=wir1';
+import { closeCallCard } from './blocks/call.js?v=stg1';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg1';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=wir1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=wir1';
+import { knockBeats } from './blocks/narration.js?v=stg1';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg1';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
+import { STAGE_STACKS, canStack, isStageText, stageKind, stageView } from '../engine/stage.js?v=1';
+import { styleSpeech } from '../engine/speech.js?v=1';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=ppr1';
@@ -99,8 +101,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   const log = el('div', { class: 'log', 'aria-live': 'polite', tabindex: '-1' });
   const cutLog = createCutLog(log);
-  const page = el('main', { class: 'page' }, cutLog.disclosure, log);
-  const oneCut = () => settings.oneCut === true && !settings.readAll;
+  // 한 화면 모드: 작가가 고른 작품만. 독자가 '한 번에 다 보기'를 고르면 평소처럼 스크롤로 읽어요
+  const stageOn = () => Boolean(story.meta.stage) && !settings.readAll;
+  const page = el('main', { class: 'page' }, story.meta.stage ? null : cutLog.disclosure, log);
+  const oneCut = () => stageOn() || (settings.oneCut === true && !settings.readAll);
   const hint = el('button', {
     class: 'reader-next', type: 'button', text: '계속',
     'aria-label': '계속 읽기', onclick: () => {
@@ -162,6 +166,67 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     el('div', { class: 'tap-score-inner' }, tapScoreLabel, tapScoreDigits));
   const head = el('div', { class: 'reader-head' }, header, matchClock.node, tapScoreBar);
   const root = el('div', { class: 'reader', tabindex: '-1' }, head, toasts, page, bgm);
+  if (story.meta.stage) {
+    const label = cutLog.disclosure.querySelector('summary');
+    const name = () => { label.textContent = cutLog.disclosure.open ? '닫기' : '지난 글'; };
+    cutLog.disclosure.addEventListener('toggle', name);
+    name();
+    root.append(cutLog.disclosure);
+  }
+
+  /** 한 화면 모드에서 지금 상자에 쌓이는 중인 지문 */
+  let pile = null;
+  let textCut = null; // 바로 앞에 보여 준 글상자 (선택지가 그 아래에 이어 붙어요)
+  function textUnit(block, text) {
+    const length = String(text ?? '').length;
+    const stacks = canStack(block, text);
+    if (stacks && pile && pile.chars + length <= STAGE_STACKS[story.meta.stage.stack].chars) {
+      pile.chars += length;
+      return pile.unit;
+    }
+    const unit = cutLog.newUnit();
+    textCut = unit;
+    pile = stacks ? { unit, chars: length } : null;
+    return unit;
+  }
+  /** 블록 하나가 들어갈 자리. 이어지는 지문은 같은 상자에 쌓아요 */
+  function unitFor(block, whole = false) {
+    if (!stageOn()) return cutLog.newUnit();
+    if (!needsReadingBeat(block)) return cutLog.newUnit();
+    if (!isStageText(block)) {
+      const host = block.type === 'choice' && textCut !== null && cutLog.isShown(textCut) ? textCut : cutLog.newUnit();
+      pile = null;
+      textCut = null;
+      return host;
+    }
+    return textUnit(block, whole ? block.text : String(block.text ?? '').split('\n')[0]);
+  }
+
+  let stageLayer = null;
+  let stageKey = '';
+  /** 배경 사진(그림)과 글상자 자리를 지금 상태에 맞춤 */
+  function paintStage() {
+    const on = stageOn();
+    root.classList.toggle('stage', on);
+    root.classList.toggle('stage-preview', on && Boolean(scroller));
+    const view = stageView(story.meta.stage, state.stage, state.place);
+    if (on) root.dataset.stageAt = view.at;
+    else delete root.dataset.stageAt;
+    const photo = on && view.image ? story.assets?.[view.image] : null;
+    const key = photo ? view.image : on && view.place ? view.place : '';
+    if (key === stageKey) return;
+    stageKey = key;
+    const old = stageLayer;
+    stageLayer = photo ? el('img', { class: 'stage-bg', src: photo.data, alt: '', 'aria-hidden': 'true', draggable: 'false' })
+      : key ? el('div', { class: `stage-bg place-bg in-preview place-${key}`, 'aria-hidden': 'true' }) : null;
+    if (stageLayer) root.prepend(stageLayer);
+    if (!old) return;
+    if (settings.reduceMotion) old.remove();
+    else {
+      old.classList.add('leaving');
+      setTimeout(() => old.remove(), 800);
+    }
+  }
 
   function paintMatchClock(animate = false, liveMs = null) {
     const cue = readMatchClock(state.matchClock);
@@ -203,6 +268,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function refreshOneCut() {
     root.classList.toggle('onecut', oneCut());
     cutLog.setMode(oneCut());
+    if (story.meta.stage) { paintStage(); setPlace(state.place); }
     refreshMessengerCuts(page);
   }
   refreshOneCut();
@@ -363,6 +429,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   function scroll() {
     if (quietScroll) return;
+    if (stageOn()) {
+      page.scrollTo({ top: page.scrollHeight, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
+      return;
+    }
     const last = log.lastElementChild;
     if (!last) return;
     // 마지막 블록의 아래쪽이 '탭하면 계속' 안내에 가리지 않게 스크롤
@@ -494,7 +564,9 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function makeContext(extra = {}, block = null, unit = cutLog.newUnit()) {
     let reportedBlock = false;
     const append = (node, group = unit) => {
+      const freshCut = stageOn() && !cutLog.isShown(group);
       cutLog.append(node, group);
+      if (stageOn() && node.parentElement === log && (freshCut || !log.dataset.kind)) log.dataset.kind = stageKind(block);
       if (!reportedBlock && !extra.instant && !destroyed && extra.readerLocation) {
         reportedBlock = true;
         onBlockShown?.(extra.readerLocation);
@@ -502,7 +574,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (!extra.instant) applyCutFocus(root, node);
       extra.trackNode?.(node);
       playOnce();
-      if (!extra.instant && !extra.skipAutoscroll) scroll();
+      if (freshCut) page.scrollTop = 0; // 긴 문서는 첫 줄부터
+      else if (!extra.instant && !extra.skipAutoscroll) scroll();
     };
     const name = sfx.blockSound(block);
     const staggeredKnock = name === 'knock' && block.type === 'narration' && !block.spoiler && !settings.reduceMotion && !fast && knockBeats(block.text);
@@ -528,7 +601,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       text: (s) => fillText(s, { names, vars: state.vars, facts: readerFacts() }),
       markedText: (s) => fillText(s, { names, vars: state.vars, mark: true, facts: readerFacts() }), // 지문·대사: 이름 자리에 밑줄
       append,
-      appendCutLine: (node) => append(node, cutLog.newUnit()),
+      appendCutLine: (node) => append(node, stageOn() && block ? textUnit(block, node.textContent) : cutLog.newUnit()),
       oneCut,
       scroll,
       replayCheckpoint: state.replayCheckpoint,
@@ -597,6 +670,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
       setPlace,
+      setStage: () => { pile = null; paintStage(); },
       armEcho: (text) => { if (!extra.instant) echoText = text; },
       lastChoice: () => lastChoice,
       calls: () => (Array.isArray(state.calls) ? state.calls : []), // 통화 기록 (휴대폰 통화 앱)
@@ -618,7 +692,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
    */
   let placeLayer = null;
   function setPlace(place) {
-    const name = PLACE_MOODS.includes(place) && place !== 'paper' ? place : '';
+    if (stageOn()) paintStage();
+    const name = stageOn() ? '' : PLACE_MOODS.includes(place) && place !== 'paper' ? place : '';
     if ((root.dataset.place ?? '') === name) return;
     if (name) root.dataset.place = name;
     else delete root.dataset.place;
@@ -641,6 +716,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function drawSceneTitle(restoreAmbience = false) {
+    pile = null;
     if (!restoreAmbience) paintTapScore(null);
     sceneDark = restoreAmbience && sceneDarkFromTrail(story.scenes[state.sceneId]?.blocks, state.trail);
     paintSceneDark();
@@ -826,6 +902,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         const blocks = story.scenes[state.sceneId]?.blocks;
         if (pairedWithPrevious(blocks, result.index + 1) && DRAWERS[next.type] && evaluate(next.if, state.vars)) {
           countBeat(result.block, next);
+          pile = null;
           const held = await drawPair(result, next, layerSound);
           if (held || destroyed) break;
           if (!needsReadingBeat(result.block) && !needsReadingBeat(next)) {
@@ -838,7 +915,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
 
-        const unit = resumedPair?.index === result.index ? resumedPair.unit : undefined;
+        const unit = resumedPair?.index === result.index ? resumedPair.unit : unitFor(result.block);
         resumedPair = null;
         if (isPausing(result.block)) {
           const blockIndex = result.index;
@@ -878,7 +955,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         }
 
         countBeat(result.block);
-        await draw(result.block, makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index),
+        await draw(styleSpeech(result.block, story.meta.speech), makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index),
           readerLocation: onBlockShown && needsReadingBeat(result.block) && { sceneId: state.sceneId, index: result.index },
         }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
@@ -1066,8 +1143,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       const draw = block && drawerFor(block);
       if (!draw || (episodes.length && block.type === 'ending')) continue;
       const shared = lastEntry?.index === entry.index - 1 && pairedWithPrevious(scene.blocks, entry.index);
-      if (!shared) lastUnit = cutLog.newUnit();
-      draw(block, makeContext({ instant: true, chosen: entry.option, opened: entry.opened, phoneArrived: entry.phoneArrived, phonePrelude: popupPrelude(scene.blocks, entry.index), revealed: entry.revealed, storyVnScene: entry.storyVnScene, onEnding: () => false }, block, lastUnit));
+      if (!shared) lastUnit = unitFor(block, true);
+      draw(styleSpeech(block, story.meta.speech), makeContext({ instant: true, chosen: entry.option, opened: entry.opened, phoneArrived: entry.phoneArrived, phonePrelude: popupPrelude(scene.blocks, entry.index), revealed: entry.revealed, storyVnScene: entry.storyVnScene, onEnding: () => false }, block, lastUnit));
       lastEntry = entry;
       if (block.type === 'music' && !block.youtubeUrl) setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
     }

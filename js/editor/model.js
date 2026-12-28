@@ -9,9 +9,9 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=wir1';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=stg1';
 
-import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=wir1';
+import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=stg1';
 import { blankPaper } from '../engine/paperboard.js?v=ppr1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';
@@ -30,6 +30,7 @@ export const BLOCK_LABELS = {
   letter: { icon: '📜', label: '편지·일기' },
   effect: { icon: '✨', label: '화면 연출' },
   mood: { icon: '🌙', label: '분위기' },
+  stage: { icon: '🖼', label: '배경·글상자 (한 화면)' },
   pause: { icon: '⏸', label: '멈춤 (잠깐 쉬기)' },
   note: { icon: '✉', label: '접힌 쪽지' },
   crumple: { icon: '◌', label: '구겨진 종이' },
@@ -247,6 +248,7 @@ export function newBlock(type, story) {
     case 'letter': return { type, style: 'letter', title: '', text: '', sign: '' };
     case 'effect': return { type, effect: 'shake' };
     case 'mood': return { type, mood: 'night' };
+    case 'stage': return { type };
     case 'input': return { type, prompt: '', answers: [''], correct: {} };
     case 'notify': return { type, app: '메시지', from: firstChar, text: '' };
     case 'break': return { type, style: 'line' };
