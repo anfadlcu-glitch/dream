@@ -36,3 +36,10 @@ export function speakerAtCursor(text, cursor, known, selected) {
     .match(/^\s*(?:\[[^\]]*\]\s*)*@([^:：]+)[:：]/)?.[1]?.trim();
   return speaker && speaker !== '나' && known.includes(speaker) ? speaker : selected;
 }
+
+// Only speakers in this chat, in their first appearance order. Ignore
+// dividers, read indicators, the reader, and characters in other rooms.
+export function messengerAvatarNames(block, characters) {
+  return [...new Set((block?.messages ?? []).filter(message => message.from && message.from !== 'me')
+    .map(message => characters?.[message.from]?.name).filter(name => name && name !== '나'))];
+}

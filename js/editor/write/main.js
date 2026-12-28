@@ -67,7 +67,7 @@ import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLoca
 import { lineRange, reviewDraft } from './draft-review.js?v=wir1';
 import { openDraftReview, openSceneDirection } from './draft-panels.js?v=wir1';
 import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
-import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor } from './avatar-settings.js?v=writeravatar1';
+import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor, messengerAvatarNames } from './avatar-settings.js?v=chatavatar1';
 import { openImageLibrary } from './image-library.js?v=writeravatar1';
 import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=wir1';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
@@ -1119,6 +1119,29 @@ function openBoardDetail(unit) {
       openLibrary(category, { editBlock: next });
     };
     return [el('div', { class: 'wb-detail-form' },
+      unit.type === 'messenger' && !unit.blocked ? el('div', { class: 'wb-detail-actions' },
+        button('캐릭터 프사 설정', () => {
+          const next = apply(true);
+          if (!next) return;
+          const returnToChat = () => {
+            if (state.id !== draftId) return;
+            const chat = refs.boardUnits?.find(u => u.start === next.start && u.type === 'messenger');
+            if (chat) openBoardDetail(chat);
+          };
+          const candidates = messengerAvatarNames(next.block, state.parsed.story.characters);
+          const options = { onBack: returnToChat, roomHidden: next.block.look?.avatar === false };
+          if (!candidates.length) {
+            returnToChat();
+            return toast('상대 말풍선을 먼저 추가해 주세요.');
+          }
+          if (candidates.length === 1) return openWriterAvatar(candidates[0], options);
+          openSheet('프사 설정할 캐릭터', close => [
+            el('p', { class: 'hint', text: '이 대화방에 등장한 상대를 골라 주세요.' }),
+            ...candidates.map(name => button(name, () => { close(); openWriterAvatar(name, options); })),
+            button('카톡 편집으로 돌아가기', () => { close(); returnToChat(); }),
+          ]);
+        }),
+        el('small', { class: 'hint', text: '카톡 수정 내용을 먼저 적용하고 사진을 설정해요.' })) : null,
       ...fields,
       /\[(?:소리|화면|전환|암전)[^\]]*\]/.test(unit.raw) ? el('p', { class: 'hint',
         text: `적용된 연출: ${unit.raw.match(/\[(?:소리|화면|전환|암전)[^\]]*\]/g).join(' · ')}` }) : null,
@@ -1461,7 +1484,7 @@ function selectionRange() {
   return { textarea: t, original: t.value, start: t.selectionStart, end: t.selectionEnd };
 }
 
-function openWriterAvatar(name) {
+function openWriterAvatar(name, { onBack = null, roomHidden = false } = {}) {
   if (!name || name === '나') return toast('프사를 넣을 상대 캐릭터를 먼저 골라 주세요.');
   const doc = state.doc;
   const preview = el('div', { class: 'row-tools' });
@@ -1472,6 +1495,7 @@ function openWriterAvatar(name) {
   const holder = el('div', {},
     preview,
     el('p', { class: 'hint', text: '이 작품의 단톡·개인톡에 같은 사진을 써요. 방별로 사진을 숨길 수 있어요.' }),
+    roomHidden ? el('p', { class: 'hint', text: '지금 대화방은 프로필 숨김 상태예요. 사진을 넣어도 이 방에서는 보이지 않아요.' }) : null,
     el('label', { class: 'w-photo-file-label' }, el('strong', { text: '사진 고르기' }), upload),
     removeHost, status);
   const show = () => {
@@ -1508,7 +1532,10 @@ function openWriterAvatar(name) {
     }
   });
   show();
-  openSheet(`${name} · 프사 설정`, () => [holder]);
+  openSheet(`${name} · 프사 설정`, close => [
+    holder,
+    onBack ? el('button', { type: 'button', class: 'btn ghost', text: '카톡 편집으로 돌아가기', onclick: () => { close(); onBack(); } }) : null,
+  ].filter(Boolean));
 }
 
 /** 글이 바뀔 때마다: 인물 칩, 조건 목록, 글자 수, 문제 목록 */
