@@ -60,6 +60,13 @@ export function createCutLog(log) {
         archive();
       }
     },
+    /** 이미 놓은 마지막 글을 새 컷으로 떼어 냄 */
+    split(node) {
+      visibleUnit = ++sequence;
+      units.set(node, visibleUnit);
+      if (enabled) archive();
+      return visibleUnit;
+    },
     setMode(next) {
       const value = Boolean(next);
       if (value === enabled) return;

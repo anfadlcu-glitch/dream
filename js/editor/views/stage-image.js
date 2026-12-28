@@ -1,7 +1,7 @@
 // 한 화면 모드 배경 고르기: 사진 올리기 · 올려 둔 사진 · 기본 그림 (작품 정보와 「배경·글상자」 블록이 같이 써요)
 import { el } from '../../reader/dom.js';
 import { selectBox } from '../ui.js';
-import { STAGE_PLACES } from '../../engine/stage.js?v=1';
+import { STAGE_PLACES, boxLook, cleanStage } from '../../engine/stage.js?v=1';
 import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 
 /**
@@ -63,4 +63,36 @@ export function backdropPicker(ctx, target, { empty }) {
   });
   paint();
   return el('div', { class: 'stage-picker' }, select, el('div', { class: 'inline' }, thumb, upload, file), status);
+}
+
+/** 이름 · 지금 값 · 슬라이더 */
+export function slider(label, [min, max], value, show, onInput, attrs = {}) {
+  const out = el('output', { text: show(value) });
+  const input = el('input', { type: 'range', min: String(min), max: String(max), step: '1', 'aria-label': label, ...attrs });
+  input.value = String(value);
+  input.addEventListener('input', () => { out.textContent = show(Number(input.value)); onInput(Number(input.value)); });
+  return el('label', { class: 'stage-slider' }, el('span', { text: label }), out, input);
+}
+export const spotName = (y) => (y === 0 ? '맨 위' : y === 50 ? '가운데' : y === 100 ? '맨 아래' : `${y}%`);
+
+/** 작은 미리보기. paint()로 지금 설정을 다시 그려요 */
+export function stageSample(ctx, stage) {
+  const line = el('p', { text: '창밖에서 누군가 고개를 숙였다. 나도 얼떨결에 까딱 인사를 했다.' });
+  const log = el('div', { class: 'log' }, line);
+  const box = el('div', { class: 'stage-sample', role: 'img', 'aria-label': '글상자 미리보기' }, log);
+  let back = null;
+  function paint() {
+    const now = cleanStage(stage);
+    const { ink, halo, vars } = boxLook(now);
+    for (const [name, value] of Object.entries({ ...vars, '--stage-y': String(now.y), '--stage-rest': String(100 - now.y) })) box.style.setProperty(name, value);
+    Object.assign(log.dataset, { kind: 'text', ink, align: now.align });
+    log.toggleAttribute('data-halo', halo);
+    log.toggleAttribute('data-fixed', now.lines > 0);
+    back?.remove();
+    const asset = now.image && (('assets' in ctx ? ctx.assets : ctx.story.assets) ?? {})[now.image];
+    back = asset ? el('img', { src: asset.data, alt: '' }) : now.place ? el('div', { class: `place-bg in-preview place-${now.place}` }) : null;
+    if (back) box.prepend(back);
+  }
+  paint();
+  return { node: box, paint };
 }

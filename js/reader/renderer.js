@@ -35,7 +35,7 @@ import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
-import { STAGE_STACKS, canStack, isStageText, stageKind, stageView } from '../engine/stage.js?v=1';
+import { STAGE_STACKS, canStack, boxLook, isStageText, stageKind, stageView } from '../engine/stage.js?v=1';
 import { styleSpeech } from '../engine/speech.js?v=1';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
@@ -189,6 +189,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     pile = stacks ? { unit, chars: length } : null;
     return unit;
   }
+  /** 높이를 정한 글상자가 꽉 차면, 방금 온 문장부터 새 상자로 */
+  function splitPile(node) {
+    const unit = cutLog.split(node);
+    textCut = unit;
+    if (pile) pile = { unit, chars: node.textContent.length };
+  }
   /** 블록 하나가 들어갈 자리. 이어지는 지문은 같은 상자에 쌓아요 */
   function unitFor(block, whole = false) {
     if (!stageOn()) return cutLog.newUnit();
@@ -210,8 +216,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     root.classList.toggle('stage', on);
     root.classList.toggle('stage-preview', on && Boolean(scroller));
     const view = stageView(story.meta.stage, state.stage, state.place);
-    if (on) root.dataset.stageAt = view.at;
-    else delete root.dataset.stageAt;
+    if (on) {
+      const { ink, halo, vars } = boxLook(story.meta.stage);
+      for (const [name, value] of Object.entries({ ...vars, '--stage-y': String(view.y), '--stage-rest': String(100 - view.y) })) root.style.setProperty(name, value);
+      Object.assign(log.dataset, { ink, align: story.meta.stage.align });
+      log.toggleAttribute('data-halo', halo);
+      log.toggleAttribute('data-fixed', story.meta.stage.lines > 0);
+    }
     const photo = on && view.image ? story.assets?.[view.image] : null;
     const key = photo ? view.image : on && view.place ? view.place : '';
     if (key === stageKey) return;
@@ -566,7 +577,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const append = (node, group = unit) => {
       const freshCut = stageOn() && !cutLog.isShown(group);
       cutLog.append(node, group);
-      if (stageOn() && node.parentElement === log && (freshCut || !log.dataset.kind)) log.dataset.kind = stageKind(block);
+      if (stageOn() && node.parentElement === log && (freshCut || !log.dataset.kind)) page.dataset.kind = log.dataset.kind = stageKind(block);
+      if (!freshCut && log.hasAttribute('data-fixed') && isStageText(block) && log.scrollHeight > log.clientHeight + 1) splitPile(node);
       if (!reportedBlock && !extra.instant && !destroyed && extra.readerLocation) {
         reportedBlock = true;
         onBlockShown?.(extra.readerLocation);

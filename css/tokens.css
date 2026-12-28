@@ -25,6 +25,21 @@
   --color-text-on-primary: #FFFFFF;
   --color-text-on-dark: #FFFFFF;
 
+  /* ── 한 화면 모드 글상자: 상자 색을 직접 고르면 쓰는 글씨 ── */
+  --stage-ink-light: #F8F6F2;
+  --stage-ink-light-muted: rgb(255 255 255 / 0.72);
+  --stage-gold-light: #ECC065;
+  --stage-accent-light: #C4BDFF;
+  --stage-danger-light: #FF9A9A;
+  --stage-blue-light: #A9C8FF;
+  --stage-ink-dark: #18181B;
+  --stage-ink-dark-muted: rgb(0 0 0 / 0.66);
+  --stage-gold-dark: #7A4C00;
+  --stage-accent-dark: #4334B8;
+  --stage-danger-dark: #A31621;
+  --stage-blue-dark: #1C4E9C;
+  --stage-hue-track: linear-gradient(90deg, hsl(0 70% 50%), hsl(60 70% 50%), hsl(120 70% 50%), hsl(180 70% 50%), hsl(240 70% 50%), hsl(300 70% 50%), hsl(360 70% 50%));
+
   /* ── 색: 주요 동작 ── */
   --color-primary: #18181B;          /* 꼭 눌러야 하는 버튼 하나만 꽉 채움 (검은 바탕 흰 글자) */
   --color-secondary-bg: transparent;

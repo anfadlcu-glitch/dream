@@ -6,9 +6,9 @@ import { THEMES } from '../../engine/story.js?v=stg1';
 import { GENRE_INFO } from '../model.js?v=stg1';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
-import { STAGE_SPOTS, STAGE_STACKS } from '../../engine/stage.js?v=1';
+import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=1';
 import { SPEECH_STYLES } from '../../engine/speech.js?v=1';
-import { backdropPicker } from './stage-image.js?v=1';
+import { backdropPicker, slider, spotName, stageSample } from './stage-image.js?v=1';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },
@@ -90,15 +90,38 @@ export function infoView(ctx) {
   ambientOptions.hidden = !meta.ambient;
 
   // 한 화면 모드: 스크롤 없이 배경 위에서 눌러 넘기기. 껐다 켜도 고른 값이 남아요
-  const stage = { at: 'bottom', stack: 'short', ...(meta.stage ?? {}) };
-  const stageCtx = Object.create(ctx, { changed: { value: () => { if (meta.stage) meta.stage = { ...stage }; ctx.changed(); } } });
+  const stage = cleanStage(meta.stage ?? {});
+  const stageCtx = Object.create(ctx, { changed: { value: () => { if (meta.stage) meta.stage = { ...stage }; sample?.paint(); ctx.changed(); } } });
+  const sample = stageSample(ctx, stage);
+  const set = (key) => (v) => { stage[key] = v; stageCtx.changed(); };
+  const names = (table) => Object.entries(table).map(([value, label]) => ({ value, label: label.label ?? label }));
+  const color = stage.color ?? { h: 230, s: 25, l: 12 };
+  const tint = (key) => (v) => { color[key] = v; stage.color = { ...color }; stageCtx.changed(); };
+  const percent = (v) => `${v}%`;
+  const colorSliders = el('div', { hidden: !stage.color },
+    slider('색조', [0, 360], color.h, (v) => `${v}°`, tint('h'), { class: 'stage-hue' }),
+    slider('색 진하기', [0, 100], color.s, percent, tint('s')),
+    slider('밝기', [0, 100], color.l, percent, tint('l')));
   const stageOptions = el('div', { class: 'ambient-options' },
     field('처음 배경', backdropPicker(stageCtx, stage, { empty: [{ value: '', label: '배경 없음 (테마 색)' }] }),
       '세로로 긴 사진이 잘 맞아요. 중간에 바꾸려면 본문에 [배경: 사진] 블록을 넣어요.'),
-    field('글상자 자리', selectBox(Object.entries(STAGE_SPOTS).map(([value, label]) => ({ value, label })), stage.at, (v) => { stage.at = v; stageCtx.changed(); }, { 'aria-label': '글상자 자리' }),
-      '중간에 바꾸려면 본문에 [글상자: 위], [글상자: 가운데]처럼 써요.'),
-    field('지문 쌓기', selectBox(Object.entries(STAGE_STACKS).map(([value, { label }]) => ({ value, label })), stage.stack, (v) => { stage.stack = v; stageCtx.changed(); }, { 'aria-label': '지문 쌓기' }),
-      '이어지는 독백을 한 상자에 몇 문장씩 모아 보여 줘요. 대사는 늘 따로 나와요.'));
+    el('div', { class: 'stage-tune' }, sample.node, el('div', {},
+    slider('글상자 자리', STAGE_RANGES.y, stage.y, spotName, set('y')),
+    slider('글상자 높이', STAGE_RANGES.lines, stage.lines, (v) => (v ? `${v}줄로 고정` : '글 길이에 맞춰 변함'), set('lines')),
+    slider('불투명도', STAGE_RANGES.opacity, stage.opacity, (v) => (v ? percent(v) : '상자 없이 글씨만'), set('opacity')),
+    slider('모서리 둥글기', STAGE_RANGES.radius, stage.radius, (v) => String(v), set('radius')),
+    checkbox(Boolean(stage.color), (on) => {
+      if (on) stage.color = { ...color };
+      else delete stage.color;
+      colorSliders.hidden = !on;
+      stageCtx.changed();
+    }, '글상자 색 직접 고르기 (끄면 테마 색)'),
+    colorSliders)),
+    field('글씨', selectBox(names(STAGE_INKS), stage.ink, set('ink'), { 'aria-label': '글씨 밝기' })),
+    field('글 정렬', selectBox(names(STAGE_ALIGNS), stage.align, set('align'), { 'aria-label': '글 정렬' })),
+    field('지문 쌓기', selectBox(names(STAGE_STACKS), stage.stack, set('stack'), { 'aria-label': '지문 쌓기' }),
+      '이어지는 독백을 한 상자에 모아 보여 줘요. 대사는 늘 따로 나와요. 고정한 높이보다 긴 문단이 있으면 그때만 상자가 커져요.'),
+    el('p', { class: 'hint', text: '중간에 자리를 옮기려면 본문에 [글상자: 위], [글상자: 가운데], [글상자: 30%]처럼 써요.' }));
   stageOptions.hidden = !meta.stage;
 
   updatePreview();

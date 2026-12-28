@@ -16,20 +16,21 @@ test('한 화면 설정이 없는 작품은 그대로 스크롤', () => {
   assert.equal(make([], { speech: 'constructor' }).meta.speech, undefined);
 });
 test('이상한 값은 기본값으로 다듬는다', () => {
-  assert.deepEqual(cleanStage({ at: '__proto__', stack: 3, image: 'https://x', place: 'gym' }), { at: 'bottom', stack: 'short', place: 'gym' });
-  const [block] = make([{ type: 'stage', at: 'left', image: 'javascript:1', place: 'nope' }]).scenes.a.blocks;
-  assert.deepEqual({ at: block.at, image: block.image, place: block.place }, { at: undefined, image: undefined, place: undefined });
+  assert.deepEqual(cleanStage({ y: '9', stack: 3, lines: 999, opacity: -5, radius: NaN, color: { h: 1, s: 'red;' }, ink: '__proto__', image: 'https://x', place: 'gym' }),
+    { y: 100, lines: 14, opacity: 0, radius: 16, align: 'left', ink: 'auto', stack: 'short', place: 'gym' });
+  const [block] = make([{ type: 'stage', y: 'left', image: 'javascript:1', place: 'nope' }]).scenes.a.blocks;
+  assert.deepEqual({ y: block.y, image: block.image, place: block.place }, { y: undefined, image: undefined, place: undefined });
 });
 test('배경과 자리는 장면이 바뀌어도 세이브에 남는다', () => {
-  const story = make([{ type: 'stage', image: 'img-one' }, { type: 'stage', at: 'top' }], { stage: { place: 'night' } });
+  const story = make([{ type: 'stage', image: 'img-one' }, { type: 'stage', y: 0 }], { stage: { place: 'night' } });
   let game = newGame(story);
   for (let i = 0; i < 3; i++) game = step(story, game).game;
   assert.equal(game.sceneId, 'b');
-  assert.deepEqual(game.stage, { image: 'img-one', at: 'top' });
-  assert.deepEqual(stageView(story.meta.stage, game.stage), { at: 'top', image: 'img-one' });
+  assert.deepEqual(game.stage, { image: 'img-one', y: 0 });
+  assert.deepEqual(stageView(story.meta.stage, game.stage), { y: 0, image: 'img-one' });
 });
 test('사진은 연한 장소 그림보다 먼저고, 기본으로 되돌릴 수 있다', () => {
-  const blocks = [{ type: 'mood', mood: 'gym' }, { type: 'stage', image: 'img-one', at: 'top' }, { type: 'mood', mood: 'rain' }, { type: 'mood', mood: 'paper' }];
+  const blocks = [{ type: 'mood', mood: 'gym' }, { type: 'stage', image: 'img-one', y: 0 }, { type: 'mood', mood: 'rain' }, { type: 'mood', mood: 'paper' }];
   const run = (base) => {
     const story = make(blocks, { stage: base });
     let game = newGame(story);
@@ -37,7 +38,7 @@ test('사진은 연한 장소 그림보다 먼저고, 기본으로 되돌릴 수
   };
   assert.deepEqual(run({ place: 'night' }), ['gym', 'img-one', 'img-one', 'night']);
   assert.deepEqual(run({ image: 'img-base' }), ['img-base', 'img-one', 'img-one', 'img-base']);
-  assert.equal(nextStage({ image: 'img-a', at: 'top' }, { reset: true, at: 'base' }), undefined);
+  assert.equal(nextStage({ image: 'img-a', y: 0 }, { reset: true, home: true }), undefined);
 });
 test('배경으로 쓴 사진은 발행할 때 빠지지 않는다', () => {
   assert.deepEqual([...usedImageIds(make([{ type: 'stage', image: 'img-mid' }], { stage: { image: 'img-first' } }))].sort(), ['img-first', 'img-mid']);
@@ -58,11 +59,11 @@ test('대사 꾸미기는 직접 꾸민 값을 덮지 않고 원고도 바꾸지
   assert.equal(isSpoken('그가 "야" 했다'), false);
 });
 test('원고 문법', () => {
-  const { story, issues } = parseStory('# 하나\n[배경: 사진] img-abc\n[글상자: 가운데]\n[배경: 체육관]\n안녕');
+  const { story, issues } = parseStory('# 하나\n[배경: 사진] img-abc\n[글상자: 가운데]\n[글상자: 30%]\n[배경: 체육관]\n안녕');
   assert.equal(issues.filter((i) => i.level === 'error').length, 0);
   const blocks = Object.values(story.scenes)[0].blocks;
-  assert.deepEqual(blocks.slice(0, 3).map(({ type, image, at, mood }) => ({ type, image, at, mood })), [
-    { type: 'stage', image: 'img-abc', at: undefined, mood: undefined }, { type: 'stage', image: undefined, at: 'middle', mood: undefined }, { type: 'mood', image: undefined, at: undefined, mood: 'gym' }]);
+  assert.deepEqual(blocks.slice(0, 4).map(({ type, image, y, mood }) => [type, image ?? y ?? mood]), [
+    ['stage', 'img-abc'], ['stage', 50], ['stage', 30], ['mood', 'gym']]);
 });
 test('배경이 비치면 글씨가 안 읽히는 블록에는 뒤판을 깐다', async () => {
   const { stageKind } = await import('../js/engine/stage.js');
@@ -70,4 +71,15 @@ test('배경이 비치면 글씨가 안 읽히는 블록에는 뒤판을 깐다'
   assert.equal(stageKind({ type: 'messenger' }), 'card');
   assert.equal(stageKind({ type: 'flashlight' }), 'panel');
   assert.equal(stageKind({ type: '앞으로 생길 블록' }), 'panel');
+});
+test('상자 색 밝기에 맞춰 글씨를 고르고, 비치는 상자에는 그림자를 두른다', async () => {
+  const { boxLook } = await import('../js/engine/stage.js');
+  const look = (v) => boxLook(cleanStage(v));
+  assert.equal(look({}).ink, 'theme');
+  assert.equal(look({ color: { h: 230, s: 30, l: 10 } }).ink, 'light');
+  assert.equal(look({ color: { h: 60, s: 90, l: 55 } }).ink, 'dark');
+  assert.equal(look({ color: { h: 240, s: 100, l: 50 } }).ink, 'light');
+  assert.equal(look({ color: { h: 0, s: 0, l: 100 }, ink: 'light' }).ink, 'light');
+  assert.equal(look({ opacity: 30 }).halo, true);
+  assert.equal(look({}).halo, false);
 });

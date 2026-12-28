@@ -1,17 +1,25 @@
 // @ts-check
 /**
  * 한 화면 모드 (meta.stage): 스크롤 대신 폰 화면 하나에서 눌러 넘기며 읽어요.
- *   meta.stage = { at: 'bottom', image?: 'img-…', place?: 'night', stack: 'short' }
- *   at     글상자 자리 (top·middle·bottom)
- *   image  처음 배경 사진 (story.assets의 이름) / place 기본 배경 그림 (장소 배경과 같은 이름)
- *   stack  이어지는 지문을 한 상자에 얼마나 쌓을지
- * 본문 중간에는 { type: 'stage', image? | place? | reset?, at? } 블록으로 배경·자리를 바꿔요.
+ *   y        글상자 세로 자리 (0 맨 위 · 50 가운데 · 100 맨 아래)
+ *   lines    글상자 높이(줄). 0이면 글 길이에 맞춰 늘었다 줄어요
+ *   opacity  글상자 불투명도(%) / radius 모서리(px) / align 글 정렬 / ink 글씨 밝기
+ *   color    { h, s, l } 글상자 색. 없으면 테마 색
+ *   stack    이어지는 지문을 한 상자에 얼마나 쌓을지
+ *   image    처음 배경 사진 (story.assets의 이름) / place 기본 배경 그림 (장소 배경과 같은 이름)
+ * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
 import { IMAGE_ID } from './image-assets.js?v=stg1';
 import { isSpoken } from './speech.js?v=1';
 
-export const STAGE_SPOTS = Object.freeze({ top: '위', middle: '가운데', bottom: '아래' });
+/** 자리 낱말 → 세로 자리 */
+export const STAGE_SPOTS = Object.freeze({ 위: 0, 가운데: 50, 중간: 50, 아래: 100 });
+export const STAGE_ALIGNS = Object.freeze({ left: '왼쪽', center: '가운데' });
+export const STAGE_INKS = Object.freeze({ auto: '상자 색에 맞춰', light: '밝은 글씨', dark: '어두운 글씨' });
+/** 슬라이더 범위: [최소, 최대, 기본] */
+export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 8], opacity: [0, 100, 94], radius: [0, 30, 16] });
+const inside = (value, [min, max, base]) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : base);
 /** 한 상자에 쌓는 글자 수 */
 export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', chars: 0 }, short: { label: '조금씩 쌓기', chars: 170 }, long: { label: '많이 쌓기', chars: 300 } });
 export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도' });
@@ -25,24 +33,63 @@ function cleanBackdrop(value) {
   return has(STAGE_PLACES, value.place) ? { place: value.place } : {};
 }
 
+function cleanColor(value) {
+  if (!isObject(value) || ![value.h, value.s, value.l].every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+  return { h: inside(value.h, [0, 360, 0]), s: inside(value.s, [0, 100, 0]), l: inside(value.l, [0, 100, 0]) };
+}
+
 export function cleanStage(value) {
   if (!isObject(value)) return null;
-  return { at: has(STAGE_SPOTS, value.at) ? value.at : 'bottom', stack: has(STAGE_STACKS, value.stack) ? value.stack : 'short', ...cleanBackdrop(value) };
+  const color = cleanColor(value.color);
+  return {
+    ...Object.fromEntries(Object.entries(STAGE_RANGES).map(([key, range]) => [key, inside(value[key], range)])),
+    align: has(STAGE_ALIGNS, value.align) ? value.align : 'left',
+    ink: has(STAGE_INKS, value.ink) ? value.ink : 'auto',
+    stack: has(STAGE_STACKS, value.stack) ? value.stack : 'short',
+    ...(color ? { color } : {}),
+    ...cleanBackdrop(value),
+  };
+}
+
+/** 글상자 모양을 CSS 변수로. ink: 직접 고른 색이면 밝기에 맞는 글씨, 테마 색이면 테마 글씨 */
+export function boxLook(stage) {
+  const { color, ink, opacity, radius, lines } = stage;
+  const l = color ? color.l / 100 : 0;
+  const a = color ? (color.s / 100) * Math.min(l, 1 - l) : 0;
+  const channel = (n) => {
+    const k = (n + (color?.h ?? 0) / 30) % 12;
+    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+  return {
+    ink: ink !== 'auto' ? ink : !color ? 'theme' : luminance > 0.18 ? 'dark' : 'light',
+    halo: opacity < 70, // 상자가 비치면 글씨 둘레에 그림자를 둘러 배경에 묻히지 않게
+    vars: {
+      '--stage-box': color ? `hsl(${color.h} ${color.s}% ${color.l}%)` : 'var(--color-surface)',
+      '--stage-opacity': `${opacity}%`,
+      '--stage-radius': `${radius}px`,
+      '--stage-lines': String(lines),
+    },
+  };
 }
 
 export function cleanStageCue(block) {
-  const at = block.at === 'base' || has(STAGE_SPOTS, block.at) ? { at: block.at } : {};
   const backdrop = cleanBackdrop(block);
-  return { ...at, ...backdrop, ...(block.reset === true && !Object.keys(backdrop).length ? { reset: true } : {}) };
+  return {
+    ...(block.home === true ? { home: true } : typeof block.y === 'number' && Number.isFinite(block.y) ? { y: inside(block.y, STAGE_RANGES.y) } : {}),
+    ...backdrop,
+    ...(block.reset === true && !Object.keys(backdrop).length ? { reset: true } : {}),
+  };
 }
 
 /** 블록을 지난 뒤의 배경·자리 (바뀐 게 없으면 undefined) */
 export function nextStage(current, block) {
   const cue = cleanStageCue(block);
   const old = isObject(current) ? current : {};
-  const backdrop = cue.image || cue.place || cue.reset ? cleanBackdrop(cue) : cleanBackdrop(old);
-  const at = cue.at === 'base' ? undefined : cue.at ?? (has(STAGE_SPOTS, old.at) ? old.at : undefined);
-  const next = { ...backdrop, ...(at ? { at } : {}) };
+  const next = cue.image || cue.place || cue.reset ? cleanBackdrop(cue) : cleanBackdrop(old);
+  const y = cue.home ? undefined : cue.y ?? old.y;
+  if (typeof y === 'number' && Number.isFinite(y)) next.y = inside(y, STAGE_RANGES.y);
   return Object.keys(next).length ? next : undefined;
 }
 
@@ -52,7 +99,7 @@ export function stageView(meta, current, place) {
   const now = isObject(current) ? current : {};
   const own = cleanBackdrop(now);
   const backdrop = Object.keys(own).length ? own : !base.image && has(STAGE_PLACES, place) ? { place } : cleanBackdrop(base);
-  return { at: has(STAGE_SPOTS, now.at) ? now.at : base.at, ...backdrop };
+  return { y: inside(now.y, [0, 100, base.y]), ...backdrop };
 }
 
 const CARD_LAYOUTS = ['notepad', 'official'];

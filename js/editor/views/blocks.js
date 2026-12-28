@@ -19,8 +19,8 @@ import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engi
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js?v=fxs2';
 import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
 import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
-import { STAGE_SPOTS } from '../../engine/stage.js?v=1';
-import { backdropPicker } from './stage-image.js?v=1';
+import { STAGE_RANGES } from '../../engine/stage.js?v=1';
+import { backdropPicker, slider, spotName } from './stage-image.js?v=1';
 import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 import { openStylePicker } from '../write/text-styles.js?v=typingtone1';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
@@ -1500,10 +1500,20 @@ function effectOptions(genre) {
 }
 
 function stageBlock(ctx, block, body) {
+  const spot = slider('세로 자리', STAGE_RANGES.y, block.y ?? 50, spotName, (v) => { block.y = v; ctx.changed(); });
+  spot.hidden = typeof block.y !== 'number';
+  const where = selectBox([{ value: '', label: '그대로 두기' }, { value: 'y', label: '직접 정하기' }, { value: 'home', label: '작품 기본 자리로' }],
+    block.home ? 'home' : typeof block.y === 'number' ? 'y' : '', (v) => {
+      delete block.home;
+      delete block.y;
+      if (v === 'home') block.home = true;
+      if (v === 'y') block.y = Number(spot.querySelector('input').value);
+      spot.hidden = v !== 'y';
+      ctx.changed();
+    }, { 'aria-label': '글상자 자리' });
   body.append(
     field('배경', backdropPicker(ctx, block, { empty: [{ value: '', label: '그대로 두기' }, { value: 'reset', label: '작품 기본 배경으로' }] })),
-    field('글상자 자리', selectBox([{ value: '', label: '그대로 두기' }, ...Object.entries(STAGE_SPOTS).map(([value, label]) => ({ value, label })), { value: 'base', label: '작품 기본 자리로' }],
-      block.at ?? '', (v) => { if (v) block.at = v; else delete block.at; ctx.changed(); }, { 'aria-label': '글상자 자리' })),
+    field('글상자 자리', where), spot,
     el('p', { class: 'hint', text: '여기부터 바뀌고, 장면이 바뀌어도 다음에 바꿀 때까지 이어져요. 작품 정보에서 「한 화면」을 고른 작품에서만 보여요.' }),
   );
 }

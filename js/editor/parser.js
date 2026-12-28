@@ -1,4 +1,5 @@
 import { normalizeMessengerExtensions } from '../engine/messenger-extensions.js?v=kakao-room2';
+import { STAGE_SPOTS } from '../engine/stage.js?v=1';
 import { defaultStoryVn, readStoryVnLine, normalizeStoryVn } from '../engine/story-vn.js?v=2';
 import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
 // @ts-check
@@ -1479,10 +1480,11 @@ export function parseStory(source, options = {}) {
       push({ type: 'stage', image: id }, cond);
       return;
     }
-    const spot = t.match(/^\[글상자\s*[:：]\s*(위|가운데|중간|아래|기본)\s*\]$/);
+    const spot = t.match(/^\[글상자\s*[:：]\s*(위|가운데|중간|아래|기본|\d{1,3}\s*%?)\s*\]$/);
     if (spot) {
       narr = chat = null;
-      push({ type: 'stage', at: /** @type {const} */ ({ 위: 'top', 가운데: 'middle', 중간: 'middle', 아래: 'bottom', 기본: 'base' })[spot[1]] }, cond);
+      const y = Object.hasOwn(STAGE_SPOTS, spot[1]) ? STAGE_SPOTS[/** @type {keyof typeof STAGE_SPOTS} */ (spot[1])] : Math.min(100, parseInt(spot[1], 10));
+      push(spot[1] === '기본' ? { type: 'stage', home: true } : { type: 'stage', y }, cond);
       return;
     }
 

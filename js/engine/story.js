@@ -873,7 +873,7 @@ export function prepareStory(raw) {
       if (block.type === 'effect' && !EFFECTS.includes(block.effect)) warnings.push(`${where}: 연출 "${block.effect}"는 없어서 건너뛰어요.`);
       if (block.type === 'stage') {
         const cue = cleanStageCue(block);
-        for (const key of ['at', 'image', 'place', 'reset']) delete block[key];
+        for (const key of ['y', 'home', 'image', 'place', 'reset']) delete block[key];
         Object.assign(block, cue);
       }
       if (block.type === 'mood' && !MOODS.includes(block.mood)) warnings.push(`${where}: 분위기 "${block.mood}"는 없어서 건너뛰어요.`);
