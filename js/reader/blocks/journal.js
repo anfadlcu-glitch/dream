@@ -1,10 +1,10 @@
 // [일지]: 탭하면 연필이 움직이며 손글씨로 써지는 노트.
 // 같은 이름의 노트를 전에 썼다면, 먼저 그 장(어제 장)이 보이고 탭하면 넘어간 뒤 오늘 장을 써요.
-// ~~지운 말~~ 은 쓰고 나서 줄이 그어지고, 눈물: 2 는 쓰는 도중 눈물이 떨어져 글씨가 번져요.
+// ~~지운 말~~ 과 __밑줄 칠 말__ 은 쓰고 나서 줄이 그어지고, 눈물: 2 는 쓰는 도중 눈물이 떨어져 글씨가 번져요.
 import { el } from '../dom.js';
 import { ensureReaderFont } from '../font-options.js';
 import { paper3dOk, paintDom, ruleLines, clipOf, turnLeaf, mirrored } from '../gl/paper3d.js?v=fxs2';
-import { JOURNAL_HANDS, journalSegments, journalTearSpots, journalPlainText } from '../../engine/journal.js?v=album1';
+import { JOURNAL_HANDS, journalSegments, journalTearSpots, journalPlainText } from '../../engine/journal.js?v=ul1';
 
 /** 낙서 글씨마다 필요한 글꼴 (사이트에 있는 OFL 글꼴만) */
 const HAND_FONTS = { loose: 'scribble', round: 'roundplay' };
@@ -61,7 +61,8 @@ function inkWriter(ink, text, tears) {
   const caret = el('span', { class: 'journal-caret', 'aria-hidden': 'true' });
   const nodes = segments.map((seg) => {
     const node = document.createTextNode('');
-    return seg.strike ? { node, wrap: el('span', { class: 'journal-strike' }, node) } : { node, wrap: node };
+    const line = seg.strike ? 'journal-strike' : seg.under ? 'journal-strike journal-under' : '';
+    return line ? { node, wrap: el('span', { class: line }, node) } : { node, wrap: node };
   });
   const surface = el('span', { class: 'journal-tears', 'aria-hidden': 'true' });
   ink.append(caret, surface);
@@ -121,7 +122,7 @@ function inkWriter(ink, text, tears) {
     nodes[s].node.data += char;
     at++;
     const segEnd = at >= chars.length || chars[at].s !== s;
-    const struck = segEnd && segments[s].strike;
+    const struck = segEnd && (segments[s].strike || Boolean(segments[s].under));
     if (struck) {
       const wrap = /** @type {HTMLElement} */ (nodes[s].wrap);
       wrap.classList.add(animate ? 'is-striking' : 'is-struck');

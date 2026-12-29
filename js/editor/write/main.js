@@ -1,9 +1,9 @@
-import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=stg16';
-import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg16';
-import { charactersView } from '../views/characters.js?v=stg16';
-import { endingsView } from '../views/endings.js?v=stg16';
-import { variablesView } from '../views/variables.js?v=stg16';
-import { checkView } from '../views/check.js?v=stg16';
+import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=stg17';
+import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg17';
+import { charactersView } from '../views/characters.js?v=stg17';
+import { endingsView } from '../views/endings.js?v=stg17';
+import { variablesView } from '../views/variables.js?v=stg17';
+import { checkView } from '../views/check.js?v=stg17';
 import { writeStoryVnSource } from '../../engine/story-vn.js?v=2';
 import { mountStoryVnEditor } from './story-vn-editor.js?v=2';
 import { storyVnImageOptions } from './story-vn-images.js?v=1';
@@ -32,75 +32,75 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=stg16';
+import { prepareStory } from '../../engine/story.js?v=stg17';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=stg16';
+import { newGame } from '../../engine/player.js?v=stg17';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=stg16';
+import { createReader } from '../../reader/renderer.js?v=stg17';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { applyPaint } from '../../reader/block-paint.js?v=ppr1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=stg16';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=stg17';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=stg16';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=stg17';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=stg16';
-import { saveWork, listWorks, loadWork } from '../works.js?v=stg16';
-import { studioEditKey } from '../studio.js?v=stg16';
-import { infoView } from '../views/info.js?v=stg16';
+import { randomWorkId } from '../model.js?v=stg17';
+import { saveWork, listWorks, loadWork } from '../works.js?v=stg17';
+import { studioEditKey } from '../studio.js?v=stg17';
+import { infoView } from '../views/info.js?v=stg17';
 import { addBackdrop, backdropsView, pickBackdrop } from '../views/backdrops.js?v=4';
 import { openBackdropSheet } from '../views/stage-image.js?v=8';
 import { backdropSource, hasBackdrop } from '../backdrops.js?v=4';
-import { usedImageIds } from '../../engine/image-assets.js?v=stg16';
+import { usedImageIds } from '../../engine/image-assets.js?v=stg17';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=stg16';
+import { publishView } from '../views/publish.js?v=stg17';
 import * as publicationApi from '../../platform/api.js?v=st1';
-import { publicationLink, openOwnedPublicationDraft, isArchivedPublicationDraft } from '../publication-management.js?v=stg16';
+import { publicationLink, openOwnedPublicationDraft, isArchivedPublicationDraft } from '../publication-management.js?v=stg17';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=stg16';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=stg16';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=stg17';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=stg17';
 import { fxOptionsTail } from '../../engine/effect-options.js?v=fxs2';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js?v=fxs2';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { writerPreviewDestination } from './preview-return.js?v=stg16';
-import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=stg16';
-import { lineRange, reviewDraft } from './draft-review.js?v=stg16';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=stg16';
+import { writerPreviewDestination } from './preview-return.js?v=stg17';
+import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=stg17';
+import { lineRange, reviewDraft } from './draft-review.js?v=stg17';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=stg17';
 import { encodeWriterImage, imageIsUsed, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor, messengerAvatarNames } from './avatar-settings.js?v=chatavatar1';
 import { nextStage } from '../../engine/stage.js?v=8';
-import { openImageLibrary } from './image-library.js?v=stg16';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=stg16';
+import { openImageLibrary } from './image-library.js?v=stg17';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=stg17';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=stg16';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=stg17';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=stg16';
-import { drawBoard } from './block-board-view.js?v=stg16';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=stg16';
-import { commerceVisualFields } from './commerce-visual.js?v=stg16';
-import { alertVisualFields } from './alert-visual.js?v=stg16';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=stg17';
+import { drawBoard } from './block-board-view.js?v=stg17';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=stg17';
+import { commerceVisualFields } from './commerce-visual.js?v=stg17';
+import { alertVisualFields } from './alert-visual.js?v=stg17';
 import { depositVisualFields } from './deposit-visual.js?v=alv1';
 import { liveVisualFields } from './live-visual.js?v=ppr1';
-import { boardVisualFields } from './board-visual.js?v=stg16';
-import { kakaoVisualFields } from './kakao-visual.js?v=stg16';
+import { boardVisualFields } from './board-visual.js?v=stg17';
+import { kakaoVisualFields } from './kakao-visual.js?v=stg17';
 import { guildVisualFields } from './guild-visual.js?v=ppr1';
 import { dmVisualFields } from './dm-visual.js?v=ppr1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=ppr1';
 import { passportVisualFields } from './passport-visual.js?v=pve1';
 import { xVisualFields } from './x-visual.js?v=ppr1';
-import { questVisualFields } from './quest-visual.js?v=stg16';
+import { questVisualFields } from './quest-visual.js?v=stg17';
 import { fxVisualFields } from './fx-visual.js?v=pnt1';
-import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=stg16';
+import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=stg17';
 import { callVisualFields } from './call-visual.js?v=ppr1';
 import { choiceVisualFields } from './choice-visual.js?v=chv4';
 import { inkVisualFields } from './ink-visual.js?v=ink1';
-import { wireVisualFields } from './wire-visual.js?v=stg16';
+import { wireVisualFields } from './wire-visual.js?v=stg17';
 import { deviceVisualFields } from './device-visual.js?v=ppr1';
 import { systemVisualFields } from './system-visual.js?v=ppr1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
@@ -2132,7 +2132,7 @@ const SYNTAX = [
   ['[공잡기: 2200 | ⚽] 안내', '2200밀리초 동안 다가오는 공을 탭해요. | 뒤 이모지로 공 모양을 바꿔요 (선택). 아래에 성공:, 실패:, 성공이동:, 실패이동:을 붙일 수 있어요.'],
   ['[MVP수첩: 기록지 제목]', '아래에 기록:, 질문:, 후보: 이름을 들여 써요. 후보마다 -> #장면이나 다음 줄에 후보 기억:을 붙일 수 있어요.'],
   ['[매니저 노트: 연습 일지] 첫 장 | 둘째 장', '노트 장을 | 로 나눠 쓰면 독자가 직접 넘겨요. 최대 8장.'],
-  ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요. 내용 아래 「낙서: 흘림 | 글」을 쓰면 넘기기 전 지난 장에 다른 글씨체 낙서가 보여요 (흘림·동글·꾹꾹·빨간펜). 「눈물: 2」는 쓰는 도중 눈물이 떨어져 글씨가 번지고, ~~지운 말~~은 쓰고 나서 줄이 그어져요.'],
+  ['[일지: 연습 노트 | 4월 12일]\n오늘 쓸 내용 (빈 줄 전까지)', '독자가 탭하면 연필 소리와 함께 손글씨로 써져요. 같은 이름의 일지를 다음에 또 쓰면, 지난 장을 넘긴 뒤 새 장을 써요. 세 번째 칸에 「위」를 쓰면 위로 넘겨요. 내용 아래 「낙서: 흘림 | 글」을 쓰면 넘기기 전 지난 장에 다른 글씨체 낙서가 보여요 (흘림·동글·꾹꾹·빨간펜). 「눈물: 2」는 쓰는 도중 눈물이 떨어져 글씨가 번지고, ~~지운 말~~은 쓰고 나서 줄이 그어지고, __밑줄 칠 말__은 밑줄이 그어져요.'],
   ['[점수판: 우리 팀 | 상대 팀] 24:24 -> 25', '우리 팀 숫자를 탭하면 1점씩 올라가고, 목표 점수에서 자동 진행해요.'],
   ['[점수판: 우리 팀 | 상대 팀] 23:23 | 24:23', '팀 이름과 점수를 순서대로 적으면 점수판을 직접 넘겨요. 최대 8장.'],
   ['[점수판: 우리 팀 | 상대 팀 | 색: 주황, 남색] 23:23 | 24:23', '팀마다 숫자 색을 정해요. 빨강·주황·파랑·남색 같은 이름이나 #색 코드, 원래 색은 "기본". 자동과 같이 써도 돼요.'],

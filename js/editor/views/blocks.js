@@ -1,6 +1,6 @@
 import { mountStoryVnEditor } from '../write/story-vn-editor.js?v=2';
 import { inkPad } from '../write/ink-pad.js?v=ink1';
-import { wirePad } from '../write/wire-pad.js?v=stg16';
+import { wirePad } from '../write/wire-pad.js?v=stg17';
 import { storyVnImageOptions } from '../write/story-vn-images.js?v=1';
 import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=font1';
 import { mountDiscordVoiceEditor } from './discord-voice.js?v=ppr1';
@@ -13,7 +13,7 @@ import { ticketColorControls } from '../write/ticket-editor.js?v=fxs2';
  *   ▸ 고급: 보이는 조건
  */
 import { openBoxPicker } from '../write/box-picker.js?v=1';
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS, DOC_TITLE_MAX } from '../../engine/story.js?v=stg16';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS, DOC_TITLE_MAX } from '../../engine/story.js?v=stg17';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js?v=fxs2';
@@ -32,17 +32,17 @@ import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit 
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon, formatWon } from '../../engine/deposit.js?v=1';
 import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=2';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da3';
-import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=album1';
+import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=ul1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { SPORT_LIMITS } from '../../engine/sports.js?v=stg16';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg16';
+import { SPORT_LIMITS } from '../../engine/sports.js?v=stg17';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg17';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=gun1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js?v=fxs2';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg16';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg17';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -705,7 +705,7 @@ function journalBlock(ctx, block, body) {
     field('날짜 (선택)', textInput(block.date, (v) => { block.date = v; ctx.changed(); }, { maxlength: JOURNAL_LIMITS.date, placeholder: '4월 12일' })),
     field('지난 장 넘기는 방향', selectBox([{ value: 'left', label: '왼쪽으로' }, { value: 'up', label: '위로' }],
       block.flip, (v) => { block.flip = v; ctx.changed(); })),
-    field('오늘 쓸 내용', textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { maxlength: JOURNAL_LIMITS.text, rows: 5 })),
+    field('오늘 쓸 내용', textArea(block.text, (v) => { block.text = v; ctx.changed(); }, { maxlength: JOURNAL_LIMITS.text, rows: 5 }), '__글자__처럼 쓰면 밑줄, ~~글자~~처럼 쓰면 지운 줄이 그어져요.'),
     field('눈물 뚝뚝', selectBox([{ value: '', label: '없음' },
       ...Array.from({ length: JOURNAL_LIMITS.tears }, (_, i) => ({ value: String(i + 1), label: `${i + 1}방울` }))],
     String(block.tears || ''), (v) => {

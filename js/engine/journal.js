@@ -28,18 +28,18 @@ export function rememberJournal(journals, block) {
 }
 
 /**
- * 일지 글을 보통 글과 ~~지운 글~~ 조각으로 나눠요. 닫히지 않은 ~~는 그냥 글자로 둬요.
+ * 일지 글을 보통 글, ~~지운 글~~, __밑줄 그은 글__ 조각으로 나눠요. 닫히지 않은 표시는 그냥 글자로 둬요.
  * @param {string} text
- * @returns {{ text: string, strike: boolean }[]}
+ * @returns {{ text: string, strike: boolean, under?: boolean }[]}
  */
 export function journalSegments(text) {
   const out = [];
   const src = String(text ?? '');
-  const re = /~~([^~\n]+?)~~/g;
+  const re = /~~([^~\n]+?)~~|__([^_\n]+?)__/g;
   let last = 0;
   for (let m = re.exec(src); m; m = re.exec(src)) {
     if (m.index > last) out.push({ text: src.slice(last, m.index), strike: false });
-    out.push({ text: m[1], strike: true });
+    out.push(m[1] ? { text: m[1], strike: true } : { text: m[2], strike: false, under: true });
     last = m.index + m[0].length;
   }
   if (last < src.length) out.push({ text: src.slice(last), strike: false });

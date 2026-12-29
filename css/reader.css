@@ -4307,6 +4307,7 @@ body.reduce-motion .reader .fmt-delivery-aside { transition: none; }
   content: ''; position: absolute; left: -.1em; right: -.1em; top: 55%; height: 2px; border-radius: 2px;
   background: var(--journal-strike); transform: scaleX(0) rotate(-1.5deg); transform-origin: left center;
 }
+.journal-under::after { top: 92%; }
 .journal-strike.is-striking::after { animation: journal-strike .55s ease-in .15s forwards; }
 .journal-strike.is-struck::after { transform: scaleX(1) rotate(-1.5deg); }
 @keyframes journal-strike { to { transform: scaleX(1) rotate(-1.5deg); } }

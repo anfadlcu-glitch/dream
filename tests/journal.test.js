@@ -128,6 +128,7 @@ test('눈물: 줄과 ~~지운 말~~, [젖은 시야]를 읽고 정해진 범위�
   const { story } = prepareStory(p.story);
   assert.equal(story.scenes[Object.keys(story.scenes)[0]].blocks[0].tears, 2);
   assert.deepEqual(journalSegments('a ~~b~~ c'), [{ text: 'a ', strike: false }, { text: 'b', strike: true }, { text: ' c', strike: false }]);
+  assert.deepEqual(journalSegments('__포도__ 맛 __'), [{ text: '포도', strike: false, under: true }, { text: ' 맛 __', strike: false }]);
   assert.equal(journalPlainText('~~무서워~~ 괜찮아'), '무서워(지움) 괜찮아');
   assert.deepEqual(journalTearSpots('하나\n둘\n셋\n넷', 2), [5, 7]);
   assert.deepEqual(journalTearSpots('짧다', 0), []);
