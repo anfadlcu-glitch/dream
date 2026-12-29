@@ -7,7 +7,7 @@ import { pageHere } from './validate.js?v=aw1';
 import { el } from '../reader/dom.js';
 import { createStorage } from '../engine/storage.js';
 import { plainEpisodes, resumeProseEpisode, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
-import { prepareStory } from '../engine/story.js?v=stg14';
+import { prepareStory } from '../engine/story.js?v=stg15';
 import { seenEndings, listSlots, loadAuto, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
 import { episodeList, endingProgress, storyChars } from '../engine/summary.js?v=dv3';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
@@ -194,7 +194,7 @@ function ownerEditAction(work, me, linked) {
     button.textContent = '원고 불러오는 중…';
     error.hidden = true;
     try {
-      const { openOwnedPublicationDraft } = await import('../editor/publication-management.js?v=stg14');
+      const { openOwnedPublicationDraft } = await import('../editor/publication-management.js?v=stg15');
       location.href = await openOwnedPublicationDraft(api, storage, work.id, me.user.id);
     } catch (e) {
       error.textContent = e.message || '원고를 불러오지 못했어요. 다시 시도해 주세요.';

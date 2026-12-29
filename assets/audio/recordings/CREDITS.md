@@ -58,5 +58,6 @@ DREAM은 이 파일을 자체 사이트에서 제공합니다. 재생할 때 외
 | `court-timeout-tight.mp3` | [SpliceSound, #218318](https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav) | Tightened leading silence on the short timeout whistle. |
 | `key-jingle-tight.mp3` | [quantumriver, #552161](https://freesound.org/people/quantumriver/sounds/552161/) | Tightened leading silence without changing the source or the tail. |
 | `earshot-pencil.mp3` | [BigSoundBank, Pencil #2](https://bigsoundbank.com/pencil-2-s3233.html) | Earshot `pencil/write`, seed 0; the reader varies the paced excerpts. |
+| `gunshot.mp3` | [Joseph Sardin (BigSoundBank), #0397](https://bigsoundbank.com/shot-of-winchester-magnum-xtr-s0397.html) | Earshot `gunshot/rifle`; lead-in trimmed, decay shortened and faded. |
 
 The four Earshot renderings use the named CC0 recordings as models, not the raw files. Generator revision, design IDs and seeds are in SOURCES.json. The other adjusted files retain their original CC0 provenance.

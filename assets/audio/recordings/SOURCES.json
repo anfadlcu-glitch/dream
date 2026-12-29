@@ -695,5 +695,18 @@
     "edits": "Dry thunderclap and rumble. Trimmed to 7.2 seconds, with gentle compression, gain reduction and edge fades for headphones.",
     "sha256": "4e297674bdffa879458beedbf79100a99fdb9fe815011b359bdd9d3b0e93b6d1",
     "file": "thunder.mp3"
+  },
+  "gunshot.mp3": {
+    "file": "gunshot.mp3",
+    "sourceUrl": "https://bigsoundbank.com/shot-of-winchester-magnum-xtr-s0397.html",
+    "creator": "Joseph Sardin (BigSoundBank)",
+    "sourceId": "0397",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "generator": "https://github.com/Leonxlnx/earshot",
+    "design": "gunshot/rifle",
+    "durationSec": 1.75,
+    "edits": "Earshot render of the CC0 rifle-shot recording. Lead-in trimmed, decay shortened, soft-limited, faded. 44.1 kHz mono MP3 at 96 kbps.",
+    "sha256": "9212253a443d433c19eca372ffa980babf52c99898b8e637dd5418bd4df39233"
   }
 }

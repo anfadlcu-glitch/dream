@@ -1,6 +1,6 @@
-import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
-import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=dep1';
-export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
+import { resolveSoundEffect } from '../engine/sound-names.js?v=gun1';
+import { hasRecording, prefetchRecording, loadRecording, recordingGain, playSample, sampledLoop } from './recorded-sfx.js?v=gun1';
+export { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../engine/sound-names.js?v=gun1';
 
 /**
  * 효과음: 로컬 녹음 파일을 우선 재생하고, 파일 없는 기존 연출과 캐릭터 음성은 합성해요.
@@ -480,6 +480,10 @@ function synthesize(a, bus, id, t, spacing) {
     noise(a, bus, time, 0.065, 0.22 * strength, 520, { tailHz: 330, attack: 0.003 });
   };
   switch (id) {
+    case 'gunshot':
+      noise(a, bus, t, .09, .42, 2400, { type: 'lowpass', tailHz: 700, attack: .001 });
+      noise(a, bus, t + .02, .9, .22, 420, { type: 'lowpass', tailHz: 110, attack: .004 });
+      break;
     case 'thunder':
       noise(a, bus, t, .36, .32, 1050, { type: 'lowpass', tailHz: 350, attack: .012 });
       noise(a, bus, t + .045, 2.35, .36, 240, { type: 'lowpass', tailHz: 86, attack: .09 });
@@ -741,7 +745,7 @@ const REPEAT_GAP = new Map(Object.entries({
   'tape-peel':.66, 'envelope-tear':.74, 'pencil-scratch':.74, 'paper-unfurl':.56,
   'crowd-cheer':1.8, 'court-whistle':.55, 'court-timeout':.33, 'court-match-end':1.0,
   'volleyball-bounce':.75, 'court-shoe-squeak':.64, 'receive-snap':.30, 'highfive-clap':.31,
-  sniffle:.95, 'tear-drop':.5, 'passbook-print':1.6,
+  gunshot:1.35, sniffle:.95, 'tear-drop':.5, 'passbook-print':1.6,
 }));
 export function effectCycle(id, spacing = .45) {
   return id === 'knock' ? 2 * spacing + .39 : REPEAT_GAP.get(id) ?? 2.45;

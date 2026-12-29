@@ -12,6 +12,7 @@ export const RECORDINGS = Object.freeze({
   "electrical-fade": "electrical-fade.mp3",
   "envelope-tear": "envelope-tear.mp3",
   "glass-scratch": "glass-scratch.mp3",
+  "gunshot": "gunshot.mp3",
   "hall-impact": "hall-impact.mp3",
   "heartbeat": { file: "earshot-heartbeat.mp3", gain: 1.12 },
   "heavy-step": "heavy-step.mp3",

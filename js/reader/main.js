@@ -11,15 +11,15 @@
  *   ?story=sample&demo=1  홈 체험: 이미 공개된 샘플, 이름 입력 없이 읽기
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory, evidenceList } from '../engine/story.js?v=stg14';
-import { newGame } from '../engine/player.js?v=stg14';
-import { restoreReplayCheckpoint } from '../engine/replay.js?v=stg14';
+import { prepareStory, evidenceList } from '../engine/story.js?v=stg15';
+import { newGame } from '../engine/player.js?v=stg15';
+import { restoreReplayCheckpoint } from '../engine/replay.js?v=stg15';
 import { notebookEntries } from './notebook.js';
 import { resolveNames, fillText } from '../engine/names.js';
-import { ITEM_LABELS } from './blocks/item.js?v=stg14';
-import { openBoard } from './board.js?v=stg14';
+import { ITEM_LABELS } from './blocks/item.js?v=stg15';
+import { openBoard } from './board.js?v=stg15';
 import { saveToSlot, loadSlot, listSlots, recordEnding, seenEndings , autoSave, loadAuto, clearAuto, canLoadSavedPosition, UNAVAILABLE_READING_POSITION } from '../engine/saves.js?v=series1';
-import { createReader } from './renderer.js?v=stg14';
+import { createReader } from './renderer.js?v=stg15';
 import { finishedCommentLink, anonymousCommentsAllowed } from '../platform/anonymous-comments.js?v=anoncomment1';
 import { el } from './dom.js';
 import * as screens from './screens.js?v=opening1';
@@ -36,13 +36,13 @@ import { endingExtras, safeLinks } from '../platform/ending-extras.js?v=aw1';
 import { pickShareableRules, rulesShareControl } from '../platform/rules-share.js';
 import { SITE_NAME } from '../platform/config.js';
 import { applyMode, normalizeReadingMode } from './mode.js?v=reading1';
-import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=vnring1';
+import { prefetchSceneSounds, unlockAudio, startRain } from './sfx.js?v=gun1';
 import { recordRecent } from '../platform/recent.js';
 import { isPublishedSequel, publishedEpisodeEntry, loadSeries } from '../platform/published-series.js?v=epresume1';
 import { markEpisodeRead, readEpisodeIds, episodeLabel } from '../engine/episode-reads.js?v=ep1';
 import { episodeSection } from '../platform/episode-list.js?v=epresume1';
 import { episodeList } from '../engine/summary.js?v=dv3';
-import { isNextWorkLink } from './blocks/link.js?v=stg14';
+import { isNextWorkLink } from './blocks/link.js?v=stg15';
 import { installmentMode } from '../engine/series.js?v=proseserial1';
 
 const app = document.getElementById('app');

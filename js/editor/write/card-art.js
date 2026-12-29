@@ -101,7 +101,7 @@ const ART = {
   'sound:thud': ['a', '📦'], 'sound:slam': ['a', '💥'], 'sound:knock': ['a', '✊'], 'sound:heartbeat': ['a', '💓'],
   'sound:latch': ['a', '🔐'], 'sound:click': ['a', '🖱'], 'sound:static': ['a', '📺'], 'sound:vibration': ['a', '📳'],
   'sound:shutter': ['a', '📷'], 'sound:glass-scratch': ['a', '🪟'], 'sound:muffled-voice': ['a', '🚪'], 'sound:clear-voice': ['a', '🗣'],
-  'sound:receding-step': ['a', '👣'], 'sound:hall-impact': ['a', '🏢'], 'sound:tape-peel': ['a', '🩹'], 'sound:envelope-tear': ['a', '✉'],
+  'sound:gunshot': ['a', '💥'], 'sound:receding-step': ['a', '👣'], 'sound:hall-impact': ['a', '🏢'], 'sound:tape-peel': ['a', '🩹'], 'sound:envelope-tear': ['a', '✉'],
   'sound:pencil-scratch': ['a', '✏'], 'sound:water-drop': ['a', '💧'], 'sound:key-jingle': ['a', '🔑'], 'sound:electrical-fade': ['a', '💡'],
   'sound:night-insects': ['a', '🦗'], 'sound:court-whistle': ['a', '📣'], 'sound:crowd-cheer': ['a', '🙌'], 'sound:court-timeout': ['a', '⏱'],
   'sound:court-match-end': ['a', '🏁'], 'sound:volleyball-bounce': ['a', '🏐'], 'sound:court-shoe-squeak': ['a', '👟'], 'sound:sniffle': ['a', '🤧'],
