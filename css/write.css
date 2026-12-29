@@ -893,3 +893,6 @@ body.write-page #app { max-width: none; padding: 0; }
 .alv-page:not(.is-playing) :is(.notice-banner, .notice-pill) { animation: none; cursor: default; box-sizing: border-box; }
 .alv-page :is(.b-notify, .notice-card) { margin: 0; }
 .alv-page .n-time .chv-ed { min-width: 2.6em; text-align: center; }
+
+/* 블록 창에서 앞뒤 블록으로 */
+.w-saved-steps { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }

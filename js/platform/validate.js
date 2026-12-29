@@ -7,7 +7,7 @@ import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } f
 import { storyChars, storyHook } from '../engine/summary.js?v=storyvn1';
 import { plainEpisodes } from '../engine/plain-prose.js?v=proseserial1';
 import { withInstallmentMode } from '../engine/series.js?v=proseserial1';
-import { normalizeStoryImages } from '../engine/image-assets.js?v=stg15';
+import { normalizeStoryImages } from '../engine/image-assets.js?v=stg16';
 import { normalizeReadingMode } from '../reader/mode.js?v=reading1';
 
 /** @returns 문제 설명 또는 null(괜찮음) */

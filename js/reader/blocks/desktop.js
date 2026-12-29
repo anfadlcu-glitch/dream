@@ -18,7 +18,7 @@
 import { isFigure } from './document-sheet.js?v=font1';
 import { el } from '../dom.js';
 import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=2';
-import { phoneMemoryApps } from '../../engine/player.js?v=stg15';
+import { phoneMemoryApps } from '../../engine/player.js?v=stg16';
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 

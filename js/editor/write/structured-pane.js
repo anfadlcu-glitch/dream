@@ -1,12 +1,12 @@
-import { createReader } from '../../reader/renderer.js?v=stg15';
-import { newGame } from '../../engine/player.js?v=stg15';
+import { createReader } from '../../reader/renderer.js?v=stg16';
+import { newGame } from '../../engine/player.js?v=stg16';
 import { resolveNames } from '../../engine/names.js';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { blockCard } from '../views/blocks.js?v=stg15';
-import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg15';
-import { blockSummary } from '../studio.js?v=stg15';
+import { blockCard } from '../views/blocks.js?v=stg16';
+import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg16';
+import { blockSummary } from '../studio.js?v=stg16';
 import { hasBackdrop } from '../backdrops.js?v=4';
 import { backdropThumb } from '../views/stage-image.js?v=8';
 
@@ -65,9 +65,18 @@ export function savedBlockSheet(ctx, sceneId, index, preview) {
       refresh() { draw(); },
       selectBlock(next) { selected = next; draw(); },
     };
-    const draw = () => form.replaceChildren(scene.blocks[selected]
-      ? blockCard(panelCtx, scene, selected, { studio:true, fallbackEditor:(b, changed)=>savedBlockFields(b, changed) })
-      : el('p',{class:'hint',text:'이 장면에 남은 블록이 없어요.'}));
+    const step = (delta) => { selected += delta; draw(); form.scrollIntoView?.({ block: 'nearest' }); };
+    const before = el('button',{class:'btn small ghost',type:'button',text:'‹ 앞 블록',onclick:()=>step(-1)});
+    const after = el('button',{class:'btn small ghost',type:'button',text:'다음 블록 ›',onclick:()=>step(1)});
+    const place = el('span',{class:'hint','aria-live':'polite'});
+    const draw = () => {
+      form.replaceChildren(scene.blocks[selected]
+        ? blockCard(panelCtx, scene, selected, { studio:true, fallbackEditor:(b, changed)=>savedBlockFields(b, changed) })
+        : el('p',{class:'hint',text:'이 장면에 남은 블록이 없어요.'}));
+      before.disabled = selected <= 0;
+      after.disabled = selected >= scene.blocks.length - 1;
+      place.textContent = scene.blocks.length ? `${BLOCK_LABELS[scene.blocks[selected].type]?.label ?? "연출"} · ${selected + 1} / ${scene.blocks.length}` : '';
+    };
     const finish = () => { close(); if (dirty) ctx.apply(draft); };
     const screen = el('div',{class:'w-preview w-saved-preview',hidden:true});
     let reader, observer;
@@ -100,7 +109,7 @@ export function savedBlockSheet(ctx, sceneId, index, preview) {
           finish(); if (scene.blocks[selected]) preview(selected,event);
         }}),
         el('button',{class:'btn small ghost',type:'button',text:'이 블록만 빠르게 보기',onclick:show})),
-      screen,form,
+      screen,el('nav',{class:'w-saved-steps','aria-label':'블록 옮겨 다니기'},before,place,after),form,
       el('button',{class:'btn primary',type:'button',text:'수정 내용 적용',onclick:finish}),
     ];
   });
