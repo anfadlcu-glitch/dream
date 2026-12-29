@@ -131,3 +131,19 @@ test('기본 배경 사진: 이름으로 부르고 파일이 다 있음', async 
   assert.equal(photoNamed('constructor'), undefined);
   assert.equal(cleanStage({ dim: 200, blur: -1 }).dim, 90);
 });
+
+test('문단 앞 배경 바꾸기: 넣고 고치고 빼도 다른 블록은 그대로', async () => {
+  const { setCueBefore } = await import('../js/editor/views/stage-image.js');
+  const a = { type: 'narration', text: 'a' };
+  const b = { type: 'narration', text: 'b' };
+  const blocks = [a, b];
+  setCueBefore(blocks, b, 'place:photo-hall');
+  setCueBefore(blocks, b, 'image:img-one');
+  assert.deepEqual(blocks, [a, { type: 'stage', image: 'img-one' }, b]);
+  setCueBefore(blocks, b, '');
+  assert.deepEqual(blocks, [a, b]);
+  const moved = [{ type: 'stage', y: 0 }, a];
+  setCueBefore(moved, a, 'reset');
+  setCueBefore(moved, a, '');
+  assert.deepEqual(moved, [{ type: 'stage', y: 0 }, a]);
+});

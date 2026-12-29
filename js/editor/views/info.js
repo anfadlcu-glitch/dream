@@ -2,14 +2,14 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=stg6';
-import { GENRE_INFO } from '../model.js?v=stg6';
+import { THEMES } from '../../engine/story.js?v=stg7';
+import { GENRE_INFO } from '../model.js?v=stg7';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
 import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=5';
 import { SPEECH_STYLES } from '../../engine/speech.js?v=2';
 import { speakerList, thoughtList } from './speaker-tags.js?v=2';
-import { backdropPicker, slider, spotName, stageSample } from './stage-image.js?v=4';
+import { backdropList, backdropPicker, slider, spotName, stageSample } from './stage-image.js?v=5';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },
@@ -106,6 +106,7 @@ export function infoView(ctx) {
   const stageOptions = el('div', { class: 'ambient-options' },
     field('처음 배경', backdropPicker(stageCtx, stage, { empty: [{ value: '', label: '배경 없음 (테마 색)' }] }),
       '세로로 긴 사진이 잘 맞아요. 중간에 바꾸려면 본문에 [배경: 사진] 숲길 처럼 기본 사진 이름이나 넣은 사진 ID를 써요.'),
+    ctx.structured === false ? null : backdropList(ctx),
     el('div', { class: 'stage-tune' }, sample.node, el('div', {},
     slider('배경 어둡게', STAGE_RANGES.dim, stage.dim, (v) => (v ? percent(v) : '그대로'), set('dim')),
     slider('배경 흐리게', STAGE_RANGES.blur, stage.blur, (v) => (v ? String(v) : '또렷하게'), set('blur')),

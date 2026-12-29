@@ -1,8 +1,8 @@
-import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg6';
+import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg7';
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
-import { visualBlockTitle } from './visual-blocks.js?v=stg6';
+import { visualBlockTitle } from './visual-blocks.js?v=stg7';
 
 function tool(label, icon, run, disabled) {
   return el('button', {

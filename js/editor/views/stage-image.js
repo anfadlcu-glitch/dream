@@ -97,3 +97,44 @@ export function stageSample(ctx, stage) {
   paint();
   return { node: box, paint };
 }
+
+/** block 바로 앞의 배경 바꾸기를 넣고 · 고치고 · 뺌. value: 'image:…' | 'place:…' | 'reset' | '' */
+export function setCueBefore(blocks, block, value) {
+  const at = blocks.indexOf(block);
+  if (at < 0) return;
+  let cue = blocks[at - 1]?.type === 'stage' ? blocks[at - 1] : null;
+  if (!cue && !value) return;
+  if (!cue) blocks.splice(at, 0, cue = { type: 'stage' });
+  for (const key of ['image', 'place', 'reset']) delete cue[key];
+  const colon = value.indexOf(':');
+  if (value === 'reset') cue.reset = true;
+  else if (colon > 0) cue[value.slice(0, colon)] = value.slice(colon + 1);
+  else if (Object.keys(cue).length === 1) blocks.splice(blocks.indexOf(cue), 1);
+}
+
+/** 문단을 순서대로 늘어놓고 「여기부터 이 배경」을 고르는 목록 */
+export function backdropList(ctx) {
+  const list = el('div', { class: 'speaker-list' });
+  const box = el('details', { class: 'fold' }, el('summary', { text: '장면마다 배경 바꾸기' }), list);
+  box.addEventListener('toggle', () => {
+    if (!box.open || list.childElementCount) return;
+    const shelf = ('assets' in ctx ? ctx.assets : ctx.story.assets) ?? {};
+    const options = [{ value: '', label: '그대로 이어짐' }, { value: 'reset', label: '처음 배경으로' },
+      ...Object.entries(shelf).map(([id, asset]) => ({ value: `image:${id}`, label: `사진 · ${asset.alt || id}` })),
+      ...Object.entries(STAGE_PHOTOS).map(([id, label]) => ({ value: `place:${id}`, label })),
+      ...Object.entries(STAGE_PLACES).filter(([id]) => !(id in STAGE_PHOTOS)).map(([id, label]) => ({ value: `place:${id}`, label: `그림 · ${label}` }))];
+    list.append(el('p', { class: 'hint', text: '고른 문단부터 배경이 바뀌고, 다음에 바꿀 때까지 이어져요.' }));
+    for (const scene of Object.values(ctx.story.scenes ?? {})) {
+      const lines = scene.blocks.filter((b) => b.type === 'narration' && b.text && !b.withPrevious);
+      if (!lines.length) continue;
+      list.append(el('strong', { text: scene.title || '장면' }), ...lines.map((b) => {
+        const cue = scene.blocks[scene.blocks.indexOf(b) - 1];
+        const now = cue?.type !== 'stage' ? '' : cue.image ? `image:${cue.image}` : cue.place ? `place:${cue.place}` : cue.reset ? 'reset' : '';
+        const short = b.text.length > 60 ? `${b.text.slice(0, 60)}…` : b.text;
+        return el('div', { class: 'speaker-row' }, el('p', { text: short }),
+          selectBox(options, now, (v) => { setCueBefore(scene.blocks, b, v); ctx.changed(); }, { 'aria-label': `배경: ${short.slice(0, 24)}` }));
+      }));
+    }
+  });
+  return box;
+}
