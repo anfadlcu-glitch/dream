@@ -8,11 +8,11 @@
  *   writeCommerceSource(m)     편집용 모델 → 원고
  *   commerceVisualFields(raw)  화면 { node, value() }
  */
-import { SCREEN_LIMITS } from '../../engine/story.js?v=stg8';
+import { SCREEN_LIMITS } from '../../engine/story.js?v=stg9';
 import { el } from '../../reader/dom.js';
 import { editable } from './choice-visual.js?v=ppr1';
-import { drawDelivery, drawMarket } from '../../reader/blocks/screens.js?v=stg8';
-import { parseStory } from '../parser.js?v=stg8';
+import { drawDelivery, drawMarket } from '../../reader/blocks/screens.js?v=stg9';
+import { parseStory } from '../parser.js?v=stg9';
 
 const HEAD = /^([\t ]*(?:\[(?:소리|화면)\s*[:：][^\]]*\][\t ]*)*)\[(중고거래|배달)(?:\s*:\s*([^\]]*))?\][\t ]*$/;
 const CHAT = /^@\s*([^:：]{1,20})[:：]\s?(.*)$/;

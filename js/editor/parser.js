@@ -2,7 +2,7 @@ import { normalizeMessengerExtensions } from '../engine/messenger-extensions.js?
 import { STAGE_PHOTOS, STAGE_SPOTS, photoNamed } from '../engine/stage.js?v=6';
 import { cleanSpeaker } from '../engine/speech.js?v=2';
 import { defaultStoryVn, readStoryVnLine, normalizeStoryVn } from '../engine/story-vn.js?v=2';
-import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
+import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=fig1';
 // @ts-check
 import { normalizeDiscordVoice, VOICE_LIMITS } from '../engine/discord-voice.js?v=cv2';
 import { phoneArrivalSetting, PHONE_ARRIVAL_LIMITS } from "../engine/phone-arrivals.js";
@@ -128,8 +128,8 @@ import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg8';
-import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg8';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg9';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg9';
 import { INK_LIMITS, INK_SURFACES, readStrokes } from '../engine/ink.js?v=ink1';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -150,7 +150,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg8';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg9';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -165,11 +165,11 @@ import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options
 import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
-import { IMAGE_ID } from '../engine/image-assets.js?v=stg8';
+import { IMAGE_ID } from '../engine/image-assets.js?v=stg9';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=stg8';
+import { hashAnswer } from '../engine/player.js?v=stg9';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';

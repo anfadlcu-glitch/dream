@@ -1,6 +1,9 @@
 import { resolveDocumentDates } from '../document-dates.js';
 import { el } from '../dom.js';
-import { normalizeDocumentSheet } from '../../engine/document-sheet.js?v=reservation1';
+import { normalizeDocumentSheet } from '../../engine/document-sheet.js?v=fig1';
+
+/** 숫자만 든 칸 (1,200 · 14.00 · (3) · 40.3%): 중간에 줄이 바뀌지 않게, 끝을 맞춰 보여 줘요 */
+export const isFigure = value => /^\(?[+\-−]?\d{1,3}(?:,?\d{3})*(?:\.\d+)?\)?%?$/.test(String(value).trim());
 
 export function documentSheetNode(block, resolve = value => value) {
   const sheet = normalizeDocumentSheet({ ...block });
@@ -18,11 +21,11 @@ export function documentSheetNode(block, resolve = value => value) {
         rest.length ? el('span', { class: 'doc-menu-section-mark', text: show(accent) }) : null,
         show(rest.length ? rest.join(' / ') : row[0])));
     }
-    return el('tr', {}, row.map(cell => el('td', { text: show(cell) })));
+    return el('tr', {}, row.map(cell => el('td', { class: sheet.headers.length > 2 && (sheet.layout ?? 'paper') === 'paper' && isFigure(cell) ? 'num' : null, text: show(cell) })));
   }));
   const table = sheet.visible && el('div', { class: 'doc-sheet-scroll', tabindex: '0', role: 'region',
     'aria-label': '서류 표, 필요하면 가로로 스크롤', vars: { '--doc-width': sheet.headers.length > 4 ? (275 + (sheet.headers.length - 4) * 80) + 'px' : '0px' },
-  }, el('table', { class: menuTable ? 'doc-menu-table' : undefined }, header, body));
+  }, el('table', { class: menuTable ? 'doc-menu-table' : sheet.rows.length && sheet.rows.every(row => isFigure(row[1])) ? 'doc-figures' : undefined }, header, body));
   const layoutClass = isMenu ? ' doc-menu' : ['flight', 'hotel'].includes(sheet.layout) ? ' doc-reservation doc-' + sheet.layout : '';
   return el('article', { class: 'b-document-sheet' + layoutClass, 'aria-label': '서류' },
     pair('doc-sheet-letterhead', sheet.issuer, sheet.tag),

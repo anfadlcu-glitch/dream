@@ -1,6 +1,6 @@
 import { el } from '../reader/dom.js';
-import { DOCUMENT_FIELDS, DOCUMENT_LIMITS, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
-import { documentSheetNode } from '../reader/blocks/document-sheet.js?v=reservation1';
+import { DOCUMENT_FIELDS, DOCUMENT_LIMITS, normalizeDocumentSheet } from '../engine/document-sheet.js?v=fig1';
+import { documentSheetNode } from '../reader/blocks/document-sheet.js?v=fig1';
 
 export function mountDocumentSheetEditor(root, block, changed) {
   normalizeDocumentSheet(block);

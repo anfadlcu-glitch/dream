@@ -15,6 +15,8 @@
 .b-document-sheet th{background:var(--doc-grid-head);font-weight:750}
 .b-document-sheet :is(td,th):nth-child(2){min-width:clamp(4rem,25vw,6.75rem)}
 .b-document-sheet :is(td,th):first-child,.b-document-sheet :is(td,th):last-child{text-align:center}
+.b-document-sheet .doc-figures :is(td,th):nth-child(2){min-width:0}
+.b-document-sheet td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .b-document-sheet .doc-sheet-total{text-align:right;font-size:.91em;font-weight:800;margin:8px 0}
 .doc-sheet-note{border-top:1px solid var(--doc-grid);padding-top:8px;font-size:.87em;color:var(--doc-note);margin-top:8px}
 .doc-editor{min-width:0;max-width:100%;display:grid;gap:9px}.doc-editor-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

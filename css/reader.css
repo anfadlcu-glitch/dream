@@ -1918,6 +1918,7 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .dk-official-table td { text-align: start; }
 .dk-official-table th { white-space: nowrap; }
 .dk-official-table td:first-child { text-align: center; white-space: nowrap; }
+.dk-official-table td.num:not(:first-child) { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dk-official-figure { margin: 12px 0 16px; text-align: center; }
 .dk-official-figure img { display: block; max-width: 100%; max-height: 320px; margin: 0 auto; border: 1px solid var(--color-desk-table-head); }
 .dk-official-noimg { display: grid; place-items: center; height: 120px; border: 1px dashed var(--color-desk-paper-rule); font-size: 2rem; opacity: .5; }

@@ -6,28 +6,28 @@ import { draftFromPlain } from '../engine/plain-prose.js?v=proseserial1';
  * 고칠 때마다 자동 저장 (이 브라우저에만)
  */
 import { createStorage } from '../engine/storage.js';
-import { prepareStory } from '../engine/story.js?v=stg8';
+import { prepareStory } from '../engine/story.js?v=stg9';
 import { resolveNames } from '../engine/names.js';
-import { createReader } from '../reader/renderer.js?v=stg8';
+import { createReader } from '../reader/renderer.js?v=stg9';
 import { previewSettings } from './preview-effects.js?v=cinema1';
 import { el } from '../reader/dom.js';
 import { openSheet } from '../reader/screens.js';
 import { toast } from './ui.js';
-import { createEmptyStory, randomWorkId } from './model.js?v=stg8';
-import { genrePicker } from './views/genre.js?v=stg8';
-import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=stg8';
-import { homeView } from './views/home.js?v=stg8';
-import { scenesView } from './views/scenes.js?v=stg8';
-import { charactersView } from './views/characters.js?v=stg8';
-import { endingsView } from './views/endings.js?v=stg8';
-import { infoView } from './views/info.js?v=stg8';
-import { variablesView } from './views/variables.js?v=stg8';
-import { checkView } from './views/check.js?v=stg8';
-import { backupView } from './views/backup.js?v=stg8';
+import { createEmptyStory, randomWorkId } from './model.js?v=stg9';
+import { genrePicker } from './views/genre.js?v=stg9';
+import { saveWork, loadWork, importWork, replaceWork } from './works.js?v=stg9';
+import { homeView } from './views/home.js?v=stg9';
+import { scenesView } from './views/scenes.js?v=stg9';
+import { charactersView } from './views/characters.js?v=stg9';
+import { endingsView } from './views/endings.js?v=stg9';
+import { infoView } from './views/info.js?v=stg9';
+import { variablesView } from './views/variables.js?v=stg9';
+import { checkView } from './views/check.js?v=stg9';
+import { backupView } from './views/backup.js?v=stg9';
 import { draftReadingStory } from '../engine/series.js?v=proseserial1';
-import { publishView } from './views/publish.js?v=stg8';
-import { openPreviewSheet } from './views/preview.js?v=stg8';
-import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=stg8';
+import { publishView } from './views/publish.js?v=stg9';
+import { openPreviewSheet } from './views/preview.js?v=stg9';
+import { STUDIO_STEPS, stepFor, keepStudioPosition, blockSummary, studioPreview, studioEditKey, studioPositionKey } from './studio.js?v=stg9';
 
 const TABS = [
   { id: 'scenes', label: '장면', view: scenesView },

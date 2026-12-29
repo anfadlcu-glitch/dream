@@ -14,7 +14,7 @@ import { el, avatar, setMarkedText, typeText } from '../dom.js?v=chatprofile1';
 import { applyPaint } from '../block-paint.js?v=ppr1';
 import { messengerNotices } from './messenger-notices.js?v=kakao-room2';
 import { makeMessengerThreads } from "./messenger-threads.js";
-import { MESSENGER_LOOK } from '../../engine/story.js?v=stg8';
+import { MESSENGER_LOOK } from '../../engine/story.js?v=stg9';
 
 import { formatKakaoDate } from '../../engine/kakao-date.js';
 

@@ -59,3 +59,9 @@ test('메뉴판 양식·열리는 표지·코스 구분이 원고와 JSON에서 
   assert.equal(round.cover, '다다미 룸 메뉴판');
   assert.deepEqual(round.rows, [['コース / 코스 · 1인', ''], ['숯불 고기 코스', '¥8,800']]);
 });
+
+test('숫자만 든 칸을 알아본다', async () => {
+  const { isFigure } = await import('../js/reader/blocks/document-sheet.js');
+  for (const v of ['1,200', '16,800.00', '(230.9)', '-3', '40.3%', '0']) assert.equal(isFigure(v), true, v);
+  for (const v of ['02/10', '22G1', '3박스', '', '2026. 8. 21.', 'TBC']) assert.equal(isFigure(v), false, v);
+});

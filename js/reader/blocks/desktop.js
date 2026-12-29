@@ -15,9 +15,10 @@
  *   chat:   "이름: 내용"  ("나: 내용"은 내가 보낸 말)
  *   web:    방문·검색 기록 한 줄씩
  */
+import { isFigure } from './document-sheet.js?v=fig1';
 import { el } from '../dom.js';
 import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=2';
-import { phoneMemoryApps } from '../../engine/player.js?v=stg8';
+import { phoneMemoryApps } from '../../engine/player.js?v=stg9';
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -299,6 +300,7 @@ const META_KEYS = { 수신: '수  신', 경유: '(경유)', 제목: '제  목' }
 const RASTER = /^data:image\/(?:png|jpeg|webp|avif);base64,/;
 
 /** 공문서: 회색 문서 보기 화면 위 종이 한 장 */
+const OFFICIAL_ENGLISH = Object.freeze({ To: '수신', Via: '경유', Subject: '제목', Encl: '붙임' });
 export function officialDoc(rows, ctx) {
   const [head, ...rest] = rows;
   const page = el('article', { class: 'dk-official' }, el('h3', { class: 'dk-official-head', text: head }));
@@ -306,21 +308,22 @@ export function officialDoc(rows, ctx) {
   let meta = null;
   let table = null;
   for (const row of rest) {
-    const m = row.match(/^(수신|경유|제목|표|그림|사진|붙임|발행|하단)\s*[:：]\s*(.*)$/);
-    const key = m?.[1] === '사진' ? '그림' : m?.[1];
+    const m = row.match(/^(수신|경유|제목|표|그림|사진|붙임|발행|하단|To|Via|Subject|Encl)\s*[:：]\s*(.*)$/);
+    const english = OFFICIAL_ENGLISH[m?.[1]] ? m[1] : ''; // 영문 공문: 머리 칸 이름도 영어로
+    const key = m?.[1] === '사진' ? '그림' : OFFICIAL_ENGLISH[m?.[1]] ?? m?.[1];
     const value = (m?.[2] ?? '').trim();
     if (key !== '표') table = null;
     if (!META_KEYS[key]) meta = null;
     if (META_KEYS[key]) {
       if (!meta) { meta = el('dl', { class: 'dk-official-meta' }); page.append(meta); }
-      meta.append(el('div', { class: `dk-meta-row${key === '제목' ? ' title' : ''}` }, el('dt', { text: META_KEYS[key] }), el('dd', {}, highlighted(value))));
+      meta.append(el('div', { class: `dk-meta-row${key === '제목' ? ' title' : ''}` }, el('dt', { text: english || META_KEYS[key] }), el('dd', {}, highlighted(value))));
     } else if (key === '표') {
       const cells = value.split('|').map((c) => c.trim());
       if (!table) {
         table = el('tbody');
         page.append(el('div', { class: 'dk-official-table-wrap' }, el('table', { class: 'dk-official-table' }, table)));
         table.append(el('tr', { class: 'head' }, cells.map((c) => el('th', { scope: 'col' }, cellText(c)))));
-      } else table.append(el('tr', {}, cells.map((c) => el('td', {}, cellText(c)))));
+      } else table.append(el('tr', {}, cells.map((c) => el('td', { class: isFigure(c) ? 'num' : null }, cellText(c)))));
     } else if (key === '그림') {
       const [ref, ...cap] = value.split('|').map((s) => s.trim());
       const caption = (/^img-/.test(ref) ? cap.join(' | ') : value).trim();
@@ -330,7 +333,7 @@ export function officialDoc(rows, ctx) {
         : el('span', { class: 'dk-official-noimg', 'aria-hidden': 'true', text: '🖼️' });
       page.append(el('figure', { class: 'dk-official-figure' }, shot, caption ? el('figcaption', { text: caption }) : null));
     } else if (key === '붙임') {
-      page.append(el('p', { class: 'dk-official-attach' }, el('span', { text: '붙임 : ' }), highlighted(value)));
+      page.append(el('p', { class: 'dk-official-attach' }, el('span', { text: english ? 'Encl. ' : '붙임 : ' }), highlighted(value)));
     } else if (key === '발행') {
       page.append(el('p', { class: 'dk-official-issuer' }, el('span', { text: value }), el('span', { class: 'dk-seal', 'aria-hidden': 'true', text: '직인' })));
     } else if (key === '하단') {
