@@ -2,11 +2,12 @@
  * 입력값 검사 (화면 없음 → 테스트 가능)
  * 데이터베이스(schema.sql)의 규칙과 똑같이 맞춰서, 서버에 보내기 전에 미리 알려 줘요.
  */
+import { cleanAfterword } from '../engine/afterword.js?v=1';
 import { MAX_GENRES, GENRES, CATEGORIES, FORMATS, COVER_SOURCES, APPEARANCES } from './catalog.js';
 import { storyChars, storyHook } from '../engine/summary.js?v=storyvn1';
 import { plainEpisodes } from '../engine/plain-prose.js?v=proseserial1';
 import { withInstallmentMode } from '../engine/series.js?v=proseserial1';
-import { normalizeStoryImages } from '../engine/image-assets.js?v=stg13';
+import { normalizeStoryImages } from '../engine/image-assets.js?v=stg14';
 import { normalizeReadingMode } from '../reader/mode.js?v=reading1';
 
 /** @returns 문제 설명 또는 null(괜찮음) */
@@ -84,6 +85,11 @@ export function buildWorkRow(story, settings) {
   const readingMode = normalizeReadingMode(settings.readingMode ?? meta.readingMode);
   if (readingMode) published.meta.readingMode = readingMode;
   else delete published.meta.readingMode;
+  const afterword = cleanAfterword(published.meta.afterword);
+  if (afterword?.on) {
+    if (!afterword.text.trim()) errors.push('작가의 말이 비어 있어요. 글을 쓰거나 「엔딩」으로 바꿔 주세요.');
+    published.meta.afterword = afterword;
+  } else delete published.meta.afterword; // 꺼 둔 글은 원고에만 남겨요
   const photos = normalizeStoryImages(story, story.assets, (message) => errors.push(message));
   if (Object.keys(photos).length) published.assets = photos;
   else delete published.assets;

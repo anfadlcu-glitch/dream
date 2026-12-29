@@ -28,6 +28,7 @@ export const AFTERGLOW_MAX = 3;
  * @param o.endingId / ending / order / title / rate(Promise) / lastChoice
  */
 export function endingExtras(o) {
+  if (o.afterword) return (o.work ? serverExtras(o) : []).filter(Boolean);
   return [o.shareableRules ? rulesShareControl(o.shareableRules) : cardButton(o), ...(o.work ? serverExtras(o) : [])].filter(Boolean);
 }
 

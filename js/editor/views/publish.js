@@ -6,16 +6,17 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, fold, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=stg13';
+import { checkStory } from '../../engine/check.js?v=stg14';
 import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
-import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=storyvn2';
+import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=aw1';
+import { AFTERWORD_MAX, cleanAfterword } from '../../engine/afterword.js?v=1';
 import * as api from '../../platform/api.js?v=st1';
-import { forgetPause, pausePublication, wasPausedHere, publicationNeedsSync, publicationLink, openOwnedPublicationDraft } from '../publication-management.js?v=stg13';
+import { forgetPause, pausePublication, wasPausedHere, publicationNeedsSync, publicationLink, openOwnedPublicationDraft } from '../publication-management.js?v=stg14';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
-import { serialPublishGuide } from './serial-guide.js?v=stg13';
+import { serialPublishGuide } from './serial-guide.js?v=stg14';
 import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';
 
 const key = (story) => `editor:publish:${story.meta.id}`;
@@ -172,6 +173,25 @@ function form(ctx, box, me, story, saved, initialStatus) {
       return el('label', { class: 'option-card' }, input, el('strong', { text: label }), el('small', { text: desc }));
     }),
   );
+
+  // ── 다 읽은 뒤: 엔딩 카드 / 작가의 말 (원고에 저장) ──
+  const note = cleanAfterword(story.meta.afterword) ?? { on: false, text: '' };
+  const saveNote = () => {
+    const next = cleanAfterword(note);
+    if (next) story.meta.afterword = next;
+    else delete story.meta.afterword;
+    ctx.changed?.();
+  };
+  const noteInput = el('textarea', { rows: 8, maxlength: AFTERWORD_MAX, placeholder: '비하인드, 후기, 독자에게 하고 싶은 말을 자유롭게 써 보세요.' }, note.text);
+  noteInput.addEventListener('input', () => { note.text = noteInput.value; saveNote(); });
+  const noteField = field('작가의 말', noteInput, '줄바꿈은 쓴 그대로 보여요. 고친 뒤에는 다시 올려야 독자에게 보여요.');
+  noteField.hidden = !note.on;
+  const finishCards = el('div', { class: 'option-cards', role: 'radiogroup', 'aria-label': '다 읽은 뒤 화면' },
+    [[false, '엔딩', '엔딩 제목과 도감이 보여요'], [true, '작가의 말', '엔딩 대신 후기·비하인드가 보여요']].map(([on, label, desc]) => {
+      const input = el('input', { type: 'radio', name: 'finish-screen', value: on ? 'note' : 'ending', checked: note.on === on });
+      input.addEventListener('change', () => { note.on = on; noteField.hidden = !on; saveNote(); });
+      return el('label', { class: 'option-card' }, input, el('strong', { text: label }), el('small', { text: desc }));
+    }));
 
   // ── 표지 ──
   const preview = el('div', { class: 'cover-preview' });
@@ -430,6 +450,11 @@ function form(ctx, box, me, story, saved, initialStatus) {
         ? '드림 탭에는 자동으로 보여요. BL·GL은 함께 고를 수 있고, 장르 개수에 포함돼요.'
         : '2차 전체에는 자동으로 보여요. BL·GL은 함께 고를 수 있고, 장르 개수에 포함돼요. 드림 탭에 올리려면 작품 분류를 드림으로 골라 주세요.' }) : null,
       genreNote,
+    ),
+    plain ? null : el('section', { class: 'card' },
+      el('h2', { class: 'section-title', text: '다 읽은 뒤' }),
+      finishCards,
+      noteField,
     ),
     el('section', { class: 'card' },
       el('h2', { class: 'section-title', text: '공개 범위' }),

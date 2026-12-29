@@ -4,8 +4,8 @@
  * 카드로 고치는 작품은 블록을, 글로 쓴 원고는 [배경: 사진] 줄을 바꿔요. 화면은 views/backdrops.js
  */
 import { STAGE_PLACES } from '../engine/stage.js?v=8';
-import { boardUnits } from './write/block-board.js?v=stg13';
-import { blockSummary } from './studio.js?v=stg13';
+import { boardUnits } from './write/block-board.js?v=stg14';
+import { blockSummary } from './studio.js?v=stg14';
 
 /** 배경을 바꾸는 블록인지 (글상자 자리만 옮기는 것은 빼고) */
 export const hasBackdrop = (block) => block?.type === 'stage' && Boolean(block.image || block.place || block.reset);

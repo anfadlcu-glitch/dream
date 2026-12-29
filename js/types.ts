@@ -44,6 +44,8 @@ export interface StoryMeta {
   readingMode?: 'dark' | 'light'; // 작가의 선택적 읽기 화면 추천
   theme?: string;
   genre?: string;
+  /** 다 읽은 뒤 엔딩 카드 대신 보여 줄 작가의 말 */
+  afterword?: { on: boolean; text: string };
 }
 
 export interface Character {

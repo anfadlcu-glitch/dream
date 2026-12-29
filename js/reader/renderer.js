@@ -12,25 +12,27 @@ import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { typeOut } from './type-out.js?v=stg13';
-import { createCutLog } from './one-cut.js?v=stg13';
+import { typeOut } from './type-out.js?v=stg14';
+import { createCutLog } from './one-cut.js?v=stg14';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=stg13';
-import { ITEM_LABELS } from './blocks/item.js?v=stg13';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=stg13';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg14';
+import { ITEM_LABELS } from './blocks/item.js?v=stg14';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg14';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=stg13';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg13';
+import { DRAWERS } from './blocks/index.js?v=stg14';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg14';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=stg13';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg13';
+import { closeCallCard } from './blocks/call.js?v=stg14';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg14';
+import { afterwordText } from '../engine/afterword.js?v=1';
+import { afterwordNote, drawAfterword } from './blocks/ending.js?v=stg14';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=stg13';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg13';
+import { knockBeats } from './blocks/narration.js?v=stg14';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg14';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
@@ -923,7 +925,10 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         follow ?? el('span', { class: 'ep-nav-gap' })),
       !inlineFinishComment ? actions.finishedComment?.() : null,
     );
-    cutLog.append(card, cutLog.newUnit());
+    const unit = cutLog.newUnit();
+    const note = follow ? null : afterwordNote(story, (value) => fillText(value, { names, vars: state.vars, facts: readerFacts() }));
+    if (note) cutLog.append(note, unit);
+    cutLog.append(card, unit);
     scroll();
   }
 
@@ -972,6 +977,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
         if (result.kind === 'deadEnd') {
+          if (afterwordText(story)) { finish(); drawAfterword(makeContext()); scroll(); break; }
           finish('이야기가 여기서 끊겼어요. (작가가 다음 장면을 아직 연결하지 않았어요)');
           break;
         }

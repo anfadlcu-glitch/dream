@@ -1,6 +1,6 @@
 import { draftFromPlain } from '../../engine/plain-prose.js?v=proseserial1';
-import { parseStory } from '../parser.js?v=stg13';
-import { checkStory } from '../../engine/check.js?v=stg13';
+import { parseStory } from '../parser.js?v=stg14';
+import { checkStory } from '../../engine/check.js?v=stg14';
 import { textStats } from '../../engine/summary.js?v=sheet1';
 
 export function structuredDraft(story) {

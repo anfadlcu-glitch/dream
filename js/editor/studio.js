@@ -1,9 +1,9 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
 import { matchClockBefore } from '../engine/matchclock.js';
 import { STAGE_PLACES } from '../engine/stage.js?v=8';
-import { newGame } from '../engine/player.js?v=stg13';
+import { newGame } from '../engine/player.js?v=stg14';
 import { previewBeat } from './preview-effects.js?v=cinema1';
-import { BLOCK_LABELS, sceneLabel } from './model.js?v=stg13';
+import { BLOCK_LABELS, sceneLabel } from './model.js?v=stg14';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
 export const studioPositionKey = (id) => `editor:studio-position:${id}`;

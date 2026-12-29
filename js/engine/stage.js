@@ -13,7 +13,7 @@
  *   dim·blur는 그 배경에만 따로 쓰는 값이에요. 없으면 작품 전체 값
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg13';
+import { IMAGE_ID } from './image-assets.js?v=stg14';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
