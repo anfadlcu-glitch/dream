@@ -13,7 +13,7 @@
  *   dim·blur는 그 배경에만 따로 쓰는 값이에요. 없으면 작품 전체 값
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg11';
+import { IMAGE_ID } from './image-assets.js?v=stg12';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
@@ -130,7 +130,7 @@ export function isStageText(block) {
 }
 /** 앞 지문과 한 상자에 쌓아도 되는 글인지. 대사와 연출이 걸린 문장은 혼자 보여요 */
 export function canStack(block, text = block?.text) {
-  return isStageText(block) && block.type === 'narration' && !isSpoken(text) && !block.who && !block.fx && !block.screenFx && !block.spoiler;
+  return isStageText(block) && block.type === 'narration' && !isSpoken(text) && !block.over && !block.who && !block.fx && !block.screenFx && !block.spoiler;
 }
 
 /** 스스로 불투명한 카드·화면을 그리는 블록. 나머지는 안내 글이 배경 사진에 묻히지 않게 뒤판을 깔아요 */

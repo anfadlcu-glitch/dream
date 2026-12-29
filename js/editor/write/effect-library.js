@@ -7,16 +7,16 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da3';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=stg11';
-import { TOOL_GROUPS } from './groups.js?v=stg11';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=stg12';
+import { TOOL_GROUPS } from './groups.js?v=stg12';
 import { NOTICE_TEMPLATES } from './notice-templates.js?v=da2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js?v=fxs2';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
-import { cardArt } from './card-art.js?v=stg11';
-import { withPreviewCopy } from './preview-copy.js?v=stg11';
-import { openVisualAfterInsert } from './visual-blocks.js?v=stg11';
+import { cardArt } from './card-art.js?v=stg12';
+import { withPreviewCopy } from './preview-copy.js?v=stg12';
+import { openVisualAfterInsert } from './visual-blocks.js?v=stg12';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 /** 양식이 여러 개면 접지 않고 단추를 바로 보여 줘요 */

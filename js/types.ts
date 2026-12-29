@@ -90,6 +90,8 @@ interface BlockBase {
   blackoutHoldMs?: number;
   /** Compatible adjacent blocks start on the same reading beat. */
   withPrevious?: true;
+  /** 한 화면 모드: 바로 앞 서류·화면을 띄워 둔 채 그 위에 글상자만 바꿔요. */
+  over?: true;
 }
 
 export interface TextFormat {

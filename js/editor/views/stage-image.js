@@ -2,7 +2,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { checkbox } from '../ui.js';
-import { STAGE_PHOTOS, STAGE_PLACES, STAGE_RANGES, boxLook, cleanStage, photoUrl } from '../../engine/stage.js?v=7';
+import { STAGE_PHOTOS, STAGE_PLACES, STAGE_RANGES, boxLook, cleanStage, photoUrl } from '../../engine/stage.js?v=8';
 import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 
 const shelfOf = (ctx) => ('assets' in ctx ? ctx.assets : ctx.story.assets) ?? {};

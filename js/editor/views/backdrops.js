@@ -2,10 +2,10 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { selectBox, textInput, toast } from '../ui.js';
-import { STAGE_RANGES, cleanStage } from '../../engine/stage.js?v=7';
+import { STAGE_RANGES, cleanStage } from '../../engine/stage.js?v=8';
 import { IMAGE_ALT_MAX, IMAGE_LIBRARY_MAX_CHARS, IMAGE_LIBRARY_MAX_ITEMS, libraryUsage } from '../write/image-assets.js?v=album1';
-import * as edit from '../backdrops.js?v=3';
-import { backdropName, backdropPicker, backdropThumb, backdropTune, openBackdropSheet, slider, stageSample, tuneSliders, uploadButton } from './stage-image.js?v=7';
+import * as edit from '../backdrops.js?v=4';
+import { backdropName, backdropPicker, backdropThumb, backdropTune, openBackdropSheet, slider, stageSample, tuneSliders, uploadButton } from './stage-image.js?v=8';
 
 const RESET = { value: { reset: true }, label: '처음 배경으로' };
 /** 처음 켤 때 글이 먼저 보이게 배경을 살짝 눌러 둬요 */

@@ -2,14 +2,14 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=stg11';
-import { GENRE_INFO } from '../model.js?v=stg11';
+import { THEMES } from '../../engine/story.js?v=stg12';
+import { GENRE_INFO } from '../model.js?v=stg12';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
-import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=7';
+import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=8';
 import { SPEECH_STYLES } from '../../engine/speech.js?v=2';
 import { speakerList, thoughtList } from './speaker-tags.js?v=2';
-import { slider, spotName, stageSample } from './stage-image.js?v=7';
+import { slider, spotName, stageSample } from './stage-image.js?v=8';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },

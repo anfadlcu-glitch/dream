@@ -1,14 +1,14 @@
-import { createReader } from '../../reader/renderer.js?v=stg11';
-import { newGame } from '../../engine/player.js?v=stg11';
+import { createReader } from '../../reader/renderer.js?v=stg12';
+import { newGame } from '../../engine/player.js?v=stg12';
 import { resolveNames } from '../../engine/names.js';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { blockCard } from '../views/blocks.js?v=stg11';
-import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg11';
-import { blockSummary } from '../studio.js?v=stg11';
-import { hasBackdrop } from '../backdrops.js?v=3';
-import { backdropThumb } from '../views/stage-image.js?v=7';
+import { blockCard } from '../views/blocks.js?v=stg12';
+import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg12';
+import { blockSummary } from '../studio.js?v=stg12';
+import { hasBackdrop } from '../backdrops.js?v=4';
+import { backdropThumb } from '../views/stage-image.js?v=8';
 
 const fields = {
   headline:'제목', title:'제목', label:'이름', text:'내용', body:'본문', content:'내용', name:'이름', comment:'댓글',
@@ -21,7 +21,7 @@ const fields = {
   kind:'종류', talks:'대화', tweets:'게시글', tag:'말머리', hashtags:'해시태그', likes:'좋아요', reposts:'재게시',
 };
 const structural = new Set(['type','id','goto','scene','endingId','if','flag','var','effects','character','from',
-  'style','withPrevious','asset','next','layout','icon','theme','color','speakerId','memberId','quotedId','parent','kind']);
+  'style','withPrevious','over','asset','next','layout','icon','theme','color','speakerId','memberId','quotedId','parent','kind']);
 
 /** Unknown legacy data is retained; show its editable content without making the author write JSON. */
 export function savedBlockFields(block, changed) {

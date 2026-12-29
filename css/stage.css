@@ -46,6 +46,15 @@ body.reduce-motion .stage-bg { animation: none; }
 .reader.stage .page > .log[data-kind='text'][data-fixed]:has(> .stage-name) { height: auto; min-height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 38px); overflow: visible; }
 .reader.stage .page > .log[data-kind='text'][data-fixed][data-grow][data-grow] { height: auto; min-height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 38px); }
 .reader.stage .page > .stage-probe.log { position: absolute; visibility: hidden; left: 16px; right: 16px; width: auto; height: auto; margin: 0; }
+/* 앞 서류를 띄워 둔 채 지문만 지나갈 때: 글상자 위 남는 자리에 서류 사본 */
+.stage-held {
+  position: absolute; left: 0; right: 0; top: var(--held-top, 56px); height: var(--held-height, 50%); z-index: 1;
+  display: flex; flex-direction: column; box-sizing: border-box; padding: 10px 16px; overflow: hidden auto; overscroll-behavior: contain;
+}
+.stage-held > .log { flex: none; width: 100%; box-sizing: border-box; margin: auto; zoom: var(--held-zoom, 1); pointer-events: none; }
+.stage-held > .log > * { margin-block: 0; }
+.stage-held * { animation: none !important; }
+@media (min-width: 700px) { .stage-held > .log { max-width: 640px; } }
 /* 이름표: 상자 바로 위에 붙어요. 이름이 없을 땐 빈자리가 안 남고, 글은 늘 같은 높이에서 시작해요. */
 .stage-name { color: var(--color-text-muted); font-size: 0.8rem; font-weight: 700; line-height: 1.4; }
 .reader.stage .page > .log[data-kind='text'] > .stage-name {

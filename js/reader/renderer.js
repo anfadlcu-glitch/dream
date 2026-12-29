@@ -12,31 +12,31 @@ import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { typeOut } from './type-out.js?v=stg11';
-import { createCutLog } from './one-cut.js?v=stg11';
+import { typeOut } from './type-out.js?v=stg12';
+import { createCutLog } from './one-cut.js?v=stg12';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=stg11';
-import { ITEM_LABELS } from './blocks/item.js?v=stg11';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=stg11';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg12';
+import { ITEM_LABELS } from './blocks/item.js?v=stg12';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg12';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=stg11';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg11';
+import { DRAWERS } from './blocks/index.js?v=stg12';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg12';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=stg11';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg11';
+import { closeCallCard } from './blocks/call.js?v=stg12';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg12';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=stg11';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg11';
+import { knockBeats } from './blocks/narration.js?v=stg12';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg12';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
-import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, photoUrl, stageKind, stageView } from '../engine/stage.js?v=7';
+import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, photoUrl, stageKind, stageView } from '../engine/stage.js?v=8';
 import { isSpoken, stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
@@ -239,6 +239,43 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     }
     return textUnit(block, String(block.text ?? '').split('\n')[0]);
   }
+
+  /** 「앞 서류를 띄워 둔 채」: 방금 본 서류의 사본을 글상자 위쪽에 남겨 둬요 */
+  let heldSheet = null;
+  function dropSheet() {
+    heldSheet?.remove();
+    heldSheet = null;
+  }
+  function holdSheet(block) {
+    if (!isStageText(block) || block.over !== true) return dropSheet();
+    if (heldSheet || !log.dataset.kind || log.dataset.kind === 'text') return;
+    const sheets = [...log.children].filter((node) => !node.classList.contains('scene-title')).map((node) => node.cloneNode(true));
+    if (!sheets.length) return;
+    heldSheet = el('div', { class: 'stage-held', 'aria-hidden': 'true' }, el('div', { class: 'log', 'data-kind': 'card' }, sheets));
+    for (const fold of heldSheet.querySelectorAll('details')) fold.open = true;
+    for (const node of heldSheet.querySelectorAll('[id]')) node.removeAttribute('id');
+    for (const node of heldSheet.querySelectorAll('button, a, input, select, textarea, summary, [tabindex]')) node.setAttribute('tabindex', '-1');
+    root.append(heldSheet);
+  }
+  /** 서류가 글상자에 가리지 않게: 남는 자리에 맞춰 조금 줄이고, 그래도 길면 아래쪽(합계·비고)이 보이게 */
+  function fitSheet() {
+    if (!heldSheet?.isConnected) return;
+    const sheet = /** @type {HTMLElement} */ (heldSheet.firstElementChild);
+    const box = log.getBoundingClientRect();
+    const frame = root.getBoundingClientRect();
+    const top = head.getBoundingClientRect().bottom - frame.top;
+    const room = box.top - frame.top - top - (named ? 34 : 8);
+    if (room < 120) { heldSheet.style.setProperty('--held-top', `${top}px`); heldSheet.style.setProperty('--held-height', `${Math.max(120, frame.height - top - 80)}px`); return; }
+    heldSheet.style.setProperty('--held-top', `${top}px`);
+    heldSheet.style.setProperty('--held-height', `${room}px`);
+    heldSheet.style.setProperty('--held-zoom', '1');
+    const tall = sheet.offsetHeight + 20;
+    heldSheet.style.setProperty('--held-zoom', String(Math.max(0.7, Math.min(1, room / tall)).toFixed(3)));
+    heldSheet.scrollTop = heldSheet.scrollHeight;
+  }
+  const onResize = () => fitSheet();
+  globalThis.addEventListener?.('resize', onResize);
+  disposals.add(() => globalThis.removeEventListener?.('resize', onResize));
 
   let stageLayer = null;
   let stageKey = '';
@@ -629,6 +666,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     const append = (node, group = unit) => {
       const freshCut = stageOn() && !cutLog.isShown(group);
       if (stageOn() && (freshCut || !log.dataset.kind)) {
+        holdSheet(block);
         const who = isStageText(block) ? block.who : '';
         log.toggleAttribute('data-spoken', Boolean(who) || isSpoken(block?.text));
         log.removeAttribute('data-hush');
@@ -637,6 +675,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       } else if (stageOn() && block?.type === 'choice') log.toggleAttribute('data-grow', true);
       cutLog.append(node, group);
       if (stageOn() && node.parentElement === log && (freshCut || !log.dataset.kind)) page.dataset.kind = log.dataset.kind = stageKind(block);
+      if (freshCut && heldSheet) fitSheet();
       if (!freshCut && log.hasAttribute('data-fixed') && isStageText(block) && log.scrollHeight > log.clientHeight + 1) splitPile(node);
       if (!reportedBlock && !extra.instant && !destroyed && extra.readerLocation) {
         reportedBlock = true;

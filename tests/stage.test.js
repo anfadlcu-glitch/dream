@@ -185,3 +185,18 @@ test('배경 관리: 글로 쓴 원고', async () => {
   const tight = '# 하나\n가\n[배경: 사진] 교실\n나';
   assert.deepEqual(words(e.removeSourceBackdrop(tight, read(tight).cues[0])), ['가', '나']);
 });
+
+test('서류 위: 앞 서류를 띄워 둔 채 지나가는 글', async () => {
+  const { canStack } = await import('../js/engine/stage.js');
+  const { prepareStory } = await import('../js/engine/story.js');
+  const { story, issues } = parseStory('# 하나\n[서류 위] 첫 글\n\n[서류 위] [이름표: 나] "대사"\n\n그냥 글');
+  assert.deepEqual(issues.filter((i) => i.severity === 'error'), []);
+  const blocks = Object.values(story.scenes)[0].blocks;
+  assert.deepEqual(blocks.slice(0, 3).map((b) => [b.text, b.over, b.who]), [['첫 글', true, undefined], ['"대사"', true, 'me'], ['그냥 글', undefined, undefined]]);
+  assert.equal(canStack(blocks[0]), false);
+  assert.equal(canStack(blocks[2]), true);
+  const raw = structuredClone(story);
+  Object.values(raw.scenes)[0].blocks[2].over = 'x';
+  const clean = prepareStory(raw).story ?? raw;
+  assert.equal(Object.values(clean.scenes)[0].blocks[2].over, undefined);
+});

@@ -3,9 +3,9 @@
  * 배경 관리의 '두뇌' (화면 없이 테스트돼요): 작품에 넣은 배경을 순서대로 모으고, 넣고 · 고치고 · 옮기고 · 빼기.
  * 카드로 고치는 작품은 블록을, 글로 쓴 원고는 [배경: 사진] 줄을 바꿔요. 화면은 views/backdrops.js
  */
-import { STAGE_PLACES } from '../engine/stage.js?v=7';
-import { boardUnits } from './write/block-board.js?v=stg11';
-import { blockSummary } from './studio.js?v=stg11';
+import { STAGE_PLACES } from '../engine/stage.js?v=8';
+import { boardUnits } from './write/block-board.js?v=stg12';
+import { blockSummary } from './studio.js?v=stg12';
 
 /** 배경을 바꾸는 블록인지 (글상자 자리만 옮기는 것은 빼고) */
 export const hasBackdrop = (block) => block?.type === 'stage' && Boolean(block.image || block.place || block.reset);

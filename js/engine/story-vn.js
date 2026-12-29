@@ -1,4 +1,4 @@
-import { IMAGE_ID } from './image-assets.js?v=stg11';
+import { IMAGE_ID } from './image-assets.js?v=stg12';
 
 export const STORY_VN_REJECT_MSG = '허가되지 않은 행동입니다.';
 export const STUDIO_BG = 'assets/story-vn/radio-booth.svg';
