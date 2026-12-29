@@ -12,6 +12,7 @@ import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
+import { typeOut } from './type-out.js?v=stg2';
 import { createCutLog } from './one-cut.js?v=stg2';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
@@ -36,7 +37,7 @@ import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
 import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, stageKind, stageView } from '../engine/stage.js?v=2';
-import { stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
+import { isSpoken, stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=ppr1';
@@ -174,6 +175,20 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     root.append(cutLog.disclosure);
   }
 
+  /** 한 글자씩 나오는 중이면 끝까지 보여 주는 함수 */
+  let typing = null;
+  function startTyping(node, block) {
+    typing?.();
+    const { pace } = story.meta.stage;
+    if (!pace || settings.reduceMotion || block.fx || block.spoiler || ['typewriter', 'typewriterSound'].includes(block.format?.anim)) return;
+    // 글이 다 들어간 다음에 가려요 (그리기 함수가 붙인 뒤에 글을 채우기도 해요)
+    queueMicrotask(() => {
+      if (!node.isConnected) return;
+      const finish = typeOut(node, pace, () => { if (typing === finish) typing = null; });
+      typing = finish;
+    });
+  }
+
   /** 한 화면 모드에서 지금 상자에 쌓이는 중인 지문 */
   let pile = null;
   let textCut = null; // 바로 앞에 보여 준 글상자 (선택지가 그 아래에 이어 붙어요)
@@ -239,6 +254,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       for (const [name, value] of Object.entries({ ...vars, '--stage-y': String(view.y), '--stage-rest': String(100 - view.y) })) root.style.setProperty(name, value);
       Object.assign(log.dataset, { ink, align: story.meta.stage.align });
       root.dataset.stageInk = ink;
+      root.classList.toggle('speech-dim', story.meta.speech === 'dim');
       log.toggleAttribute('data-halo', halo);
       log.toggleAttribute('data-fixed', story.meta.stage.lines > 0);
       log.toggleAttribute('data-named', named);
@@ -375,6 +391,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   document.addEventListener('keydown', onKey);
 
   function tap() {
+    if (typing) { typing(); return; } // 나오는 중이면 먼저 문장을 끝까지
     clearEcho();
     clearCuts(root);
     clearCinematic(root);
@@ -598,7 +615,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       const freshCut = stageOn() && !cutLog.isShown(group);
       if (stageOn() && (freshCut || !log.dataset.kind)) {
         const who = isStageText(block) ? block.who : '';
-        log.toggleAttribute('data-mine', who === 'me');
+        log.toggleAttribute('data-spoken', Boolean(who) || isSpoken(block?.text));
+        log.removeAttribute('data-hush');
         log.toggleAttribute('data-grow', block?.type === 'choice');
         if (who) cutLog.append(el('span', { class: 'stage-name', text: who === 'me' ? character('me').name : fillText(who, { names, vars: state.vars, facts: readerFacts() }) }), group);
       } else if (stageOn() && block?.type === 'choice') log.toggleAttribute('data-grow', true);
@@ -612,6 +630,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (!extra.instant) applyCutFocus(root, node);
       extra.trackNode?.(node);
       playOnce();
+      if (stageOn() && !extra.instant && isStageText(block)) startTyping(node, block);
       if (freshCut) page.scrollTop = 0; // 긴 문서는 첫 줄부터
       else if (!extra.instant && !extra.skipAutoscroll) scroll();
     };
@@ -709,6 +728,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       sound: () => (extra.instant || settings.sfxMuted || settings.reduceMotion ? null : sfx),
       cutAmbient: () => { if (!extra.instant) setRain('cut'); },
       setPlace,
+      hush: () => { if (stageOn()) { pile = null; textCut = null; log.toggleAttribute('data-hush', true); } },
       setStage: () => { pile = null; paintStage(); },
       armEcho: (text) => { if (!extra.instant) echoText = text; },
       lastChoice: () => lastChoice,
@@ -1220,6 +1240,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       paintSceneDark();
       radio?.stop();
       crowd?.stop();
+      typing?.();
       for (const dispose of disposals) dispose();
       disposals.clear();
       clearCuts(root);

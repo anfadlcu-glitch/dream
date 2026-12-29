@@ -119,6 +119,8 @@ export function infoView(ctx) {
     }, '글상자 색 직접 고르기 (끄면 테마 색)'),
     colorSliders)),
     field('글씨', selectBox(names(STAGE_INKS), stage.ink, set('ink'), { 'aria-label': '글씨 밝기' })),
+    slider('글 나오는 빠르기', STAGE_RANGES.pace, stage.pace, (v) => (v ? `${v}` : '한 번에'), set('pace')),
+    el('p', { class: 'hint', text: '1은 느리게, 10은 빠르게 한 글자씩 나와요. 문장 끝과 말줄임(.. …)에서는 저절로 뜸을 들이고, 누르면 바로 다 보여요.' }),
     field('글 정렬', selectBox(names(STAGE_ALIGNS), stage.align, set('align'), { 'aria-label': '글 정렬' })),
     field('지문 쌓기', selectBox(names(STAGE_STACKS), stage.stack, set('stack'), { 'aria-label': '지문 쌓기' }),
       '이어지는 독백을 한 상자에 모아 보여 줘요. 대사는 늘 따로 나와요. 고정한 높이를 넘는 글은 문장 끝에서 잘라 다음 장으로 넘겨요.'),

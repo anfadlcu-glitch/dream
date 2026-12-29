@@ -4,5 +4,6 @@
  */
 export async function drawPause(block, ctx) {
   if (ctx.instant) return;
+  ctx.hush?.(); // 한 화면 모드: 상자를 비워 두고 뜸을 들여요
   await ctx.wait(typeof block.ms === 'number' ? block.ms : 800);
 }

@@ -46,11 +46,12 @@ body.reduce-motion .stage-bg { animation: none; }
 .reader.stage .page > .log[data-kind='text'][data-fixed][data-named] { height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 64px); }
 .reader.stage .page > .log[data-kind='text'][data-fixed][data-grow][data-grow] { height: auto; min-height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 38px); }
 .reader.stage .page > .stage-probe.log { position: absolute; visibility: hidden; left: 16px; right: 16px; width: auto; height: auto; margin: 0; }
-/* 이름표: 늘 같은 자리라 글도 늘 같은 높이에서 시작해요. 주인공은 오른쪽 */
+/* 이름표: 늘 같은 자리라 글도 늘 같은 높이에서 시작해요. */
 .stage-name { color: var(--color-text-muted); font-size: 0.8rem; font-weight: 700; line-height: 1.4; }
 .reader.stage .page > .log > .stage-name { position: absolute; top: 15px; left: 18px; margin: 0; }
-.reader.stage .page > .log[data-mine] > .stage-name { left: auto; right: 18px; }
-.reader.stage .page > .log[data-kind='text'][data-mine] > .b-narration { text-align: right; }
+.stage-unread { opacity: 0; }
+.log[data-hush] > * { opacity: 0; transition: opacity 0.2s; }
+.reader.stage.speech-dim .page > .log[data-kind='text']:not([data-spoken]) > .b-narration { color: color-mix(in srgb, var(--color-text) 74%, transparent); }
 .onecut-past .stage-name { display: block; margin-bottom: 2px; }
 .log[data-align='center'][data-kind='text'] { text-align: center; }
 .log[data-ink='light'][data-kind='text'], .reader.stage[data-stage-ink='light'] :is(.reader-head, .reader-next), .reader.stage[data-stage-ink='light'] > .onecut-history:not([open]) {

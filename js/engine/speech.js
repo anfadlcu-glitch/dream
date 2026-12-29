@@ -5,6 +5,7 @@ export const SPEECH_STYLES = Object.freeze({
   accent: { label: '테마색', format: { tone: 'accent' } },
   bold: { label: '굵게', format: { bold: true } },
   quote: { label: '옆줄', format: { layout: 'quote' } },
+  dim: { label: '지문만 살짝 흐리게 (한 화면)', format: {} },
 });
 
 export function isSpoken(text) {
@@ -13,7 +14,7 @@ export function isSpoken(text) {
 }
 
 export const SPEAKER_MAX = 24;
-/** 대사 이름표: 'me'(주인공) 또는 이름 글자. 아니면 '' */
+/** 대사 이름표: 'me'(드림주 이름) 또는 이름 글자. 아니면 '' */
 export function cleanSpeaker(value) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, SPEAKER_MAX) : '';
 }

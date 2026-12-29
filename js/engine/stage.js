@@ -5,6 +5,7 @@
  *   lines    글상자 높이(줄). 0이면 글 길이에 맞춰 늘었다 줄어요
  *   opacity  글상자 불투명도(%) / radius 모서리(px) / align 글 정렬 / ink 글씨 밝기
  *   color    { h, s, l } 글상자 색. 없으면 테마 색
+ *   pace     글이 나오는 빠르기 (0 한 번에 · 1 느리게 … 10 빠르게)
  *   stack    이어지는 지문을 한 상자에 얼마나 쌓을지
  *   image    처음 배경 사진 (story.assets의 이름) / place 기본 배경 그림 (장소 배경과 같은 이름)
  * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
@@ -18,7 +19,7 @@ export const STAGE_SPOTS = Object.freeze({ 위: 0, 가운데: 50, 중간: 50, �
 export const STAGE_ALIGNS = Object.freeze({ left: '왼쪽', center: '가운데' });
 export const STAGE_INKS = Object.freeze({ auto: '상자 색에 맞춰', light: '밝은 글씨', dark: '어두운 글씨' });
 /** 슬라이더 범위: [최소, 최대, 기본] */
-export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 5], opacity: [0, 100, 94], radius: [0, 30, 16] });
+export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 5], opacity: [0, 100, 94], radius: [0, 30, 16], pace: [0, 10, 0] });
 const inside = (value, [min, max, base]) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : base);
 /** 한 상자에 쌓는 글자 수 */
 export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', chars: 0 }, short: { label: '조금씩 쌓기', chars: 170 }, long: { label: '많이 쌓기', chars: 300 } });

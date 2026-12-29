@@ -20,7 +20,7 @@ function picker(story, block, changed) {
   const options = () => {
     const names = speakerNames(story);
     if (block.who && block.who !== 'me' && !names.includes(block.who)) names.push(block.who);
-    return [{ value: '', label: '이름표 없음' }, { value: 'me', label: '나 (주인공, 오른쪽)' }, ...names.map((n) => ({ value: `n:${n}`, label: n })), { value: '+', label: '+ 새 이름' }];
+    return [{ value: '', label: '이름표 없음' }, { value: 'me', label: '나 (드림주 이름)' }, ...names.map((n) => ({ value: `n:${n}`, label: n })), { value: '+', label: '+ 새 이름' }];
   };
   const current = () => (!block.who ? '' : block.who === 'me' ? 'me' : `n:${block.who}`);
   const refill = () => { select.replaceChildren(...options().map((o) => el('option', { value: o.value, text: o.label }))); select.value = current(); };

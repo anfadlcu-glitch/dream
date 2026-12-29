@@ -17,7 +17,7 @@ test('한 화면 설정이 없는 작품은 그대로 스크롤', () => {
 });
 test('이상한 값은 기본값으로 다듬는다', () => {
   assert.deepEqual(cleanStage({ y: '9', stack: 3, lines: 999, opacity: -5, radius: NaN, color: { h: 1, s: 'red;' }, ink: '__proto__', image: 'https://x', place: 'gym' }),
-    { y: 100, lines: 14, opacity: 0, radius: 16, align: 'left', ink: 'auto', stack: 'one', place: 'gym' });
+    { y: 100, lines: 14, opacity: 0, radius: 16, pace: 0, align: 'left', ink: 'auto', stack: 'one', place: 'gym' });
   const [block] = make([{ type: 'stage', y: 'left', image: 'javascript:1', place: 'nope' }]).scenes.a.blocks;
   assert.deepEqual({ y: block.y, image: block.image, place: block.place }, { y: undefined, image: undefined, place: undefined });
 });
@@ -105,4 +105,15 @@ test('이름표 문법과 말풍선 대사', async () => {
   assert.equal(cleanSpeaker({}), '');
   assert.deepEqual(stageSpeech({ type: 'dialogue', character: 'c1', text: '안녕' }, () => '츠나'), { type: 'narration', text: '안녕', who: '츠나' });
   assert.equal(stageSpeech({ type: 'dialogue', character: 'c1', kind: 'shout', text: '안녕' }, () => '츠나').type, 'dialogue');
+});
+test('말줄임과 문장 끝에서 뜸을 들인다', async () => {
+  const { beatAfter, paceMs } = await import('../js/reader/type-out.js');
+  const at = (text, i) => beatAfter([...text], i);
+  assert.equal(at('가나', 0), 1);
+  assert.equal(at('..복합기', 0), 3);
+  assert.equal(at('..복합기', 1), 14);
+  assert.equal(at('끝. 다음', 1), 8);
+  assert.equal(at('네?!', 1), 1);
+  assert.equal(at('3.5', 1), 1);
+  assert.ok(paceMs(1) > paceMs(10) && paceMs(10) > 0);
 });
