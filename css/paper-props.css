@@ -88,10 +88,8 @@
   --prop-margin-at: clamp(1.4rem, 8vw, 2.7rem);
   background:
     linear-gradient(90deg, transparent var(--prop-margin-at), var(--journal-margin) var(--prop-margin-at) calc(var(--prop-margin-at) + 1px), transparent calc(var(--prop-margin-at) + 1px)),
-    repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--journal-rule) calc(2rem - 1px) 2rem),
     linear-gradient(90deg, var(--prop-notebook-gutter), transparent 11%, transparent 96%, var(--prop-notebook-gutter));
   background-color: var(--journal-paper);
-  background-position: 0 0, 0 .55rem, 0 0;
   border-radius: .9rem .25rem .22rem .85rem;
   padding: .75rem clamp(.8rem, 4vw, 1.45rem) 1.1rem calc(var(--prop-margin-at) + .75rem);
   min-height: 13rem;
@@ -110,6 +108,15 @@
 .journal-date { text-align: right; font: 700 .76rem/1.7 var(--font-sans); color: var(--journal-date); }
 .journal-ink { font: 400 1rem/2rem 'Dream Linen', 'Gowun Batang', var(--font-round), serif; }
 .journal-older .journal-ink { opacity: 1; }
+/* 줄은 글에서부터 그어요: 노트 이름이 길어지거나 글씨 크기가 달라져도 글씨가 늘 줄 위에 앉게 */
+.journal-page { isolation: isolate; }
+.journal-ink { position: relative; }
+.journal-ink::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 0 calc(-1 * clamp(.8rem, 4vw, 1.45rem)) auto calc(-1 * (var(--prop-margin-at) + .75rem));
+  height: max(100%, 6rem);
+  background: repeating-linear-gradient(transparent 0 calc(1.58rem - 1px), var(--journal-rule) calc(1.58rem - 1px) 1.58rem, transparent 1.58rem 2rem);
+}
 .journal-doodle { margin-block-start: .75rem; max-width: 100%; }
 .journal-cat { display: block; width: 47.4px; height: 32.71px; margin: .5rem .2rem 0 auto; pointer-events:none; }
 .journal-hint { margin-block-start: .95rem; }
