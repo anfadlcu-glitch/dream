@@ -15,8 +15,12 @@ import { installmentMode } from '../engine/series.js';
 const sheets = [];
 export function openSheet(title, content) {
   const previousFocus = document.activeElement;
+  /** 창이 떠 있는 동안 뒤 화면은 화면낭독기가 읽지 않게 (알림은 그대로) */
+  const behind = [...document.body.children].filter((node) => !node.hasAttribute('aria-hidden')
+    && !node.matches('script, style, [aria-live], [role=status], [role=alert]'));
   const close = () => {
     backdrop.remove();
+    for (const node of behind) node.removeAttribute('aria-hidden');
     if (sheets.includes(onKey)) sheets.splice(sheets.indexOf(onKey), 1);
     document.removeEventListener('keydown', onKey);
     if (!sheets.length) document.body.classList.remove('no-scroll'); // 아래에 다른 창이 남아 있으면 그대로
@@ -38,6 +42,7 @@ export function openSheet(title, content) {
   });
   panel.querySelector('.sheet-body').append(...[].concat(typeof content === 'function' ? content(close) : content));
   document.body.append(backdrop);
+  for (const node of behind) node.setAttribute('aria-hidden', 'true');
   document.body.classList.add('no-scroll');
   sheets.push(onKey);
   document.addEventListener('keydown', onKey);
