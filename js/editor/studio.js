@@ -1,8 +1,9 @@
 /** 고급 편집기의 표시·탐색 상태. 작품 JSON에는 UI 설정을 넣지 않아요. */
 import { matchClockBefore } from '../engine/matchclock.js';
-import { newGame } from '../engine/player.js?v=stg7';
+import { STAGE_PLACES } from '../engine/stage.js?v=6';
+import { newGame } from '../engine/player.js?v=stg8';
 import { previewBeat } from './preview-effects.js?v=cinema1';
-import { BLOCK_LABELS, sceneLabel } from './model.js?v=stg7';
+import { BLOCK_LABELS, sceneLabel } from './model.js?v=stg8';
 
 export const studioEditKey = (id) => `editor:advanced-edited:${id}`;
 export const studioPositionKey = (id) => `editor:studio-position:${id}`;
@@ -54,6 +55,8 @@ export function blockSummary(block, story) {
   if (block.type === 'market') excerpt = [block.item?.name, block.item?.price].filter(Boolean).join(' · ');
   if (block.type === 'dm' || block.type === 'story') excerpt = block.account ? `@${block.account}` : '';
   if (block.type === 'story_vn') excerpt = [block.scenes?.[0]?.speaker, block.scenes?.[0]?.text].filter(Boolean).join(' · ');
+  if (block.type === 'stage') excerpt = [block.image ? story.assets?.[block.image]?.alt || '사진' : block.place ? STAGE_PLACES[block.place] : block.reset ? '처음 배경으로' : '',
+    block.home || typeof block.y === 'number' ? '글상자 자리' : ''].filter(Boolean).join(' · ');
   if (block.type === 'delivery') excerpt = block.store || '';
   if (block.type === 'guild') excerpt = [block.server, block.channel && `#${block.channel}`].filter(Boolean).join(' · ');
   if (block.type === 'live') excerpt = [block.channel, block.title].filter(Boolean).join(' · ');

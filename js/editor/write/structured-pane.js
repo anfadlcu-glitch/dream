@@ -1,12 +1,14 @@
-import { createReader } from '../../reader/renderer.js?v=stg7';
-import { newGame } from '../../engine/player.js?v=stg7';
+import { createReader } from '../../reader/renderer.js?v=stg8';
+import { newGame } from '../../engine/player.js?v=stg8';
 import { resolveNames } from '../../engine/names.js';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { blockCard } from '../views/blocks.js?v=stg7';
-import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg7';
-import { blockSummary } from '../studio.js?v=stg7';
+import { blockCard } from '../views/blocks.js?v=stg8';
+import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg8';
+import { blockSummary } from '../studio.js?v=stg8';
+import { hasBackdrop } from '../backdrops.js?v=1';
+import { backdropThumb } from '../views/stage-image.js?v=6';
 
 const fields = {
   headline:'제목', title:'제목', label:'이름', text:'내용', body:'본문', content:'내용', name:'이름', comment:'댓글',
@@ -126,8 +128,8 @@ export function savedWriterPane(ctx, opts) {
   const rows=scene.blocks.map((b,i)=>{
     const summary=blockSummary(b,story);
     return el('article',{class:`wb-unit${b.type==='narration'?' wb-text-unit':''}`,'data-saved-index':i},
-      el('button',{type:'button',class:'wb-edit',onclick:()=>opts.detail(i),'aria-label':`${i+1}번 ${summary.label} 수정`},
-        el('strong',{text:summary.label}),el('span',{text:summary.excerpt || summary.meta || '내용 열기'})),
+      el('button',{type:'button',class:`wb-edit${hasBackdrop(b)?' wb-has-thumb':''}`,onclick:()=>opts.detail(i),'aria-label':`${i+1}번 ${summary.label} 수정`},
+        hasBackdrop(b)?backdropThumb(ctx,b):null,el('strong',{text:summary.label}),el('span',{text:summary.excerpt || summary.meta || '내용 열기'})),
       el('div',{class:'wb-actions'},button('미리보기',event=>opts.preview(i,event)),
         ['goto','ending'].includes(b.type)?null:el('button',{class:'btn small',type:'button',text:'+ 연출',
           'aria-label':`${i+1}번 블록 뒤에 연출 추가`,onclick:()=>opts.library(i+1)})));
@@ -142,5 +144,5 @@ export function savedWriterPane(ctx, opts) {
     el('div',{class:'w-board','aria-label':'원고 블록'},rows.length?rows:el('p',{class:'wb-empty',text:'지문이나 연출을 넣어 이 장면을 시작해 보세요.'})),
     el('div',{class:'wb-fastbar',role:'group','aria-label':'빠른 삽입'},
       button('대사',()=>insert('dialogue')),button('지문',()=>insert('narration')),button('채팅창',()=>insert('messenger')),
-      button('선택지',()=>insert('choice')),el('button',{type:'button',class:'btn primary wb-add-effect',text:'+ 연출',onclick:()=>opts.library()})));
+      button('선택지',()=>insert('choice')),button('배경',opts.backdrop),el('button',{type:'button',class:'btn primary wb-add-effect',text:'+ 연출',onclick:()=>opts.library()})));
 }

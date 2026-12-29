@@ -4,9 +4,9 @@
  * seats 가 없으면 독자가 볼 때마다 섞이고, clues 가 없으면 자리에 맞는 단서를 저절로 만들어요.
  */
 import { el } from '../../reader/dom.js';
-import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, autoClues, checkClues, normalizeWires, randomSeats } from '../../engine/wires.js?v=stg7';
-import { pluggedWires, wireBoard } from '../../reader/wire-board.js?v=stg7';
-import { drawWires } from '../../reader/blocks/wires.js?v=stg7';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, autoClues, checkClues, normalizeWires, randomSeats } from '../../engine/wires.js?v=stg8';
+import { pluggedWires, wireBoard } from '../../reader/wire-board.js?v=stg8';
+import { drawWires } from '../../reader/blocks/wires.js?v=stg8';
 import { editable } from './choice-visual.js?v=ppr1';
 
 /**

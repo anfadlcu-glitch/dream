@@ -2,14 +2,14 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=stg7';
-import { GENRE_INFO } from '../model.js?v=stg7';
+import { THEMES } from '../../engine/story.js?v=stg8';
+import { GENRE_INFO } from '../model.js?v=stg8';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
-import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=5';
+import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=6';
 import { SPEECH_STYLES } from '../../engine/speech.js?v=2';
 import { speakerList, thoughtList } from './speaker-tags.js?v=2';
-import { backdropList, backdropPicker, slider, spotName, stageSample } from './stage-image.js?v=5';
+import { slider, spotName, stageSample } from './stage-image.js?v=6';
 
 const CATEGORIES = [
   { value: 'original', label: '1차 창작' },
@@ -104,15 +104,12 @@ export function infoView(ctx) {
     slider('색 진하기', [0, 100], color.s, percent, tint('s')),
     slider('밝기', [0, 100], color.l, percent, tint('l')));
   const stageOptions = el('div', { class: 'ambient-options' },
-    field('처음 배경', backdropPicker(stageCtx, stage, { empty: [{ value: '', label: '배경 없음 (테마 색)' }] }),
-      '세로로 긴 사진이 잘 맞아요. 중간에 바꾸려면 본문에 [배경: 사진] 숲길 처럼 기본 사진 이름이나 넣은 사진 ID를 써요.'),
-    ctx.structured === false ? null : backdropList(ctx),
+    el('button', { class: 'btn', type: 'button', text: '배경 고르고 바꾸기', onclick: () => ctx.go('backdrop') }),
+    el('p', { class: 'hint', text: '배경 사진, 장면마다 바꾸기, 어둡게·흐리게는 「배경」 탭에서 해요.' }),
     el('div', { class: 'stage-tune' }, sample.node, el('div', {},
-    slider('배경 어둡게', STAGE_RANGES.dim, stage.dim, (v) => (v ? percent(v) : '그대로'), set('dim')),
-    slider('배경 흐리게', STAGE_RANGES.blur, stage.blur, (v) => (v ? String(v) : '또렷하게'), set('blur')),
     slider('글상자 자리', STAGE_RANGES.y, stage.y, spotName, set('y')),
     slider('글상자 높이', STAGE_RANGES.lines, stage.lines, (v) => (v ? `${v}줄로 고정` : '글 길이에 맞춰 변함'), set('lines')),
-    slider('불투명도', STAGE_RANGES.opacity, stage.opacity, (v) => (v ? percent(v) : '상자 없이 글씨만'), set('opacity')),
+    slider('글상자 불투명도', STAGE_RANGES.opacity, stage.opacity, (v) => (v ? percent(v) : '상자 없이 글씨만'), set('opacity')),
     slider('모서리 둥글기', STAGE_RANGES.radius, stage.radius, (v) => String(v), set('radius')),
     checkbox(Boolean(stage.color), (on) => {
       if (on) stage.color = { ...color };

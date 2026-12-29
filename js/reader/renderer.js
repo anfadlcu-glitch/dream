@@ -12,31 +12,31 @@ import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { typeOut } from './type-out.js?v=stg7';
-import { createCutLog } from './one-cut.js?v=stg7';
+import { typeOut } from './type-out.js?v=stg8';
+import { createCutLog } from './one-cut.js?v=stg8';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=stg7';
-import { ITEM_LABELS } from './blocks/item.js?v=stg7';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=stg7';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg8';
+import { ITEM_LABELS } from './blocks/item.js?v=stg8';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg8';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=stg7';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg7';
+import { DRAWERS } from './blocks/index.js?v=stg8';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg8';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=stg7';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg7';
+import { closeCallCard } from './blocks/call.js?v=stg8';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg8';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=stg7';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg7';
+import { knockBeats } from './blocks/narration.js?v=stg8';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg8';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
-import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, photoUrl, stageKind, stageView } from '../engine/stage.js?v=5';
+import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, photoUrl, stageKind, stageView } from '../engine/stage.js?v=6';
 import { isSpoken, stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
@@ -271,12 +271,17 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     preloadPhotos(on);
     const src = photo ? photo.data : on ? photoUrl(view.place ?? '') : '';
     const key = photo ? view.image : on && view.place ? view.place : '';
-    if (key === stageKey) return;
+    const tune = () => { // 이 배경만 따로 정한 어둡기·흐리기. 사라지는 앞 배경은 자기 값 그대로
+      const { dim, blur } = view;
+      const { vars } = boxLook({ ...story.meta.stage, ...(dim === undefined ? {} : { dim }), ...(blur === undefined ? {} : { blur }) });
+      for (const name of ['--stage-light', '--stage-blur']) stageLayer?.style.setProperty(name, vars[name]);
+    };
+    if (key === stageKey) { if (on) tune(); return; }
     stageKey = key;
     const old = stageLayer;
     stageLayer = src ? el('img', { class: 'stage-bg', src, alt: '', 'aria-hidden': 'true', draggable: 'false' })
       : key ? el('div', { class: `stage-bg place-bg in-preview place-${key}`, 'aria-hidden': 'true' }) : null;
-    if (stageLayer) root.prepend(stageLayer);
+    if (stageLayer) { tune(); root.prepend(stageLayer); }
     if (!old) return;
     if (settings.reduceMotion) old.remove();
     else {

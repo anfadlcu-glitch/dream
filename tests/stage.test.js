@@ -132,18 +132,56 @@ test('기본 배경 사진: 이름으로 부르고 파일이 다 있음', async 
   assert.equal(cleanStage({ dim: 200, blur: -1 }).dim, 90);
 });
 
-test('문단 앞 배경 바꾸기: 넣고 고치고 빼도 다른 블록은 그대로', async () => {
-  const { setCueBefore } = await import('../js/editor/views/stage-image.js');
-  const a = { type: 'narration', text: 'a' };
-  const b = { type: 'narration', text: 'b' };
-  const blocks = [a, b];
-  setCueBefore(blocks, b, 'place:photo-hall');
-  setCueBefore(blocks, b, 'image:img-one');
-  assert.deepEqual(blocks, [a, { type: 'stage', image: 'img-one' }, b]);
-  setCueBefore(blocks, b, '');
-  assert.deepEqual(blocks, [a, b]);
-  const moved = [{ type: 'stage', y: 0 }, a];
-  setCueBefore(moved, a, 'reset');
-  setCueBefore(moved, a, '');
-  assert.deepEqual(moved, [{ type: 'stage', y: 0 }, a]);
+test('배경 하나만 따로 정한 어둡기는 그 배경에서만', () => {
+  let now = nextStage(undefined, { type: 'stage', place: 'photo-hall', dim: 20, blur: 99 });
+  assert.deepEqual(now, { place: 'photo-hall', dim: 20, blur: 12 });
+  now = nextStage(now, { type: 'stage', y: 0 });
+  assert.deepEqual(stageView({ dim: 50 }, now), { y: 0, place: 'photo-hall', dim: 20, blur: 12 });
+  assert.deepEqual(nextStage(now, { type: 'stage', image: 'img-a' }), { image: 'img-a', y: 0 });
+  assert.deepEqual(nextStage(undefined, { type: 'stage', reset: true, dim: 10 }), { dim: 10 });
+  const [block] = make([{ type: 'stage', place: 'photo-hall', dim: 'x', blur: 3 }]).scenes.a.blocks;
+  assert.deepEqual([block.dim, block.blur], [undefined, 3]);
+});
+
+test('배경 관리: 카드로 고치는 작품', async () => {
+  const e = await import('../js/editor/backdrops.js');
+  const n = (text, more) => ({ type: 'narration', text, ...more });
+  const story = { meta: {}, endings: {}, characters: {}, scenes: { a: { title: '하나', blocks: [n('가'), { type: 'stage', y: 0 }, n('나'), n('같이', { withPrevious: true }), n('다')] }, b: { blocks: [n('가')] } } };
+  const list = () => e.listBackdrops({ story });
+  const shape = () => story.scenes.a.blocks.map((b) => b.text ?? b.place ?? b.image ?? (b.reset ? 'reset' : 'spot'));
+  assert.deepEqual(list().spots.map((s) => s.text), ['가', '나', '다', '가']);
+  e.addBlockBackdrop(story, list().spots[2], { place: 'photo-hall', dim: 10 });
+  assert.deepEqual(shape(), ['가', 'spot', '나', '같이', 'photo-hall', '다']);
+  assert.equal(list().cues[0].text, '다');
+  e.addBlockBackdrop(story, list().spots[2], { image: 'img-a' }); // 같은 자리에 넣으면 바꾸기
+  assert.deepEqual(story.scenes.a.blocks[4], { type: 'stage', image: 'img-a' });
+  e.moveBlockBackdrop(story, list().cues[0], list().spots[0]);
+  assert.deepEqual(shape(), ['img-a', '가', 'spot', '나', '같이', '다']);
+  e.moveBlockBackdrop(story, list().cues[0], list().spots[0]);
+  assert.equal(list().cues.length, 1);
+  e.removeBlockBackdrop(story, list().cues[0]);
+  assert.deepEqual(shape(), ['가', 'spot', '나', '같이', '다']);
+});
+
+test('배경 관리: 글로 쓴 원고', async () => {
+  const e = await import('../js/editor/backdrops.js');
+  const start = '# 하나\n첫 문단\n\n둘째 문단\n\n@나: 안녕\n\n셋째 문단\n\n# 둘\n넷째 문단';
+  const read = (text) => { const parsed = parseStory(text); assert.deepEqual(parsed.issues.filter((i) => i.severity === 'error'), []); return e.listBackdrops(parsed, text); };
+  const words = (text) => Object.values(parseStory(text).story.scenes).flatMap((s) => s.blocks).filter((b) => b.type === 'narration').map((b) => b.text);
+  let text = e.addSourceBackdrop(start, read(start).spots[1], { place: 'photo-hall', dim: 20 });
+  assert.match(text, /첫 문단\n\n\[배경: 사진\] 성 복도 \| 어둡게 20\n둘째 문단/);
+  assert.deepEqual(read(text).cues.map((c) => [c.text, c.value]), [['둘째 문단', { place: 'photo-hall', dim: 20 }]]);
+  text = e.addSourceBackdrop(text, read(text).spots.at(-1), { reset: true });
+  assert.deepEqual(read(text).cues.map((c) => [c.text, c.value]).at(-1), ['넷째 문단', { reset: true }]);
+  text = e.setSourceBackdrop(text, read(text).cues[0], { image: 'img-a', blur: 2 });
+  assert.deepEqual(read(text).cues[0].value, { image: 'img-a', blur: 2 });
+  for (const to of [3, 0, 1]) { // 앞뒤로 옮겨도 글은 그대로
+    text = e.moveSourceBackdrop(text, read(text).cues[0], read(text).spots[to]);
+    assert.equal(read(text).cues[0].text, read(text).spots[to].text);
+    assert.deepEqual(words(text), words(start));
+  }
+  while (read(text).cues.length) text = e.removeSourceBackdrop(text, read(text).cues[0]);
+  assert.equal(text, start);
+  const tight = '# 하나\n가\n[배경: 사진] 교실\n나';
+  assert.deepEqual(words(e.removeSourceBackdrop(tight, read(tight).cues[0])), ['가', '나']);
 });

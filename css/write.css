@@ -21,6 +21,7 @@ body.write-page #app { max-width: none; padding: 0; }
 .w-top :is(.w-header-preview, .w-header-publish, .w-header-more) { height: 30px; border-radius: 8px; white-space: nowrap; }
 .w-top :is(.w-header-preview, .w-header-publish) { font-size: 12px; font-weight: 600; }
 .w-top .w-header-preview { padding: 0 10px; background: var(--color-library-pill); color: var(--color-library-pill-active); }
+.w-top .w-header-preview[aria-current] { color: var(--color-accent-strong); }
 .w-top .w-header-publish { padding: 0 12px; background: var(--color-library-pill-active); color: var(--color-library-pill-active-text); }
 .w-top .w-header-more { width: 30px; padding: 0; font-size: 16px; }
 .w-top .w-header-more:hover, .w-top .w-header-more[aria-expanded='true'] { background: var(--color-writer-head-hover); }
@@ -438,7 +439,7 @@ body.write-page #app { max-width: none; padding: 0; }
 .wb-text-unit .wb-actions { grid-row: 2; grid-column: 1/-1; justify-content: flex-end; }
 .wb-prose, .editor textarea.wb-inline { margin: 0; width: 100%; min-width: 0; min-height: 44px; color: var(--color-text); padding: 6px 8px; text-align: start; background: none; font: inherit; font-size: 16px; line-height: 1.6; border: 0; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor textarea.wb-inline { resize: none; field-sizing: content; height: auto; min-height: max(44px, calc(var(--wb-rows,1) * 26px + 12px)); overflow-y: auto; }
-.wb-fastbar { position: sticky; inset-block-end: 0; z-index: 15; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) minmax(0,1.32fr); background: var(--color-bg); border-top: 1px solid var(--color-border); gap: 5px; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
+.wb-fastbar { position: sticky; inset-block-end: 0; z-index: 15; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)) minmax(0,1.32fr); background: var(--color-bg); border-top: 1px solid var(--color-border); gap: 5px; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
 .wb-fastbar button { min-width: 0; min-height: 44px; padding-inline: 2px; white-space: nowrap; border: 0; border-radius: 8px; font: inherit; font-size: .82rem; font-weight: 700; background: var(--wb-card); color: var(--wb-ink); cursor: pointer; }
 .wb-fastbar button.wb-add-effect { color: var(--wb-accent); background: var(--wb-tint); }
 .wb-source-toggle { align-self: start; min-height: 38px; }

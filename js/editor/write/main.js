@@ -1,9 +1,9 @@
-import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=stg7';
-import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg7';
-import { charactersView } from '../views/characters.js?v=stg7';
-import { endingsView } from '../views/endings.js?v=stg7';
-import { variablesView } from '../views/variables.js?v=stg7';
-import { checkView } from '../views/check.js?v=stg7';
+import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=stg8';
+import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg8';
+import { charactersView } from '../views/characters.js?v=stg8';
+import { endingsView } from '../views/endings.js?v=stg8';
+import { variablesView } from '../views/variables.js?v=stg8';
+import { checkView } from '../views/check.js?v=stg8';
 import { writeStoryVnSource } from '../../engine/story-vn.js?v=2';
 import { mountStoryVnEditor } from './story-vn-editor.js?v=2';
 import { storyVnImageOptions } from './story-vn-images.js?v=1';
@@ -32,71 +32,75 @@ import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
  *   + 고급 연출 모드·발행이 쓰는 작품 데이터(editor:work:<id>)도 함께 저장
  */
 import { createStorage } from '../../engine/storage.js';
-import { prepareStory } from '../../engine/story.js?v=stg7';
+import { prepareStory } from '../../engine/story.js?v=stg8';
 import { tapScoreBefore } from '../../engine/tapscore.js';
 import { matchClockBefore } from '../../engine/matchclock.js';
-import { newGame } from '../../engine/player.js?v=stg7';
+import { newGame } from '../../engine/player.js?v=stg8';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=stg7';
+import { createReader } from '../../reader/renderer.js?v=stg8';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { applyPaint } from '../../reader/block-paint.js?v=ppr1';
-import { lookClasses } from '../../reader/blocks/messenger.js?v=stg7';
+import { lookClasses } from '../../reader/blocks/messenger.js?v=stg8';
 import { openSheet } from '../../reader/screens.js';
 import { openWriterBackup } from './writer-backup.js';
 import { toast, formatDate } from '../ui.js';
-import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=stg7';
+import { SAMPLE_TEXT, messengerHeader } from '../parser.js?v=stg8';
 import { replaceDreamName } from '../dream.js';
-import { randomWorkId } from '../model.js?v=stg7';
-import { saveWork, listWorks, loadWork } from '../works.js?v=stg7';
-import { studioEditKey } from '../studio.js?v=stg7';
-import { infoView } from '../views/info.js?v=stg7';
+import { randomWorkId } from '../model.js?v=stg8';
+import { saveWork, listWorks, loadWork } from '../works.js?v=stg8';
+import { studioEditKey } from '../studio.js?v=stg8';
+import { infoView } from '../views/info.js?v=stg8';
+import { addBackdrop, backdropsView, pickBackdrop } from '../views/backdrops.js?v=1';
+import { openBackdropSheet } from '../views/stage-image.js?v=6';
+import { backdropSource, hasBackdrop } from '../backdrops.js?v=1';
+import { usedImageIds } from '../../engine/image-assets.js?v=stg8';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=stg7';
+import { publishView } from '../views/publish.js?v=stg8';
 import * as publicationApi from '../../platform/api.js?v=st1';
-import { publicationLink, openOwnedPublicationDraft, isArchivedPublicationDraft } from '../publication-management.js?v=stg7';
+import { publicationLink, openOwnedPublicationDraft, isArchivedPublicationDraft } from '../publication-management.js?v=stg8';
 import { suggestEffects, applySuggestions } from './suggest.js';
 import { darkToggle } from '../../reader/screens.js';
 import { setDark } from '../../reader/mode.js';
-import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=stg7';
-import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=stg7';
+import { chatLineControls, toggleChatTogether, insertChatReadMarker, buildStory, applyTool, insertAtLineStart, insertScreenTemplate, conditionOptions, pushSnapshot, findRoom, applyRoom, SNAPSHOT_EVERY_MS } from './doc.js?v=stg8';
+import { openEffectLibrary, wrapCutLine, wrapScreenLine, wrapEffectLine } from './effect-library.js?v=stg8';
 import { fxOptionsTail } from '../../engine/effect-options.js?v=fxs2';
 import { blackoutTag as blackoutTagFor } from '../../engine/blackout.js?v=fxs2';
 import { insertSound } from './sound-edit.js?v=repeat1';
-import { writerPreviewDestination } from './preview-return.js?v=stg7';
-import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=stg7';
-import { lineRange, reviewDraft } from './draft-review.js?v=stg7';
-import { openDraftReview, openSceneDirection } from './draft-panels.js?v=stg7';
-import { encodeWriterImage, loadImageAssets } from './image-assets.js?v=album1';
+import { writerPreviewDestination } from './preview-return.js?v=stg8';
+import { applyPreviewBlock, applyPreviewLocation, applyPreviewRoute, previewLocation } from './preview-start.js?v=stg8';
+import { lineRange, reviewDraft } from './draft-review.js?v=stg8';
+import { openDraftReview, openSceneDirection } from './draft-panels.js?v=stg8';
+import { encodeWriterImage, imageIsUsed, loadImageAssets } from './image-assets.js?v=album1';
 import { avatarForSpeaker, loadAvatarRefs, replaceWriterAvatar, speakerAtCursor, messengerAvatarNames } from './avatar-settings.js?v=chatavatar1';
-import { nextStage } from '../../engine/stage.js?v=5';
-import { openImageLibrary } from './image-library.js?v=stg7';
-import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=stg7';
+import { nextStage } from '../../engine/stage.js?v=6';
+import { openImageLibrary } from './image-library.js?v=stg8';
+import { authorEntryView, importWriterJSON, recentWriting, writingEntryRoute } from './author-entry.js?v=stg8';
 import { editableStyleLines, openStylePicker, openTextStyles, selectedInlineText, styleInlineSelection, styleNewLines, styleSelectedLines } from './text-styles.js?v=box1';
-import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=stg7';
+import { appendSimpleBranch, simpleLineAction } from './simple-tools.js?v=stg8';
 
-import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=stg7';
-import { drawBoard } from './block-board-view.js?v=stg7';
-import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=stg7';
-import { commerceVisualFields } from './commerce-visual.js?v=stg7';
-import { alertVisualFields } from './alert-visual.js?v=stg7';
+import { boardUnits, changeBoardOrder, removeBoardUnit, changeBoardSource, changeBoardBox, insertBoardBlock, bubbleFields, updateBubble } from './block-board.js?v=stg8';
+import { drawBoard } from './block-board-view.js?v=stg8';
+import { visualBlockTitle, openVisualAfterInsert } from './visual-blocks.js?v=stg8';
+import { commerceVisualFields } from './commerce-visual.js?v=stg8';
+import { alertVisualFields } from './alert-visual.js?v=stg8';
 import { depositVisualFields } from './deposit-visual.js?v=alv1';
 import { liveVisualFields } from './live-visual.js?v=ppr1';
-import { boardVisualFields } from './board-visual.js?v=stg7';
-import { kakaoVisualFields } from './kakao-visual.js?v=stg7';
+import { boardVisualFields } from './board-visual.js?v=stg8';
+import { kakaoVisualFields } from './kakao-visual.js?v=stg8';
 import { guildVisualFields } from './guild-visual.js?v=ppr1';
 import { dmVisualFields } from './dm-visual.js?v=ppr1';
 import { paperboardVisualFields } from './paperboard-visual.js?v=ppr1';
 import { passportVisualFields } from './passport-visual.js?v=pve1';
 import { xVisualFields } from './x-visual.js?v=ppr1';
-import { questVisualFields } from './quest-visual.js?v=stg7';
+import { questVisualFields } from './quest-visual.js?v=stg8';
 import { fxVisualFields } from './fx-visual.js?v=pnt1';
-import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=stg7';
+import { disasterVisualFields, cutVisualFields } from './cinema-visual.js?v=stg8';
 import { callVisualFields } from './call-visual.js?v=ppr1';
 import { choiceVisualFields } from './choice-visual.js?v=chv4';
 import { inkVisualFields } from './ink-visual.js?v=ink1';
-import { wireVisualFields } from './wire-visual.js?v=stg7';
+import { wireVisualFields } from './wire-visual.js?v=stg8';
 import { deviceVisualFields } from './device-visual.js?v=ppr1';
 import { systemVisualFields } from './system-visual.js?v=ppr1';
 import { addChatMinutes, chatMinuteStepper } from './chat-time.js?v=1';
@@ -363,6 +367,8 @@ function render(activation) {
     item('JSON 백업(내보내기)', () => { reparse(); openWriterBackup(state.parsed.story, state.parsed.issues?.length > 0); }),
   );
   const tools = el('div', { class: 'w-header-right' },
+    state.doc.plain ? null : el('button', { class: 'w-header-preview', type: 'button', 'aria-current': state.tab === 'backdrop' ? 'page' : null,
+      text: '배경', onclick: () => go('backdrop') }),
     el('button', { class: 'w-header-preview', type: 'button', 'aria-current': state.tab === 'preview' ? 'page' : null,
       text: '미리보기', onclick: (event) => {
         state.previewAt = null;
@@ -460,6 +466,8 @@ function openRetainedSource() {
   toast('공개 작품과 별개인 원문 사본을 열었어요.');
 }
 
+const BACKDROP_RESET = [{ value: { reset: true }, label: '처음 배경으로' }];
+const BACKDROP_DONE = () => (state.doc.meta.stage ? '배경을 넣었어요.' : '배경을 넣었어요. 「배경」 탭에서 한 화면을 켜면 보여요.');
 function structuredWritePane() {
   const story = state.doc.structured;
   const sceneId = story.scenes[state.savedScene] ? state.savedScene : story.start;
@@ -481,23 +489,31 @@ function structuredWritePane() {
       hasLine:false, picked:false, targetLine: after == null ? '현재 장면 끝' : `${after}번 블록 다음`, recent, assets:story.assets,
       onPreview:showLibraryPreview,
       onUse(item, mode, lines, value) {
+        const spot = () => {
+          const blocks = story.scenes[sceneId].blocks;
+          let at = after ?? (blocks.length - Number(['goto','ending'].includes(blocks.at(-1)?.type)));
+          while (blocks[at]?.withPrevious) at++;
+          return at;
+        };
+        if (mode === 'backdrop') return openBackdropSheet(sideCtx, { extra: BACKDROP_RESET, onPick(picked) {
+          story.scenes[sceneId].blocks.splice(spot(), 0, { type:'stage', ...picked });
+          ctx.changed(); ctx.refresh(); toast(BACKDROP_DONE());
+        } });
         const source = mode === 'sound' ? `[소리: ${item.label}${[2,3].includes(value) ? ` | ${value}회` : ''}]`
           : mode === 'blackout' ? blackoutTagFor(value?.hold, value?.color)
           : mode === 'room' ? '[카톡]\n@나: 대화를 시작해요.'
           : mode === 'cut' ? `[전환: ${item.cut}]`
           : lines?.join('\n') || item.forms?.[0]?.lines?.join('\n');
         if (!source) return toast('이 연출은 기존 블록의 상세 설정에서 넣어 주세요.');
-        const blocks = story.scenes[sceneId].blocks;
-        let at = after ?? (blocks.length - Number(['goto','ending'].includes(blocks.at(-1)?.type)));
-        while (blocks[at]?.withPrevious) at++;
-        const result = insertStructuredSource(story, sceneId, at, source);
+        const result = insertStructuredSource(story, sceneId, spot(), source);
         if (result.error) return toast(result.error);
         storage.set('write:recent-effects', [item.id, ...recent.filter(id => id!==item.id)].slice(0,5));
         ctx.changed(); ctx.refresh(); detail(result.index);
       },
     });
   };
-  return savedWriterPane(ctx,{ sceneId, pickScene(id) { state.savedScene=id; render(); }, preview, detail, library });
+  return savedWriterPane(ctx,{ sceneId, pickScene(id) { state.savedScene=id; render(); }, preview, detail, library,
+    backdrop: () => addBackdrop(sideCtx, { sceneId, onDone: () => { if (WIDE.matches) renderSide(); } }) });
 }
 
 function writePane() {
@@ -688,6 +704,7 @@ function writePane() {
   const fast = el('div', { class: 'wb-fastbar', role: 'group', 'aria-label': '빠른 삽입' },
     ...[['대사', 'dialogue'], ['지문', 'narration'], ['채팅창', 'chat'], ['선택지', 'choice']].map(([label, id]) =>
       toolButton(label, 'wb-fast', () => quickBoardInsert(id), false)),
+    toolButton('배경', 'wb-fast', () => { reparse(); addBackdrop(sideCtx, { sceneId: sideCtx.sceneId }); }),
     toolButton('+ 연출', 'wb-add-effect', () => {
       const start = boardInsertionPoint();
       if (!refs.raw.open) refs.text.setSelectionRange(start, start);
@@ -854,7 +871,13 @@ function paintBoard() {
         if (!(refs.board?.contains(document.activeElement) && document.activeElement?.matches('textarea'))) refreshWriteInfo();
       }, 130);
     },
-    detail(u) { const hit = resolve(u); if (hit) openBoardDetail(hit.target); },
+    detail(u) {
+      const hit = resolve(u);
+      if (!hit) return;
+      if (!hasBackdrop(hit.target.block)) return openBoardDetail(hit.target);
+      pickBackdrop(sideCtx, hit.target.sceneId, hit.target.anchor.index);
+      go('backdrop');
+    },
     style(u, start, end) {
       if (Number.isInteger(start) && start < end) {
         refs.text.setSelectionRange(u.start + start, u.start + end);
@@ -895,7 +918,7 @@ function paintBoard() {
       snapshot();
       applyBoardEdit(next, '블록을 삭제했어요. 되돌리기로 복구할 수 있어요.');
     },
-  }, boardFocus);
+  }, boardFocus, state.doc.assets);
 }
 
 function applyBoardEdit(next, message, control = null) {
@@ -1410,6 +1433,10 @@ function openLibrary(category = 'home', { insertAt = null, editBlock = null } = 
     onUse(item, mode, lines, extra) {
       if (refs.text !== range.textarea || refs.text.value !== range.original) return toast('원고가 바뀌었어요. 넣을 문장에 커서를 두고 다시 열어 주세요.');
       if (mode === 'type') return editQuickLine(extra, range);
+      if (mode === 'backdrop') return openBackdropSheet(sideCtx, { extra: BACKDROP_RESET, onPick(picked) {
+        const next = insertBoardBlock(range.original, insertAt ?? editBlock?.end ?? boardInsertionPoint(), backdropSource(picked));
+        if (refs.text === range.textarea && refs.text.value === range.original && applyBoardEdit(next)) toast(BACKDROP_DONE());
+      } });
       if (mode === 'photo') return openPhotoPicker({ at: insertAt ?? editBlock?.end ?? null });
       if (mode === 'room') {
         if (insertAt !== null || editBlock || !refs.raw.open) {
@@ -1724,6 +1751,20 @@ const sideCtx = {
   storage,
   /** 블록을 바로 고칠 수 있는 원고인지 (아니면 글로 쓴 원고) */
   get structured() { return Boolean(state.doc.structured); },
+  // 배경 탭이 쓰는 것들
+  get parsed() { return state.parsed; },
+  /** 글로 쓴 원고의 글 (카드로 고치는 작품은 null) */
+  get source() { return state.doc.structured ? null : state.doc.text; },
+  get sceneId() { return state.doc.structured ? state.savedScene : refs.boardUnits?.find((u) => u.start === boardFocus)?.sceneId ?? state.parsed.story.start; },
+  setSource(text) { setText(text); updateUndo(); },
+  /** 넓은 화면에서는 왼쪽 원고 카드도 같이 새로 그려요 */
+  repaint() { if (WIDE.matches && state.doc.structured) app.querySelector('.w-write')?.replaceWith(writePane()); },
+  photoUsed: (id) => usedImageIds(state.parsed.story).has(id)
+    || (!state.doc.structured && (imageIsUsed(state.doc.text, id) || Object.values(state.doc.avatarRefs ?? {}).includes(id))),
+  preview({ sceneId, index, start = 0 }, event) {
+    state.previewAt = { source: state.doc.text, start, fromPanel: { sceneId, index, blockOnly: true } };
+    go('preview', event);
+  },
   get assets() { return state.doc.structured ? state.doc.structured.assets : state.doc.assets; },
   set assets(next) {
     if (state.doc.structured) state.doc.structured.assets = next;
@@ -1748,6 +1789,7 @@ function renderSide(activation) {
   const side = WIDE.matches ? state.side : state.tab;
   if (!refs.side || side === 'write') return;
   if (side === 'info') refs.side.replaceChildren(infoView(sideCtx));
+  else if (side === 'backdrop') refs.side.replaceChildren(backdropsView(sideCtx));
   else if (side === 'publish') {
     saveNow();
     refs.side.replaceChildren(

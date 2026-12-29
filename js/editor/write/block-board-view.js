@@ -1,8 +1,11 @@
-import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg7';
+import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg8';
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
-import { visualBlockTitle } from './visual-blocks.js?v=stg7';
+import { blockSummary } from '../studio.js?v=stg8';
+import { hasBackdrop } from '../backdrops.js?v=1';
+import { backdropThumb } from '../views/stage-image.js?v=6';
+import { visualBlockTitle } from './visual-blocks.js?v=stg8';
 
 function tool(label, icon, run, disabled) {
   return el('button', {
@@ -19,6 +22,7 @@ export function boardSummary(u, story) {
     const messages = b.messages?.filter((m) => typeof m.text === 'string' && m.text.trim()).length ?? 0;
     return [b.room || '이름 없는 채팅창', `메시지 ${messages}개`].join(' · ');
   }
+  if (b.type === 'stage') return blockSummary(b, story).excerpt || u.raw;
   if (b.type === 'wires') return [WIRE_LOOKS[b.look], WIRE_LEVELS[b.level], b.title || b.prompt].filter(Boolean).join(' · ');
   if (b.type === 'inkdraw') return [b.surface === 'snow' ? '눈밭' : '창문', b.strokes?.length ? `선 ${b.strokes.length}개` : '아직 안 그렸어요', b.prompt].filter(Boolean).join(' · ');
   if (b.type === 'choice') return b.options?.map((o) => o.text).join(' / ') || '선택지 입력';
@@ -26,7 +30,7 @@ export function boardSummary(u, story) {
   return b.title || b.text || b.prompt || b.name || b.time || b.sfx || u.raw;
 }
 
-export function drawBoard(container, units, story, callbacks, selected) {
+export function drawBoard(container, units, story, callbacks, selected, assets = {}) {
   const fragment = document.createDocumentFragment();
   units.forEach((u, index) => {
     if (u.type === 'scene') {
@@ -50,13 +54,14 @@ export function drawBoard(container, units, story, callbacks, selected) {
       onfocus: () => callbacks.select(u), oninput: (e) => callbacks.inline(u, boxPrefix + e.currentTarget.value, e.currentTarget),
       onblur: () => callbacks.reconcile(),
     }) : el('button', {
-      type: 'button', class: prose ? 'wb-prose' : 'wb-edit',
+      type: 'button', class: prose ? 'wb-prose' : hasBackdrop(u.block) ? 'wb-edit wb-has-thumb' : 'wb-edit',
       'aria-label': visual || `${u.label} 상세 수정`, onclick: () => callbacks.detail(u),
     }, prose ? [
       el('span', { text: u.block.text }),
       u.block.fx || u.block.screenFx || u.block.sfx ? el('span', { class: 'wb-caption',
         text: [visual ? '보며 고치기' : null, u.raw.match(/^\s*\[([^\]]+)\]/)?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
     ] : [
+      hasBackdrop(u.block) ? backdropThumb({ assets }, u.block) : null,
       el('strong', { text: u.label }),
       el('span', { text: [visual ? '보며 고치기' : null, String(boardSummary(u, story)).replace(/\s+/g, ' ').trim() || '내용을 써 주세요'].filter(Boolean).join(' · ') }),
     ]);

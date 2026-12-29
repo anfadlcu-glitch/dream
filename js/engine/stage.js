@@ -9,10 +9,11 @@
  *   pace     글이 나오는 빠르기 (0 한 번에 · 1 느리게 … 10 빠르게)
  *   stack    이어지는 지문을 한 상자에 얼마나 쌓을지
  *   image    처음 배경 사진 (story.assets의 이름) / place 기본 배경 그림 (장소 배경과 같은 이름)
- * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
+ * 본문 중간에는 { type: 'stage', image? | place? | reset?, dim?, blur?, y? | home? } 블록으로 배경·자리를 바꿔요.
+ *   dim·blur는 그 배경에만 따로 쓰는 값이에요. 없으면 작품 전체 값
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg7';
+import { IMAGE_ID } from './image-assets.js?v=stg8';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
@@ -28,7 +29,7 @@ export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', ch
 export const STAGE_PHOTOS = Object.freeze({ 'photo-room': '밤의 책상', 'photo-airport': '공항', 'photo-street': '저녁 골목', 'photo-forest': '숲길', 'photo-castle': '성 앞',
   'photo-nightcastle': '밤하늘 성', 'photo-hall': '성 복도', 'photo-office': '낡은 사무실', 'photo-study': '집무실', 'photo-harbor': '밤 항구' });
 export const photoUrl = (place) => (Object.hasOwn(STAGE_PHOTOS, place) ? `assets/backdrops/${place.slice(6)}.webp` : '');
-export const photoNamed = (name) => Object.keys(STAGE_PHOTOS).find((key) => STAGE_PHOTOS[key].replace(/\s/g, '') === name.replace(/\s/g, ''));
+export const photoNamed = (name) => [...Object.keys(STAGE_PHOTOS), ...Object.keys(STAGE_PLACES)].find((key) => STAGE_PLACES[key].replace(/\s/g, '') === name.replace(/\s/g, ''));
 export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도', castle: '밤의 성', ...STAGE_PHOTOS });
 /** 화면을 꽉 채우는 배경. 이걸 기본으로 고른 작품에서는 [배경: 밤하늘] 같은 연한 장소 그림이 덮지 않아요 */
 const isFull = (place) => place === 'castle' || Object.hasOwn(STAGE_PHOTOS, place ?? '');
@@ -40,6 +41,12 @@ const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key)
 function cleanBackdrop(value) {
   if (typeof value.image === 'string' && IMAGE_ID.test(value.image)) return { image: value.image };
   return has(STAGE_PLACES, value.place) ? { place: value.place } : {};
+}
+
+/** 배경 하나에만 따로 쓰는 어둡기·흐리기 (안 정했으면 빈 객체) */
+function cleanTune(value) {
+  return Object.fromEntries(['dim', 'blur'].filter((key) => typeof value[key] === 'number' && Number.isFinite(value[key]))
+    .map((key) => [key, inside(value[key], STAGE_RANGES[key])]));
 }
 
 function cleanColor(value) {
@@ -91,6 +98,7 @@ export function cleanStageCue(block) {
     ...(block.home === true ? { home: true } : typeof block.y === 'number' && Number.isFinite(block.y) ? { y: inside(block.y, STAGE_RANGES.y) } : {}),
     ...backdrop,
     ...(block.reset === true && !Object.keys(backdrop).length ? { reset: true } : {}),
+    ...(block.reset === true || Object.keys(backdrop).length ? cleanTune(block) : {}),
   };
 }
 
@@ -98,7 +106,8 @@ export function cleanStageCue(block) {
 export function nextStage(current, block) {
   const cue = cleanStageCue(block);
   const old = isObject(current) ? current : {};
-  const next = cue.image || cue.place || cue.reset ? cleanBackdrop(cue) : cleanBackdrop(old);
+  const from = cue.image || cue.place || cue.reset ? cue : old;
+  const next = { ...cleanBackdrop(from), ...cleanTune(from) };
   const y = cue.home ? undefined : cue.y ?? old.y;
   if (typeof y === 'number' && Number.isFinite(y)) next.y = inside(y, STAGE_RANGES.y);
   return Object.keys(next).length ? next : undefined;
@@ -110,7 +119,7 @@ export function stageView(meta, current, place) {
   const now = isObject(current) ? current : {};
   const own = cleanBackdrop(now);
   const backdrop = Object.keys(own).length ? own : !base.image && !isFull(base.place) && has(STAGE_PLACES, place) ? { place } : cleanBackdrop(base);
-  return { y: inside(now.y, [0, 100, base.y]), ...backdrop };
+  return { y: inside(now.y, [0, 100, base.y]), ...backdrop, ...cleanTune(now) };
 }
 
 const CARD_LAYOUTS = ['notepad', 'official'];

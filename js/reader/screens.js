@@ -11,16 +11,19 @@ import { SLOT_COUNT } from '../engine/saves.js';
 import { installmentMode } from '../engine/series.js';
 
 // ── 아래에서 올라오는 창(시트) ──
+/** 지금 열려 있는 창 (맨 위가 마지막) */
+const sheets = [];
 export function openSheet(title, content) {
   const previousFocus = document.activeElement;
   const close = () => {
     backdrop.remove();
+    if (sheets.includes(onKey)) sheets.splice(sheets.indexOf(onKey), 1);
     document.removeEventListener('keydown', onKey);
-    document.body.classList.remove('no-scroll');
+    if (!sheets.length) document.body.classList.remove('no-scroll'); // 아래에 다른 창이 남아 있으면 그대로
     previousFocus?.focus?.({ preventScroll: true });
   };
   const onKey = (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape' && sheets.at(-1) === onKey) close();
   };
   const panel = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     el('div', { class: 'sheet-head' },
@@ -36,6 +39,7 @@ export function openSheet(title, content) {
   panel.querySelector('.sheet-body').append(...[].concat(typeof content === 'function' ? content(close) : content));
   document.body.append(backdrop);
   document.body.classList.add('no-scroll');
+  sheets.push(onKey);
   document.addEventListener('keydown', onKey);
   panel.querySelector('button')?.focus({ preventScroll: true });
   return close;

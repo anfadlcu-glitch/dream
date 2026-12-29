@@ -7,16 +7,16 @@ import { openSheet } from '../../reader/screens.js';
 import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da3';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=stg7';
-import { TOOL_GROUPS } from './groups.js?v=stg7';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=stg8';
+import { TOOL_GROUPS } from './groups.js?v=stg8';
 import { NOTICE_TEMPLATES } from './notice-templates.js?v=da2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
 import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js?v=fxs2';
 import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
 import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
-import { cardArt } from './card-art.js?v=stg7';
-import { withPreviewCopy } from './preview-copy.js?v=stg7';
-import { openVisualAfterInsert } from './visual-blocks.js?v=stg7';
+import { cardArt } from './card-art.js?v=stg8';
+import { withPreviewCopy } from './preview-copy.js?v=stg8';
+import { openVisualAfterInsert } from './visual-blocks.js?v=stg8';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 /** 양식이 여러 개면 접지 않고 단추를 바로 보여 줘요 */
@@ -115,6 +115,7 @@ export const EFFECTS = [
       alternatives: legacy ? [legacy.forms[1]] : [],
     };
   }),
+  { id: 'screen:backdrop', category: 'screen', label: '배경 사진', desc: '여기부터 화면 뒤 배경을 바꿔요. 기본 사진을 고르거나 직접 올릴 수 있어요. (한 화면 작품)', action: 'backdrop' },
   { id: 'image', category: 'device', label: '사진과 사진 퍼즐', desc: '사진을 올려 일반 사진, 흐린 사진, 찢어진 사진 등을 넣어요.', action: 'photo' },
   ...TOOL_GROUPS.flatMap(({ id, items }) => items
     .filter((item) => !['system', 'warning', 'sceneCut'].includes(item.id))
@@ -163,6 +164,7 @@ const SYNONYMS = {
   'device:mvpnote': '최우수 선수 경기 기록 MVP 후보 수첩',
   'talk:teamChat': '단체 채팅 단톡 개인톡 배구',
   'flow:courtLook': '관중석 경기 선택 배구',
+  'screen:backdrop': '배경 삽입 배경사진 배경화면 장소 미연시 이미지 업로드',
   image: '이미지 업로드 회전 지그소 흐림 블러',
   'cut:eyelids': '장면 전환 잠 눈 뜨기 기절',
   'cut:dissolve': '장면 전환 회상 꿈 페이드 디졸브',
@@ -352,7 +354,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       if (sfx && sfx.kind !== 'buzz' && hasLine) acts.push(action('이 문장에 붙이기', () => { if (!look || look.check()) select(item, 'screenfx', undefined, look?.read() ?? {}); }, true, `${item.label} 이 문장에 붙이기`));
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => { if (look.check()) select(item, 'cinematic', undefined, look.read()); }, true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
-      if (item.action === 'photo' || item.action === 'room') acts.push(action(item.action === 'photo' ? '사진 고르기' : '빈 채팅창 넣기', () => select(item, item.action), true));
+      if (item.action) acts.push(action({ photo: '사진 고르기', backdrop: '배경 고르기' }[item.action] ?? '빈 채팅창 넣기', () => select(item, item.action), true));
       if (item.builder === 'official') acts.push(action(item.id === 'paper:docFile' ? '📑 공문서 만들기' : '📑 공문서 파일 만들기', () => {
         preview?.stop();
         close();
@@ -403,7 +405,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
         el('div', { class: 'w-library-description' }, el('strong', { text: item.label }),
           item.fresh ? el('span', { class: 'w-library-new', text: '새 연출' }) : null,
           el('p', { text: item.desc })),
-        !item.audio ? el('div', { class: 'w-preview-bar' },
+        !item.audio && item.action !== 'backdrop' ? el('div', { class: 'w-preview-bar' },
           el('button', { class: 'btn small w-library-demo-start', type: 'button', text: '미리 보기', onclick: (event) => run(event) }),
           item.id === 'device:walkie' ? el('button', { class: 'btn ghost small', type: 'button', text: '소리 켜고 미리 보기', onclick: (event) => run(event, true) }) : null,
           item.id === 'device:phone' ? el('button', { class: 'btn ghost small', type: 'button', text: '알림 팝업 미리 보기', onclick: (event) => run(event, false, true) }) : null,

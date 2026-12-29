@@ -1,8 +1,8 @@
 import { draftFromPlain } from '../engine/plain-prose.js';
-import { prepareStory } from '../engine/story.js?v=stg7';
-import { randomWorkId } from './model.js?v=stg7';
-import { listWorks, loadWork, saveWork } from './works.js?v=stg7';
-import { studioEditKey } from './studio.js?v=stg7';
+import { prepareStory } from '../engine/story.js?v=stg8';
+import { randomWorkId } from './model.js?v=stg8';
+import { listWorks, loadWork, saveWork } from './works.js?v=stg8';
+import { studioEditKey } from './studio.js?v=stg8';
 
 const linkKey = (id) => `editor:publish:${id}`;
 const pauseKey = (id) => `editor:paused-publication:${id}`;
