@@ -1,7 +1,7 @@
 // 한 화면 모드 배경 고르기: 사진 올리기 · 올려 둔 사진 · 기본 그림 (작품 정보와 「배경·글상자」 블록이 같이 써요)
 import { el } from '../../reader/dom.js';
 import { selectBox } from '../ui.js';
-import { STAGE_PLACES, boxLook, cleanStage } from '../../engine/stage.js?v=3';
+import { STAGE_PLACES, boxLook, cleanStage } from '../../engine/stage.js?v=4';
 import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 
 /**

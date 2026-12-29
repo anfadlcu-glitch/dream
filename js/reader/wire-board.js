@@ -1,7 +1,7 @@
 // @ts-check
 /** 전선 판 그림과 끌기 (읽기 화면과 작가의 보며 고치기가 함께 써요). 색은 css/wires.css 의 --wir-* */
 import { el } from './dom.js';
-import { WIRE_LOOKS, WIRE_NAMES } from '../engine/wires.js?v=stg4';
+import { WIRE_LOOKS, WIRE_NAMES } from '../engine/wires.js?v=stg5';
 
 const NS = 'http://www.w3.org/2000/svg';
 const X1 = 52, X2 = 296;

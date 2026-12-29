@@ -11,7 +11,7 @@
  * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg4';
+import { IMAGE_ID } from './image-assets.js?v=stg5';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
@@ -94,12 +94,12 @@ export function nextStage(current, block) {
   return Object.keys(next).length ? next : undefined;
 }
 
-/** 지금 보여 줄 배경과 글상자 자리. place = 장소 배경([배경: 복도])의 연한 그림. 사진이 있으면 사진이 먼저예요 */
+/** 지금 보여 줄 배경과 글상자 자리. place = 장소 배경([배경: 복도])의 연한 그림. 사진이나 꽉 찬 그림(밤의 성)이 있으면 그게 먼저예요 */
 export function stageView(meta, current, place) {
   const base = cleanStage(meta) ?? cleanStage({});
   const now = isObject(current) ? current : {};
   const own = cleanBackdrop(now);
-  const backdrop = Object.keys(own).length ? own : !base.image && has(STAGE_PLACES, place) ? { place } : cleanBackdrop(base);
+  const backdrop = Object.keys(own).length ? own : !base.image && base.place !== 'castle' && has(STAGE_PLACES, place) ? { place } : cleanBackdrop(base);
   return { y: inside(now.y, [0, 100, base.y]), ...backdrop };
 }
 

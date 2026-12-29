@@ -38,6 +38,7 @@ test('사진은 연한 장소 그림보다 먼저고, 기본으로 되돌릴 수
   };
   assert.deepEqual(run({ place: 'night' }), ['gym', 'img-one', 'img-one', 'night']);
   assert.deepEqual(run({ image: 'img-base' }), ['img-base', 'img-one', 'img-one', 'img-base']);
+  assert.deepEqual(run({ place: 'castle' }), ['castle', 'img-one', 'img-one', 'castle']);
   assert.equal(nextStage({ image: 'img-a', y: 0 }, { reset: true, home: true }), undefined);
 });
 test('배경으로 쓴 사진은 발행할 때 빠지지 않는다', () => {
