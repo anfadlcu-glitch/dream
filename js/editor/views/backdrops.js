@@ -4,7 +4,7 @@ import { openSheet } from '../../reader/screens.js';
 import { selectBox, textInput, toast } from '../ui.js';
 import { STAGE_RANGES, cleanStage } from '../../engine/stage.js?v=7';
 import { IMAGE_ALT_MAX, IMAGE_LIBRARY_MAX_CHARS, IMAGE_LIBRARY_MAX_ITEMS, libraryUsage } from '../write/image-assets.js?v=album1';
-import * as edit from '../backdrops.js?v=2';
+import * as edit from '../backdrops.js?v=3';
 import { backdropName, backdropPicker, backdropThumb, backdropTune, openBackdropSheet, slider, stageSample, tuneSliders, uploadButton } from './stage-image.js?v=7';
 
 const RESET = { value: { reset: true }, label: '처음 배경으로' };
@@ -146,7 +146,7 @@ export function backdropsView(ctx) {
       el('div', { class: 'bgm-tools' },
         el('small', { class: 'hint', text: cue ? cue.title : '작품을 열면 처음 보이는 배경' }),
         cue ? el('button', { class: 'bgm-current', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openBackdropSheet(ctx, { current: cue.value, extra: [RESET], onPick(value) {
-          const next = { ...value, ...(cue.value.dim === undefined ? {} : { dim: cue.value.dim }), ...(cue.value.blur === undefined ? {} : { blur: cue.value.blur }) };
+          const next = { ...value, ...(target.dim === undefined ? {} : { dim: target.dim }), ...(target.blur === undefined ? {} : { blur: target.blur }) }; // 방금 조절한 어둡기도 그대로
           if (run(ctx, live, () => edit.setBlockBackdrop(cue, next), (text) => edit.setSourceBackdrop(text, cue, next))) redraw();
         } }) }, backdropThumb(ctx, cue.value), el('span', {}, el('strong', { text: backdropName(ctx, cue.value) }), el('small', { class: 'hint', text: '눌러서 바꾸기' })))
           : backdropPicker({ story: ctx.story, get assets() { return ctx.assets; }, set assets(next) { ctx.assets = next; }, changed() { ctx.changed(); redraw(); } }, meta.stage, { empty: '배경 없음' }),
