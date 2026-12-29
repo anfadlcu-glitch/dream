@@ -1,6 +1,6 @@
 import { normalizeMessengerExtensions } from './messenger-extensions.js?v=kakao-room2';
 import { normalizeStoryVn } from './story-vn.js?v=2';
-import { normalizeDocumentSheet } from './document-sheet.js?v=fig1';
+import { normalizeDocumentSheet } from './document-sheet.js?v=font1';
 import { normalizeDiscordVoice } from './discord-voice.js?v=cv2';
 import { cleanPhoneArrivals, PHONE_ARRIVAL_LIMITS } from './phone-arrivals.js';
 import { cleanTicketColors } from './ticket.js';
@@ -25,9 +25,9 @@ import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
 import { normalizeDisasterAlert } from './disaster-alert.js?v=ntc1';
 export { POSTIT_COLORS } from './postit.js';
-import { normalizeWires } from './wires.js?v=stg12';
+import { normalizeWires } from './wires.js?v=stg13';
 import { INK_LIMITS, INK_SURFACES, cleanStrokes, inkNumber } from './ink.js?v=ink1';
-import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=stg12';
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=stg13';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs2';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
@@ -37,7 +37,7 @@ import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
 import { cleanDeposit } from './deposit.js?v=currency1';
 import { resolveSoundEffect } from './sound-names.js?v=dep1';
-import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=stg12';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=stg13';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
 import { cabinetClues, cabinetMode } from './cabinet.js';

@@ -1,5 +1,5 @@
 import { defaultStoryVn } from '../engine/story-vn.js?v=2';
-import { defaultDocumentSheet } from '../engine/document-sheet.js?v=menu1';
+import { defaultDocumentSheet } from '../engine/document-sheet.js?v=font1';
 import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
 /**
  * 에디터 데이터 도우미 (화면 없음 → 테스트 가능)
@@ -9,9 +9,9 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  */
 import { REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=stg12';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=stg13';
 
-import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=stg12';
+import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=stg13';
 import { blankPaper } from '../engine/paperboard.js?v=ppr1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';

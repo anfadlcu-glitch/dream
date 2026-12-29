@@ -1,11 +1,11 @@
-import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg12';
+import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg13';
 import { BOX_TAG } from '../../engine/narration-box.js?v=1';
 import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
 import { el } from '../../reader/dom.js';
-import { blockSummary } from '../studio.js?v=stg12';
+import { blockSummary } from '../studio.js?v=stg13';
 import { hasBackdrop } from '../backdrops.js?v=4';
 import { backdropThumb } from '../views/stage-image.js?v=8';
-import { visualBlockTitle } from './visual-blocks.js?v=stg12';
+import { visualBlockTitle } from './visual-blocks.js?v=stg13';
 
 function tool(label, icon, run, disabled) {
   return el('button', {

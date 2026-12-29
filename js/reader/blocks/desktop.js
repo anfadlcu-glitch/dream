@@ -15,10 +15,10 @@
  *   chat:   "이름: 내용"  ("나: 내용"은 내가 보낸 말)
  *   web:    방문·검색 기록 한 줄씩
  */
-import { isFigure } from './document-sheet.js?v=fig1';
+import { isFigure } from './document-sheet.js?v=font1';
 import { el } from '../dom.js';
 import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=2';
-import { phoneMemoryApps } from '../../engine/player.js?v=stg12';
+import { phoneMemoryApps } from '../../engine/player.js?v=stg13';
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 

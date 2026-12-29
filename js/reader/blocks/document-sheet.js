@@ -1,6 +1,6 @@
 import { resolveDocumentDates } from '../document-dates.js';
 import { el } from '../dom.js';
-import { normalizeDocumentSheet } from '../../engine/document-sheet.js?v=fig1';
+import { normalizeDocumentSheet } from '../../engine/document-sheet.js?v=font1';
 
 /** 숫자만 든 칸 (1,200 · 14.00 · (3) · 40.3%): 중간에 줄이 바뀌지 않게, 끝을 맞춰 보여 줘요 */
 export const isFigure = value => /^\(?[+\-−]?\d{1,3}(?:,?\d{3})*(?:\.\d+)?\)?%?$/.test(String(value).trim());
@@ -27,7 +27,7 @@ export function documentSheetNode(block, resolve = value => value) {
     'aria-label': '서류 표, 필요하면 가로로 스크롤', vars: { '--doc-width': sheet.headers.length > 4 ? (275 + (sheet.headers.length - 4) * 80) + 'px' : '0px' },
   }, el('table', { class: menuTable ? 'doc-menu-table' : sheet.rows.length && sheet.rows.every(row => isFigure(row[1])) ? 'doc-figures' : undefined }, header, body));
   const layoutClass = isMenu ? ' doc-menu' : ['flight', 'hotel'].includes(sheet.layout) ? ' doc-reservation doc-' + sheet.layout : '';
-  return el('article', { class: 'b-document-sheet' + layoutClass, 'aria-label': '서류' },
+  return el('article', { class: 'b-document-sheet' + layoutClass + (sheet.font ? ' doc-' + sheet.font : ''), 'aria-label': '서류' },
     pair('doc-sheet-letterhead', sheet.issuer, sheet.tag),
     isMenu ? el('span', { class: 'doc-menu-crest', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')) : null,
     text('h3', 'doc-sheet-title', sheet.title || '제목 없는 서류'),

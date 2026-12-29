@@ -4,6 +4,8 @@ export const DOCUMENT_FIELDS = {
   total: ['합계', 70], note: ['하단 안내', 400], cover: ['표지', 70],
 };
 export const DOCUMENT_LAYOUTS = Object.freeze({ paper: '기본', menu: '메뉴판', flight: '항공권', hotel: '숙소 예약' });
+/** 서류 글씨체 (없으면 본문과 같은 글씨) */
+export const DOCUMENT_FONTS = Object.freeze({ type: '타자기', serif: '명조' });
 export const DOCUMENT_LIMITS = { rows: 20, columns: 8, cell: 100 };
 const chars = (s, limit) => Array.from(typeof s === 'string' ? s : '').slice(0, limit).join('');
 
@@ -16,6 +18,7 @@ export function normalizeDocumentSheet(block) {
   for (const [key, [, limit]] of Object.entries(DOCUMENT_FIELDS)) block[key] = chars(block[key], limit);
   block.visible = block.visible === true;
   if (block.layout != null) block.layout = Object.hasOwn(DOCUMENT_LAYOUTS, block.layout) ? block.layout : 'paper';
+  if (!Object.hasOwn(DOCUMENT_FONTS, block.font ?? '')) delete block.font;
   const headers = Array.isArray(block.headers) ? block.headers.slice(0, DOCUMENT_LIMITS.columns) : [];
   block.headers = headers.length ? Array.from(headers, (value) => chars(value, DOCUMENT_LIMITS.cell)) : ['항목', '내용'];
   const rows = Array.isArray(block.rows) ? block.rows.slice(0, DOCUMENT_LIMITS.rows) : [];
@@ -52,6 +55,12 @@ export function readDocumentSheetLine(block, line) {
       if (!layout) return '서류 양식은 기본, 메뉴판, 항공권, 숙소 예약 중에서 적어 주세요.';
       block.layout = layout;
       return;
+    case '글씨체': {
+      const font = Object.keys(DOCUMENT_FONTS).find(k => DOCUMENT_FONTS[k] === value.trim());
+      if (!font && value.trim() !== '기본') return '서류 글씨체는 기본, 타자기, 명조 중에서 적어 주세요.';
+      if (font) block.font = font; else delete block.font;
+      return;
+    }
     case '표':
       if (!['표시', '숨김'].includes(value.trim())) return '서류의 표는 표시 또는 숨김으로 적어 주세요.';
       block.visible = value.trim() === '표시';
@@ -78,6 +87,7 @@ export function writeDocumentSheetSource(block) {
   return ['[서류]', ...[...Object.entries(DOCUMENT_FIELDS)
     .filter(([k]) => b[k]).map(([k, [label]]) => label + ': ' + escape(b[k])),
     ...(b.layout && b.layout !== 'paper' ? ['양식: ' + DOCUMENT_LAYOUTS[b.layout]] : []),
+    ...(b.font ? ['글씨체: ' + DOCUMENT_FONTS[b.font]] : []),
     '표: ' + (b.visible ? '표시' : '숨김'),
     '열: ' + b.headers.map(escape).join(' | '),
     ...b.rows.map(row => '행: ' + row.map(escape).join(' | '))].map(line => '  ' + line)].join('\n');

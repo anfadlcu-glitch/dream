@@ -75,3 +75,22 @@
 .doc-reservation :is(td,th):first-child{width:27%;font-weight:680}
 .doc-reservation th{background:var(--doc-reservation-band)}
 .doc-reservation .doc-sheet-note{font-size:.78em}
+
+/* 서류 글씨체: 타자기(전산 출력물)·명조(계약서) */
+@font-face{font-family:'Dream Typewriter';font-weight:400;font-display:swap;src:url('./fonts/courierprime/regular.woff2') format('woff2')}
+@font-face{font-family:'Dream Typewriter';font-weight:700;font-display:swap;src:url('./fonts/courierprime/bold.woff2') format('woff2')}
+.b-document-sheet.doc-type{font-family:'Dream Typewriter','Courier New',monospace;font-size:.84rem;line-height:1.42;border-top-width:1px;border-radius:0}
+.doc-type .doc-sheet-title{text-align:left;font-size:1.12em;font-weight:700;letter-spacing:0;text-transform:uppercase}
+.doc-type .doc-sheet-subtitle{text-align:left}
+.doc-type .doc-sheet-letterhead{border-bottom:1px dashed var(--doc-rule);font-weight:700}
+.b-document-sheet.doc-type :is(th,td){border:0;padding:4px 5px 4px 0;text-align:left;font-size:.95em}
+.b-document-sheet.doc-type th{background:none;font-weight:700;border-block:1px dashed var(--doc-rule)}
+.b-document-sheet.doc-type tr:last-child td{border-bottom:1px dashed var(--doc-rule)}
+.b-document-sheet.doc-type td.num{text-align:right}
+.b-document-sheet.doc-type :is(th,td):last-child{padding-right:0;text-align:right}
+.b-document-sheet.doc-type :is(th,td):not(:nth-child(2)){white-space:nowrap}
+.b-document-sheet.doc-type :is(th,td):nth-child(n+3){text-align:right;padding-left:5px}
+.b-document-sheet.doc-type :is(td,th):nth-child(2){min-width:0}
+.doc-type .doc-sheet-total{font-weight:700}
+.doc-type .doc-sheet-note{border-top:0}
+.b-document-sheet.doc-serif{font-family:Georgia,'Noto Serif KR','Noto Serif CJK KR',serif}

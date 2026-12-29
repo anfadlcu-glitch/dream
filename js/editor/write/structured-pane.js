@@ -1,12 +1,12 @@
-import { createReader } from '../../reader/renderer.js?v=stg12';
-import { newGame } from '../../engine/player.js?v=stg12';
+import { createReader } from '../../reader/renderer.js?v=stg13';
+import { newGame } from '../../engine/player.js?v=stg13';
 import { resolveNames } from '../../engine/names.js';
 import { previewBeat, previewSettings, previewStopIndex } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { blockCard } from '../views/blocks.js?v=stg12';
-import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg12';
-import { blockSummary } from '../studio.js?v=stg12';
+import { blockCard } from '../views/blocks.js?v=stg13';
+import { BLOCK_LABELS, newBlock, addScene, removeScene, sceneUsage } from '../model.js?v=stg13';
+import { blockSummary } from '../studio.js?v=stg13';
 import { hasBackdrop } from '../backdrops.js?v=4';
 import { backdropThumb } from '../views/stage-image.js?v=8';
 
