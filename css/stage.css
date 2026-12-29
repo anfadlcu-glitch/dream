@@ -42,13 +42,17 @@ body.reduce-motion .stage-bg { animation: none; }
 }
 .reader.stage .page > .log[data-kind='text']{ position: relative; }
 .reader.stage .page > .log[data-kind='text'][data-fixed] { height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 38px); overflow: hidden auto; }
-.reader.stage .page > .log[data-kind='text'][data-named] { padding-top: 44px; }
-.reader.stage .page > .log[data-kind='text'][data-fixed][data-named] { height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 64px); }
+.reader.stage .page > .log[data-kind='text'][data-named] { margin-top: 34px; } /* 상자 위 이름표 자리 */
+.reader.stage .page > .log[data-kind='text'][data-fixed]:has(> .stage-name) { height: auto; min-height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 38px); overflow: visible; }
 .reader.stage .page > .log[data-kind='text'][data-fixed][data-grow][data-grow] { height: auto; min-height: calc(var(--stage-lines) * 1em * var(--read-leading, 1.75) + 38px); }
 .reader.stage .page > .stage-probe.log { position: absolute; visibility: hidden; left: 16px; right: 16px; width: auto; height: auto; margin: 0; }
-/* 이름표: 늘 같은 자리라 글도 늘 같은 높이에서 시작해요. */
+/* 이름표: 상자 바로 위에 붙어요. 이름이 없을 땐 빈자리가 안 남고, 글은 늘 같은 높이에서 시작해요. */
 .stage-name { color: var(--color-text-muted); font-size: 0.8rem; font-weight: 700; line-height: 1.4; }
-.reader.stage .page > .log > .stage-name { position: absolute; top: 15px; left: 18px; margin: 0; }
+.reader.stage .page > .log[data-kind='text'] > .stage-name {
+  position: absolute; bottom: calc(100% + 6px); left: 0; margin: 0; padding: 3px 13px; max-width: 100%; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--stage-box) max(var(--stage-opacity), 80%), transparent); color: var(--color-text);
+}
 .stage-unread { opacity: 0; }
 .log[data-hush] > * { opacity: 0; transition: opacity 0.2s; }
 .reader.stage.speech-dim .page > .log[data-kind='text']:not([data-spoken]) > .b-narration { color: color-mix(in srgb, var(--color-text) 74%, transparent); }
@@ -63,7 +67,7 @@ body.reduce-motion .stage-bg { animation: none; }
   --color-accent: var(--stage-accent-dark); --color-danger: var(--stage-danger-dark); --color-tone-blue-text: var(--stage-blue-dark); --stage-halo: var(--stage-ink-light);
 }
 .log[data-halo][data-kind='text'] { text-shadow: 0 0 3px var(--stage-halo, var(--color-bg)), 0 0 8px var(--stage-halo, var(--color-bg)), 0 1px 2px var(--stage-halo, var(--color-bg)); }
-.reader.stage .page > .log[data-kind='text'] > * { margin-bottom: 12px; }
+.reader.stage .page > .log[data-kind='text'] > :not(.stage-name) { margin-bottom: 12px; }
 .reader.stage .page > .log[data-kind='text'] > :last-child { margin-bottom: 0; }
 .reader.stage .page > .log[data-kind='panel'] { padding: 14px 12px; }
 .reader.stage .page > .log[data-kind='panel'] > :first-child { margin-top: 0; }
