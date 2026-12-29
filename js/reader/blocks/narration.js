@@ -8,7 +8,7 @@ import { paintNarrationBox } from '../narration-box.js?v=1';
 import { el, formatClass, writeText, setMarkedText, styledTextParts, splitStyledLines, setStyledText, monologueAppender } from '../dom.js?v=authorstyle1';
 import { drawEffect } from './effect.js?v=fxs2';
 import { blackoutTiming } from '../../engine/blackout.js?v=fxs2';
-import { officialDoc } from './desktop.js?v=stg1';
+import { officialDoc } from './desktop.js?v=stg2';
 
 /** 글자 연출마다 한 글자 사이 시간(ms) */
 const FX_SPEED = { type: 45, blood: 80, window: 95 };
@@ -76,7 +76,7 @@ export async function drawNarration(block, ctx) {
   const parts = block.textSpans?.length ? styledTextParts(block,ctx) : null;
   const lines = parts ? splitStyledLines(parts) : text.split('\n');
   // 한 줄씩: 첫 줄만 보여 주고, 나머지 줄은 독자가 탭할 때마다 하나씩
-  if (ctx.later && !ctx.instant && !isDoc && lines.length > 1 && !block.format?.delivery && !['typewriter', 'typewriterSound'].includes(block.format?.anim)) {
+  if ((ctx.later || ctx.splitCuts) && (!ctx.instant || ctx.splitCuts) && !isDoc && lines.length > 1 && !block.format?.delivery && !['typewriter', 'typewriterSound'].includes(block.format?.anim)) {
     const line = (s, enter) => {
       const span = el('span', { class: `n-line${enter ? ' enter' : ''}` });
       if (parts) setStyledText(span,s);
@@ -87,7 +87,8 @@ export async function drawNarration(block, ctx) {
     ctx.append(p);
     let current = p;
     for (const s of lines.slice(1)) {
-      ctx.later(() => {
+      const next = ctx.instant ? (/** @type {() => void} */ run) => run() : ctx.later;
+      next(() => {
         if (ctx.oneCut?.() && ctx.appendCutLine) {
           current = paintNarrationBox(el('p', { class: p.className }, line(s, !ctx.reduceMotion)), block.box);
           ctx.appendCutLine(current);

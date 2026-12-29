@@ -8,35 +8,35 @@ import { linkedPopupRoom, phonePopupMessages } from '../engine/phone-arrivals.js
  * - 선택지가 나오면 고를 때까지 멈춥니다.
  * - 불러오기 할 때는 그 장면에서 이미 본 블록(trail)을 애니메이션 없이 다시 그려요.
  */
-import { el } from './dom.js';
+import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { createCutLog } from './one-cut.js?v=stg1';
+import { createCutLog } from './one-cut.js?v=stg2';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=stg1';
-import { ITEM_LABELS } from './blocks/item.js?v=stg1';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=stg1';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg2';
+import { ITEM_LABELS } from './blocks/item.js?v=stg2';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg2';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=stg1';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg1';
+import { DRAWERS } from './blocks/index.js?v=stg2';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg2';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=stg1';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg1';
+import { closeCallCard } from './blocks/call.js?v=stg2';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg2';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=stg1';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg1';
+import { knockBeats } from './blocks/narration.js?v=stg2';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg2';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
-import { STAGE_STACKS, canStack, boxLook, isStageText, stageKind, stageView } from '../engine/stage.js?v=1';
-import { styleSpeech } from '../engine/speech.js?v=1';
+import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, stageKind, stageView } from '../engine/stage.js?v=2';
+import { stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=ppr1';
@@ -196,7 +196,24 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     if (pile) pile = { unit, chars: node.textContent.length };
   }
   /** 블록 하나가 들어갈 자리. 이어지는 지문은 같은 상자에 쌓아요 */
-  function unitFor(block, whole = false) {
+  const named = Object.values(story.scenes).some((scene) => scene.blocks.some((b) => (b.type === 'narration' && b.who) || b.type === 'dialogue'));
+  /** 한 화면 모드에서 보여 줄 모양: 대사에 이름표, 넘치는 지문은 상자 크기에 맞춰 여러 장으로 */
+  function stageBlock(block) {
+    if (!stageOn()) return block;
+    const next = stageSpeech(block, (id) => character(id).name);
+    const { lines } = story.meta.stage;
+    if (!lines || next.type !== 'narration' || !isStageText(next) || next.spoiler || next.fx) return next;
+    const probe = el('p', { class: `b-narration ${formatClass(next.format)}`.trim() });
+    const plain = el('p', { class: 'b-narration', text: '가' });
+    const sheet = el('div', { class: 'log stage-probe', 'aria-hidden': 'true', 'data-kind': 'text' }, probe, plain);
+    page.append(sheet);
+    const room = plain.offsetHeight * lines + 1;
+    const fill = (part) => fillText(part, { names, vars: state.vars, facts: readerFacts() });
+    const text = paginate(next.text, (part) => { probe.textContent = fill(part); return probe.offsetHeight <= room; });
+    sheet.remove();
+    return text === next.text ? next : { ...next, text };
+  }
+  function unitFor(block) {
     if (!stageOn()) return cutLog.newUnit();
     if (!needsReadingBeat(block)) return cutLog.newUnit();
     if (!isStageText(block)) {
@@ -205,7 +222,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       textCut = null;
       return host;
     }
-    return textUnit(block, whole ? block.text : String(block.text ?? '').split('\n')[0]);
+    return textUnit(block, String(block.text ?? '').split('\n')[0]);
   }
 
   let stageLayer = null;
@@ -214,14 +231,17 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function paintStage() {
     const on = stageOn();
     root.classList.toggle('stage', on);
+    if (!on) delete root.dataset.stageInk;
     root.classList.toggle('stage-preview', on && Boolean(scroller));
     const view = stageView(story.meta.stage, state.stage, state.place);
     if (on) {
       const { ink, halo, vars } = boxLook(story.meta.stage);
       for (const [name, value] of Object.entries({ ...vars, '--stage-y': String(view.y), '--stage-rest': String(100 - view.y) })) root.style.setProperty(name, value);
       Object.assign(log.dataset, { ink, align: story.meta.stage.align });
+      root.dataset.stageInk = ink;
       log.toggleAttribute('data-halo', halo);
       log.toggleAttribute('data-fixed', story.meta.stage.lines > 0);
+      log.toggleAttribute('data-named', named);
     }
     const photo = on && view.image ? story.assets?.[view.image] : null;
     const key = photo ? view.image : on && view.place ? view.place : '';
@@ -576,6 +596,12 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     let reportedBlock = false;
     const append = (node, group = unit) => {
       const freshCut = stageOn() && !cutLog.isShown(group);
+      if (stageOn() && (freshCut || !log.dataset.kind)) {
+        const who = isStageText(block) ? block.who : '';
+        log.toggleAttribute('data-mine', who === 'me');
+        log.toggleAttribute('data-grow', block?.type === 'choice');
+        if (who) cutLog.append(el('span', { class: 'stage-name', text: who === 'me' ? character('me').name : fillText(who, { names, vars: state.vars, facts: readerFacts() }) }), group);
+      } else if (stageOn() && block?.type === 'choice') log.toggleAttribute('data-grow', true);
       cutLog.append(node, group);
       if (stageOn() && node.parentElement === log && (freshCut || !log.dataset.kind)) page.dataset.kind = log.dataset.kind = stageKind(block);
       if (!freshCut && log.hasAttribute('data-fixed') && isStageText(block) && log.scrollHeight > log.clientHeight + 1) splitPile(node);
@@ -613,6 +639,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       text: (s) => fillText(s, { names, vars: state.vars, facts: readerFacts() }),
       markedText: (s) => fillText(s, { names, vars: state.vars, mark: true, facts: readerFacts() }), // 지문·대사: 이름 자리에 밑줄
       append,
+      splitCuts: stageOn(),
       appendCutLine: (node) => append(node, stageOn() && block ? textUnit(block, node.textContent) : cutLog.newUnit()),
       oneCut,
       scroll,
@@ -927,7 +954,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
           break;
         }
 
-        const unit = resumedPair?.index === result.index ? resumedPair.unit : unitFor(result.block);
+        const unit = resumedPair?.index === result.index ? resumedPair.unit : unitFor(stageBlock(result.block));
         resumedPair = null;
         if (isPausing(result.block)) {
           const blockIndex = result.index;
@@ -967,7 +994,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
         }
 
         countBeat(result.block);
-        await draw(styleSpeech(result.block, story.meta.speech), makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index),
+        await draw(styleSpeech(stageBlock(result.block), story.meta.speech), makeContext({ layerSound, phonePrelude: popupPrelude(blocks, result.index),
           readerLocation: onBlockShown && needsReadingBeat(result.block) && { sceneId: state.sceneId, index: result.index },
         }, result.block, unit));
         if (result.changes?.length) showChanges(result.changes); // 단서·아이템에 붙인 변수 바꾸기
@@ -1155,8 +1182,8 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       const draw = block && drawerFor(block);
       if (!draw || (episodes.length && block.type === 'ending')) continue;
       const shared = lastEntry?.index === entry.index - 1 && pairedWithPrevious(scene.blocks, entry.index);
-      if (!shared) lastUnit = unitFor(block, true);
-      draw(styleSpeech(block, story.meta.speech), makeContext({ instant: true, chosen: entry.option, opened: entry.opened, phoneArrived: entry.phoneArrived, phonePrelude: popupPrelude(scene.blocks, entry.index), revealed: entry.revealed, storyVnScene: entry.storyVnScene, onEnding: () => false }, block, lastUnit));
+      if (!shared) lastUnit = unitFor(stageBlock(block));
+      draw(styleSpeech(stageBlock(block), story.meta.speech), makeContext({ instant: true, chosen: entry.option, opened: entry.opened, phoneArrived: entry.phoneArrived, phonePrelude: popupPrelude(scene.blocks, entry.index), revealed: entry.revealed, storyVnScene: entry.storyVnScene, onEnding: () => false }, block, lastUnit));
       lastEntry = entry;
       if (block.type === 'music' && !block.youtubeUrl) setBgm(fillText(block.title || '제목 없는 노래', { names, vars: state.vars }));
     }

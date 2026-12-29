@@ -4,8 +4,8 @@
  * 실패했을 때: 작가가 실패 반응이나 이동을 정했으면 그쪽으로, 아니면 다시 하기 / 넘어가기.
  */
 import { el } from '../dom.js';
-import { WIRE_LOOKS, autoClues, normalizeWires, randomSeats, shuffled } from '../../engine/wires.js?v=stg1';
-import { wireBoard, pluggedWires, seatX, seatY } from '../wire-board.js?v=stg1';
+import { WIRE_LOOKS, autoClues, normalizeWires, randomSeats, shuffled } from '../../engine/wires.js?v=stg2';
+import { wireBoard, pluggedWires, seatX, seatY } from '../wire-board.js?v=stg2';
 
 const SPOTS = /** @type {[number, number][]} */ ([[92, 428], [176, 428], [262, 428], [134, 382], [222, 382]]);
 const TIDY = /** @type {[number, number][]} */ ([[200, 418], [130, 428], [216, 376], [104, 382], [262, 428]]);
@@ -25,7 +25,7 @@ export function drawWires(raw, ctx) {
   const paper = el('div');
   const acts = el('div', { class: 'wir-acts' });
   /** @type {number[]} */ let seats = block.seats ?? randomSeats();
-  /** @type {import('../wire-board.js?v=stg1').Wire[]} */ let wires = [];
+  /** @type {import('../wire-board.js?v=stg2').Wire[]} */ let wires = [];
   /** @type {number | null} */ let pick = null;
   let tries = 0, left = 0, timer = 0, wait = 0, settle = 0;
   /** @type {'play' | 'lost' | 'done'} */ let phase = 'play';

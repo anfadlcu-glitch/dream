@@ -17,7 +17,7 @@ test('한 화면 설정이 없는 작품은 그대로 스크롤', () => {
 });
 test('이상한 값은 기본값으로 다듬는다', () => {
   assert.deepEqual(cleanStage({ y: '9', stack: 3, lines: 999, opacity: -5, radius: NaN, color: { h: 1, s: 'red;' }, ink: '__proto__', image: 'https://x', place: 'gym' }),
-    { y: 100, lines: 14, opacity: 0, radius: 16, align: 'left', ink: 'auto', stack: 'short', place: 'gym' });
+    { y: 100, lines: 14, opacity: 0, radius: 16, align: 'left', ink: 'auto', stack: 'one', place: 'gym' });
   const [block] = make([{ type: 'stage', y: 'left', image: 'javascript:1', place: 'nope' }]).scenes.a.blocks;
   assert.deepEqual({ y: block.y, image: block.image, place: block.place }, { y: undefined, image: undefined, place: undefined });
 });
@@ -82,4 +82,27 @@ test('상자 색 밝기에 맞춰 글씨를 고르고, 비치는 상자에는 �
   assert.equal(look({ color: { h: 0, s: 0, l: 100 }, ink: 'light' }).ink, 'light');
   assert.equal(look({ opacity: 30 }).halo, true);
   assert.equal(look({}).halo, false);
+});
+test('넘치는 문단은 문장 끝에서 자르고 글자 수는 그대로', async () => {
+  const { paginate } = await import('../js/engine/stage.js');
+  const fits = (n) => (s) => s.length <= n;
+  assert.equal(paginate('하나다. 둘이다. 셋이다.', fits(9)), '하나다. 둘이다.\n셋이다.');
+  assert.equal(paginate('끝없이 이어지는 긴 문장', fits(8)), '끝없이 이어지는\n긴 문장');
+  const text = '"아니." 그가 말했다. 봉고레 회사는 정말 이상한 곳이었다.\n짧다.';
+  const cut = paginate(text, fits(14));
+  assert.equal(cut.length, text.length);
+  assert.equal(cut.replace(/\n/g, ' '), text.replace(/\n/g, ' '));
+  assert.ok(cut.split('\n').every((s) => s.length <= 14));
+  assert.equal(paginate('띄어쓰기없이아주긴글', fits(3)), '띄어쓰기없이아주긴글');
+});
+test('이름표 문법과 말풍선 대사', async () => {
+  const { stageSpeech, cleanSpeaker } = await import('../js/engine/speech.js');
+  const { story, issues } = parseStory('# 하나\n[이름표: 고쿠데라] [글꾸미기: 굵게] [흔들림] "야!"\n[이름표: 나] "네?"\n"누구지"\n[이름표: ] "빈"');
+  const blocks = Object.values(story.scenes)[0].blocks;
+  assert.deepEqual(blocks.slice(0, 3).map((b) => b.who), ['고쿠데라', 'me', undefined]);
+  assert.equal(blocks[0].fx, 'shake');
+  assert.equal(issues.length, 1);
+  assert.equal(cleanSpeaker({}), '');
+  assert.deepEqual(stageSpeech({ type: 'dialogue', character: 'c1', text: '안녕' }, () => '츠나'), { type: 'narration', text: '안녕', who: '츠나' });
+  assert.equal(stageSpeech({ type: 'dialogue', character: 'c1', kind: 'shout', text: '안녕' }, () => '츠나').type, 'dialogue');
 });

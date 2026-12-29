@@ -25,9 +25,9 @@ import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
 import { normalizeDisasterAlert } from './disaster-alert.js?v=ntc1';
 export { POSTIT_COLORS } from './postit.js';
-import { normalizeWires } from './wires.js?v=stg1';
+import { normalizeWires } from './wires.js?v=stg2';
 import { INK_LIMITS, INK_SURFACES, cleanStrokes, inkNumber } from './ink.js?v=ink1';
-import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=stg1';
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=stg2';
 import { youtubeClip } from './youtube-music.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs2';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=album1';
@@ -37,7 +37,7 @@ import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=2';
 import { cleanDeposit } from './deposit.js?v=currency1';
 import { resolveSoundEffect } from './sound-names.js?v=dep1';
-import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=stg1';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=stg2';
 
 import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
 import { cabinetClues, cabinetMode } from './cabinet.js';
@@ -50,8 +50,8 @@ import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs2';
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
 import { normalizeVaultPuzzle } from './vault.js';
-import { cleanStage, cleanStageCue } from './stage.js?v=1';
-import { SPEECH_STYLES } from './speech.js?v=1';
+import { cleanStage, cleanStageCue } from './stage.js?v=2';
+import { SPEECH_STYLES, cleanSpeaker } from './speech.js?v=2';
 
 export const CURRENT_SCHEMA_VERSION = 25;
 
@@ -739,6 +739,11 @@ export function prepareStory(raw) {
         const box = b.type === 'narration' ? cleanNarrationBox(b.box) : undefined;
         if (box) b.box = box;
         else delete b.box;
+      }
+      if (b.who !== undefined) {
+        const who = b.type === 'narration' ? cleanSpeaker(b.who) : '';
+        if (who) b.who = who;
+        else delete b.who;
       }
       // 글 꾸미기: 허용된 값만 남김 (작가가 CSS를 넣을 수 없게)
       if (b.textSpans !== undefined) {

@@ -1,5 +1,6 @@
 import { normalizeMessengerExtensions } from '../engine/messenger-extensions.js?v=kakao-room2';
-import { STAGE_SPOTS } from '../engine/stage.js?v=1';
+import { STAGE_SPOTS } from '../engine/stage.js?v=2';
+import { cleanSpeaker } from '../engine/speech.js?v=2';
 import { defaultStoryVn, readStoryVnLine, normalizeStoryVn } from '../engine/story-vn.js?v=2';
 import { defaultDocumentSheet, readDocumentSheetLine, normalizeDocumentSheet } from '../engine/document-sheet.js?v=reservation1';
 // @ts-check
@@ -127,8 +128,8 @@ import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg1';
-import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg1';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg2';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg2';
 import { INK_LIMITS, INK_SURFACES, readStrokes } from '../engine/ink.js?v=ink1';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -149,7 +150,7 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=album1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg1';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg2';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=2';
@@ -164,11 +165,11 @@ import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options
 import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=dep1';
-import { IMAGE_ID } from '../engine/image-assets.js?v=stg1';
+import { IMAGE_ID } from '../engine/image-assets.js?v=stg2';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=stg1';
+import { hashAnswer } from '../engine/player.js?v=stg2';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1088,6 +1089,21 @@ export function parseStory(source, options = {}) {
       else if (!target) warn(line, '글 꾸미기는 지문과 대면 대사에 쓸 수 있어요.');
       if (target?.type === 'narration' && ['notepad', 'official'].includes(target.format?.layout)) docBlock = target;
       // 다른 줄까지 이 줄의 꾸미기가 번지지 않도록 문단 경계를 보존.
+      narr = chat = null;
+      return;
+    }
+
+    // [이름표: 고쿠데라] "대사" / [이름표: 나] "대사" → 한 화면 모드에서 누가 말하는지
+    const tagged = t.match(/^\[이름표\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (tagged) {
+      const who = cleanSpeaker(tagged[1]);
+      if (!who || !tagged[2].trim()) return warn(line, '이름과 대사를 같이 써 주세요. 예: [이름표: 고쿠데라] "대사"');
+      narr = chat = null;
+      const start = scene.blocks.length;
+      handle(tagged[2], line, cond);
+      const target = scene.blocks.slice(start).find((b) => b.type === 'narration');
+      if (target) target.who = who === '나' ? 'me' : who;
+      else warn(line, '[이름표]는 지문 칸에 쓴 대사에 붙일 수 있어요.');
       narr = chat = null;
       return;
     }

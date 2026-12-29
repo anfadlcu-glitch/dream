@@ -110,6 +110,8 @@ export type TextSpan = { start: number; end: number; format: TextSpanFormat };
 export interface NarrationBlock extends BlockBase {
   type: 'narration';
   text: string;
+  /** 한 화면 모드의 이름표: 'me'(주인공, 오른쪽) 또는 말하는 사람 이름 */
+  who?: string;
   box?: { preset: string; line: string; texture: string; color: string; width: number };
   format?: TextFormat;
   textSpans?: TextSpan[];

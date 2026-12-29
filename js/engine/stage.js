@@ -10,15 +10,15 @@
  * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg1';
-import { isSpoken } from './speech.js?v=1';
+import { IMAGE_ID } from './image-assets.js?v=stg2';
+import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
 export const STAGE_SPOTS = Object.freeze({ 위: 0, 가운데: 50, 중간: 50, 아래: 100 });
 export const STAGE_ALIGNS = Object.freeze({ left: '왼쪽', center: '가운데' });
 export const STAGE_INKS = Object.freeze({ auto: '상자 색에 맞춰', light: '밝은 글씨', dark: '어두운 글씨' });
 /** 슬라이더 범위: [최소, 최대, 기본] */
-export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 8], opacity: [0, 100, 94], radius: [0, 30, 16] });
+export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 5], opacity: [0, 100, 94], radius: [0, 30, 16] });
 const inside = (value, [min, max, base]) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : base);
 /** 한 상자에 쌓는 글자 수 */
 export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', chars: 0 }, short: { label: '조금씩 쌓기', chars: 170 }, long: { label: '많이 쌓기', chars: 300 } });
@@ -45,7 +45,7 @@ export function cleanStage(value) {
     ...Object.fromEntries(Object.entries(STAGE_RANGES).map(([key, range]) => [key, inside(value[key], range)])),
     align: has(STAGE_ALIGNS, value.align) ? value.align : 'left',
     ink: has(STAGE_INKS, value.ink) ? value.ink : 'auto',
-    stack: has(STAGE_STACKS, value.stack) ? value.stack : 'short',
+    stack: has(STAGE_STACKS, value.stack) ? value.stack : 'one',
     ...(color ? { color } : {}),
     ...cleanBackdrop(value),
   };
@@ -110,7 +110,7 @@ export function isStageText(block) {
 }
 /** 앞 지문과 한 상자에 쌓아도 되는 글인지. 대사와 연출이 걸린 문장은 혼자 보여요 */
 export function canStack(block, text = block?.text) {
-  return isStageText(block) && block.type === 'narration' && !isSpoken(text) && !block.fx && !block.screenFx && !block.spoiler;
+  return isStageText(block) && block.type === 'narration' && !isSpoken(text) && !block.who && !block.fx && !block.screenFx && !block.spoiler;
 }
 
 /** 스스로 불투명한 카드·화면을 그리는 블록. 나머지는 안내 글이 배경 사진에 묻히지 않게 뒤판을 깔아요 */
@@ -120,4 +120,29 @@ const OWN_CARD = new Set(['messenger', 'dm', 'sns', 'market', 'delivery', 'story
 export function stageKind(block) {
   if (isStageText(block)) return 'text';
   return OWN_CARD.has(block?.type) ? 'card' : 'panel';
+}
+
+/**
+ * 긴 문단을 상자에 들어가는 만큼 자름. 문장 끝에서 먼저, 한 문장이 넘치면 띄어쓰기에서.
+ * 띄어쓰기 하나를 줄바꿈으로 바꿀 뿐이라 글자 수(글 꾸미기 위치)는 그대로예요.
+ * @param {string} text
+ * @param {(part: string) => boolean} fits
+ */
+export function paginate(text, fits) {
+  return text.split('\n').map((line) => {
+    if (fits(line)) return line;
+    const chars = [...line].length === line.length ? line.split('') : null;
+    if (!chars) return line; // 이모지 등: 자리 계산이 어긋나지 않게 그대로
+    const spaces = [...line.matchAll(/\s/g)].map((m) => m.index);
+    const ends = spaces.filter((i) => /[.!?…~]["'”’)\]]*$/.test(line.slice(0, i)));
+    let from = 0;
+    while (!fits(line.slice(from))) {
+      const last = (list) => list.filter((i) => i > from && fits(line.slice(from, i))).at(-1);
+      const cut = last(ends) ?? last(spaces);
+      if (cut === undefined) break;
+      chars[cut] = '\n';
+      from = cut + 1;
+    }
+    return chars.join('');
+  }).join('\n');
 }
