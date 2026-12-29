@@ -2287,6 +2287,8 @@ body:is([data-theme='midnight'], [data-theme='antique'], [data-theme='neon'], [d
   --dk-avatar-bg: #B8C7AA; --dk-avatar-ink: #2B4035; --dk-login-text: #F0F3DE; --dk-login-time: #C0CDB6;
   --dk-box: #F9F6EE; --dk-paper: #FDFBF7; --dk-frame-line: #9DA89A; --dk-title-strip: #D9DFD2; --dk-rule: #DEDCD2;
   --dk-text: #232922; --dk-muted: #56635A; --dk-table: #E8ECDF; --dk-input-bg: #E6EADD; --dk-button-bg: #E4EBDD;
+  --dk-web-bg: #FFFFFF; --dk-web-ink: #202225; --dk-web-body: #474B51; --dk-web-muted: #61666D; --dk-web-link: #1C44B8;
+  --dk-web-brand: #B8472A; --dk-web-line: #E4E6E9; --dk-web-box-line: #D5D8DC; --dk-web-field: #F0F2F4; --dk-web-shadow: rgb(20 24 32 / 0.12);
   --dk-chat-out: #EBDCC8; --dk-wave: #CDD3C4; --dk-wave-accent: #617A65;
 }
 

@@ -53,6 +53,37 @@ export const DESKTOP_WALLPAPERS = ['night', 'dusk', 'ocean', 'rose', 'forest', '
 
 export const DESKTOP_LIMITS = { files: 12, name: 30, text: 4000, code: 16, hint: 120, user: 20 };
 
+/** 검색 화면에 보일 기본 검색창 이름 (실제 서비스 이름은 쓰지 않아요) */
+export const WEB_ENGINE = '두리번';
+
+/**
+ * 인터넷 기록 글 → 검색어 목록
+ *   보통 줄 = 검색어 / "추천: 봉골레" = 이것을 찾으셨나요? / "- 제목 | 출처 | 설명" = 바로 위 검색어의 결과 / "검색창: 이름" = 검색창 이름
+ * 결과를 하나도 안 적은 옛 기록은 hasResults가 false라 목록만 보여요.
+ * @param {unknown} text
+ */
+export function webSearches(text) {
+  /** @type {{ query: string, suggest?: string, results: { title: string, source: string, summary: string }[] }[]} */
+  const searches = [];
+  let engine = WEB_ENGINE;
+  for (const raw of String(text ?? '').split('\n')) {
+    const row = raw.trim();
+    if (!row) continue;
+    const last = searches.at(-1);
+    const named = row.match(/^(검색창|추천)\s*[:：]\s*(.+)$/);
+    if (named?.[1] === '검색창') { engine = named[2].slice(0, 20); continue; }
+    if (named && last) { last.suggest = named[2]; continue; }
+    const result = row.match(/^[-–]\s+(.+)$/);
+    if (result && last) {
+      const [title, source = '', ...rest] = result[1].split('|').map((part) => part.trim());
+      last.results.push({ title, source, summary: rest.join(' | ') });
+      continue;
+    }
+    searches.push({ query: row, results: [] });
+  }
+  return { engine, searches, hasResults: searches.some((s) => s.results.length > 0 || Boolean(s.suggest)) };
+}
+
 const EMOJI = /^\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*️?$/u;
 
 /**

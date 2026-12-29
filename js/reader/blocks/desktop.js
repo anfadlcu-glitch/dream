@@ -13,12 +13,13 @@
  *   audio:  "제목 | 받아 적은 내용"
  *   mail:   첫 줄 "보낸 사람 · 제목", 나머지 = 본문
  *   chat:   "이름: 내용"  ("나: 내용"은 내가 보낸 말)
- *   web:    방문·검색 기록 한 줄씩
+ *   web:    검색어 한 줄씩. 아래에 추천: / - 제목 | 출처 | 설명 을 쓰면 검색 결과 화면 (desktop-web.js)
  */
 import { isFigure } from './document-sheet.js?v=font1';
 import { el } from '../dom.js';
-import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=2';
-import { phoneMemoryApps } from '../../engine/player.js?v=stg17';
+import { DESKTOP_KINDS, DESKTOP_KIND_INFO, DESKTOP_WALLPAPERS, desktopFileIcon, iconForFileName } from '../../engine/desktop.js?v=3';
+import { drawWebSearch } from './desktop-web.js?v=1';
+import { phoneMemoryApps } from '../../engine/player.js?v=stg19';
 
 const lines = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -122,6 +123,8 @@ export function drawDesktop(block, ctx) {
   // ── 2. 바탕화면 ──
   let windowHost = null;
   let taskTitle = null;
+  // 파일이 잠기지 않은 인터넷 창 하나뿐이면 로그인·바탕화면을 건너뛰고 바로 검색 화면
+  const webOnly = files.length === 1 && files[0].kind === 'web' && !files[0].lock?.code && !block.lock?.code;
   function desktopScreen() {
     const icons = files.map((file, index) => el('button', { class: `dk-icon${opened.has(index) ? ' seen' : ''}`, type: 'button', 'data-file': String(index),
       onclick: () => openFile(file, index) },
@@ -144,21 +147,25 @@ export function drawDesktop(block, ctx) {
     const info = DESKTOP_KIND_INFO[file.kind];
     const name = ctx.text(file.name);
     const close = () => {
+      if (webOnly) return finish();
       win.remove();
       taskTitle.replaceChildren();
       screen.querySelector(`[data-file="${index}"]`)?.focus({ preventScroll: true });
     };
     const body = el('div', { class: `dk-win-body dk-body-${file.kind}` });
-    const win = el('div', { class: `dk-window${file.kind === 'official' ? ' wide' : ''}`, role: 'dialog', 'aria-label': name },
+    const title = el('span', { class: 'dk-title', text: `${name} - ${info.app}` });
+    const win = el('div', { class: `dk-window${file.kind === 'official' ? ' wide' : file.kind === 'web' ? ' web' : ''}`, role: 'dialog', 'aria-label': name },
       el('header', { class: 'dk-titlebar' },
         el('span', { class: 'dk-title-icon', 'aria-hidden': 'true' }, fileGlyph(file)),
-        el('span', { class: 'dk-title', text: `${name} - ${info.app}` }),
+        title,
         el('button', { class: 'dk-close', type: 'button', 'aria-label': '창 닫기', text: '✕', onclick: close })),
       body);
     const reveal = () => {
       unlockedFiles.add(index);
       screen.querySelector(`[data-file="${index}"] .dk-icon-lock`)?.remove();
-      body.replaceChildren(fileContent(file, ctx) ?? el('p', { class: 'vp-empty', text: '내용이 없어요' }));
+      body.replaceChildren((file.kind === 'web'
+        ? drawWebSearch(ctx.text(file.text), ctx, { highlighted, onTitle: (text) => { title.textContent = text; } })
+        : fileContent(file, ctx)) ?? el('p', { class: 'vp-empty', text: '내용이 없어요' }));
       screen.querySelector(`[data-file="${index}"]`)?.classList.add('seen');
       if (memoryFiles.has(index) && !opened.has(index)) {
         const toast = el('div', { class: 'vp-memory dk-memory', role: 'status' },
@@ -211,6 +218,11 @@ export function drawDesktop(block, ctx) {
     if (!ctx.authorPreview) document.body.classList.add('no-scroll');
     ctx.stage.append(backdrop);
     document.addEventListener('keydown', onKey);
+    if (webOnly) {
+      show(desktopScreen());
+      openFile(files[0], 0);
+      return;
+    }
     show(loginScreen());
     if (!block.lock?.code) monitor.querySelector('.dk-signin')?.focus({ preventScroll: true });
   }
@@ -287,10 +299,6 @@ function fileContent(file, ctx) {
         other ? el('p', { class: 'vp-chat-with', text: other }) : null,
         parsed.map((p) => el('p', { class: `vp-bubble${p.who === '나' ? ' mine' : ''}`, text: p.text })));
     }
-    case 'web':
-      return el('div', { class: 'dk-web' },
-        el('div', { class: 'dk-web-bar' }, deskGlyph('web-ink'), el('span', { text: '방문 기록' })),
-        el('ul', { class: 'dk-web-list' }, rows.map((r) => el('li', {}, el('span', { class: 'dk-web-dot', 'aria-hidden': 'true' }), el('span', { text: r })))));
     default:
       return null;
   }

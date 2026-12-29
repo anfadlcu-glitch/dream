@@ -1952,11 +1952,6 @@ body.reduce-motion .fmt-anim-wave, body.reduce-motion .fmt-anim-rainbow, body.re
 .dk-entry-icon { font-size: 1.25rem; }
 .dk-entry-name { font-weight: 600; overflow-wrap: anywhere; }
 .dk-entry-detail { margin: 0 0 10px 38px; font-size: 0.9rem; color: var(--color-text-muted); white-space: pre-line; }
-.dk-web { display: grid; gap: 10px; }
-.dk-web-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-pill); background: var(--color-desk-web); color: var(--color-text-muted); font-size: 0.85rem; }
-.dk-web-list { list-style: none; margin: 0; padding: 0; }
-.dk-web-list li { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--color-border); }
-.dk-web-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); }
 .dk-locked { display: grid; justify-items: center; gap: 8px; padding: 12px 0; text-align: center; }
 .dk-locked-icon { font-size: 2.4rem; }
 .dk-locked p { margin: 0; }

@@ -1,6 +1,6 @@
 import { mountStoryVnEditor } from '../write/story-vn-editor.js?v=2';
 import { inkPad } from '../write/ink-pad.js?v=ink1';
-import { wirePad } from '../write/wire-pad.js?v=stg17';
+import { wirePad } from '../write/wire-pad.js?v=stg19';
 import { storyVnImageOptions } from '../write/story-vn-images.js?v=1';
 import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=font1';
 import { mountDiscordVoiceEditor } from './discord-voice.js?v=ppr1';
@@ -13,7 +13,7 @@ import { ticketColorControls } from '../write/ticket-editor.js?v=fxs2';
  *   ▸ 고급: 보이는 조건
  */
 import { openBoxPicker } from '../write/box-picker.js?v=1';
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS, DOC_TITLE_MAX } from '../../engine/story.js?v=stg17';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS, DOC_TITLE_MAX } from '../../engine/story.js?v=stg19';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
 import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js?v=fxs2';
@@ -30,19 +30,19 @@ import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon, formatWon } from '../../engine/deposit.js?v=1';
-import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=2';
+import { DESKTOP_KINDS, DESKTOP_WALLPAPERS, DESKTOP_LIMITS, desktopIcon, desktopCode, desktopFileIcon } from '../../engine/desktop.js?v=3';
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine/journal.js?v=ul1';
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { SPORT_LIMITS } from '../../engine/sports.js?v=stg17';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg17';
+import { SPORT_LIMITS } from '../../engine/sports.js?v=stg19';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg19';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=gun1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
 import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js?v=fxs2';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg17';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg19';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -2162,7 +2162,7 @@ function phone(ctx, block, body) {
   }
 }
 
-const DESKTOP_KIND_NAMES = { text: '📄 메모장', official: '📑 공문서', image: '🖼️ 사진', folder: '📁 폴더', audio: '🎵 녹음', mail: '✉️ 메일', chat: '💬 메신저', web: '🌐 인터넷 기록', trash: '🗑️ 휴지통' };
+const DESKTOP_KIND_NAMES = { text: '📄 메모장', official: '📑 공문서', image: '🖼️ 사진', folder: '📁 폴더', audio: '🎵 녹음', mail: '✉️ 메일', chat: '💬 메신저', web: '🌐 인터넷 검색', trash: '🗑️ 휴지통' };
 const DESKTOP_FILE_HINTS = {
   text: '메모장에 보일 글 그대로. [[강조]]는 형광펜',
   official: '첫 줄 = 맨 위 기관명·문서 이름, 아래 = 본문 (오른쪽 아래 직인)',
@@ -2172,7 +2172,7 @@ const DESKTOP_FILE_HINTS = {
   audio: '한 줄에 하나: 제목 | 받아 적은 내용',
   mail: '첫 줄: 보낸 사람 · 제목 / 아래 = 본문',
   chat: '한 줄에 하나: 이름: 내용 (나: 내용 = 내가 보낸 말)',
-  web: '한 줄에 방문·검색 기록 하나',
+  web: '봉고레\n추천: 봉골레\n- 제목 | 출처 | 설명',
 };
 
 /** 가상 컴퓨터: 로그인 · 바탕화면 파일(이름·아이콘·내용·암호·기억) */
@@ -2239,7 +2239,8 @@ function desktopBlock(ctx, block, body) {
       el('div', { class: 'inline' },
         textInput(file.name, (v) => { file.name = v; ctx.changed(); }, { placeholder: '파일 이름 예: 일기.txt', 'aria-label': `${i + 1}번 파일 이름`, maxlength: DESKTOP_LIMITS.name }),
         textInput(file.icon ?? '', (v) => { const icon = desktopIcon(v); if (icon) file.icon = icon; else delete file.icon; ctx.changed(); }, { placeholder: `아이콘 ${desktopFileIcon({ ...file, icon: undefined })}`, 'aria-label': `${i + 1}번 아이콘 (그림 이름이나 이모지)`, class: 'short', title: '폴더·문서·사진·자물쇠·열쇠·일기장·해골… 또는 이모지 하나' })),
-      textArea(file.text, (v) => { file.text = v; ctx.changed(); }, { placeholder: DESKTOP_FILE_HINTS[file.kind] ?? '', 'aria-label': `${i + 1}번 파일 내용`, rows: 4 }),
+      textArea(file.text, (v) => { file.text = v; ctx.changed(); }, { placeholder: DESKTOP_FILE_HINTS[file.kind] ?? '', 'aria-label': `${i + 1}번 파일 내용`, rows: file.kind === 'web' ? 8 : 4 }),
+      file.kind === 'web' ? el('p', { class: 'hint', text: '검색어를 한 줄에 하나씩 쓰고, 결과는 그 아래에 「- 제목 | 출처 | 설명」으로 써요. 「추천: 봉골레」는 "이것을 찾으셨나요?", 결과를 비워 두면 "검색결과가 없습니다"가 보여요. 「검색창: 이름」으로 검색창 이름도 바꿀 수 있어요.' }) : null,
       el('div', { class: 'inline' }, lockField(file, `${i + 1}번 파일 암호`), hintField(file, `${i + 1}번 암호 힌트`)),
       textInput(file.memory, (v) => { file.memory = v || undefined; ctx.changed(); }, { placeholder: '✦ 기억 (열면 「기억의 조각이 저장되었습니다!」, 수첩에 들어감)', 'aria-label': `${i + 1}번 파일 기억` }),
       fold(file.effects?.length ? '열면 바뀌는 변수 (설정됨)' : '+ 열면 기억 플래그·호감도 바꾸기', effectsEditor(ctx, {

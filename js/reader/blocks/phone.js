@@ -19,8 +19,8 @@
  */
 import { cleanPhoneArrivals } from '../../engine/phone-arrivals.js';
 import { el } from '../dom.js';
-import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js?v=stg17';
-import { phoneMemoryApps } from '../../engine/player.js?v=stg17';
+import { PHONE_APPS, PHONE_WALLPAPERS } from '../../engine/story.js?v=stg19';
+import { phoneMemoryApps } from '../../engine/player.js?v=stg19';
 import { phoneAttemptLimit, phoneHintForAttempt } from '../../engine/phone-lock.js';
 
 export const APP_INFO = {

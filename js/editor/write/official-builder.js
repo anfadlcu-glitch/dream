@@ -16,7 +16,7 @@
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 import { IMAGE_ID } from '../../engine/image-assets.js';
-import { DESKTOP_LIMITS, desktopIcon } from '../../engine/desktop.js?v=2';
+import { DESKTOP_LIMITS, desktopIcon } from '../../engine/desktop.js?v=3';
 
 const TABLE_MAX = { rows: 12, cols: 6 };
 const one = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseStory } from '../js/editor/parser.js';
 import { prepareStory } from '../js/engine/story.js';
-import { desktopIcon, cleanDesktop, desktopFileIcon } from '../js/engine/desktop.js';
+import { desktopIcon, cleanDesktop, desktopFileIcon, webSearches, WEB_ENGINE } from '../js/engine/desktop.js';
 import { blockOptions, choose, newGame } from '../js/engine/player.js';
 
 const SRC = `# 서재
@@ -95,4 +95,24 @@ test('공문서의 표·그림·발행 줄은 새 파일이 아니라 문서 내
   assert.deepEqual(d.files.map((f) => f.kind), ['official', 'image']);
   assert.match(d.files[0].text, /표: 1 \| 첫째 \/\/ 둘째\n그림: img-abc123 \| 현장\n사진: 설명만\n발행: 대표이사 유형욱$/);
   assert.ok(usedImageIds(r.story).has('img-abc123'));
+});
+
+test('인터넷: 검색어 아래에 추천·결과를 쓰면 검색 결과 화면이 돼요', () => {
+  const r = parseStory(`# 방
+[컴퓨터]
+  인터넷 검색기록: 봉고레
+  추천: 봉골레
+  - 봉골레 레시피: 10분 | 오늘의 부엌 | 조개는 해감이 반이다
+  봉고레 회사
+끝.`);
+  assert.deepEqual(r.issues, []);
+  const web = webSearches(desktopOf(r).files[0].text);
+  assert.equal(web.engine, WEB_ENGINE);
+  assert.equal(web.hasResults, true);
+  assert.deepEqual(web.searches, [
+    { query: '봉고레', suggest: '봉골레', results: [{ title: '봉골레 레시피: 10분', source: '오늘의 부엌', summary: '조개는 해감이 반이다' }] },
+    { query: '봉고레 회사', results: [] },
+  ]);
+  const old = webSearches('검색창: 찾아봐\n하나\n\n둘');
+  assert.deepEqual([old.engine, old.hasResults, old.searches.length], ['찾아봐', false, 2]);
 });
