@@ -11,7 +11,7 @@
  * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg3';
+import { IMAGE_ID } from './image-assets.js?v=stg4';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
@@ -23,7 +23,7 @@ export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 5],
 const inside = (value, [min, max, base]) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : base);
 /** 한 상자에 쌓는 글자 수 */
 export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', chars: 0 }, short: { label: '조금씩 쌓기', chars: 170 }, long: { label: '많이 쌓기', chars: 300 } });
-export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도' });
+export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도', castle: '밤의 성' });
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);

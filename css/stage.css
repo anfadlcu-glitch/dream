@@ -127,3 +127,6 @@ body.reduce-motion .stage-bg { animation: none; }
 .speaker-row { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
 .speaker-row > p { margin: 0; }
 .thought-list { display: grid; gap: 10px; padding-top: 10px; }
+/* 한 화면 모드 전용 배경 그림 */
+.place-bg.place-castle { opacity: 1; background: url('art/castle-night.svg') center / cover no-repeat; }
+.place-bg.place-castle::before, .place-bg.place-castle::after { content: none; }
