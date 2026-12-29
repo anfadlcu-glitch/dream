@@ -369,7 +369,18 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   function refreshOneCut() {
     root.classList.toggle('onecut', oneCut());
     cutLog.setMode(oneCut());
-    if (story.meta.stage) { paintStage(); setPlace(state.place); }
+    if (story.meta.stage) {
+      // 스크롤로 바꿀 때는 원본 서류가 이미 본문에 돌아왔어요.
+      // 한 화면에서만 쓰는 복제 소품이 남으면 본문 위를 가려요.
+      if (!stageOn()) {
+        dropSheet();
+        log.removeAttribute('data-hush');
+        pile = null;
+        textCut = null;
+      }
+      paintStage();
+      setPlace(state.place);
+    }
     refreshMessengerCuts(page);
   }
   refreshOneCut();

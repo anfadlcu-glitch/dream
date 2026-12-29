@@ -1,5 +1,5 @@
 import { insertStructuredSource, structuredDraft, structuredReport, writerDraft } from './structured-draft.js?v=stg17';
-import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg17';
+import { savedBlockSheet, savedWriterPane } from './structured-pane.js?v=stg18';
 import { charactersView } from '../views/characters.js?v=stg17';
 import { endingsView } from '../views/endings.js?v=stg17';
 import { variablesView } from '../views/variables.js?v=stg17';
@@ -38,7 +38,7 @@ import { matchClockBefore } from '../../engine/matchclock.js';
 import { newGame } from '../../engine/player.js?v=stg17';
 import { resolveNames } from '../../engine/names.js';
 import { formatStats } from '../../engine/summary.js?v=sheet1';
-import { createReader } from '../../reader/renderer.js?v=stg17';
+import { createReader } from '../../reader/renderer.js?v=stg18';
 import { previewSettings } from '../preview-effects.js?v=phone-preview1';
 import { el, confirmButton, avatar } from '../../reader/dom.js?v=chatprofile1';
 import { applyPaint } from '../../reader/block-paint.js?v=ppr1';
