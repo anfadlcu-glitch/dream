@@ -13,7 +13,7 @@
  *   dim·blur는 그 배경에만 따로 쓰는 값이에요. 없으면 작품 전체 값
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg9';
+import { IMAGE_ID } from './image-assets.js?v=stg10';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
@@ -27,7 +27,7 @@ const inside = (value, [min, max, base]) => (typeof value === 'number' && Number
 export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', chars: 0 }, short: { label: '조금씩 쌓기', chars: 170 }, long: { label: '많이 쌓기', chars: 300 } });
 /** 사이트에 들어 있는 배경 사진 (assets/backdrops, 출처는 그 폴더의 CREDITS.md). 본문에서는 [배경: 사진] 숲길 처럼 이름으로 불러요 */
 export const STAGE_PHOTOS = Object.freeze({ 'photo-room': '밤의 책상', 'photo-airport': '공항', 'photo-street': '저녁 골목', 'photo-forest': '숲길', 'photo-castle': '성 앞',
-  'photo-nightcastle': '밤하늘 성', 'photo-hall': '성 복도', 'photo-office': '낡은 사무실', 'photo-study': '집무실', 'photo-harbor': '밤 항구' });
+  'photo-nightcastle': '밤하늘 성', 'photo-hall': '성 복도', 'photo-office': '낡은 사무실', 'photo-woodroom': '나무벽 방', 'photo-study': '집무실', 'photo-harbor': '밤 항구' });
 export const photoUrl = (place) => (Object.hasOwn(STAGE_PHOTOS, place) ? `assets/backdrops/${place.slice(6)}.webp` : '');
 export const photoNamed = (name) => [...Object.keys(STAGE_PHOTOS), ...Object.keys(STAGE_PLACES)].find((key) => STAGE_PLACES[key].replace(/\s/g, '') === name.replace(/\s/g, ''));
 export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도', castle: '밤의 성', ...STAGE_PHOTOS });

@@ -1,9 +1,9 @@
 // 선택지: 버튼 목록. 조건(if)이 안 맞는 선택지는 아예 보이지 않음
 import { el } from '../dom.js';
-import { visibleOptions, timeoutOption, silenceIndex, timerIndex } from '../../engine/player.js?v=stg9';
-import { mountTimer } from '../timer.js?v=stg9';
-import { CHOICE_STYLES } from '../../engine/story.js?v=stg9';
-import { openCallCard } from './call.js?v=stg9';
+import { visibleOptions, timeoutOption, silenceIndex, timerIndex } from '../../engine/player.js?v=stg10';
+import { mountTimer } from '../timer.js?v=stg10';
+import { CHOICE_STYLES } from '../../engine/story.js?v=stg10';
+import { openCallCard } from './call.js?v=stg10';
 
 /** @returns {number} 보이는 선택지 수 (0이면 막다른 길) */
 export function drawChoice(block, ctx) {

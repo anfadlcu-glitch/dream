@@ -20,15 +20,15 @@
  */
 import { evaluate } from './conditions.js';
 import { applyEffects, createVars } from './state.js';
-import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js?v=stg9';
+import { SPORT_BLOCKS, SPORT_OUTCOMES, outcomeKeys } from './sports.js?v=stg10';
 import { readTapScore } from './tapscore.js';
 import { applyMatchClock, linkMatchClock, readMatchClock } from './matchclock.js';
 import { linkedPopupRoom } from './phone-arrivals.js?v=handoff1';
 import { phoneAttemptLimit } from './phone-lock.js';
-import { PLACE_MOODS } from './story.js?v=stg9';
+import { PLACE_MOODS } from './story.js?v=stg10';
 import { rememberJournal } from './journal.js?v=album1';
 import { installmentMode, orderedEpisodeIds } from './series.js';
-import { nextStage } from './stage.js?v=6';
+import { nextStage } from './stage.js?v=7';
 import { hasQuestButtons } from './quest-notice.js?v=da2';
 
 export function newGame(story) {
