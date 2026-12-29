@@ -5,13 +5,14 @@
  *   lines    글상자 높이(줄). 0이면 글 길이에 맞춰 늘었다 줄어요
  *   opacity  글상자 불투명도(%) / radius 모서리(px) / align 글 정렬 / ink 글씨 밝기
  *   color    { h, s, l } 글상자 색. 없으면 테마 색
+ *   dim      배경 어둡게(%) / blur 배경 흐리게(px): 글에 눈이 가게 배경만 눌러 줘요
  *   pace     글이 나오는 빠르기 (0 한 번에 · 1 느리게 … 10 빠르게)
  *   stack    이어지는 지문을 한 상자에 얼마나 쌓을지
  *   image    처음 배경 사진 (story.assets의 이름) / place 기본 배경 그림 (장소 배경과 같은 이름)
  * 본문 중간에는 { type: 'stage', image? | place? | reset?, y? | home? } 블록으로 배경·자리를 바꿔요.
  * 지금 배경·자리는 세이브(game.stage)에 남아서 장면을 넘기거나 불러와도 이어져요.
  */
-import { IMAGE_ID } from './image-assets.js?v=stg5';
+import { IMAGE_ID } from './image-assets.js?v=stg6';
 import { isSpoken } from './speech.js?v=2';
 
 /** 자리 낱말 → 세로 자리 */
@@ -19,11 +20,18 @@ export const STAGE_SPOTS = Object.freeze({ 위: 0, 가운데: 50, 중간: 50, �
 export const STAGE_ALIGNS = Object.freeze({ left: '왼쪽', center: '가운데' });
 export const STAGE_INKS = Object.freeze({ auto: '상자 색에 맞춰', light: '밝은 글씨', dark: '어두운 글씨' });
 /** 슬라이더 범위: [최소, 최대, 기본] */
-export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 5], opacity: [0, 100, 94], radius: [0, 30, 16], pace: [0, 10, 0] });
+export const STAGE_RANGES = Object.freeze({ y: [0, 100, 100], lines: [0, 14, 5], opacity: [0, 100, 94], radius: [0, 30, 16], pace: [0, 10, 0], dim: [0, 90, 0], blur: [0, 12, 0] });
 const inside = (value, [min, max, base]) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : base);
 /** 한 상자에 쌓는 글자 수 */
 export const STAGE_STACKS = Object.freeze({ one: { label: '문단 하나씩', chars: 0 }, short: { label: '조금씩 쌓기', chars: 170 }, long: { label: '많이 쌓기', chars: 300 } });
-export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도', castle: '밤의 성' });
+/** 사이트에 들어 있는 배경 사진 (assets/backdrops, 출처는 그 폴더의 CREDITS.md). 본문에서는 [배경: 사진] 숲길 처럼 이름으로 불러요 */
+export const STAGE_PHOTOS = Object.freeze({ 'photo-room': '밤의 책상', 'photo-airport': '공항', 'photo-street': '저녁 골목', 'photo-forest': '숲길', 'photo-castle': '성 앞',
+  'photo-nightcastle': '밤하늘 성', 'photo-hall': '성 복도', 'photo-office': '낡은 사무실', 'photo-study': '집무실', 'photo-harbor': '밤 항구' });
+export const photoUrl = (place) => (Object.hasOwn(STAGE_PHOTOS, place) ? `assets/backdrops/${place.slice(6)}.webp` : '');
+export const photoNamed = (name) => Object.keys(STAGE_PHOTOS).find((key) => STAGE_PHOTOS[key].replace(/\s/g, '') === name.replace(/\s/g, ''));
+export const STAGE_PLACES = Object.freeze({ gym: '체육관', classroom: '교실', bus: '버스', rain: '빗속', cafe: '카페', night: '밤하늘', corridor: '복도', castle: '밤의 성', ...STAGE_PHOTOS });
+/** 화면을 꽉 채우는 배경. 이걸 기본으로 고른 작품에서는 [배경: 밤하늘] 같은 연한 장소 그림이 덮지 않아요 */
+const isFull = (place) => place === 'castle' || Object.hasOwn(STAGE_PHOTOS, place ?? '');
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const has = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
@@ -54,7 +62,7 @@ export function cleanStage(value) {
 
 /** 글상자 모양을 CSS 변수로. ink: 직접 고른 색이면 밝기에 맞는 글씨, 테마 색이면 테마 글씨 */
 export function boxLook(stage) {
-  const { color, ink, opacity, radius, lines } = stage;
+  const { color, ink, opacity, radius, lines, dim, blur } = stage;
   const l = color ? color.l / 100 : 0;
   const a = color ? (color.s / 100) * Math.min(l, 1 - l) : 0;
   const channel = (n) => {
@@ -71,6 +79,8 @@ export function boxLook(stage) {
       '--stage-opacity': `${opacity}%`,
       '--stage-radius': `${radius}px`,
       '--stage-lines': String(lines),
+      '--stage-light': String((100 - dim) / 100),
+      '--stage-blur': `${blur}px`,
     },
   };
 }
@@ -99,7 +109,7 @@ export function stageView(meta, current, place) {
   const base = cleanStage(meta) ?? cleanStage({});
   const now = isObject(current) ? current : {};
   const own = cleanBackdrop(now);
-  const backdrop = Object.keys(own).length ? own : !base.image && base.place !== 'castle' && has(STAGE_PLACES, place) ? { place } : cleanBackdrop(base);
+  const backdrop = Object.keys(own).length ? own : !base.image && !isFull(base.place) && has(STAGE_PLACES, place) ? { place } : cleanBackdrop(base);
   return { y: inside(now.y, [0, 100, base.y]), ...backdrop };
 }
 

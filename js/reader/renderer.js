@@ -12,31 +12,31 @@ import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { typeOut } from './type-out.js?v=stg5';
-import { createCutLog } from './one-cut.js?v=stg5';
+import { typeOut } from './type-out.js?v=stg6';
+import { createCutLog } from './one-cut.js?v=stg6';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=stg5';
-import { ITEM_LABELS } from './blocks/item.js?v=stg5';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=stg5';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg6';
+import { ITEM_LABELS } from './blocks/item.js?v=stg6';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg6';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=stg5';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg5';
+import { DRAWERS } from './blocks/index.js?v=stg6';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg6';
 import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=stg5';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg5';
+import { closeCallCard } from './blocks/call.js?v=stg6';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg6';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=vnring1';
-import { knockBeats } from './blocks/narration.js?v=stg5';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg5';
+import { knockBeats } from './blocks/narration.js?v=stg6';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg6';
 import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
 import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
 import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
 import { isGlBlock } from './gl/fx.js?v=fxs2';
-import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, stageKind, stageView } from '../engine/stage.js?v=4';
+import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, photoUrl, stageKind, stageView } from '../engine/stage.js?v=5';
 import { isSpoken, stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
 let glWarm = false;
 import { createAmbient } from './ambient-fx.js?v=fxs2';
@@ -242,6 +242,14 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   let stageLayer = null;
   let stageKey = '';
+  let preloaded = false;
+  /** 장면이 바뀔 때 빈 화면이 비치지 않게 이 작품이 쓰는 기본 사진을 미리 받아 둬요 */
+  function preloadPhotos(on) {
+    if (!on || preloaded) return;
+    preloaded = true;
+    const places = [story.meta.stage.place, ...Object.values(story.scenes).flatMap((scene) => scene.blocks.map((b) => (b.type === 'stage' ? b.place : '')))];
+    for (const src of new Set(places.map((place) => photoUrl(place ?? '')))) if (src) new Image().src = src;
+  }
   /** 배경 사진(그림)과 글상자 자리를 지금 상태에 맞춤 */
   function paintStage() {
     const on = stageOn();
@@ -260,11 +268,13 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       log.toggleAttribute('data-named', named);
     }
     const photo = on && view.image ? story.assets?.[view.image] : null;
+    preloadPhotos(on);
+    const src = photo ? photo.data : on ? photoUrl(view.place ?? '') : '';
     const key = photo ? view.image : on && view.place ? view.place : '';
     if (key === stageKey) return;
     stageKey = key;
     const old = stageLayer;
-    stageLayer = photo ? el('img', { class: 'stage-bg', src: photo.data, alt: '', 'aria-hidden': 'true', draggable: 'false' })
+    stageLayer = src ? el('img', { class: 'stage-bg', src, alt: '', 'aria-hidden': 'true', draggable: 'false' })
       : key ? el('div', { class: `stage-bg place-bg in-preview place-${key}`, 'aria-hidden': 'true' }) : null;
     if (stageLayer) root.prepend(stageLayer);
     if (!old) return;

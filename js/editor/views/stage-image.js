@@ -1,7 +1,7 @@
 // 한 화면 모드 배경 고르기: 사진 올리기 · 올려 둔 사진 · 기본 그림 (작품 정보와 「배경·글상자」 블록이 같이 써요)
 import { el } from '../../reader/dom.js';
 import { selectBox } from '../ui.js';
-import { STAGE_PLACES, boxLook, cleanStage } from '../../engine/stage.js?v=4';
+import { STAGE_PHOTOS, STAGE_PLACES, boxLook, cleanStage, photoUrl } from '../../engine/stage.js?v=5';
 import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../write/image-assets.js?v=album1';
 
 /**
@@ -16,7 +16,7 @@ export function backdropPicker(ctx, target, { empty }) {
   const value = () => target.image ? `image:${target.image}` : target.place ? `place:${target.place}` : target.reset ? 'reset' : '';
   const options = () => [...empty,
     ...Object.entries(shelf()).map(([id, asset]) => ({ value: `image:${id}`, label: `사진 · ${asset.alt || id}` })),
-    ...Object.entries(STAGE_PLACES).map(([id, label]) => ({ value: `place:${id}`, label: `그림 · ${label}` }))];
+    ...Object.entries(STAGE_PLACES).map(([id, label]) => ({ value: `place:${id}`, label: `${id in STAGE_PHOTOS ? '기본 사진' : '그림'} · ${label}` }))];
   const thumb = el('img', { class: 'stage-thumb', alt: '고른 배경', hidden: true });
   const status = el('small', { class: 'hint', role: 'status' });
   const select = selectBox(options(), value(), (v) => {
@@ -28,9 +28,9 @@ export function backdropPicker(ctx, target, { empty }) {
     ctx.changed();
   }, { 'aria-label': '배경' });
   function paint() {
-    const asset = target.image && shelf()[target.image];
-    thumb.hidden = !asset;
-    if (asset) thumb.src = asset.data;
+    const src = (target.image && shelf()[target.image]?.data) || photoUrl(target.place ?? '');
+    thumb.hidden = !src;
+    if (src) thumb.src = src;
   }
   const file = el('input', { type: 'file', hidden: true, accept: 'image/png,image/jpeg,image/webp,image/avif', 'aria-label': '배경 사진 파일' });
   const upload = el('button', { class: 'btn small ghost', type: 'button', text: '사진 올리기', onclick: () => file.click() });
@@ -90,7 +90,8 @@ export function stageSample(ctx, stage) {
     log.toggleAttribute('data-fixed', now.lines > 0);
     back?.remove();
     const asset = now.image && (('assets' in ctx ? ctx.assets : ctx.story.assets) ?? {})[now.image];
-    back = asset ? el('img', { src: asset.data, alt: '' }) : now.place ? el('div', { class: `place-bg in-preview place-${now.place}` }) : null;
+    const src = asset ? asset.data : photoUrl(now.place ?? '');
+    back = src ? el('img', { src, alt: '' }) : now.place ? el('div', { class: `place-bg in-preview place-${now.place}` }) : null;
     if (back) box.prepend(back);
   }
   paint();

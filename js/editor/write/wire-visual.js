@@ -4,9 +4,9 @@
  * 모르는 줄(성공기억: …)은 원고에 있던 그대로 남겨요.
  */
 import { el } from '../../reader/dom.js';
-import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, readSeats, wireNumber, writeSeats } from '../../engine/wires.js?v=stg5';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, readSeats, wireNumber, writeSeats } from '../../engine/wires.js?v=stg6';
 import { editable, gotoPanel, gotoTag, sceneName } from './choice-visual.js?v=ppr1';
-import { wirePad } from './wire-pad.js?v=stg5';
+import { wirePad } from './wire-pad.js?v=stg6';
 
 const HEAD = /^(\s*)\[전선\s*끼우기(?:\s*[:：]\s*([^\]]*))?\]\s*(.*)$/;
 const NUMBERS = /** @type {const} */ ({ 빠진전선: 'missing', 기회: 'tries', 시간: 'seconds' });

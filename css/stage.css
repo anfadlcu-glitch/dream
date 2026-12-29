@@ -5,7 +5,7 @@
   height: 100dvh; min-height: 0;
 }
 .reader.stage-preview { height: 100%; min-height: 420px; }
-.stage-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; animation: place-in 0.8s ease both; }
+.stage-bg { position: absolute; inset: calc(var(--stage-blur, 0px) * -2); z-index: -1; width: calc(100% + var(--stage-blur, 0px) * 4); height: calc(100% + var(--stage-blur, 0px) * 4); filter: brightness(var(--stage-light, 1)) blur(var(--stage-blur, 0px)); pointer-events: none; animation: place-in 0.8s ease both; }
 img.stage-bg { object-fit: cover; object-position: center; }
 .stage-bg.leaving { animation: place-out 0.8s ease both; }
 body.reduce-motion .stage-bg { animation: none; }
@@ -115,7 +115,7 @@ body.reduce-motion .stage-bg { animation: none; }
   display: flex; flex-direction: column; width: 100%; height: 250px; margin: 10px 0; padding: 7px;
   border: 1px solid var(--color-border-strong); border-radius: 14px; background: var(--color-bg); font-size: 7.5px; line-height: 1.75;
 }
-.stage-sample > img, .stage-sample > .place-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+.stage-sample > img, .stage-sample > .place-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: brightness(var(--stage-light, 1)) blur(calc(var(--stage-blur, 0px) * 0.35)); }
 .stage-sample::before { content: ''; flex: var(--stage-y) 0 0px; }
 .stage-sample::after { content: ''; flex: var(--stage-rest) 0 0px; }
 .stage-sample .log { box-sizing: border-box; padding: 6px; border-width: 1px; border-style: solid; border-radius: calc(var(--stage-radius) * 0.4); }

@@ -17,7 +17,7 @@ test('한 화면 설정이 없는 작품은 그대로 스크롤', () => {
 });
 test('이상한 값은 기본값으로 다듬는다', () => {
   assert.deepEqual(cleanStage({ y: '9', stack: 3, lines: 999, opacity: -5, radius: NaN, color: { h: 1, s: 'red;' }, ink: '__proto__', image: 'https://x', place: 'gym' }),
-    { y: 100, lines: 14, opacity: 0, radius: 16, pace: 0, align: 'left', ink: 'auto', stack: 'one', place: 'gym' });
+    { y: 100, lines: 14, opacity: 0, radius: 16, pace: 0, dim: 0, blur: 0, align: 'left', ink: 'auto', stack: 'one', place: 'gym' });
   const [block] = make([{ type: 'stage', y: 'left', image: 'javascript:1', place: 'nope' }]).scenes.a.blocks;
   assert.deepEqual({ y: block.y, image: block.image, place: block.place }, { y: undefined, image: undefined, place: undefined });
 });
@@ -39,6 +39,7 @@ test('사진은 연한 장소 그림보다 먼저고, 기본으로 되돌릴 수
   assert.deepEqual(run({ place: 'night' }), ['gym', 'img-one', 'img-one', 'night']);
   assert.deepEqual(run({ image: 'img-base' }), ['img-base', 'img-one', 'img-one', 'img-base']);
   assert.deepEqual(run({ place: 'castle' }), ['castle', 'img-one', 'img-one', 'castle']);
+  assert.deepEqual(run({ place: 'photo-hall' }), ['photo-hall', 'img-one', 'img-one', 'photo-hall']);
   assert.equal(nextStage({ image: 'img-a', y: 0 }, { reset: true, home: true }), undefined);
 });
 test('배경으로 쓴 사진은 발행할 때 빠지지 않는다', () => {
@@ -117,4 +118,16 @@ test('말줄임과 문장 끝에서 뜸을 들인다', async () => {
   assert.equal(at('네?!', 1), 1);
   assert.equal(at('3.5', 1), 1);
   assert.ok(paceMs(1) > paceMs(10) && paceMs(10) > 0);
+});
+
+test('기본 배경 사진: 이름으로 부르고 파일이 다 있음', async () => {
+  const { existsSync } = await import('node:fs');
+  const { STAGE_PHOTOS, photoNamed, photoUrl } = await import('../js/engine/stage.js');
+  for (const [key, name] of Object.entries(STAGE_PHOTOS)) {
+    assert.equal(photoNamed(name.replaceAll(' ', '')), key);
+    assert.ok(existsSync(new URL(`../${photoUrl(key)}`, import.meta.url)), key);
+  }
+  assert.equal(photoUrl('gym'), '');
+  assert.equal(photoNamed('constructor'), undefined);
+  assert.equal(cleanStage({ dim: 200, blur: -1 }).dim, 90);
 });
