@@ -126,3 +126,4 @@ body.reduce-motion .stage-bg { animation: none; }
 .speaker-list { display: grid; gap: 12px; padding-top: 10px; }
 .speaker-row { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
 .speaker-row > p { margin: 0; }
+.thought-list { display: grid; gap: 10px; padding-top: 10px; }

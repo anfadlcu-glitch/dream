@@ -2,13 +2,13 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=stg2';
-import { GENRE_INFO } from '../model.js?v=stg2';
+import { THEMES } from '../../engine/story.js?v=stg3';
+import { GENRE_INFO } from '../model.js?v=stg3';
 import { fillText, resolveNames } from '../../engine/names.js';
 import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
 import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=2';
 import { SPEECH_STYLES } from '../../engine/speech.js?v=2';
-import { speakerList } from './speaker-tags.js?v=1';
+import { speakerList, thoughtList } from './speaker-tags.js?v=2';
 import { backdropPicker, slider, spotName, stageSample } from './stage-image.js?v=2';
 
 const CATEGORIES = [
@@ -175,6 +175,7 @@ export function infoView(ctx) {
         ctx.changed();
       }, { 'aria-label': '대사 꾸미기' }), '따옴표로만 된 문단을 한꺼번에 꾸며요. 원고는 그대로고, 직접 꾸민 문장은 그 꾸미기가 먼저예요.'),
       ctx.structured === false ? el('p', { class: 'hint', text: '누가 말하는지 이름을 띄우려면 본문에 [이름표: 고쿠데라] "대사", [이름표: 나] "대사"처럼 써요. (한 화면에서 보여요)' }) : speakerList(ctx),
+      ctx.structured === false ? null : thoughtList(ctx),
     ),
     el('h2', { class: 'section-title', text: '드림주 이름 칸' }),
     el('p', { class: 'view-intro', text: '독자가 시작할 때 입력하는 칸이에요. 본문에 {이름}, {이름:은}처럼 쓰면 바뀌어요. 칸을 모두 지우면 이름 입력 없이 바로 시작해요(일반 글).' }),
