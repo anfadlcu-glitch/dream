@@ -66,16 +66,16 @@ body.reduce-motion .stage-bg { animation: none; }
 .log[data-hush] > * { opacity: 0; transition: opacity 0.2s; }
 .reader.stage.speech-dim .page > .log[data-kind='text']:not([data-spoken]) > .b-narration { color: color-mix(in srgb, var(--color-text) 74%, transparent); }
 .onecut-past .stage-name { display: block; margin-bottom: 2px; }
-.log[data-align='center'][data-kind='text'] { text-align: center; }
-.log[data-ink='light'][data-kind='text'], .reader.stage[data-stage-ink='light'] :is(.reader-head, .reader-next), .reader.stage[data-stage-ink='light'] > .onecut-history:not([open]) {
+:is(.reader.stage, .stage-sample) .log[data-align='center'][data-kind='text'] { text-align: center; }
+:is(.reader.stage, .stage-sample) .log[data-ink='light'][data-kind='text'], .reader.stage[data-stage-ink='light'] :is(.reader-head, .reader-next), .reader.stage[data-stage-ink='light'] > .onecut-history:not([open]) {
   --color-text: var(--stage-ink-light); --color-text-muted: var(--stage-ink-light-muted); --color-gold: var(--stage-gold-light);
   --color-accent: var(--stage-accent-light); --color-danger: var(--stage-danger-light); --color-tone-blue-text: var(--stage-blue-light); --stage-halo: var(--stage-ink-dark);
 }
-.log[data-ink='dark'][data-kind='text'], .reader.stage[data-stage-ink='dark'] :is(.reader-head, .reader-next), .reader.stage[data-stage-ink='dark'] > .onecut-history:not([open]) {
+:is(.reader.stage, .stage-sample) .log[data-ink='dark'][data-kind='text'], .reader.stage[data-stage-ink='dark'] :is(.reader-head, .reader-next), .reader.stage[data-stage-ink='dark'] > .onecut-history:not([open]) {
   --color-text: var(--stage-ink-dark); --color-text-muted: var(--stage-ink-dark-muted); --color-gold: var(--stage-gold-dark);
   --color-accent: var(--stage-accent-dark); --color-danger: var(--stage-danger-dark); --color-tone-blue-text: var(--stage-blue-dark); --stage-halo: var(--stage-ink-light);
 }
-.log[data-halo][data-kind='text'] { text-shadow: 0 0 3px var(--stage-halo, var(--color-bg)), 0 0 8px var(--stage-halo, var(--color-bg)), 0 1px 2px var(--stage-halo, var(--color-bg)); }
+:is(.reader.stage, .stage-sample) .log[data-halo][data-kind='text'] { text-shadow: 0 0 3px var(--stage-halo, var(--color-bg)), 0 0 8px var(--stage-halo, var(--color-bg)), 0 1px 2px var(--stage-halo, var(--color-bg)); }
 .reader.stage .page > .log[data-kind='text'] > :not(.stage-name) { margin-bottom: 12px; }
 .reader.stage .page > .log[data-kind='text'] > :last-child { margin-bottom: 0; }
 .reader.stage .page > .log[data-kind='panel'] { padding: 14px 12px; }
