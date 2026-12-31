@@ -13,7 +13,7 @@ import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } f
 import { buildWorkRow, MAX_LINKS, LINK_LABEL_MAX, suggestFormat, validateCoverFile, validatePassword, normalizeFandom } from '../../platform/validate.js?v=aw1';
 import { AFTERWORD_MAX, cleanAfterword } from '../../engine/afterword.js?v=1';
 import * as api from '../../platform/api.js?v=st1';
-import { forgetPause, pausePublication, wasPausedHere, publicationNeedsSync, publicationLink, openOwnedPublicationDraft } from '../publication-management.js?v=stg19';
+import { forgetPause, pausePublication, wasPausedHere, publicationNeedsSync, publicationLink, openOwnedPublicationDraft } from '../publication-management.js?v=stg20';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
 import { serialPublishGuide } from './serial-guide.js?v=stg19';

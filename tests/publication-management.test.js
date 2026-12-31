@@ -169,3 +169,26 @@ test('최신 사본 저장 실패 시 기존 원고와 기존 연결을 건드�
  assert.deepEqual(loadWork(store,local),old);
  assert.equal(store.get('editor:publish:'+local).archived,false);
 });
+
+test('같은 발행 버전에서 폼에 저장한 설정은 유지하고 새 발행 버전에서는 서버 설정으로 교체한다', () => {
+  const store = fresh();
+  const work = { ...remote(), genres: ['공포'], cover_source: 'self', appearance: 'none', links: [{ label: '전', url: 'https://example.test/prev' }] };
+  const current = workIdAt(openPublicationDraft(store, work));
+  const key = 'editor:publish:' + current;
+  const draft = { genres: ['로맨스'], commentsOff: false, coverSource: 'free', appearance: 'described', links: [], readingMode: 'none', installmentMode: 'standalone' };
+  store.set(key, { ...store.get(key), ...draft });
+  assert.equal(workIdAt(openPublicationDraft(store, work)), current);
+  for (const [name, value] of Object.entries(draft)) assert.deepEqual(store.get(key)[name], value);
+  const next = { ...work, updated_at: 'after', genres: ['판타지'], comments_off: true, cover_path: 'new.webp', cover_source: 'ai' };
+  const newer = workIdAt(openPublicationDraft(store, next));
+  assert.notEqual(newer, current);
+  const old = store.get(key), saved = store.get('editor:publish:' + newer);
+  assert.equal(old.archived, true);
+  for (const [name, value] of Object.entries(draft)) assert.deepEqual(old[name], value);
+  assert.deepEqual(saved.genres, ['판타지']);
+  assert.equal(saved.commentsOff, true);
+  assert.equal(saved.coverPath, 'new.webp');
+  assert.equal(saved.coverSource, 'ai');
+  assert.equal(saved.remoteId, id);
+  assert.equal(saved.baseRevision, 'after');
+});
