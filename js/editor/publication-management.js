@@ -83,14 +83,23 @@ export function openPublicationDraft(store, remote) {
     throw new Error('일반 글을 저장할 공간이 부족해요. 이전 원고는 그대로 남아 있어요.');
   }
   const paused = wasPausedHere(store, remote);
+  // The same remote revision may have locally saved, not-yet-published form
+  // edits. Keep them with the same draft; a new revision must hydrate from the
+  // server instead. Visibility and password state are always handled below.
+  const sameRevision = Boolean(linked && !stale && remote.updated_at && localLink.baseRevision === remote.updated_at);
+  const preference = (name, published) => sameRevision && localLink[name] !== undefined
+    ? localLink[name] : published;
   const link = {
     ...localLink, archived: false,
     remoteId: remote.id, baseRevision: remote.updated_at ?? localLink.baseRevision ?? null,
     visibility: remote.visibility, hadPassword: remote.visibility === 'private' && !paused && localLink.hadPassword === true,
     passwordPending: false, pendingInsert: false,
-    format: remote.format, genres: remote.genres, coverPath: remote.cover_path, coverSource: remote.cover_source,
-    appearance: remote.appearance, links: remote.links ?? [], commentsOff: remote.comments_off === true,
-    installmentMode: story.meta.installmentMode, readingMode: story.meta.readingMode,
+    format: preference('format', remote.format), genres: preference('genres', remote.genres),
+    coverPath: preference('coverPath', remote.cover_path), coverSource: preference('coverSource', remote.cover_source),
+    appearance: preference('appearance', remote.appearance), links: preference('links', remote.links ?? []),
+    commentsOff: preference('commentsOff', remote.comments_off === true),
+    installmentMode: preference('installmentMode', story.meta.installmentMode),
+    readingMode: preference('readingMode', story.meta.readingMode),
   };
   // The latest copy must be safely saved before retiring any old link.
   if (!store.set(linkKey(id), link) || !store.isPersistent()) throw new Error('발행 연결을 보관할 공간이 부족해요. 원고를 열지 않았어요.');

@@ -194,7 +194,7 @@ function ownerEditAction(work, me, linked) {
     button.textContent = '원고 불러오는 중…';
     error.hidden = true;
     try {
-      const { openOwnedPublicationDraft } = await import('../editor/publication-management.js?v=stg19');
+      const { openOwnedPublicationDraft } = await import('../editor/publication-management.js?v=stg20');
       location.href = await openOwnedPublicationDraft(api, storage, work.id, me.user.id);
     } catch (e) {
       error.textContent = e.message || '원고를 불러오지 못했어요. 다시 시도해 주세요.';
