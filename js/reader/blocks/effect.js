@@ -3,18 +3,19 @@
  *   한 번:   shake(흔들림) flash / flash-red(번쩍) blackout(암전) whiteout(화이트아웃)
  *            glitch(화면 깨짐) zoom(쿵 다가옴) heartbeat(심장 박동) dizzy(어지러움) vibrate(진동)
  *   입자:    rain(비) snow(눈) petals(꽃잎) hearts(하트) sparkle(반짝이) — 몇 초 동안 화면 위로 떨어짐
- *   글:      bigtext(큰 글씨 한 줄)
+ *   글:      bigtext(큰 글씨 한 줄) sfxword([효과글자] 크게 나왔다 다음 문장에서 사라짐 → sfx-word.js)
  * 독자가 '연출 효과 끄기'를 켜면: 큰 글씨만 조용히 보여 주고 나머지는 전부 건너뜀
  * 불러오기로 다시 그릴 때도 큰 글씨만 보여 줌
  */
 import { el } from '../dom.js';
-import { blackoutTiming } from '../../engine/blackout.js?v=fxs2';
-import { cinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
-import { drawCinematic } from '../cinematic.js?v=fxs2';
-import { playGl } from '../gl/runtime.js?v=fxs2';
-import { GL_PARTICLES, GL_LAYERS, GL_WARP, snapPage } from '../gl/fx.js?v=fxs2';
-import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale, fxStrength } from '../../engine/effect-options.js?v=fxs2';
-import { meteorFall } from './meteor.js?v=fxs2';
+import { blackoutTiming } from '../../engine/blackout.js?v=fxs3';
+import { cinematicEffect } from '../../engine/screen-effects.js?v=fxs3';
+import { drawCinematic } from '../cinematic.js?v=fxs3';
+import { playGl } from '../gl/runtime.js?v=fxs3';
+import { GL_PARTICLES, GL_LAYERS, GL_WARP, snapPage } from '../gl/fx.js?v=fxs3';
+import { fxColor, fxMs, fxGlyph, fxAmount, fxRgba, fxScale, fxStrength } from '../../engine/effect-options.js?v=fxs3';
+import { drawSfxWord } from '../sfx-word.js?v=sw1';
+import { meteorFall } from './meteor.js?v=fxs3';
 
 const PARTICLES = {
   rain: { count: 70, glyph: '', ms: 3600 },
@@ -98,6 +99,7 @@ export async function drawEffect(block, ctx) {
     ctx.append(el('p', { class: `b-bigtext${quiet ? '' : ' enter'}`, text: ctx.text(block.text ?? '') }));
     return;
   }
+  if (block.effect === 'sfxword') return drawSfxWord(block, ctx);
   if (quiet) return;
   const cinematic = cinematicEffect(block.effect);
   if (cinematic) return drawCinematic(cinematic, ctx, { color: block.screenColor, ms: block.screenMs, strength: block.screenStrength });

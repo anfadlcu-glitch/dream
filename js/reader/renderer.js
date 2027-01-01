@@ -12,36 +12,37 @@ import { el, formatClass } from './dom.js';
 import { advanceTapScore, readTapScore } from '../engine/tapscore.js';
 import { linkMatchClock, readMatchClock } from '../engine/matchclock.js';
 import { createMatchClock } from './matchclock.js';
-import { typeOut } from './type-out.js?v=stg19';
-import { createCutLog } from './one-cut.js?v=stg19';
+import { typeOut } from './type-out.js?v=stg20';
+import { createCutLog } from './one-cut.js?v=stg20';
 import { installmentMode, orderedEpisodeIds } from '../engine/series.js';
 import { sceneHeading } from './scene-heading.js?v=ephead1';
-import { refreshMessengerCuts } from './blocks/messenger.js?v=stg19';
-import { ITEM_LABELS } from './blocks/item.js?v=stg19';
-import { captureReplayCheckpoint } from '../engine/replay.js?v=stg19';
+import { refreshMessengerCuts } from './blocks/messenger.js?v=stg20';
+import { ITEM_LABELS } from './blocks/item.js?v=stg20';
+import { captureReplayCheckpoint } from '../engine/replay.js?v=stg20';
 import { openDocumentDate } from './document-dates.js';
-import { DRAWERS } from './blocks/index.js?v=stg19';
-import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg19';
-import { stopYouTubeMusic } from './blocks/music.js?v=fxs2';
-import { closeCallCard } from './blocks/call.js?v=stg19';
-import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg19';
+import { DRAWERS } from './blocks/index.js?v=stg20';
+import { needsReadingBeat, soundOnlyNarration } from '../engine/reading-beat.js?v=stg20';
+import { stopYouTubeMusic } from './blocks/music.js?v=fxs3';
+import { closeCallCard } from './blocks/call.js?v=stg20';
+import { step, choose, isPausing, recordTry, triesOf, timerOf, setTimer } from '../engine/player.js?v=stg20';
 import { afterwordText } from '../engine/afterword.js?v=1';
-import { afterwordNote, drawAfterword } from './blocks/ending.js?v=stg19';
+import { afterwordNote, drawAfterword } from './blocks/ending.js?v=stg20';
 import { pairedWithPrevious } from '../engine/block-pair.js?v=cinema1';
 import { evaluate } from '../engine/conditions.js';
 import { fillText } from '../engine/names.js';
 import * as sfx from './sfx.js?v=gun1';
-import { knockBeats } from './blocks/narration.js?v=stg19';
-import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg19';
-import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
+import { knockBeats } from './blocks/narration.js?v=stg20';
+import { INLINE_SCREEN_EFFECTS, PLACE_MOODS } from '../engine/story.js?v=stg20';
+import { cinematicEffect, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs3';
 import { sceneDarkFromTrail, showSceneDark } from '../engine/scene-mode.js';
-import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs2';
-import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs2';
-import { isGlBlock } from './gl/fx.js?v=fxs2';
+import { drawCinematic, clearCinematic } from './cinematic.js?v=fxs3';
+import { clearSfxWord, prefetchSfxWords } from './sfx-word.js?v=sw1';
+import { warmGl, storyWantsGl } from './gl/runtime.js?v=fxs3';
+import { isGlBlock } from './gl/fx.js?v=fxs3';
 import { STAGE_STACKS, canStack, boxLook, paginate, isStageText, photoUrl, stageKind, stageView } from '../engine/stage.js?v=8';
 import { isSpoken, stageSpeech, styleSpeech } from '../engine/speech.js?v=2';
 let glWarm = false;
-import { createAmbient } from './ambient-fx.js?v=fxs2';
+import { createAmbient } from './ambient-fx.js?v=fxs3';
 import { applyCutFocus, clearCuts } from './blocks/cut.js?v=ppr1';
 
 /** 자동 진행 속도 (블록 하나를 보여 준 뒤 기다리는 시간) */
@@ -367,6 +368,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
   }
 
   function refreshOneCut() {
+    clearSfxWord(root, true);
     root.classList.toggle('onecut', oneCut());
     cutLog.setMode(oneCut());
     if (story.meta.stage) {
@@ -479,6 +481,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
 
   /** 남겨 둔 다음 줄 하나 보여 주기 */
   function showPending(fromTap = false) {
+    clearSfxWord(root);
     dismissAsides();
     const next = pending.shift();
     if (next && fromTap === true && state.tapScore) {
@@ -847,6 +850,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
     sceneDark = restoreAmbience && sceneDarkFromTrail(story.scenes[state.sceneId]?.blocks, state.trail);
     paintSceneDark();
     if (!settings.sfxMuted && !settings.reduceMotion) sfx.prefetchSceneSounds(story.scenes[state.sceneId]);
+    prefetchSfxWords(story.scenes[state.sceneId]);
     if (!settings.reduceMotion && !glWarm && storyWantsGl(story, isGlBlock)) { glWarm = true; warmGl(); }
     crowd?.stop();
     stopYouTubeMusic(root);
@@ -971,6 +975,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       bumpTapScore();
     };
     dismissAsides();
+    clearSfxWord(root);
     busy = true;
     fast = false;
     const all = Boolean(settings.readAll);
@@ -1295,7 +1300,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       if (settings.readAll || (tapScoreBar.hidden && state.tapScore)) paintTapScore();
       if (settings.sfxMuted) stopYouTubeMusic(root);
       if (settings.sfxMuted || settings.reduceMotion || settings.readAll) { stopThriller(); radio?.stop(); crowd?.silence(); }
-      if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); }
+      if (settings.reduceMotion || settings.readAll) { clearEcho(); clearCuts(root); clearCinematic(root); clearSfxWord(root, true); }
       syncRain();
       syncAmbient();
     },
@@ -1316,6 +1321,7 @@ export function createReader({ story, names, game, settings, onMenu, onSave = on
       disposals.clear();
       clearCuts(root);
       clearCinematic(root);
+      clearSfxWord(root, true);
       stopThriller();
       setRain('cut');
       clearEcho();

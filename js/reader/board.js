@@ -10,9 +10,9 @@
  */
 import { el } from './dom.js';
 import { openSheet } from './screens.js';
-import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=stg19';
-import { glSupported, warmGl } from './gl/runtime.js?v=fxs2';
-import { yarnBoard } from './gl/yarn3d.js?v=fxs2';
+import { evidenceList, earnedEvidenceNames } from '../engine/story.js?v=stg20';
+import { glSupported, warmGl } from './gl/runtime.js?v=fxs3';
+import { yarnBoard } from './gl/yarn3d.js?v=fxs3';
 import { boardDecor } from './board-decor.js?v=felt2';
 
 export const EVIDENCE_ICONS = { photo: '📷', document: '📄', object: '🔑', record: '🗂', testimony: '🗣' };

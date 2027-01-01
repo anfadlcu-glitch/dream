@@ -5,7 +5,7 @@
  */
 import { el } from '../../reader/dom.js';
 import { createStorage } from '../../engine/storage.js';
-import { FX_COLORS, FX_COLOR_PICKS, fxColor } from '../../engine/effect-options.js?v=fxs2';
+import { FX_COLORS, FX_COLOR_PICKS, fxColor } from '../../engine/effect-options.js?v=fxs3';
 
 export const PRESET_MAX = 12;
 const NAME_MAX = 16;

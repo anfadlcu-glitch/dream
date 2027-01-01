@@ -42,7 +42,7 @@ export function readBoxSpec(spec) {
 }
 // Line effects can be added before or after a frame by the writer tools.
 // Do not scan past conditions or scene transitions, which are separate blocks.
-const DECORATION = /^\[(?:(?:글\s*꾸미기|소리|화면|효과)\s*[:：][^\]\r\n]*|(?:타자기?|암전|글리치)(?:\s*[:：][^\]\r\n]*)?|피|창문|흔들림|크게|작게|독자호명|스포|독백|혼잣말)\][ \t]*/u;
+const DECORATION = /^\[(?:(?:글\s*꾸미기|소리|화면|효과|효과글자)\s*[:：][^\]\r\n]*|(?:타자기?|암전|글리치)(?:\s*[:：][^\]\r\n]*)?|피|창문|흔들림|크게|작게|독자호명|스포|독백|혼잣말)\][ \t]*/u;
 export function extractBoxPrefix(text) {
   let at = 0;
   while (at < text.length) {

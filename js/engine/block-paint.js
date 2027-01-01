@@ -13,7 +13,7 @@
  *
  * 작가는 정해진 항목의 값만 골라요. 색은 '#rrggbb'만, 숫자는 정해진 범위만 통과해요 (CSS를 직접 넣는 길은 없음).
  */
-import { FX_COLORS, readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs2';
+import { FX_COLORS, readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs3';
 
 const TONE = ['bg', 'text', 'accent', 'size', 'round'];
 const BASE = ['bg', 'text', 'accent', 'size'];

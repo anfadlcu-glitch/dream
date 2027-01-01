@@ -5,9 +5,9 @@
  * 3D가 되면: 이름표 붙은 서류철 표지가 왼쪽으로 넘어가며 열리고, 안의 문서가 드러나요.
  */
 import { el } from '../dom.js';
-import { DOCUMENT_STYLES } from '../../engine/story.js?v=stg19';
-import { paper3dOk, paintDom, clipOf, afterFonts, hold3d, release3d, turnLeaf, ruleLines, cssVar } from '../gl/paper3d.js?v=fxs2';
-import { folderCover, folderInside } from '../gl/paper3d-c.js?v=fxs2';
+import { DOCUMENT_STYLES } from '../../engine/story.js?v=stg20';
+import { paper3dOk, paintDom, clipOf, afterFonts, hold3d, release3d, turnLeaf, ruleLines, cssVar } from '../gl/paper3d.js?v=fxs3';
+import { folderCover, folderInside } from '../gl/paper3d-c.js?v=fxs3';
 
 const LABELS = { news: '뉴스', report: '수사 보고서', testimony: '진술서', notice: '공고' };
 

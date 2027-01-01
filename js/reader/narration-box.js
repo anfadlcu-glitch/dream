@@ -1,4 +1,4 @@
-import { cleanNarrationBox } from '../engine/narration-box.js?v=1';
+import { cleanNarrationBox } from '../engine/narration-box.js?v=2';
 
 function tile(box) {
   const { color, line, texture, width } = box;

@@ -58,6 +58,7 @@ const ART = {
   'effect:crack': ['w', 'x', '#dfe6ee', '#3a4250', ''],
   'effect:meteor': ['s', '☄', NIGHT, '#ff7a1a'],
   // ── 흔들림 ──
+  'screen:sfxword': ['t', 'zoom', '#f4f1ea', '#17161a', '쾅!!'],
   'effect:zoom': ['t', 'zoom', MIST, '#2b2733', '쿵!'],
   'effect:dizzy': ['t', 'dizzy', '#f1ecf7', '#4b3f66', '어지러워'],
   'effect:quake': ['t', 'quake', '#efe6dc', '#4a3a2c', '흔들흔들'],

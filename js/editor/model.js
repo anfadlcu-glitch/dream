@@ -7,11 +7,11 @@ import { defaultDiscordVoice } from '../engine/discord-voice.js?v=cv2';
  * 에디터는 작품 JSON(story)을 그대로 들고 고칩니다.
  * 장면·블록 추가/삭제/순서 바꾸기, 새 id 만들기, "이 장면을 어디서 쓰고 있나" 찾기 등.
  */
-import { REFEREE_CALLS } from '../engine/court.js?v=fxs2';
+import { REFEREE_CALLS } from '../engine/court.js?v=fxs3';
 import { vaultExample } from '../engine/vault.js';
-import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=stg19';
+import { CURRENT_SCHEMA_VERSION } from '../engine/story.js?v=stg20';
 
-import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=stg19';
+import { BENCH_ITEMS, SPORT_LIMITS } from '../engine/sports.js?v=stg20';
 import { blankPaper } from '../engine/paperboard.js?v=ppr1';
 import { defaultPassport } from '../engine/passport.js?v=pp3';
 import { defaultTwitterX, defaultTweet } from '../engine/twitter-x.js?v=tx2';

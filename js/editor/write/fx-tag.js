@@ -1,8 +1,8 @@
 // @ts-check
 /** 원고 속 [효과: …] · [화면: …] 태그를 읽고 다시 쓰기 (보며 고치기의 조절판이 써요) */
-import { cinematicOptions, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
-import { readScreenFx, screenFxOptions, fxStrengthMax } from '../../engine/screen-fx.js?v=fxs2';
-import { readFxOptions, fxOptionsTail } from '../../engine/effect-options.js?v=fxs2';
+import { cinematicOptions, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs3';
+import { readScreenFx, screenFxOptions, fxStrengthMax } from '../../engine/screen-fx.js?v=fxs3';
+import { readFxOptions, fxOptionsTail } from '../../engine/effect-options.js?v=fxs3';
 
 const TAG = /\[(효과|화면)\s*[:：]\s*([^\]\r\n]*)\][ \t]?/;
 

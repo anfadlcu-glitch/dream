@@ -7,8 +7,8 @@
  */
 import { el } from '../../reader/dom.js';
 import { drawTune, drawFlashlight, drawBreath, flashSpots } from '../../reader/blocks/horror.js?v=ppr1';
-import { warmGl } from '../../reader/gl/runtime.js?v=fxs2';
-import { FX_LIMITS, FX_SIZES, readFxSize, readFxColor, fxColorName } from '../../engine/effect-options.js?v=fxs2';
+import { warmGl } from '../../reader/gl/runtime.js?v=fxs3';
+import { FX_LIMITS, FX_SIZES, readFxSize, readFxColor, fxColorName } from '../../engine/effect-options.js?v=fxs3';
 import { DEVICE_RANGES, BREATH_HOLD_BASE, readDeviceSetting, readBreathHead, writeBreathHead, writeSeconds, writePercent, tuneVars } from '../../engine/device-options.js?v=ppr1';
 import { readRgb, paintWarning } from './paint-panel.js?v=ppr1';
 import { controlPanel } from './control-panel.js?v=pnt1';

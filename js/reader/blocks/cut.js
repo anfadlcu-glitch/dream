@@ -4,8 +4,8 @@ import { applyPaint } from '../block-paint.js?v=ppr1';
 import { cutCardParts, cutCardRecord } from './cinema-cuts.js?v=ppr1';
 
 import { CUT_PRESETS } from '../../engine/cut-presets.js?v=da3';
-import { playGl } from '../gl/runtime.js?v=fxs2';
-import { GL_CUTS, GL_MS, GL_CUT_SNAP, snapPage } from '../gl/fx.js?v=fxs2';
+import { playGl } from '../gl/runtime.js?v=fxs3';
+import { GL_CUTS, GL_MS, GL_CUT_SNAP, snapPage } from '../gl/fx.js?v=fxs3';
 
 const DURATION = Object.freeze(Object.fromEntries(CUT_PRESETS.map(({ id, duration }) => [id, duration])));
 const active = new WeakMap();

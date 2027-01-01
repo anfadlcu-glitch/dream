@@ -16,7 +16,7 @@ import { el } from '../../reader/dom.js';
 import { paperNode, setFlap, fitBoard, ensurePaperFonts, drawPaperboard, readEditable, tintVars } from '../../reader/blocks/paperboard.js?v=ppr1';
 import { paintTools } from './paint-panel.js?v=ppr1';
 import { takePaint, paintLine } from '../../engine/block-paint.js?v=ppr1';
-import { FX_COLORS } from '../../engine/effect-options.js?v=fxs2';
+import { FX_COLORS } from '../../engine/effect-options.js?v=fxs3';
 import { styleBubble } from './style-bubble.js?v=ppr1';
 import {
   PAPERBOARD_LIMITS, PAPERBOARD_BGS, PAPERBOARD_BG_NAMES, PAPER_PINS, PAPER_PIN_NAMES, PAPER_COLORS, PAPER_COLOR_NAMES,

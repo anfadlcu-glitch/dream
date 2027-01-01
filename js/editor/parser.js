@@ -123,13 +123,13 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from '../engine/walkie
  *
  * 작가 글은 데이터(글자)로만 저장되고 코드·CSS로 해석되지 않아요.
  */
-import { extractBoxPrefix, readBoxSpec } from '../engine/narration-box.js';
-import { parseBlackoutHold } from '../engine/blackout.js?v=fxs2';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs2';
+import { extractBoxPrefix, readBoxSpec } from '../engine/narration-box.js?v=2';
+import { parseBlackoutHold } from '../engine/blackout.js?v=fxs3';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal, readCourtColors, COURT_COLOR_PART, TAPING_TARGETS, REFEREE_CALLS } from '../engine/court.js?v=fxs3';
 import { parseTapScore } from '../engine/tapscore.js';
 import { matchClockMs, formatMatchClock, MATCH_FINAL_SECONDS, MATCH_FINAL_TAPS } from '../engine/matchclock.js';
-import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg19';
-import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg19';
+import { BENCH_ITEMS, SPORT_LIMITS, SPORT_LABELS, SPORT_OUTCOMES, outcomeKeys } from '../engine/sports.js?v=stg20';
+import { WIRE_DEFAULTS, WIRE_LEVELS, WIRE_LIMITS, WIRE_LOOKS, checkClues, readSeats } from '../engine/wires.js?v=stg20';
 import { INK_LIMITS, INK_SURFACES, readStrokes } from '../engine/ink.js?v=ink1';
 import { youtubeClip } from '../engine/youtube-music.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
@@ -150,26 +150,27 @@ import { CUT_PRESETS, normalizeCutCard } from '../engine/cut-presets.js?v=da3';
 import { JOURNAL_LIMITS, JOURNAL_FLIP_WORDS, JOURNAL_HAND_WORDS } from '../engine/journal.js?v=ul1';
 import { vaultData, vaultExample, VAULT_PUZZLES, VAULT_LABELS } from '../engine/vault.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg19';
+import { CURRENT_SCHEMA_VERSION, CLOCK_TIME, compareImagePath, BOARD_STYLE_LABELS, BOARD_LOOK_WORDS, LIVE_MOOD_WORDS, LIVE_LIMITS, GUILD_LIMITS, ALBUM_LIMITS, LINK_LABEL_MAX, sitePageLink, DOC_TITLE_MAX } from '../engine/story.js?v=stg20';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, phoneAttemptLimit } from '../engine/phone-lock.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DESKTOP_KIND_WORDS, DESKTOP_WALL_WORDS, DESKTOP_LIMITS, desktopIcon, desktopCode } from '../engine/desktop.js?v=3';
 import { cabinetMode, CABINET_DOORS } from '../engine/cabinet.js';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { readCinematicEffect, cinematicOptions, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs2';
+import { readCinematicEffect, cinematicOptions, CINEMATIC_BLOCKS } from '../engine/screen-effects.js?v=fxs3';
 import { sceneModeEffect } from '../engine/scene-mode.js';
 import { readDeviceSetting, readBreathHead } from '../engine/device-options.js?v=ppr1';
 import { readPaintLine, readPaintPart, paintWords, paintKind, PAINT_KINDS } from '../engine/block-paint.js?v=ppr1';
-import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js?v=fxs2';
+import { readFxOptions, readFxColor, readFxSize } from '../engine/effect-options.js?v=fxs3';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs2';
+import { readSfxWord, SFX_WORD_MAX } from '../engine/sfx-word.js?v=sw1';
+import { readScreenFx, screenFxOptions, fxStrengthMax } from '../engine/screen-fx.js?v=fxs3';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { resolveSoundEffect } from '../engine/sound-names.js?v=gun1';
-import { IMAGE_ID } from '../engine/image-assets.js?v=stg19';
+import { IMAGE_ID } from '../engine/image-assets.js?v=stg20';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, depositCurrency, readWon } from '../engine/deposit.js?v=currency1';
 // @ts-expect-error TypeScript does not resolve browser cache keys.
-import { hashAnswer } from '../engine/player.js?v=stg19';
+import { hashAnswer } from '../engine/player.js?v=stg20';
 import { parseCondition, VAR_NAME, reservedName } from './condexpr.js';
 import { normalizeDreamTokens } from './dream.js';
 import { textStats } from '../engine/summary.js';
@@ -1146,7 +1147,8 @@ export function parseStory(source, options = {}) {
       }
       const start = scene.blocks.length;
       handle(body, line, cond);
-      const target = scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'notify', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
+      const withWord = scene.blocks[start]?.effect === 'sfxword';
+      const target = withWord ? null : scene.blocks.slice(start).find((b) => ['narration', 'redact', 'breath', 'system', 'notify', 'managerNote', 'scoreboard'].includes(b.type) || (b.type === 'dialogue' && b.presentation === 'face'));
       if (target && !target.sfx) Object.assign(target, cue);
       else scene.blocks.splice(start, 0, { type: 'sound', ...cue, ...(cond ? { if: cond } : {}) });
       // 다음 줄이 이 소리 문단과 합쳐져도 소리가 나지 않도록 분리해요.
@@ -1186,6 +1188,27 @@ export function parseStory(source, options = {}) {
       const target = scene.blocks.slice(start).find((block) => CINEMATIC_BLOCKS.includes(block.type));
       if (target) Object.assign(target, { screenFx: effect.id }, look);
       else scene.blocks.splice(start, 0, { type: 'effect', effect: effect.id, ...look, ...(cond ? { if: cond } : {}) });
+      narr = chat = null;
+      return;
+    }
+
+    // [효과글자: 쾅!! | 먹붓 | 크게] 문장 → 화면에 크게 나왔다가 다음 문장에서 사라지는 글자
+    const bang = t.match(/^\[효과글자\s*[:：]\s*([^\]]*)\]\s*(.*)$/);
+    if (bang) {
+      // 소리는 글자가 박히는 순간에 나게 글자보다 먼저 둬요
+      const cue = bang[2].match(/^(\[소리\s*[:：]\s*[^\]]*\])\s*(.*)$/);
+      if (cue) return handle(`${cue[1]} [효과글자: ${bang[1]}] ${cue[2]}`.trim(), line, cond);
+      narr = chat = null;
+      const { text, long, word, bad } = readSfxWord(bang[1]);
+      if (!text) warn(line, '[효과글자]에 띄울 글자를 써 주세요. 예: [효과글자: 쾅!!]');
+      if (long) warn(line, `[효과글자]는 ${SFX_WORD_MAX}자까지예요.`);
+      if (bad.length) warn(line, `[효과글자] 꾸미기 "${bad.join(', ')}"을 못 알아봤어요. 먹붓·크게·위·강하게·빨강처럼 써 주세요.`);
+      if (!text) { if (bang[2]) handle(bang[2], line, cond); return; }
+      if (!bang[2]) push({ type: 'effect', effect: 'sfxword', text, word: { ...word, solo: true } }, cond);
+      else {
+        scene.blocks.push({ type: 'effect', effect: 'sfxword', text, word, ...(cond ? { if: cond } : {}) });
+        handle(bang[2], line, cond);
+      }
       narr = chat = null;
       return;
     }

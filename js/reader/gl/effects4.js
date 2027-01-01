@@ -5,7 +5,7 @@
 // - 셰이더는 미리 곱한 알파(rgb*a, a)로 내보내요. 색은 모두 tokens.css 변수에서 읽어요.
 import { vec4u, pick } from './effects.js?v=2';
 import { overlay, envelope } from './effects2.js?v=6';
-import { paintDom } from './paper3d.js?v=fxs2';
+import { paintDom } from './paper3d.js?v=fxs3';
 
 const visible = (c) => Boolean(c) && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
 /** 본문 뒤에 실제로 보이는 바탕색 (본문 → 바깥으로 올라가며 처음 보이는 배경색) */

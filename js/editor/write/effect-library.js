@@ -1,22 +1,23 @@
 import { defaultStoryVn, storyVnDemo, writeStoryVnSource } from '../../engine/story-vn.js?v=2';
 import { openPhoneArrivals, PHONE_ARRIVAL_EXAMPLE } from './phone-arrivals-editor.js?v=gentlecopy1';
-import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js?v=fxs2';
+import { openTicketComposer, TICKET_EXAMPLE } from './ticket-editor.js?v=fxs3';
 import { enablePreviewScroll, previewDragControl } from './preview-scroll.js?v=2';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs2';
+import { CINEMATIC_EFFECTS, readCinematicEffect } from '../../engine/screen-effects.js?v=fxs3';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { CUT_PRESETS, CUT_TEXT_STYLES } from '../../engine/cut-presets.js?v=da3';
-import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=stg19';
-import { TOOL_GROUPS } from './groups.js?v=stg19';
+import { hasPuzzleCopy, openPuzzleCopy } from './puzzle-copy.js?v=stg20';
+import { TOOL_GROUPS } from './groups.js?v=stg20';
 import { NOTICE_TEMPLATES } from './notice-templates.js?v=da2';
 import { soundOptions, previewSound } from './sound-picker.js?v=desktopclick1';
-import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js?v=fxs2';
-import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
-import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs2';
-import { cardArt } from './card-art.js?v=stg19';
-import { withPreviewCopy } from './preview-copy.js?v=stg19';
-import { openVisualAfterInsert } from './visual-blocks.js?v=stg19';
+import { BLACKOUT_MAX_SECONDS, BLACKOUT_DEFAULT_HOLD_MS, blackoutTag, parseBlackoutHold } from '../../engine/blackout.js?v=fxs3';
+import { FX_COLORS, FX_COLOR_PICKS, FX_LIMITS, FX_AMOUNTS, FX_SCALES, fxOptionsTail, readFxMs, readFxGlyph } from '../../engine/effect-options.js?v=fxs3';
+import { readSfxTag } from '../../engine/sfx-word.js?v=sw1';
+import { SCREEN_FX, readScreenFx } from '../../engine/screen-fx.js?v=fxs3';
+import { cardArt } from './card-art.js?v=stg20';
+import { withPreviewCopy } from './preview-copy.js?v=stg20';
+import { openVisualAfterInsert } from './visual-blocks.js?v=stg20';
 import { openOfficialBuilder } from './official-builder.js?v=2';
 
 /** 양식이 여러 개면 접지 않고 단추를 바로 보여 줘요 */
@@ -93,6 +94,10 @@ export const EFFECTS = [
     id: `screen:${id}`, label, desc, fresh: true, category: 'screen', cinematic: label,
     forms: [{ label: '예시 넣기', lines: [`[화면: ${label}] ${example}`] }],
   })),
+  { id: 'screen:sfxword', category: 'screen', label: '효과글자', fresh: true,
+    desc: '쾅!! 같은 글자가 화면에 크게 박혔다가 다음 문장에서 사라져요. 화면도 같이 흔들려요.',
+    forms: [{ label: '쾅!! (명조)', lines: ['[효과글자: 쾅!!] 방문이 활짝 열렸다.'] }, { label: '쿵 (먹붓)', lines: ['[효과글자: 쿵 | 먹붓 | 강하게] 등 뒤에서 무언가 떨어졌다.'] },
+      { label: '두근 (손글씨)', lines: ['[효과글자: 두근 | 손글씨 | 기울임 | 약하게 | 분홍] 눈이 마주쳤다.'] }, { label: '정적 뒤에 글자만', lines: ['[효과글자: 철컥 | 작게 | 약하게]'] }] },
   // [효과: 이름] 날씨 입자·덮개·흔들림 (진동은 글 없이)
   ...SCREEN_FX.map((fx) => ({
     id: `effect:${fx.id}`, label: fx.words[0], desc: fx.desc, category: 'screen', screenWord: fx.words[0],
@@ -125,6 +130,7 @@ export const EFFECTS = [
 ].map(withPreviewCopy);
 
 const SYNONYMS = {
+  'screen:sfxword': '효과음 글자 의성어 의태어 만화 쾅 쿵 콰앙 두근 튀어나옴 팝업 흔들림 지진 먹 붓 캘리그래피',
   'device:phone': '스마트폰 가상 휴대폰 핸드폰 꺼진 폰 잠금화면 팝업 카톡 알림 새 메시지',
   'paper:ticket': '승차권 입장권 공연 영화 검표 영수증 기차',
   'notice:기본': '시스템창 시스템 알림 선택 버튼 단추',
@@ -264,6 +270,12 @@ export function lookControls({ color = true, seconds = null, particle = false } 
   };
 }
 
+/** [효과글자: 쾅!!] 을 지금 줄 앞에 (있던 것은 그대로) */
+export function wrapSfxWordLine(text, start, end) {
+  const from = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
+  return readSfxTag(text.slice(from).split('\n', 1)[0]) ? { text, start, end } : wrapTag(text, start, end, '[효과글자: 쾅!!] ', /^(?!)/);
+}
+
 /** [효과: 이름] 을 지금 줄 앞에 붙이기 (있던 [효과:]는 바꿈) */
 export function wrapEffectLine(text, start, end, word, tail = '') {
   return wrapTag(text, start, end, readScreenFx(word) ? `[효과: ${word}${tail}] ` : null, /^\[효과\s*[:：][^\]]*\]\s*/);
@@ -352,6 +364,7 @@ export function openEffectLibrary({ category = 'home', picked, hasLine, recent, 
       }
       if (item.tool && picked && !isBlackout && item.id !== 'fx:type') acts.push(action('고른 글에 적용', () => select(item, 'tool'), true, `${item.label} 고른 글에 적용`));
       if (sfx && sfx.kind !== 'buzz' && hasLine) acts.push(action('이 문장에 붙이기', () => { if (!look || look.check()) select(item, 'screenfx', undefined, look?.read() ?? {}); }, true, `${item.label} 이 문장에 붙이기`));
+      if (item.id === 'screen:sfxword' && hasLine) acts.push(action('이 문장에 붙이기', () => select(item, 'sfxword'), true, `${item.label} 이 문장에 붙이기`));
       if (item.cinematic && hasLine) acts.push(action('이 문장에 붙이기', () => { if (look.check()) select(item, 'cinematic', undefined, look.read()); }, true, `${item.label} 이 문장에 붙이기`));
       if (item.cut && hasLine) acts.push(action('이 문장 앞에 넣기', () => select(item, 'cut'), true, `${item.label} 이 문장 앞에 넣기`));
       if (item.action) acts.push(action({ photo: '사진 고르기', backdrop: '배경 고르기' }[item.action] ?? '빈 채팅창 넣기', () => select(item, item.action), true));
