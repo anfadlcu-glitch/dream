@@ -57,7 +57,7 @@ import { openBackdropSheet } from '../views/stage-image.js?v=8';
 import { backdropSource, hasBackdrop } from '../backdrops.js?v=4';
 import { usedImageIds } from '../../engine/image-assets.js?v=stg19';
 import { draftReadingStory } from '../../engine/series.js?v=proseserial1';
-import { publishView } from '../views/publish.js?v=stg20';
+import { publishView } from '../views/publish.js?v=plaincomment1';
 import * as publicationApi from '../../platform/api.js?v=st1';
 import { publicationLink, openOwnedPublicationDraft, isArchivedPublicationDraft } from '../publication-management.js?v=stg20';
 import { suggestEffects, applySuggestions } from './suggest.js';

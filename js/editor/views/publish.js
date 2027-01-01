@@ -7,6 +7,7 @@
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, fold, selectBox, toast, formatDate } from '../ui.js';
 import { checkStory } from '../../engine/check.js?v=stg19';
+import { commentsOffCopy } from '../../platform/comment-copy.js?v=1';
 import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
 import { CATEGORIES, FORMATS, GENRES, MAX_GENRES, COVER_SOURCES, APPEARANCES } from '../../platform/catalog.js';
@@ -474,7 +475,7 @@ function form(ctx, box, me, story, saved, initialStatus) {
       el('h2', { class: 'section-title', text: '독자와 소통' }),
       el('label', { class: 'check' },
         el('input', { type: 'checkbox', checked: s.commentsOff, onchange: (e) => { s.commentsOff = e.target.checked; remember(); } }),
-        el('span', { text: '댓글 끄기 (독자는 비공개 응원 쪽지만 보낼 수 있어요)' })),
+        el('span', { text: commentsOffCopy(plain).publish })),
       el('span', { class: 'ed-label', text: `작가 링크 (선택, ${MAX_LINKS}개까지)${plain ? ' · 글 아래에 보여요' : ' — 엔딩 화면에 보여요'}` }),
       ...Array.from({ length: MAX_LINKS }, (_, i) => {
         const cur = () => s.links[i] ?? { label: '', url: '' };
