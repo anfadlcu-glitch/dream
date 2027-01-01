@@ -1,3 +1,5 @@
+import { fillText, NAME_MAX_LENGTH } from './names.js';
+
 // A regular post is explicitly opted in. The old "general" catalog label can
 // also describe interactive works, so it must never switch their reader.
 export function plainEpisodes(story) {
@@ -51,4 +53,12 @@ export function savedProsePosition(storage, id, body) {
   const saved = storage.get(prosePositionKey(id));
   return saved?.version === proseVersion(body) && Number.isFinite(saved.ratio)
     && saved.ratio > 0 && saved.ratio <= 1 ? saved.ratio : 0;
+}
+
+// Only explicitly opted-in dream posts replace the name token. Keep all other
+// DREAM syntax literal, and do not manufacture a default nickname.
+export function plainNameBody(story, body, input) {
+  if (story?.meta?.plainNameTemplate !== true || story.meta.category !== 'dream') return body;
+  const name = typeof input === 'string' ? input.replace(/[{}]/g, '').trim().slice(0, NAME_MAX_LENGTH) : '';
+  return name ? fillText(body, { names: { 이름: name } }) : body;
 }
