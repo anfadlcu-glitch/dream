@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { buildStory } from '../js/editor/write/doc.js';
 import { prepareStory } from '../js/engine/story.js';
 import { checkStory } from '../js/engine/check.js';
-import { draftFromPlain, plainBody, prosePositionKey, proseVersion, savedProsePosition } from '../js/engine/plain-prose.js';
+import { draftFromPlain, plainNameBody, plainBody, prosePositionKey, proseVersion, savedProsePosition } from '../js/engine/plain-prose.js';
 import { buildWorkRow } from '../js/platform/validate.js';
 import { openPublicationDraft } from '../js/editor/publication-management.js';
 
@@ -66,4 +66,20 @@ test('scroll progress only applies to the same text', () => {
   const data = new Map([[prosePositionKey('essay'), { version: proseVersion(body), ratio: .45 }]]);
   assert.equal(savedProsePosition(data, 'essay', body), .45);
   assert.equal(savedProsePosition(data, 'essay', '새 글'), 0);
+});
+
+test('opt-in plain dream name uses the actual reader input without a default, leaving other syntax literal', () => {
+  const story = build();
+  const raw = '안녕 {이름}. {이름:이} 왔다. [타자] {$x} {다른이름}';
+  assert.equal(plainNameBody(story, raw, '하루'), raw);
+  story.meta.plainNameTemplate = true;
+  story.meta.category = 'dream';
+  assert.equal(plainNameBody(story, raw, ''), raw);
+  assert.equal(plainNameBody(story, raw, '하루'), '안녕 하루. 하루가 왔다. [타자] {$x} {다른이름}');
+  const ready = prepareStory(story).story;
+  assert.equal(plainNameBody(ready, raw, '하루'), '안녕 하루. 하루가 왔다. [타자] {$x} {다른이름}');
+  assert.equal(buildWorkRow(ready, { visibility: 'public' }).row.story.meta.plainNameTemplate, true);
+  assert.equal(draftFromPlain(ready).meta.plainNameTemplate, true);
+  story.meta.category = 'original';
+  assert.equal(plainNameBody(story, raw, '하루'), raw);
 });

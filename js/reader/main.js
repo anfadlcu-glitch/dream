@@ -26,7 +26,7 @@ import * as screens from './screens.js?v=opening1';
 import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames, requiresOpeningName, openingNameStory } from './entry-preferences.js?v=opening1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
-import { plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=proseserial1';
+import { plainNameBody, plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=plainname1';
 import { proseArticle } from './plain-prose.js?v=proseserial1';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js?v=st1';
@@ -531,7 +531,7 @@ function makeCommentLink() {
   return finishedCommentLink(work);
 }
 
-function showPlainPost(body, resume, episode = null, next = null, prevEpisode = null) {
+function showPlainPost(body, resume, episode = null, next = null, prevEpisode = null, plainName = null) {
   const details = work ? `work.html?id=${encodeURIComponent(work.id)}` : './';
   const readEpisode = ep => {
     const url = new URL(location.href);
@@ -552,7 +552,7 @@ function showPlainPost(body, resume, episode = null, next = null, prevEpisode = 
       hasRain ? rainToggle : null,
       el('button', { class: 'btn ghost', type: 'button', text: '읽기 설정', onclick: () =>
         screens.textSettingsSheet({ settings: { ...settings, dark: effectiveDark() }, onChange: changeText, scrollOnly: true }) })),
-    proseArticle({ title: episode ? (episode.title ? `${episode.no}화 · ${episode.title}` : `${episode.no}화`) : story.meta.title, author: story.meta.author, body }),
+    proseArticle({ title: episode ? (episode.title ? `${episode.no}화 · ${episode.title}` : `${episode.no}화`) : story.meta.title, author: story.meta.author, body: plainNameBody(story, body, plainName) }),
     episode ? el('footer', { class: 'episode-finish' },
       el('h2', { text: next ? `${episode.no}화 끝` : story.meta.installmentMode === 'complete' ? '마지막 화까지 읽었어요' : '공개된 회차를 모두 읽었어요' }),
       next ? el('p', { class: 'episode-next-title', text: `다음 화 · ${episodeLabel(next)}` }) : null,
@@ -720,8 +720,10 @@ async function boot() {
     const resume = params.has('continue');
     const ep = story.meta.installmentMode ? (prose.find(item => item.id === params.get('ep'))
       ?? (resume ? resumeProseEpisode(storage, story.meta.id, prose) : null) ?? prose[0]) : null;
-    const open = () => showPlainPost((ep ?? prose[0]).text, resume, ep, ep ? prose[ep.no] ?? null : null, ep ? prose[ep.no - 2] ?? null : null);
-    if (resume && (savedProsePosition(storage, ep ? proseEpisodeKey(story.meta.id, ep.id) : story.meta.id, (ep ?? prose[0]).text) > 0)) open();
+    const rememberedName = storage.get('names', {})?.['이름'];
+    const open = (picked = {}) => showPlainPost((ep ?? prose[0]).text, resume, ep, ep ? prose[ep.no] ?? null : null, ep ? prose[ep.no - 2] ?? null : null, picked['이름'] ?? rememberedName);
+    const needsTemplateName = story.meta.plainNameTemplate === true && !rememberedName;
+    if (resume && !needsTemplateName && (savedProsePosition(storage, ep ? proseEpisodeKey(story.meta.id, ep.id) : story.meta.id, (ep ?? prose[0]).text) > 0)) open();
     else {
       const back = () => work ? location.assign(`work.html?id=${encodeURIComponent(work.id)}`) : location.assign('./');
       showOpeningName(ep?.id ?? null, open, back);
