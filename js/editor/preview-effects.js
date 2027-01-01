@@ -10,7 +10,7 @@ export function previewBeat(blocks, index, replacement, force = false) {
     const prev = blocks[first - 1];
     const cue = ['sound', 'ambient'].includes(prev.type) ||
       (prev.type === 'cut' && prev.style !== 'date') ||
-      (prev.type === 'effect' && prev.effect !== 'bigtext');
+      (prev.type === 'effect' && prev.effect !== 'bigtext' && !(prev.effect === 'sfxword' && prev.word?.solo));
     if (!cue || (prev.if && JSON.stringify(prev.if) !== condition)) break;
     first--;
   }

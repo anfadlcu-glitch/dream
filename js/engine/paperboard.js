@@ -16,7 +16,7 @@
  *     > 다음 줄
  */
 
-import { readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs2';
+import { readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs3';
 import { TEXT_STYLE_GROUPS, INLINE_STYLE_GROUPS } from './text-style-presets.js?v=authorstyle1';
 
 /** 보드 크기 (작가 편집기와 독자 화면이 같은 칸으로 맞춰요) */

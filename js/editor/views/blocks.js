@@ -1,11 +1,11 @@
 import { mountStoryVnEditor } from '../write/story-vn-editor.js?v=2';
 import { inkPad } from '../write/ink-pad.js?v=ink1';
-import { wirePad } from '../write/wire-pad.js?v=stg19';
+import { wirePad } from '../write/wire-pad.js?v=stg20';
 import { storyVnImageOptions } from '../write/story-vn-images.js?v=1';
 import { mountDocumentSheetEditor } from '../document-sheet-editor.js?v=font1';
 import { mountDiscordVoiceEditor } from './discord-voice.js?v=ppr1';
 import { phoneArrivalSetting, cleanPhoneArrivals } from '../../engine/phone-arrivals.js';
-import { ticketColorControls } from '../write/ticket-editor.js?v=fxs2';
+import { ticketColorControls } from '../write/ticket-editor.js?v=fxs3';
 /**
  * 블록 하나를 고치는 카드
  *   [아이콘 종류]          [↑][↓][✕]
@@ -13,10 +13,10 @@ import { ticketColorControls } from '../write/ticket-editor.js?v=fxs2';
  *   ▸ 고급: 보이는 조건
  */
 import { openBoxPicker } from '../write/box-picker.js?v=1';
-import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS, DOC_TITLE_MAX } from '../../engine/story.js?v=stg19';
+import { BOARD_STYLE_LABELS, SCREEN_LIMITS, MARKET_STATUSES, STORY_BACKDROPS, POSTER_LABELS, DELIVERY_STEPS, ALBUM_LIMITS, DOC_TITLE_MAX } from '../../engine/story.js?v=stg20';
 import { POSTIT_COLORS, POSTIT_LABEL_LIMIT, POSTIT_STYLE_NAMES, POSTIT_TEXT_LIMIT } from '../../engine/postit.js';
 import { VAULT_PUZZLES, VAULT_LABELS, vaultExample, vaultData } from '../../engine/vault.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js?v=fxs2';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, TAPING_TARGETS, REFEREE_CALLS } from '../../engine/court.js?v=fxs3';
 import { youtubeClip, YOUTUBE_MAX_SECOND } from '../../engine/youtube-music.js';
 import { rebaseTextSpans, setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=mono1';
 import { STAGE_RANGES, isStageText } from '../../engine/stage.js?v=8';
@@ -26,7 +26,7 @@ import { encodeWriterImage, IMAGE_ALT_MAX, newImageId, putImageAsset } from '../
 import { openStylePicker } from '../write/text-styles.js?v=typingtone1';
 import { TEXT_STYLE_GROUPS, TEXT_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=mono1';
 import { canPair } from '../../engine/block-pair.js?v=cinema1';
-import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js?v=fxs2';
+import { CINEMATIC_BLOCKS, CINEMATIC_EFFECTS } from '../../engine/screen-effects.js?v=fxs3';
 import { SCENE_MODE_EFFECTS } from '../../engine/scene-mode.js';
 import { PHONE_MAX_ATTEMPTS, PHONE_HINT_MAX, cleanPhoneHints, phoneAttemptLimit } from '../../engine/phone-lock.js';
 import { DEPOSIT_DEFAULTS, DEPOSIT_LIMITS, readWon, formatWon } from '../../engine/deposit.js?v=1';
@@ -36,13 +36,13 @@ import { JOURNAL_LIMITS, JOURNAL_HANDS, JOURNAL_HAND_LABELS } from '../../engine
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, textInput, textArea, selectBox, numberInput, fold, smallButton, iconButton, toast } from '../ui.js';
 import { conditionEditor, effectsEditor } from './condition.js';
-import { SPORT_LIMITS } from '../../engine/sports.js?v=stg19';
-import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg19';
+import { SPORT_LIMITS } from '../../engine/sports.js?v=stg20';
+import { BLOCK_LABELS, GENRE_INFO, moveItem, addScene, addCharacter, addEnding, sceneLabel } from '../model.js?v=stg20';
 import { describeCondition } from '../rules.js';
 import { SOUND_EFFECTS, EXTENDED_SOUND_EFFECTS, resolveSoundEffect } from '../../engine/sound-names.js?v=gun1';
 import { MATCH_FINAL_SECONDS } from '../../engine/matchclock.js';
-import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js?v=fxs2';
-import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg19';
+import { BLACKOUT_MAX_SECONDS, blackoutHold } from '../../engine/blackout.js?v=fxs3';
+import { SYSTEM_STYLES, SYSTEM_SKINS, SYSTEM_TINTS, SYSTEM_DISPLAYS, PHONE_APPS, PHONE_WALLPAPERS, LETTER_STYLES, EFFECTS, TEXT_FORMAT, MOODS, DIALOGUE_KINDS, BREAK_STYLES, TIME_LIMIT, ITEM_KINDS, DOCUMENT_STYLES, GAUGE_STYLES, QTE_LIMIT, CHOICE_STYLES, INPUT_STYLES, PHOTO_STYLES, RECEIPT_STYLES, NOTE_DIRECTIONS, INK_TOOLS, NOTICE_STYLES, INLINE_SCREEN_EFFECTS, cleanFormat } from '../../engine/story.js?v=stg20';
 
 const SYSTEM_NAMES = { status: '상태창', alert: '알림', quest: '퀘스트', warning: '경고' };
 const SKIN_NAMES = { glass: '✦ 영롱한 유리', game: '🎮 게임 시스템', pixel: '👾 레트로 RPG', note: '✉ 쪽지', memo: '📝 메모지', hologram: '🛰 홀로그램', card: '▭ 깔끔한 카드', scroll: '📜 두루마리' };
@@ -67,6 +67,7 @@ const EFFECT_NAMES = {
   'flash-red': '번쩍임 (빨갛게)',
   blackout: '암전 (잠깐 까매졌다 밝아져요)',
   bigtext: '큰 글씨 한 줄',
+  sfxword: '효과글자 (쾅! 크게 나왔다 사라져요)',
   vibrate: '진동 (휴대폰이 부르르)',
   rain: '비 (빗줄기가 내려요)',
   snow: '눈 (눈송이가 내려요)',
@@ -1497,14 +1498,16 @@ function letter(ctx, block, body) {
 
 function effect(ctx, block, body) {
   const textBox = textInput(block.text, (v) => { block.text = v; ctx.changed(); }, { placeholder: '크게 보여 줄 한 줄 (예: 쾅!)', 'aria-label': '큰 글씨' });
-  textBox.hidden = block.effect !== 'bigtext';
+  const wordy = (v) => v === 'bigtext' || v === 'sfxword';
+  textBox.hidden = !wordy(block.effect);
   const hold = blackoutField(ctx, block);
   hold.hidden = block.effect !== 'blackout';
   body.append(
     selectBox(effectOptions(ctx.story.meta.genre), block.effect ?? 'shake', (v) => {
       block.effect = v;
       hold.hidden = v !== 'blackout';
-      textBox.hidden = v !== 'bigtext';
+      textBox.hidden = !wordy(v);
+      if (v === 'sfxword') block.word ??= { solo: true };
       ctx.changed();
     }, { 'aria-label': '연출 종류' }),
     textBox, hold,

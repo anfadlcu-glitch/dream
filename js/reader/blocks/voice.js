@@ -3,7 +3,7 @@
  * { type: 'voice', from, length?: '0:12', text }
  */
 import { el, avatar } from '../dom.js';
-import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=fxs2';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=fxs3';
 import { voiceBars } from '../gl/props3d-b.js?v=ppr1';
 
 export function drawVoice(block, ctx) {

@@ -6,7 +6,7 @@
  */
 import { el, confirmButton } from '../../reader/dom.js';
 import { field, fold, selectBox, toast, formatDate } from '../ui.js';
-import { checkStory } from '../../engine/check.js?v=stg19';
+import { checkStory } from '../../engine/check.js?v=stg20';
 import { commentsOffCopy } from '../../platform/comment-copy.js?v=1';
 import { plainEpisodes } from '../../engine/plain-prose.js?v=proseserial1';
 import { INSTALLMENT_MODES, normalizeInstallmentMode, withInstallmentMode } from '../../engine/series.js?v=proseserial1';
@@ -17,7 +17,7 @@ import * as api from '../../platform/api.js?v=st1';
 import { forgetPause, pausePublication, wasPausedHere, publicationNeedsSync, publicationLink, openOwnedPublicationDraft } from '../publication-management.js?v=stg20';
 import { initialPublishGenres, isDefiniteWriteRejection, validWorkId, verifiedWorkUrl } from './publication-state.js';
 import { FAN_CATEGORIES } from '../../platform/fan-shelf.js';
-import { serialPublishGuide } from './serial-guide.js?v=stg19';
+import { serialPublishGuide } from './serial-guide.js?v=stg20';
 import { initialReadingRecommendation } from '../../reader/mode.js?v=reading1';
 
 const key = (story) => `editor:publish:${story.meta.id}`;

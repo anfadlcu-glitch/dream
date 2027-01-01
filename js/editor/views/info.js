@@ -2,10 +2,10 @@
 import { FANDOM_CATEGORIES, FANDOM_MAX } from '../../platform/validate.js';
 import { el, confirmButton } from '../../reader/dom.js';
 import { textInput, textArea, selectBox, checkbox, field, smallButton } from '../ui.js';
-import { THEMES } from '../../engine/story.js?v=stg19';
-import { GENRE_INFO } from '../model.js?v=stg19';
+import { THEMES } from '../../engine/story.js?v=stg20';
+import { GENRE_INFO } from '../model.js?v=stg20';
 import { fillText, resolveNames } from '../../engine/names.js';
-import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs2';
+import { AMBIENT_KINDS, AMBIENT_SIZES, AMBIENT_AMOUNTS } from '../../engine/ambient.js?v=fxs3';
 import { STAGE_ALIGNS, STAGE_INKS, STAGE_RANGES, STAGE_STACKS, cleanStage } from '../../engine/stage.js?v=8';
 import { SPEECH_STYLES } from '../../engine/speech.js?v=2';
 import { speakerList, thoughtList } from './speaker-tags.js?v=2';

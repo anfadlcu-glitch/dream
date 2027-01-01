@@ -16,9 +16,9 @@ import { WALKIE_CHANNELS, WALKIE_DEFAULT, walkieChannel } from './walkie.js';
  * errors   : 이게 있으면 작품을 열 수 없음
  * warnings : 열 수는 있지만 작가가 고치면 좋은 것
  */
-import { cleanAmbient } from './ambient.js?v=fxs2';
-import { cleanNarrationBox } from './narration-box.js?v=1';
-import { blackoutHold } from './blackout.js?v=fxs2';
+import { cleanAmbient } from './ambient.js?v=fxs3';
+import { cleanNarrationBox } from './narration-box.js?v=2';
+import { blackoutHold } from './blackout.js?v=fxs3';
 import { normalizePostitNote } from './postit.js';
 import { normalizePaperboard } from './paperboard.js?v=ppr1';
 import { normalizePassport } from './passport.js?v=pp3';
@@ -26,11 +26,11 @@ import { normalizeTwitterX } from './twitter-x.js?v=tx2';
 import { normalizeQuestNotice } from './quest-notice.js?v=da2';
 import { normalizeDisasterAlert } from './disaster-alert.js?v=ntc1';
 export { POSTIT_COLORS } from './postit.js';
-import { normalizeWires } from './wires.js?v=stg19';
+import { normalizeWires } from './wires.js?v=stg20';
 import { INK_LIMITS, INK_SURFACES, cleanStrokes, inkNumber } from './ink.js?v=ink1';
-import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=stg19';
+import { BENCH_ITEMS, SPORT_BLOCKS, SPORT_LIMITS, SPORT_OUTCOMES, outcomeKeys, sportInteger } from './sports.js?v=stg20';
 import { youtubeClip } from './youtube-music.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs2';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, courtColors, TAPING_TARGETS } from './court.js?v=fxs3';
 import { JOURNAL_LIMITS, JOURNAL_FLIPS, JOURNAL_HANDS } from './journal.js?v=ul1';
 import { cleanTextSpans } from './text-spans.js?v=authorstyle1';
 import { CUT_PRESETS, normalizeCutCard } from './cut-presets.js?v=da3';
@@ -38,15 +38,16 @@ import { variablesInCondition } from './conditions.js';
 import { cleanDesktop } from './desktop.js?v=3';
 import { cleanDeposit } from './deposit.js?v=currency1';
 import { resolveSoundEffect } from './sound-names.js?v=gun1';
-import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=stg19';
+import { IMAGE_ID, IMAGE_STYLES, normalizeStoryImages } from './image-assets.js?v=stg20';
 
-import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs2';
+import { CINEMATIC_EFFECTS, CINEMATIC_BLOCKS, cinematicEffect } from './screen-effects.js?v=fxs3';
 import { cabinetClues, cabinetMode } from './cabinet.js';
 import { SCENE_MODE_EFFECTS } from './scene-mode.js';
 import { normalizeDevice } from './device-options.js?v=ppr1';
 import { cleanPaint, normalizePaint } from './block-paint.js?v=ppr1';
-import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale, fxStrength } from './effect-options.js?v=fxs2';
-import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs2';
+import { fxColor, fxMs, fxSize, fxGlyph, fxAmount, fxScale, fxStrength } from './effect-options.js?v=fxs3';
+import { cleanSfxWord, sfxWordText } from './sfx-word.js?v=sw1';
+import { screenFx, fxStrengthMax } from './screen-fx.js?v=fxs3';
 
 import { phoneAttemptLimit, cleanPhoneHints } from './phone-lock.js';
 
@@ -232,10 +233,12 @@ export const EFFECTS = [
   'stars', 'bubbles', 'ash', 'flicker', 'quake', 'ripple', 'ink', 'rewind',
   // 운석: 글에 구멍 (그 글이 끝날 때까지 남음)
   'meteor',
+  // 효과글자: 크게 나왔다가 다음 문장에서 사라지는 글자
+  'sfxword',
   ...CINEMATIC_EFFECTS.map(({ id }) => id),
   ...SCENE_MODE_EFFECTS.map(({ id }) => id),
 ];
-export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'vibrate', ...SCENE_MODE_EFFECTS.map(({ id }) => id)].includes(effect));
+export const INLINE_SCREEN_EFFECTS = EFFECTS.filter((effect) => !['bigtext', 'sfxword', 'vibrate', ...SCENE_MODE_EFFECTS.map(({ id }) => id)].includes(effect));
 /** 분위기: 장면이 끝날 때까지(또는 다음 분위기 블록까지) 배경이 바뀜 */
 export const MOODS = ['none', 'night', 'dusk', 'rain', 'memory', 'danger', 'dreamy', 'cold', 'fog', 'warm', 'neon', 'snowy', 'deep',
   // 장소 배경 (본문 뒤에 아주 연한 그림. 다음 장소 배경이 나올 때까지 장면이 바뀌어도 유지)
@@ -514,6 +517,7 @@ export function prepareStory(raw) {
       if (!linkMatchClock(b)) delete b.matchClock;
       if (b.type === 'effect') {
         if (b.strength !== undefined && !GLITCH_STRENGTHS.includes(b.strength)) delete b.strength;
+        if (b.effect === 'sfxword') { b.text = sfxWordText(b.text); b.word = cleanSfxWord(b.word); } else delete b.word;
         if (b.ms !== undefined) b.ms = clampInt(b.ms, 300, 5000, 1000); // 너무 오래 깜빡이지 않게 5초까지
       }
       if (['redact', 'tune', 'flashlight', 'jigsaw', 'breath'].includes(b.type)) normalizeHorror(b);

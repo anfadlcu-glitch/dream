@@ -4,8 +4,8 @@
  */
 import { el } from '../dom.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
-import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=fxs2';
-import { turntable } from '../gl/props3d-c.js?v=fxs2';
+import { paper3dOk, frameOf, clipOf, play3d } from '../gl/paper3d.js?v=fxs3';
+import { turntable } from '../gl/props3d-c.js?v=fxs3';
 
 const playing = new WeakMap();
 const label = '▶ 한 소절 같이 듣기';

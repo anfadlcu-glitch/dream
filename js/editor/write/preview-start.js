@@ -2,8 +2,8 @@ import { decodeInlineText } from '../../engine/inline-text.js?v=authorstyle1';
 import { sliceTextSpans } from '../../engine/text-spans.js?v=authorstyle1';
 /** 작가용 미리보기 시작점. 원본 원고나 발행용 Story는 변경하지 않아요. */
 import { normalizeDreamTokens } from '../dream.js';
-import { previewBeat } from '../preview-effects.js?v=cinema1';
-import { choose } from '../../engine/player.js?v=stg19';
+import { previewBeat } from '../preview-effects.js?v=sw1';
+import { choose } from '../../engine/player.js?v=stg20';
 import { hasQuestButtons } from '../../engine/quest-notice.js?v=da2';
 
 const sentences = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko', { granularity: 'sentence' }) : null;

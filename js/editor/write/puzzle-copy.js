@@ -1,13 +1,13 @@
 import { walkieChannel } from '../../engine/walkie.js';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
-import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js?v=fxs2';
+import { COURT_PAGE_LIMIT, COURT_NOTE_LIMIT, courtScoreFrame, readCourtGoal } from '../../engine/court.js?v=fxs3';
 import { parseTapScore } from '../../engine/tapscore.js';
 import { youtubeClip } from '../../engine/youtube-music.js';
 import { field } from '../ui.js';
 import { JOURNAL_LIMITS, JOURNAL_HAND_WORDS } from '../../engine/journal.js?v=ul1';
-import { SPORT_LIMITS } from '../../engine/sports.js?v=stg19';
-import { readFxColor, readFxSize, readFxGlyph } from '../../engine/effect-options.js?v=fxs2';
+import { SPORT_LIMITS } from '../../engine/sports.js?v=stg20';
+import { readFxColor, readFxSize, readFxGlyph } from '../../engine/effect-options.js?v=fxs3';
 
 const CABINET_FIELDS = [['text', '보관실 안내 (선택)', 250], ['seven', '7번에 넣을 단서', 300, 'required'], ['eight', '8번에 넣을 단서', 300, 'required']];
 const FORM = {

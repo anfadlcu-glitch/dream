@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { FONTS, ensureReaderFont, normalizeReaderFont } from '../js/reader/font-options.js';
 
-const ALLOWED = ['SUITE Variable', 'Gowun Dodum', 'Nanum Pen Script', 'Dream Reed', 'Dream Linen', 'Dream Granite', 'Dream Beads', 'Dream Scribble', 'Dream Typewriter'];
+const ALLOWED = ['SUITE Variable', 'Gowun Dodum', 'Nanum Pen Script', 'Noto Serif KR', 'Nanum Brush Script', 'Dream Reed', 'Dream Linen', 'Dream Granite', 'Dream Beads', 'Dream Scribble', 'Dream Typewriter'];
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const dirs = readdirSync(new URL('css/fonts/', root));

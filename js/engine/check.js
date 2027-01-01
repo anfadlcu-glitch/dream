@@ -15,9 +15,9 @@
  *  (전화 블록의 '거절'도 선택지처럼 따라가 봐요)
  *  - 그 밖에 prepareStory가 찾은 경고(없는 변수·장면 등)
  */
-import { CLOCK_TIME, prepareStory } from './story.js?v=stg19';
-import { soundOnlyNarration } from './reading-beat.js';
-import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=stg19';
+import { CLOCK_TIME, prepareStory } from './story.js?v=stg20';
+import { soundOnlyNarration } from './reading-beat.js?v=stg20';
+import { newGame, step, choose, visibleOptions, isPausing, blockOptions } from './player.js?v=stg20';
 
 import { plainEpisodes } from './plain-prose.js?v=proseserial1';
 import { installmentMode, orderedEpisodeIds } from './series.js?v=proseserial1';
@@ -101,7 +101,7 @@ export function checkStory(raw, { maxStates = 20000 } = {}) {
         add('warn', 'clockFormat', `${where}: 시간을 HH:MM으로 적어 주세요.`, id);
       }
       if (b.type === 'notify' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 알림 내용이 비어 있어요.`, id);
-      if (b.type === 'effect' && b.effect === 'bigtext' && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 큰 글씨 연출에 글이 비어 있어요.`, id);
+      if (b.type === 'effect' && ['bigtext', 'sfxword'].includes(b.effect) && !String(b.text ?? '').trim()) add('warn', 'emptyText', `${where}: 큰 글씨 연출에 글이 비어 있어요.`, id);
     });
   }
 

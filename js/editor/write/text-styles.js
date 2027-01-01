@@ -1,4 +1,4 @@
-import { BOX_TAG } from '../../engine/narration-box.js?v=1';
+import { BOX_TAG } from '../../engine/narration-box.js?v=2';
 import { decodeInlineText, encodeInlineText } from '../../engine/inline-text.js?v=authorstyle1';
 import { setSpanStyle, spanStyleAt } from '../../engine/text-spans.js?v=authorstyle1';
 import { decodeTextStyles, authorStyleChoices, INLINE_STYLE_GROUPS, ALL_STYLE_OPTIONS } from '../../engine/text-style-presets.js?v=authorstyle1';

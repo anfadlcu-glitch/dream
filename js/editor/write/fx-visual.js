@@ -5,11 +5,11 @@
  * 칸 안의 문장은 눌러서 바로 써요. 아무것도 안 바꾸면 원고를 그대로 둬요.
  */
 import { el } from '../../reader/dom.js';
-import { drawEffect } from '../../reader/blocks/effect.js?v=fxs2';
-import { warmGl } from '../../reader/gl/runtime.js?v=fxs2';
-import { GL_MS } from '../../reader/gl/fx.js?v=fxs2';
-import { fxGlyph } from '../../engine/effect-options.js?v=fxs2';
-import { readFxTag, writeFxTag } from './fx-tag.js?v=fxs2';
+import { drawEffect } from '../../reader/blocks/effect.js?v=fxs3';
+import { warmGl } from '../../reader/gl/runtime.js?v=fxs3';
+import { GL_MS } from '../../reader/gl/fx.js?v=fxs3';
+import { fxGlyph } from '../../engine/effect-options.js?v=fxs3';
+import { readFxTag, writeFxTag } from './fx-tag.js?v=fxs3';
 import { controlPanel } from './control-panel.js?v=pnt1';
 import { editable } from './choice-visual.js?v=chv4';
 

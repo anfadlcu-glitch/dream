@@ -1,11 +1,11 @@
-import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg19';
-import { BOX_TAG } from '../../engine/narration-box.js?v=1';
-import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
+import { WIRE_LEVELS, WIRE_LOOKS } from '../../engine/wires.js?v=stg20';
+import { BOX_TAG } from '../../engine/narration-box.js?v=2';
+import { paintNarrationBox } from '../../reader/narration-box.js?v=2';
 import { el } from '../../reader/dom.js';
-import { blockSummary } from '../studio.js?v=stg19';
+import { blockSummary } from '../studio.js?v=stg20';
 import { hasBackdrop } from '../backdrops.js?v=4';
 import { backdropThumb } from '../views/stage-image.js?v=8';
-import { visualBlockTitle } from './visual-blocks.js?v=stg19';
+import { visualBlockTitle } from './visual-blocks.js?v=stg20';
 
 function tool(label, icon, run, disabled) {
   return el('button', {
@@ -58,8 +58,8 @@ export function drawBoard(container, units, story, callbacks, selected, assets =
       'aria-label': visual || `${u.label} 상세 수정`, onclick: () => callbacks.detail(u),
     }, prose ? [
       el('span', { text: u.block.text }),
-      u.block.fx || u.block.screenFx || u.block.sfx ? el('span', { class: 'wb-caption',
-        text: [visual ? '보며 고치기' : null, u.raw.match(/^\s*\[([^\]]+)\]/)?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
+      u.block.fx || u.block.screenFx || u.block.sfx || visual === '효과글자 보며 고치기' ? el('span', { class: 'wb-caption',
+        text: [visual ? '보며 고치기' : null, (visual === '효과글자 보며 고치기' ? u.raw.match(/\[(효과글자[^\]]+)\]/) : u.raw.match(/^\s*\[([^\]]+)\]/))?.[1], u.block.sfx ? '소리 적용됨' : ''].filter(Boolean).join(' · ') || '연출 적용됨' }) : null,
     ] : [
       hasBackdrop(u.block) ? backdropThumb({ assets }, u.block) : null,
       el('strong', { text: u.label }),

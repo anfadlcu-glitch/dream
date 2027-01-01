@@ -1,5 +1,5 @@
-import { BOX_LINES, BOX_PRESETS, BOX_TEXTURES, BOX_MIN_WIDTH, BOX_MAX_WIDTH, cleanNarrationBox } from '../../engine/narration-box.js?v=1';
-import { paintNarrationBox } from '../../reader/narration-box.js?v=1';
+import { BOX_LINES, BOX_PRESETS, BOX_TEXTURES, BOX_MIN_WIDTH, BOX_MAX_WIDTH, cleanNarrationBox } from '../../engine/narration-box.js?v=2';
+import { paintNarrationBox } from '../../reader/narration-box.js?v=2';
 import { el } from '../../reader/dom.js';
 import { openSheet } from '../../reader/screens.js';
 

@@ -8,7 +8,7 @@
  *
  * 색은 '#rrggbb'만, 숫자는 정해진 범위만 통과해요. 값이 없으면 예전과 똑같이 나와요.
  */
-import { readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs2';
+import { readFxColor, fxColor, fxColorName } from './effect-options.js?v=fxs3';
 import { inkOn } from './block-paint.js?v=ppr1';
 
 /** [최소, 최대, 기본]. 빠르기는 화면이 1초에 세 번 넘게 밝아졌다 어두워지지 않는 데까지만 */
