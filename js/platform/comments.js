@@ -5,6 +5,7 @@
  *   - 작가가 댓글을 끄면: 안내만 (작가 본인에게는 지난 댓글이 보임)
  * 댓글 글은 textContent로만 넣어요.
  */
+import { commentsOffCopy } from './comment-copy.js?v=1';
 import { pageHere } from './validate.js';
 import { el, confirmButton } from '../reader/dom.js';
 import * as api from './api.js?v=st1';
@@ -25,7 +26,7 @@ function when(iso) {
  * @param me 로그인 정보 { user, profile }
  * @param onCount 댓글 수가 바뀌면 (+1 / -1)
  */
-export function commentSection(work, me, onCount = () => {}) {
+export function commentSection(work, me, onCount = () => {}, { plain = false } = {}) {
   const myId = me?.user?.id ?? null;
   const isAuthor = Boolean(myId && work.author_id === myId);
   const heading = el('h2', { class: 'section-label', text: '댓글' });
@@ -47,7 +48,7 @@ export function commentSection(work, me, onCount = () => {}) {
     return section;
   }
   if (work.comments_off) {
-    section.append(el('p', { class: 'hint', text: '작가가 댓글을 꺼 둔 작품이에요. 엔딩을 보면 작가에게만 가는 응원 쪽지를 보낼 수 있어요.' }));
+    section.append(el('p', { class: 'hint', text: commentsOffCopy(plain).detail }));
     if (!isAuthor) return section;
     section.append(el('p', { class: 'hint', text: '(작가인 나에게만 지난 댓글이 보여요)' }));
   } else {

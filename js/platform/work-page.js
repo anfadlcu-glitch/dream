@@ -16,7 +16,7 @@ import { metaBar, coverArt, readingTime } from './work-row.js?v=st1';
 import { siteHeader } from './header.js?v=import2';
 import { extractTone, applyTone } from './color.js';
 import { markCover, readCard } from './transition.js';
-import { commentSection } from './comments.js?v=st1';
+import { commentSection } from './comments.js?v=plaincomment1';
 import * as online from './reader-online.js?v=st1';
 import * as api from './api.js?v=st1';
 import { publishedEpisodeUrl, publishedEpisodeEntry, loadSeries } from './published-series.js?v=epresume1';
@@ -304,7 +304,7 @@ async function boot() {
       work.comments = Math.max(0, Number(work.comments ?? 0) + d);
       const num = page.querySelector('.meta-comments .meta-num');
       if (num) num.textContent = String(work.comments);
-    }),
+    }, { plain: prose !== null }),
     me?.user && work.author_id === me.user.id ? null : online.titleBottom(work, me),
   ].filter(Boolean)); // replaceChildren는 null을 "null" 글자로 넣어 버려서 걸러 냄
   app.replaceChildren(page);
