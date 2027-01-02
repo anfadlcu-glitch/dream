@@ -57,8 +57,16 @@ export function savedProsePosition(storage, id, body) {
 
 // Only explicitly opted-in dream posts replace the name token. Keep all other
 // DREAM syntax literal, and do not manufacture a default nickname.
+const plainNameEnabled = story => story?.meta?.plainProse === true && story.meta.plainNameTemplate === true && story.meta.category === 'dream';
+const cleanPlainName = input => typeof input === 'string' ? input.replace(/[{}]/g, '').trim().slice(0, NAME_MAX_LENGTH) : '';
+
 export function plainNameBody(story, body, input) {
-  if (story?.meta?.plainNameTemplate !== true || story.meta.category !== 'dream') return body;
-  const name = typeof input === 'string' ? input.replace(/[{}]/g, '').trim().slice(0, NAME_MAX_LENGTH) : '';
+  if (!plainNameEnabled(story)) return body;
+  const name = cleanPlainName(input);
   return name ? fillText(body, { names: { 이름: name } }) : body;
+}
+
+// A shared later-episode link may be this browser's first name-dependent page.
+export function plainNameNeeded(story, body, input) {
+  return plainNameEnabled(story) && /\{이름(?::[^{}\s]+)?\}/.test(body) && !cleanPlainName(input);
 }

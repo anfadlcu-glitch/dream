@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { buildStory } from '../js/editor/write/doc.js';
 import { prepareStory } from '../js/engine/story.js';
 import { checkStory } from '../js/engine/check.js';
-import { draftFromPlain, plainNameBody, plainBody, prosePositionKey, proseVersion, savedProsePosition } from '../js/engine/plain-prose.js';
+import { draftFromPlain, plainNameBody, plainNameNeeded, plainBody, prosePositionKey, proseVersion, savedProsePosition } from '../js/engine/plain-prose.js';
 import { buildWorkRow } from '../js/platform/validate.js';
 import { openPublicationDraft } from '../js/editor/publication-management.js';
 
@@ -82,4 +82,21 @@ test('opt-in plain dream name uses the actual reader input without a default, le
   assert.equal(draftFromPlain(ready).meta.plainNameTemplate, true);
   story.meta.category = 'original';
   assert.equal(plainNameBody(story, raw, '하루'), raw);
+});
+
+test('a plain dream episode needs a name only for explicit name tokens without a usable stored name', () => {
+  const story = build();
+  assert.equal(plainNameNeeded(story, '{이름}', ''), false);
+  story.meta.plainNameTemplate = true;
+  for (const input of [undefined, null, '', ' {} ', 42]) {
+    assert.equal(plainNameNeeded(story, '{이름:은} 왔다.', input), true);
+  }
+  assert.equal(plainNameNeeded(story, '{이름}', '하루'), false);
+  assert.equal(plainNameNeeded(story, '[타자] {다른이름} {$이름}', ''), false);
+  assert.equal(plainNameNeeded(story, '문장', ''), false);
+  story.meta.category = 'original';
+  assert.equal(plainNameNeeded(story, '{이름}', ''), false);
+  story.meta.category = 'dream';
+  delete story.meta.plainProse;
+  assert.equal(plainNameNeeded(story, '{이름}', ''), false);
 });

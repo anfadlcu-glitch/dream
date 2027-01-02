@@ -26,7 +26,7 @@ import * as screens from './screens.js?v=opening1';
 import { hasReaderSound, soundPreference, readerNameSetup, rememberReaderNames, requiresOpeningName, openingNameStory } from './entry-preferences.js?v=opening1';
 import { mountTypographyDock } from './typography-dock.js?v=stepper1';
 import { readerTextSizePx, normalizeTextInk } from './typography-options.js?v=stepper1';
-import { plainNameBody, plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=plainname1';
+import { plainNameBody, plainNameNeeded, plainEpisodes, proseEpisodeKey, resumeProseEpisode, proseVersion, prosePositionKey, savedProsePosition } from '../engine/plain-prose.js?v=plainname2';
 import { proseArticle } from './plain-prose.js?v=proseserial1';
 import { ensureReaderFont, normalizeReaderFont } from './font-options.js';
 import * as online from '../platform/reader-online.js?v=st1';
@@ -305,9 +305,9 @@ function firstGame(fromScene) {
 
 const hasNameFields = () => Object.keys(story.reader.fields).length > 0;
 
-function showOpeningName(fromScene, start, onBack, activation = null) {
+function showOpeningName(fromScene, start, onBack, activation = null, forceName = false) {
   const serial = story.meta.plainProse ? Boolean(story.meta.installmentMode) : installmentMode(story) !== 'standalone';
-  const required = requiresOpeningName({ serial, scene: fromScene, firstScene: story.start, publishedSequel: isPublishedSequel(work?.id, work) });
+  const required = forceName || requiresOpeningName({ serial, scene: fromScene, firstScene: story.start, publishedSequel: isPublishedSequel(work?.id, work) });
   const nameStory = required ? openingNameStory(story) : story;
   const pick = readerNameSetup(nameStory, storage.get('names', {}));
   if (!required) return start(pick.resolved, activation);
@@ -722,11 +722,11 @@ async function boot() {
       ?? (resume ? resumeProseEpisode(storage, story.meta.id, prose) : null) ?? prose[0]) : null;
     const rememberedName = storage.get('names', {})?.['이름'];
     const open = (picked = {}) => showPlainPost((ep ?? prose[0]).text, resume, ep, ep ? prose[ep.no] ?? null : null, ep ? prose[ep.no - 2] ?? null : null, picked['이름'] ?? rememberedName);
-    const needsTemplateName = story.meta.plainNameTemplate === true && !rememberedName;
+    const needsTemplateName = plainNameNeeded(story, (ep ?? prose[0]).text, rememberedName);
     if (resume && !needsTemplateName && (savedProsePosition(storage, ep ? proseEpisodeKey(story.meta.id, ep.id) : story.meta.id, (ep ?? prose[0]).text) > 0)) open();
     else {
       const back = () => work ? location.assign(`work.html?id=${encodeURIComponent(work.id)}`) : location.assign('./');
-      showOpeningName(ep?.id ?? null, open, back);
+      showOpeningName(ep?.id ?? null, open, back, null, needsTemplateName);
     }
     return;
   }
